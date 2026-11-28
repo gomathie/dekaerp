@@ -54,6 +54,7 @@ class ZohoComparison
             ...$this->invoicesByStatus(),
             ...$this->salesByMonth(),
             ...$this->expensesByMonth(),
+            ...$this->billsByMonth(),
             ...$this->trialBalance(),
         ];
     }
@@ -99,6 +100,14 @@ class ZohoComparison
 
         foreach ($export->expenses() as $expense) {
             $zoho[] = ['kind' => 'expense', 'zoho_type' => 'expense', 'zoho_id' => (string) $expense['expense_id'], 'number' => (string) ($expense['account_name'] ?? 'expense'), 'date' => (string) $expense['date'], 'partner_id' => $partners[(string) ($expense['vendor_id'] ?? '')] ?? null, 'partner' => $names[(string) ($expense['vendor_id'] ?? '')] ?? '', 'amount' => (float) $expense['total']];
+        }
+
+        foreach ($export->bills() as $bill) {
+            if (in_array($bill['status'], ['draft', 'void'], true)) {
+                continue;
+            }
+
+            $zoho[] = ['kind' => 'expense', 'zoho_type' => 'bill', 'zoho_id' => (string) $bill['bill_id'], 'number' => (string) $bill['bill_number'], 'date' => (string) $bill['date'], 'partner_id' => $partners[(string) $bill['vendor_id']] ?? null, 'partner' => $names[(string) $bill['vendor_id']] ?? '', 'amount' => (float) $bill['total']];
         }
 
         $records = DB::table('sales_zoho_import_records')
@@ -557,6 +566,30 @@ class ZohoComparison
         return array_map(fn (string $key) => $this->row('Expenses by account and month', $key, (float) ($zoho[$key] ?? 0), (float) ($deka[$key] ?? 0)), $keys);
     }
 
+    /** @return list<array<string, mixed>> */
+    protected function billsByMonth(): array
+    {
+        $zoho = collect($this->export->bills())
+            ->reject(fn (array $bill): bool => in_array($bill['status'], ['draft', 'void'], true))
+            ->groupBy(fn (array $bill): string => substr($bill['date'], 0, 7))
+            ->map(fn ($bills): float => (float) $bills->sum('total'))->all();
+        $moves = DB::table('accounts_account_moves')
+            ->where('company_id', $this->company->id)
+            ->where('state', MoveState::POSTED->value)
+            ->where('move_type', MoveType::IN_INVOICE->value)
+            ->get(['invoice_date', 'amount_total']);
+        $deka = [];
+
+        foreach ($moves as $move) {
+            $month = substr((string) $move->invoice_date, 0, 7);
+            $deka[$month] = ($deka[$month] ?? 0) + (float) $move->amount_total;
+        }
+        $months = array_unique([...array_keys($zoho), ...array_keys($deka)]);
+        sort($months);
+
+        return array_map(fn (string $month): array => $this->row(__('sales::filament/pages/zoho-import.vendor-bills.monthly'), $month, (float) ($zoho[$month] ?? 0), (float) ($deka[$month] ?? 0)), $months);
+    }
+
     /**
      * Zoho's ledger rebuilt from its documents, per DEKA account code,
      * against DEKA's posted ledger.
@@ -617,6 +650,28 @@ class ZohoComparison
             }
 
             $add($expense['paid_through_account_id'], -(float) $expense['total']);
+        }
+
+        foreach ($this->export->bills() as $bill) {
+            if (in_array($bill['status'], ['draft', 'void'], true)) {
+                continue;
+            }
+
+            $payable = collect($this->export->accounts())->first(fn (array $account): bool => ($account['account_type'] ?? '') === 'accounts_payable');
+            $add($payable['account_id'] ?? null, -(float) $bill['total']);
+            $lines = 0.0;
+
+            foreach ($bill['line_items'] as $index => $line) {
+                $amount = $index === array_key_last($bill['line_items']) ? (float) $bill['sub_total'] - $lines : (float) $line['item_total'];
+                $lines += $amount;
+                $add($line['account_id'], $amount);
+            }
+
+            $component = $bill['line_items'][0]['line_item_taxes'][0]['tax_id'] ?? null;
+
+            if ((float) ($bill['tax_total'] ?? 0) !== 0.0) {
+                $add($taxAccounts[$component] ?? null, (float) $bill['tax_total']);
+            }
         }
 
         foreach ($this->export->bankTransactions() as $transaction) {

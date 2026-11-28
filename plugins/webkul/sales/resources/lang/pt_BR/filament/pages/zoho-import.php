@@ -102,6 +102,15 @@ return [
         'differences' => ':count linhas diferem.',
     ],
 
+    'vendor-bills' => [
+        'paid' => 'Faturas de fornecedores pagas total ou parcialmente exigem importar os pagamentos a fornecedores, o que não é suportado.',
+        'status' => 'A fatura de fornecedor tem um status não suportado.',
+        'journal' => 'A empresa não tem um diário de faturas correspondente.',
+        'tax-template' => 'A empresa não tem um imposto correspondente com uma conta para copiar; configure primeiro o IVA.',
+        'invalid-section' => 'O arquivo exportado tem uma seção ":section" inválida.',
+        'monthly' => 'Faturas de fornecedores por mês',
+    ],
+
     'errors' => [
         'empty-file' => 'Não foi possível ler o arquivo enviado.',
         'no-run'     => 'Envie uma exportação primeiro.',

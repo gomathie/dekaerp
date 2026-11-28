@@ -1,5 +1,12 @@
 # UX findings
 
+## Zoho import (2026-11-28, backlog B)
+
+- Review observation, no browser pass: sales receipts already enter through the
+  invoice/payment model, but optional receipts were absent from the export
+  counts. Counts now include receipts and bills. Settled bills have an explicit
+  preflight refusal so an operator cannot mistake them for unpaid liabilities.
+
 ## Recurring invoices (2026-11-26, plan #10 Z4)
 
 | # | Seen | Proposal | Effort | Status |

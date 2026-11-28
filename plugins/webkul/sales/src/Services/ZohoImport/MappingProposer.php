@@ -322,14 +322,14 @@ class MappingProposer
     {
         $existing = Tax::withoutGlobalScopes()
             ->where('company_id', $company->id)
-            ->where('type_tax_use', TypeTaxUse::SALE)
             ->with('childrenTaxes')
             ->get();
 
         $proposal = [];
 
         foreach ($export->lineTaxes() as $key => $tax) {
-            $match = $existing->first(fn (Tax $candidate): bool => $this->sameTax($candidate, $tax));
+            $use = ($tax['purchase'] ?? false) ? TypeTaxUse::PURCHASE : TypeTaxUse::SALE;
+            $match = $existing->first(fn (Tax $candidate): bool => $candidate->type_tax_use === $use && $this->sameTax($candidate, $tax));
             $name = $this->taxName($tax);
 
             $proposal[$key] = [
@@ -455,6 +455,7 @@ class MappingProposer
             ...array_column($export->estimates(), 'customer_id'),
             ...array_column($export->payments(), 'customer_id'),
             ...array_column($export->expenses(), 'vendor_id'),
+            ...array_column($export->bills(), 'vendor_id'),
         ])));
 
         $proposal = [];

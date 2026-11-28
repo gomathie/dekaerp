@@ -326,6 +326,10 @@ class ZohoImporter
             }
         }
 
+        foreach ($this->export->bills() as $bill) {
+            $this->document('bill', (string) $bill['bill_id'], 'Bill '.$bill['bill_number'], fn () => $this->withZohoRounding($bill, fn () => $this->importInvoice($bill, purchase: true)));
+        }
+
         foreach ($this->export->expenses() as $expense) {
             $this->document('expense', $expense['expense_id'], 'Expense of '.$expense['date'].' ('.$expense['account_name'].', '.$expense['total'].')', fn () => $this->importExpense($expense));
         }
@@ -409,6 +413,7 @@ class ZohoImporter
         $dates = array_filter([
             $this->export->estimates()[0]['date'] ?? null,
             $this->export->invoices()[0]['date'] ?? null,
+            $this->export->bills()[0]['date'] ?? null,
             $this->export->payments()[0]['date'] ?? null,
             $this->export->expenses()[0]['date'] ?? null,
             $this->export->bankTransactions()[0]['date'] ?? null,
@@ -455,8 +460,8 @@ class ZohoImporter
     {
         $invoiceIds = array_column($this->export->invoices(), 'invoice_id');
 
-        foreach ([...$this->export->invoices(), ...$this->export->estimates()] as $document) {
-            $label = isset($document['invoice_number']) ? 'Invoice '.$document['invoice_number'] : 'Estimate '.$document['estimate_number'];
+        foreach ([...$this->export->invoices(), ...$this->export->estimates(), ...$this->export->bills()] as $document) {
+            $label = isset($document['bill_id']) ? 'Bill '.$document['bill_number'] : (isset($document['invoice_number']) ? 'Invoice '.$document['invoice_number'] : 'Estimate '.$document['estimate_number']);
 
             if (($document['currency_code'] ?? $currency) !== $currency) {
                 throw new ZohoImportException("{$label} is in {$document['currency_code']}; only {$currency} documents can be imported.");
@@ -478,6 +483,20 @@ class ZohoImporter
         foreach ($this->export->invoices() as $invoice) {
             if (! in_array($invoice['status'], ['draft', 'void', 'sent', 'paid', 'overdue', 'partially_paid', 'unpaid'], true)) {
                 throw new ZohoImportException("Invoice {$invoice['invoice_number']} has status \"{$invoice['status']}\", which this import does not know.");
+            }
+        }
+
+        foreach ($this->export->bills() as $bill) {
+            // Unknown states must not turn into posted liabilities by default.
+            if (! in_array($bill['status'] ?? '', ['draft', 'void', 'open', 'overdue', 'unpaid', 'paid', 'partially_paid'], true)) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.status'));
+            }
+
+            // A settled bill without its vendor payment would invent a payable.
+            if (! in_array($bill['status'] ?? '', ['draft', 'void', 'open', 'overdue', 'unpaid'], true)
+                || abs((float) ($bill['payment_made'] ?? 0)) > self::TOLERANCE
+                || (! in_array($bill['status'] ?? '', ['draft', 'void'], true) && isset($bill['balance']) && abs((float) $bill['balance'] - (float) $bill['total']) > self::TOLERANCE)) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.paid'));
             }
         }
 
@@ -555,7 +574,10 @@ class ZohoImporter
                 throw new ZohoImportException("Zoho tax \"{$tax['zoho_name']}\" is used but the mapping does not map or create it.");
             }
 
-            if ($entry['action'] === 'map' && ! Tax::withoutGlobalScopes()->where('company_id', $this->company->id)->whereKey($entry['deka_tax_id'] ?? 0)->exists()) {
+            // A purchase line must never reuse an output VAT mapping.
+            if ($entry['action'] === 'map' && ! Tax::withoutGlobalScopes()->where('company_id', $this->company->id)
+                ->where('type_tax_use', ($tax['purchase'] ?? false) ? TypeTaxUse::PURCHASE : TypeTaxUse::SALE)
+                ->whereKey($entry['deka_tax_id'] ?? 0)->exists()) {
                 throw new ZohoImportException("The mapping maps Zoho tax \"{$tax['zoho_name']}\" to a tax this company does not have.");
             }
         }
@@ -706,10 +728,10 @@ class ZohoImporter
 
     protected function createTaxes(): void
     {
-        $template = $this->templateTax();
         $children = [];
 
         foreach ($this->export->lineTaxes() as $key => $tax) {
+            $template = $this->templateTax(($tax['purchase'] ?? false) ? TypeTaxUse::PURCHASE : TypeTaxUse::SALE);
             $entry = $this->mapping['taxes'][$key];
 
             if ($entry['action'] === 'map') {
@@ -740,7 +762,7 @@ class ZohoImporter
                 $childIds = [];
 
                 foreach ($tax['components'] as $component) {
-                    $childKey = $component['zoho_tax_id'].':'.$include->value;
+                    $childKey = $template?->type_tax_use->value.':'.$component['zoho_tax_id'].':'.$include->value;
 
                     $children[$childKey] ??= $this->createPercentTax(
                         $template,
@@ -761,15 +783,15 @@ class ZohoImporter
     }
 
     /**
-     * The company's own sale VAT: its tax group, country and distribution
+     * The company's own sale or purchase VAT: its tax group, country and distribution
      * lines (which account the tax is posted to) are what every created tax
      * copies, so imported tax lands where the company's VAT already does.
      */
-    protected function templateTax(): ?Tax
+    protected function templateTax(TypeTaxUse $use = TypeTaxUse::SALE): ?Tax
     {
         return Tax::withoutGlobalScopes()
             ->where('company_id', $this->company->id)
-            ->where('type_tax_use', TypeTaxUse::SALE)
+            ->where('type_tax_use', $use)
             ->where('amount_type', AmountType::PERCENT)
             ->where('amount', '>', 0)
             ->whereHas('invoiceRepartitionLines', fn ($query) => $query->where('repartition_type', RepartitionType::TAX)->whereNotNull('account_id'))
@@ -780,7 +802,7 @@ class ZohoImporter
     protected function createPercentTax(?Tax $template, string $name, float $rate, TaxIncludeOverride $include): Tax
     {
         if (! $template) {
-            throw new ZohoImportException('The company has no sale tax with an account to copy; set up its VAT first.');
+            throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.tax-template'));
         }
 
         $tax = $this->newTax($template, [
@@ -822,7 +844,7 @@ class ZohoImporter
             'company_id'    => $this->company->id,
             'tax_group_id'  => $template?->tax_group_id,
             'country_id'    => $template?->country_id,
-            'type_tax_use'  => TypeTaxUse::SALE,
+            'type_tax_use'  => $template?->type_tax_use ?? TypeTaxUse::SALE,
             'tax_scope'     => $template?->tax_scope,
             'invoice_label' => $attributes['name'],
             'is_active'     => true,
@@ -1140,13 +1162,13 @@ class ZohoImporter
      * @param  array<string, mixed>  $line
      * @return list<int>
      */
-    protected function lineTaxIds(array $line, bool $inclusive): array
+    protected function lineTaxIds(array $line, bool $inclusive, bool $purchase = false): array
     {
         if (blank($line['tax_id'] ?? null)) {
             return [];
         }
 
-        return [$this->taxIds[ZohoExport::taxKey((string) $line['tax_id'], $inclusive)]];
+        return [$this->taxIds[ZohoExport::taxKey((string) $line['tax_id'], $inclusive, $purchase)]];
     }
 
     /**
@@ -1288,21 +1310,31 @@ class ZohoImporter
     /**
      * @param  array<string, mixed>  $invoice
      */
-    protected function importInvoice(array $invoice): Move
+    protected function importInvoice(array $invoice, bool $purchase = false): Move
     {
+        // Bills share the normal move builder so locks, totals and posting stay identical.
+        if ($purchase) {
+            $invoice = array_replace($invoice, [
+                'invoice_number' => $invoice['bill_number'],
+                'customer_id' => $invoice['vendor_id'],
+                'due_date' => $invoice['due_date'] ?? $invoice['date'],
+                'is_inclusive_tax' => $invoice['is_inclusive_tax'] ?? false,
+            ]);
+        }
+
         $inclusive = (bool) $invoice['is_inclusive_tax'];
         $journal = Journal::withoutGlobalScopes()
             ->where('company_id', $this->company->id)
-            ->where('type', JournalType::SALE)
+            ->where('type', $purchase ? JournalType::PURCHASE : JournalType::SALE)
             ->orderBy('id')
             ->first();
 
         if (! $journal) {
-            throw new ZohoImportException('the company has no customer invoice journal.');
+            throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.journal'));
         }
 
         $move = Move::create([
-            'move_type'         => MoveType::OUT_INVOICE,
+            'move_type'         => $purchase ? MoveType::IN_INVOICE : MoveType::OUT_INVOICE,
             'state'             => MoveState::DRAFT,
             'company_id'        => $this->company->id,
             'journal_id'        => $journal->id,
@@ -1350,7 +1382,7 @@ class ZohoImporter
                 'account_id'   => $accountId,
             ]);
 
-            if ($taxes = $this->lineTaxIds($line, $inclusive)) {
+            if ($taxes = $this->lineTaxIds($line, $inclusive, $purchase)) {
                 $moveLine->taxes()->sync($taxes);
             }
 

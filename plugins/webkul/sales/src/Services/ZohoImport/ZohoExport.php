@@ -54,6 +54,13 @@ class ZohoExport
             }
         }
 
+        foreach (['salesreceipts', 'bills'] as $section) {
+            // A malformed optional section must never silently omit documents.
+            if (array_key_exists($section, $data) && ! is_array($data[$section])) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.invalid-section', ['section' => $section]));
+            }
+        }
+
         return new self($data);
     }
 
@@ -67,7 +74,7 @@ class ZohoExport
         $day = $cutoff->format('Y-m-d');
         $data = $this->data;
 
-        foreach (['estimates', 'invoices', 'customerpayments', 'expenses', 'banktransactions', 'salesreceipts', 'journals'] as $section) {
+        foreach (['estimates', 'invoices', 'bills', 'customerpayments', 'expenses', 'banktransactions', 'salesreceipts', 'journals'] as $section) {
             if (! is_array($data[$section] ?? null)) {
                 continue;
             }
@@ -267,6 +274,12 @@ class ZohoExport
         return $this->chronological('expenses');
     }
 
+    /** @return list<array<string, mixed>> */
+    public function bills(): array
+    {
+        return is_array($this->data['bills'] ?? null) ? $this->chronological('bills') : [];
+    }
+
     /**
      * Zoho bank transaction types that are the bank side of a document the
      * import already records (a customer payment, an expense...). Recording
@@ -387,7 +400,7 @@ class ZohoExport
         $known = $this->taxes();
         $found = [];
 
-        foreach ([...$this->invoices(), ...$this->estimates()] as $document) {
+        foreach ([...$this->invoices(), ...$this->estimates(), ...$this->bills()] as $document) {
             $inclusive = (bool) ($document['is_inclusive_tax'] ?? false);
 
             foreach ($document['line_items'] ?? [] as $line) {
@@ -397,7 +410,7 @@ class ZohoExport
                     continue;
                 }
 
-                $key = static::taxKey($taxId, $inclusive);
+                $key = static::taxKey($taxId, $inclusive, isset($document['bill_id']));
 
                 if (isset($found[$key])) {
                     $found[$key]['used']++;
@@ -428,6 +441,7 @@ class ZohoExport
                 }
 
                 $found[$key] = [
+                    'purchase'    => isset($document['bill_id']),
                     'key'         => $key,
                     'zoho_tax_id' => $taxId,
                     'zoho_name'   => (string) ($line['tax_name'] ?? ($known[$taxId]['tax_name'] ?? $taxId)),
@@ -444,9 +458,9 @@ class ZohoExport
         return $found;
     }
 
-    public static function taxKey(string $zohoTaxId, bool $inclusive): string
+    public static function taxKey(string $zohoTaxId, bool $inclusive, bool $purchase = false): string
     {
-        return $zohoTaxId.($inclusive ? ':inclusive' : ':exclusive');
+        return ($purchase ? 'purchase:' : '').$zohoTaxId.($inclusive ? ':inclusive' : ':exclusive');
     }
 
     /**
@@ -466,7 +480,7 @@ class ZohoExport
             $usage[$accountId] = ($usage[$accountId] ?? 0) + 1;
         };
 
-        foreach ([...$this->invoices(), ...$this->estimates()] as $document) {
+        foreach ([...$this->invoices(), ...$this->estimates(), ...$this->bills()] as $document) {
             foreach ($document['line_items'] ?? [] as $line) {
                 $count($line['account_id'] ?? null);
             }
@@ -475,6 +489,13 @@ class ZohoExport
         foreach ($this->invoices() as $invoice) {
             if (($invoice['status'] ?? '') !== 'draft' && ($invoice['status'] ?? '') !== 'void') {
                 $count($this->receivableAccountId());
+            }
+        }
+
+        foreach ($this->bills() as $bill) {
+            if (! in_array($bill['status'], ['draft', 'void'], true)) {
+                $payable = collect($this->accounts())->first(fn (array $account): bool => ($account['account_type'] ?? '') === 'accounts_payable');
+                $count($payable['account_id'] ?? null);
             }
         }
 
@@ -545,6 +566,8 @@ class ZohoExport
             'invoices'   => count($this->data['invoices']),
             'payments'   => count($this->data['customerpayments']),
             'expenses'   => count($this->data['expenses']),
+            'receipts'   => count($this->salesReceipts()),
+            'bills'      => count($this->bills()),
         ];
     }
 

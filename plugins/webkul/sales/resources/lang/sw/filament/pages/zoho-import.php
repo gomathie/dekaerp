@@ -102,6 +102,15 @@ return [
         'differences' => 'Safu :count zinatofautiana.',
     ],
 
+    'vendor-bills' => [
+        'paid' => 'Bili za wauzaji zilizolipwa kikamilifu au kwa sehemu zinahitaji uingizaji wa malipo ya wauzaji, ambao hautumiki.',
+        'status' => 'Bili ya muuzaji ina hali isiyotumika.',
+        'journal' => 'Kampuni haina jarida linalolingana la ankara au bili.',
+        'tax-template' => 'Kampuni haina kodi inayolingana yenye akaunti ya kunakili; sanidi VAT kwanza.',
+        'invalid-section' => 'Faili la uhamishaji lina sehemu ":section" isiyo sahihi.',
+        'monthly' => 'Bili za wauzaji kwa mwezi',
+    ],
+
     'errors' => [
         'empty-file' => 'Faili lililopakiwa halikuweza kusomwa.',
         'no-run'     => 'Pakia faili kwanza.',
