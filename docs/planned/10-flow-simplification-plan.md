@@ -744,6 +744,12 @@ still reverse to a draft.
 - C: No change until TRACE365 issues its first credit note.
 
 **D6. Chasing unpaid invoices.**
+*Extended by backlog C, 2026-11-29 (owner delegated decisions): bulk reminders,
+invoice PDF attachments and optional per-company automatic reminders are built
+on `feature/invoice-reminders`. Broader verification is in progress; see
+`docs/change-log.md`. The automatic-reminders deferral below is superseded by
+this request. Recurring invoice follow-ups remain outside this backlog.*
+
 Built 2026-11-27 on `feature/backlog-b`. The choice was A. Send reminder is on
 an overdue customer invoice and uses the invoice email. Automatic reminders
 were not built.

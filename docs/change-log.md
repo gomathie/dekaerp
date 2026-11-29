@@ -12,6 +12,54 @@ for the task/question log this change log is paired with.
 > "unreleased" and is dated before 2026-11-25 is therefore in production;
 > the headings are left as written at the time.
 
+## 2026-11-29, backlog C: invoice reminders (verified)
+
+- **Why:** the existing reminder sent one invoice without its PDF. Bulk chasing
+  and an optional company schedule were missing. The owner delegated the
+  remaining decisions on 2026-11-28.
+- **How:** the existing `MoveWorkflow` checks eligibility, company, recipient
+  and invoice-update permission, then attaches the existing printed document
+  layout in memory. `InvoiceReminders` owns opt-in configuration, bounded bulk
+  queueing, daily scheduling and atomic delivery claims. `CompanySetting` is
+  reused so another company's default settings cannot enable mail. The queued
+  job carries only a delivery ID and temporarily uses the configured sender,
+  restoring the original guard and forced company afterward. The invoice list
+  adds bulk reminders and a Company Admin settings dialog. Posted rows become
+  selectable, with a separate server-side refusal against bulk deletion.
+- **Benefit:** eligible invoices can be chased together, and a company can opt
+  into one reminder N days after due without replaying historical reminders.
+  Paid invoices, changed due dates, disabled/deleted senders, lost permissions
+  and inactive companies are rechecked before delivery.
+- **Decisions:** off by default; 7 days initially, configurable from 1 to 365;
+  starts on activation day; once per invoice/due date automatically, once per
+  invoice/day for bulk requests; at most 200 selected rows per bulk request.
+  The responsible user is whoever enabled the schedule. Daily command at
+  08:00 in the application's timezone. Recipient and default From rules stay
+  on the existing email path. Single manual reminders remain available.
+  The invoice table also caps selection at 200 before loading selected models;
+  this applies to draft bulk deletion too, which is now processed in batches.
+- **Trade-off / risk:** a worker that dies during SMTP leaves `sending` for
+  operator review rather than guessing and sending twice. Known transport
+  failures are retried by the queue; SMTP cannot guarantee exactly-once
+  delivery across an ambiguous network failure. Review the email log before
+  manually retrying. A later migration rollback removes only reminder settings
+  and delivery history, not accounting entries.
+- **Verification actually run:** local database
+  `aureuserp_testing_invoice_reminders`. First affected run: 24 passed, 2 failed,
+  90 assertions; both failures were unregistered optional-module permissions
+  throwing instead of denying. After the permission/context fixes, 28 passed,
+  104 assertions, exit 0 (61.83 seconds). Accounts suite: 716 passed, 2,252
+  assertions, exit 0 (907.19 seconds). Final reminder file: 23 passed, 97
+  assertions, exit 0. After adding the native selection cap, six affected
+  selection/list cases passed, 37 assertions, no errors or failures. The broad
+  suite preceded the last UI error notification and selection cap; the focused
+  tests cover those final changes. All 19 changed/new PHP files passed syntax
+  checks; explicit-file Pint and all six Accounts translation checks passed.
+  Invoices suite: 104 passed, 447 assertions (220.78 seconds), exit 0. No browser pass or production operations.
+- **Rollback:** disable schedules first; stop reminder jobs, then revert the
+  source and run this migration's down method. It removes the reminder ledger
+  and four new fields from `accounts_company_settings`; invoices stay intact.
+
 ## 2026-11-27, hotfix v1.18.1: Record payment dialog loop (DEKAERP-2C); What's New cache key
 
 - **Why:** right after v1.18.0, opening Record payment on the invoice list exhausted 256 MB in production (Sentry DEKAERP-2C). In `RecordSeveralAction::allocationsRepeater()` a Placeholder named `name` rendered `$get('name')`, its own state, which evaluated itself forever (Xdebug: infinite loop in action-modal.blade.php). The same repeater is on the customer payment form. Agent B's tests called the service and checked the button but never mounted the dialog. Separately, What's New did not list v1.18.0: `loadReleases()` cached on `filemtime()`, which this deploy kept.

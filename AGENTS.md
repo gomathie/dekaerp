@@ -1486,6 +1486,17 @@ therefore carries its reasoning, and nobody undoes reasoning they have not read.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Invoice reminders, 2026-11-29 (backlog C; owner delegated decisions): automatic
+  reminders are opt-in per company in `accounts_company_settings`, never in the
+  default-company fallback store. They start on activation and use the active,
+  still-authorized enabling user. The delivery ledger deduplicates automatic
+  reminders by invoice/due date and bulk reminders by invoice/day. Repeat every
+  guard in services; unregistered optional-module permissions mean denied.
+  Attach the shared invoice PDF in memory, use `Partner::recipientsForCompany`,
+  restore authentication and forced-company context, and never make a posted
+  invoice deletable because reminder selection enabled it. Tests:
+  `InvoiceRemindersTest` and `SendReminderTest`; details in `docs/change-log.md`.
+
 • Filament sidebar group override, 2026-11-27 (backlog A, v1.18.0): `resources/views/vendor/filament-panels/components/sidebar/group.blade.php` is Filament's view minus its exception when a group and its items both have icons (it stopped page renders). Re-diff it on every Filament upgrade, with the summary-row override.
 
 • A new user signing in after choosing a password gets a fresh session id, 2026-11-27 (v1.18.0): `AcceptInvitation::create()` calls `session()->regenerate()` after `Auth::guard('web')->login()`. Do not remove it (session fixation). Test: security `CompanyAdministratorInvitationTest`.

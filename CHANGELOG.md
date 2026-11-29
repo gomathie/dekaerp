@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+- Send reminders with invoice PDFs from the invoice list. Company administrators can opt into automatic reminders after a chosen number of overdue days. Invoice-list bulk selections use batches of up to 200 records.
+
 # CHANGELOG — v1.18.1 — 2026-11-27
 
 ### Fixes

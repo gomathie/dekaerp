@@ -7,6 +7,21 @@ Note: this is a working log, separate from [`AGENTS.md`](../AGENTS.md) (Laravel
 Boost guidelines the agent follows) and [`CHANGELOG.md`](../CHANGELOG.md)
 (release notes). Code-change details go in [`docs/change-log.md`](change-log.md).
 
+## 2026-11-29 — backlog C, invoice reminders
+
+**Requested:** Continue the delegated A–J backlog. C adds bulk reminders,
+optional automatic reminders and the invoice PDF to the existing manual flow.
+
+**Branch:** `feature/invoice-reminders`, worktree `.worktrees/invoice-reminders`,
+from develop. Default off, 7 overdue days, Company Admin and up configure it;
+no historical batch before activation. Recipient rules remain centralized.
+
+**Verified:** Accounts 716 tests / 2,252 assertions; Invoices 104 / 447;
+final reminder file 23 / 97, and final selection checks 6 / 37. Pint, syntax
+and all six translation checks passed. See `docs/change-log.md` for
+the actual results and operational risks. The parent checkout's
+`docs/backlog-review-2026-11-28.md` is the overall review index.
+
 ## 2026-11-27
 
 **Requested:** Finish backlog part B (U98, U99, U97, U95+U96, U100, then

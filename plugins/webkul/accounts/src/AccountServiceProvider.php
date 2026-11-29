@@ -5,10 +5,12 @@ namespace Webkul\Account;
 use Filament\Panel;
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use Webkul\Account\Casts\CompanyProperty;
+use Webkul\Account\Console\Commands\SendInvoiceReminders;
 use Webkul\Account\Enums\AccountType;
 use Webkul\Account\Facades\Account as AccountFacade;
 use Webkul\Account\Facades\Tax as TaxFacade;
@@ -142,8 +144,10 @@ class AccountServiceProvider extends PackageServiceProvider
                 // Expenses paid from a bank or cash journal (plan #10 Z1, 2026-11-26).
                 '2026_11_26_100001_create_accounts_expenses_table',
                 '2026_11_26_100002_add_amount_includes_tax_to_accounts_expenses',
+                '2026_11_28_211147_add_invoice_reminders',
             ])
             ->runsMigrations()
+            ->hasCommands([SendInvoiceReminders::class])
             ->hasSettings([
                 '2025_12_02_094021_create_accounts_default_accounts_settings',
                 '2025_12_02_094021_create_accounts_taxes_settings',
@@ -171,6 +175,13 @@ class AccountServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        $this->app->booted(function (): void {
+            // Package boot may repeat after installation; register once per application.
+            if ($this->app->runningInConsole() && $this->app->bound(Schedule::class) && ! $this->app->bound('accounts.reminders.scheduled')) {
+                $this->app->instance('accounts.reminders.scheduled', true);
+                $this->app->make(Schedule::class)->command('invoices:send-reminders')->dailyAt('08:00')->withoutOverlapping();
+            }
+        });
 
         Livewire::component('invoice-summary', InvoiceSummary::class);
 
