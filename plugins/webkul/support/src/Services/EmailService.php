@@ -4,15 +4,21 @@ namespace Webkul\Support\Services;
 
 use Exception;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
+use Webkul\Support\Models\Company;
 use Webkul\Support\Models\EmailLog;
 
 class EmailService
 {
-    public function send(string $view, string $mailClass, array $payload, array $attachments = [])
+    /**
+     * `$companyId` is the record's company (D16): it chooses the company's
+     * own mail server, when it has an active one, and its From address.
+     * Without it the session's company is used, as before.
+     */
+    public function send(string $view, string $mailClass, array $payload, array $attachments = [], ?int $companyId = null)
     {
         try {
             $author = Auth::user();
+            $companyId ??= current_company_id();
 
             // The envelope From has to be an address the relay is allowed to
             // send as. Sending as the acting user was rejected with
@@ -22,17 +28,20 @@ class EmailService
             // (Sentry 158147606). The author is still named in the message and
             // stays reachable as the reply-to.
             $payload['from'] = [
-                'address'  => config('mail.from.address'),
+                'address'  => CompanyMailer::fromAddress($companyId),
                 'name'     => $author?->name ?? config('mail.from.name'),
                 'reply_to' => $author?->email,
             ];
 
-            if (current_company()) {
-                $payload['from']['company'] = current_company()->toArray();
+            $company = $companyId ? Company::withoutGlobalScopes()->find($companyId) : null;
+
+            if ($company) {
+                $payload['from']['company'] = $company->toArray();
             }
 
-            Mail::to($payload['to']['address'], '"'.addslashes($payload['to']['name']).'"')
-                ->send((new $mailClass($view, $payload))->withAttachments($attachments));
+            CompanyMailer::deliver($companyId, fn ($mailer) => $mailer
+                ->to($payload['to']['address'], '"'.addslashes($payload['to']['name']).'"')
+                ->send((new $mailClass($view, $payload))->withAttachments($attachments)));
 
             $this->logEmail($payload['to']['address'], $payload['to']['name'], $payload['subject'], 'sent');
 

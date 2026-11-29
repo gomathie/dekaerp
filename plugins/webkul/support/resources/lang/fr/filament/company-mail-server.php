@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'title'             => 'E-mail et SMS',
+    'description'       => 'Envoyer les e-mails de cette entreprise par son propre serveur. Tant qu’un message test n’est pas passé, les e-mails partent de DEKA comme aujourd’hui. Si le serveur de l’entreprise tombe en panne, ses e-mails échouent aussi : jamais de repli sur DEKA.',
+    'save-and-test'     => 'Enregistrer et envoyer un test',
+    'turn-off'          => 'Désactiver le serveur de l’entreprise',
+    'turn-off-help'     => 'Les e-mails repartent par le serveur de DEKA. Les réglages sont conservés.',
+    'host'              => 'Serveur SMTP',
+    'port'              => 'Port',
+    'encryption'        => 'Chiffrement',
+    'encryption-none'   => 'Aucun',
+    'username'          => 'Identifiant',
+    'password'          => 'Mot de passe',
+    'password-help'     => 'Laisser vide pour garder le mot de passe enregistré. Il est chiffré et n’est plus jamais affiché.',
+    'from-address'      => 'Adresse d’expédition',
+    'from-address-help' => 'L’adresse que ce serveur est autorisé à utiliser.',
+    'from-name'         => 'Nom d’expéditeur',
+    'turned-off'        => 'Le serveur de l’entreprise est désactivé. Les e-mails repartent de DEKA.',
+    'saved'             => 'Message test envoyé à :email. Les e-mails de l’entreprise partent désormais par son propre serveur.',
+    'denied'            => 'Seul un Super Admin peut régler le serveur d’e-mail d’une entreprise.',
+    'host-not-public'   => 'Utilisez l’adresse d’un serveur public. Les adresses locales et privées ne sont pas autorisées.',
+    'test-failed'       => 'Le message test n’a pas pu être envoyé avec ces réglages. Rien n’a été modifié. Vérifiez le serveur, le port, le chiffrement et l’identifiant.',
+    'test-subject'      => 'Message test de :company',
+    'test-body'         => 'Ce message test a été envoyé par le serveur d’e-mail réglé pour :company dans DEKA ERP.',
+    'state'             => [
+        'none'         => 'Cette entreprise utilise le serveur d’e-mail de DEKA.',
+        'active'       => 'Serveur propre actif, testé le :date.',
+        'inactive'     => 'Serveur propre enregistré mais désactivé ; le serveur de DEKA est utilisé.',
+        'last-failure' => 'Dernier échec : :date.',
+    ],
+];

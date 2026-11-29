@@ -11,7 +11,6 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Webkul\Security\Filament\Resources\UserResource;
 use Webkul\Security\Filament\Resources\UserResource\Actions\AddCompanyUserAction;
 use Webkul\Security\Mail\UserInvitationMail;
@@ -24,6 +23,7 @@ use Webkul\Security\Services\MultiCompanyAdminService;
 use Webkul\Security\Services\UserInvitationService;
 use Webkul\Security\Settings\UserSettings;
 use Webkul\Support\Models\Company;
+use Webkul\Support\Services\CompanyMailer;
 
 class ListUsers extends ListRecords
 {
@@ -117,7 +117,8 @@ class ListUsers extends ListRecords
                     );
 
                     try {
-                        Mail::to($invitation->email)->send(new UserInvitationMail($invitation));
+                        CompanyMailer::deliver((int) $invitation->default_company_id, fn ($mailer) => $mailer
+                            ->to($invitation->email)->send(new UserInvitationMail($invitation)));
 
                         Notification::make('invitedSuccess')
                             ->title(__('security::filament/resources/user/pages/list-user.header-actions.invite.notification.success.title'))

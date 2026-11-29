@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'title'             => 'Barua pepe na SMS',
+    'description'       => 'Tuma barua pepe za kampuni hii kupitia seva yake yenyewe. Hadi ujumbe wa majaribio upite, barua pepe zinaendelea kutoka DEKA kama leo. Seva ya kampuni ikishindwa, barua pepe zake pia hushindwa: hazirudi kwa DEKA.',
+    'save-and-test'     => 'Hifadhi na utume jaribio',
+    'turn-off'          => 'Zima seva ya kampuni',
+    'turn-off-help'     => 'Barua pepe zinarudi kwenye seva ya DEKA. Mipangilio inabaki.',
+    'host'              => 'Seva ya SMTP',
+    'port'              => 'Mlango',
+    'encryption'        => 'Usimbaji fiche',
+    'encryption-none'   => 'Hakuna',
+    'username'          => 'Jina la mtumiaji',
+    'password'          => 'Nenosiri',
+    'password-help'     => 'Acha wazi ili kubaki na nenosiri lililohifadhiwa. Linahifadhiwa kwa usimbaji fiche na halionyeshwi tena.',
+    'from-address'      => 'Anwani ya mtumaji',
+    'from-address-help' => 'Anwani ambayo seva hii inaruhusiwa kutuma nayo.',
+    'from-name'         => 'Jina la mtumaji',
+    'turned-off'        => 'Seva ya kampuni imezimwa. Barua pepe zinatoka tena DEKA.',
+    'saved'             => 'Ujumbe wa majaribio umetumwa kwa :email. Barua pepe za kampuni sasa zinatoka kupitia seva yake.',
+    'denied'            => 'Super Admin pekee ndiye anayeweza kuweka seva ya barua pepe ya kampuni.',
+    'host-not-public'   => 'Tumia anwani ya seva ya umma. Anwani za ndani na za faragha haziruhusiwi.',
+    'test-failed'       => 'Ujumbe wa majaribio haukuweza kutumwa kwa mipangilio hii. Hakuna kilichobadilishwa. Kagua seva, mlango, usimbaji fiche na jina la mtumiaji.',
+    'test-subject'      => 'Ujumbe wa majaribio kutoka :company',
+    'test-body'         => 'Ujumbe huu wa majaribio umetumwa kupitia seva ya barua pepe iliyowekwa kwa :company katika DEKA ERP.',
+    'state'             => [
+        'none'         => 'Kampuni hii inatumia seva ya barua pepe ya DEKA.',
+        'active'       => 'Seva yake inatumika, ilijaribiwa :date.',
+        'inactive'     => 'Seva yake imehifadhiwa lakini imezimwa; seva ya DEKA inatumika.',
+        'last-failure' => 'Hitilafu ya mwisho: :date.',
+    ],
+];

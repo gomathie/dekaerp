@@ -3,7 +3,6 @@
 namespace Webkul\Chatter\Services;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
 use Webkul\Chatter\Mail\MessageMail;
@@ -13,6 +12,7 @@ use Webkul\Chatter\Support\ChatterMentions;
 use Webkul\Partner\Models\Partner;
 use Webkul\Security\Models\User;
 use Webkul\Security\Services\MultiCompanyAdminService;
+use Webkul\Support\Services\CompanyMailer;
 
 class ChatterNotificationService
 {
@@ -49,6 +49,7 @@ class ChatterNotificationService
         $authorPartnerId = $this->resolveAuthorPartnerId($causer);
 
         $from = $this->resolveFrom($message, $causer, $record);
+        $companyId = ($message->company_id ?? $record->company_id ?? null) ? (int) ($message->company_id ?? $record->company_id) : null;
         $recordName = $this->resolveRecordName($record);
         $recordUrl = $this->resolveRecordUrl($record);
 
@@ -81,8 +82,10 @@ class ChatterNotificationService
             ];
 
             try {
-                Mail::to($partner->email, '"'.addslashes((string) $partner->name).'"')
-                    ->send(new MessageMail($this->mailView, $payload));
+                // The record's company's own mail server, when it has one (D16).
+                CompanyMailer::deliver($companyId, fn ($mailer) => $mailer
+                    ->to($partner->email, '"'.addslashes((string) $partner->name).'"')
+                    ->send(new MessageMail($this->mailView, $payload)));
             } catch (Throwable $e) {
                 report($e);
             }
@@ -389,7 +392,7 @@ class ChatterNotificationService
         // verified"). The author is still named in the message and stays
         // reachable as the reply-to.
         $from = [
-            'address'  => config('mail.from.address'),
+            'address'  => CompanyMailer::fromAddress(($message->company_id ?? $record->company_id ?? null) ? (int) ($message->company_id ?? $record->company_id) : null),
             'name'     => $causer?->name ?? config('mail.from.name'),
             'reply_to' => $causer?->email,
         ];

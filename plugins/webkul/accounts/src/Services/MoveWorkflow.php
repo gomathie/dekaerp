@@ -226,6 +226,7 @@ class MoveWorkflow
                 view: $view,
                 payload: $this->buildEmailPayload($move, $partner, $data),
                 attachments: $attachments,
+                companyId: (int) $move->company_id,
             );
         }
 

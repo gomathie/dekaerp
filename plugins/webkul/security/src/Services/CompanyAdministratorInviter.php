@@ -4,7 +4,6 @@ namespace Webkul\Security\Services;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 use Webkul\Security\Mail\UserInvitationMail;
 use Webkul\Security\Models\Invitation;
@@ -12,6 +11,7 @@ use Webkul\Security\Models\Role;
 use Webkul\Security\Models\User;
 use Webkul\Security\Settings\UserSettings;
 use Webkul\Support\Models\Company;
+use Webkul\Support\Services\CompanyMailer;
 
 /**
  * Invites a new company's own administrator, so a tenant can sign in and manage
@@ -162,7 +162,9 @@ class CompanyAdministratorInviter
             }
 
             try {
-                Mail::to($pending->email)->send(new UserInvitationMail($pending));
+                // The invited company's own mail server, when it has one (D16).
+                CompanyMailer::deliver((int) $pending->default_company_id, fn ($mailer) => $mailer
+                    ->to($pending->email)->send(new UserInvitationMail($pending)));
             } catch (Throwable $exception) {
                 report($exception);
 

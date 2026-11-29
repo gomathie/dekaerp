@@ -1123,7 +1123,16 @@ GPS-owned fields.
     don't fall back on the app's SMTP."* The same applies to a company's SMS
     provider. Do not add a fallback without asking.
 - **SMS providers:** vendor-agnostic. A provider enum plus an options bag,
-  never columns named after one vendor (user rule).
+  never columns named after one vendor (user rule). *Chosen 2026-11-30
+  (user):* a company's own SMS may use **Twilio**, **Africa's Talking** or
+  **mNotify BMS** (Ghana). DEKA's own default stays MSG91. Email is built
+  first; SMS is the next piece.
+- *Built 2026-11-30 (email piece):* `Support\Services\CompanyMailer`
+  (`for()`, `fromAddress()`, `deliver()`, `saveAndTest()`, `turnOff()`) and
+  the "Email and SMS" button on the company page (Super Admin only, user
+  choice). A test message must go through before the server is used; a
+  failed test changes nothing. Local and private server addresses are
+  refused.
 - **Where it goes:** one resolver (for example `CompanyMailer::for($companyId)`
   and `CompanySms::for($companyId)`) that every sender calls:
   `EmailService`, `ChatterNotificationService`, invoice, sales and purchase

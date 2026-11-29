@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'title'             => 'Correo y SMS',
+    'description'       => 'Enviar el correo de esta empresa por su propio servidor. Hasta que pase un mensaje de prueba, el correo sigue saliendo desde DEKA como hoy. Si el servidor de la empresa falla, su correo también falla: nunca vuelve a DEKA.',
+    'save-and-test'     => 'Guardar y enviar prueba',
+    'turn-off'          => 'Desactivar el servidor de la empresa',
+    'turn-off-help'     => 'El correo vuelve al servidor de DEKA. La configuración se conserva.',
+    'host'              => 'Servidor SMTP',
+    'port'              => 'Puerto',
+    'encryption'        => 'Cifrado',
+    'encryption-none'   => 'Ninguno',
+    'username'          => 'Usuario',
+    'password'          => 'Contraseña',
+    'password-help'     => 'Déjelo vacío para conservar la contraseña guardada. Se guarda cifrada y no se vuelve a mostrar.',
+    'from-address'      => 'Dirección de envío',
+    'from-address-help' => 'La dirección con la que este servidor puede enviar.',
+    'from-name'         => 'Nombre del remitente',
+    'turned-off'        => 'El servidor de la empresa está desactivado. El correo vuelve a salir desde DEKA.',
+    'saved'             => 'Mensaje de prueba enviado a :email. El correo de la empresa sale ahora por su propio servidor.',
+    'denied'            => 'Solo un Super Admin puede configurar el servidor de correo de una empresa.',
+    'host-not-public'   => 'Use la dirección de un servidor público. No se permiten direcciones locales ni privadas.',
+    'test-failed'       => 'No se pudo enviar el mensaje de prueba con esta configuración. No se cambió nada. Revise el servidor, el puerto, el cifrado y el usuario.',
+    'test-subject'      => 'Mensaje de prueba de :company',
+    'test-body'         => 'Este mensaje de prueba se envió por el servidor de correo configurado para :company en DEKA ERP.',
+    'state'             => [
+        'none'         => 'Esta empresa usa el servidor de correo de DEKA.',
+        'active'       => 'Servidor propio activo, probado el :date.',
+        'inactive'     => 'Servidor propio guardado pero desactivado; se usa el servidor de DEKA.',
+        'last-failure' => 'Último fallo: :date.',
+    ],
+];

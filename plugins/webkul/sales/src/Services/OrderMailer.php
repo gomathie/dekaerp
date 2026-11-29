@@ -57,7 +57,8 @@ class OrderMailer
             attachments: [[
                 'path' => $data['file'],
                 'name' => basename($data['file']),
-            ]]
+            ]],
+            companyId: (int) $record->company_id,
         );
 
         $message = $record->addMessage([
@@ -80,6 +81,7 @@ class OrderMailer
                 mailClass: SaleOrderCancelQuotation::class,
                 view: $view,
                 payload: $payload,
+                companyId: (int) $record->company_id,
             );
 
             $record->addMessage([
