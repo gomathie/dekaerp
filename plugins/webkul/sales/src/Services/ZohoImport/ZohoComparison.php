@@ -92,6 +92,12 @@ class ZohoComparison
             $zoho[] = ['kind' => 'invoice', 'zoho_type' => 'invoice', 'zoho_id' => (string) $invoice['invoice_id'], 'number' => (string) $invoice['invoice_number'], 'date' => (string) $invoice['date'], 'partner_id' => $partners[(string) $invoice['customer_id']] ?? null, 'partner' => $names[(string) $invoice['customer_id']] ?? '', 'amount' => (float) $invoice['total']];
         }
 
+        foreach ($export->vendorPayments() as $payment) {
+            foreach ($payment['bills'] as $application) {
+                $zoho[] = ['kind' => 'payment', 'zoho_type' => 'vendor_payment', 'zoho_id' => $payment['payment_id'].':'.$application['bill_id'], 'number' => 'vendor payment '.$payment['payment_number'], 'date' => (string) $payment['date'], 'partner_id' => $partners[(string) ($payment['vendor_id'] ?? '')] ?? null, 'partner' => $names[(string) ($payment['vendor_id'] ?? '')] ?? '', 'amount' => (float) $application['amount_applied']];
+            }
+        }
+
         foreach ($export->payments() as $payment) {
             foreach ($payment['invoices'] as $application) {
                 $zoho[] = ['kind' => 'payment', 'zoho_type' => 'payment', 'zoho_id' => $payment['payment_id'].':'.$application['invoice_id'], 'number' => 'payment '.$payment['payment_number'], 'date' => (string) $payment['date'], 'partner_id' => $partners[(string) ($payment['customer_id'] ?? '')] ?? null, 'partner' => $names[(string) ($payment['customer_id'] ?? '')] ?? '', 'amount' => (float) $application['amount_applied']];
@@ -186,7 +192,7 @@ class ZohoComparison
 
         $payments = DB::table('accounts_account_payments')
             ->where('company_id', $this->company->id)
-            ->where('payment_type', 'inbound')
+            ->whereIn('payment_type', ['inbound', 'outbound'])
             ->whereNotNull('move_id')
             ->whereIn('move_id', DB::table('accounts_account_moves')->where('state', MoveState::POSTED->value)->select('id'))
             ->get(['id', 'name', 'date', 'partner_id', 'amount']);
@@ -641,6 +647,15 @@ class ZohoComparison
                 $add($payment['account_id'], (float) $application['amount_applied']);
                 $add($payment['tax_account_id'] ?? null, $withheld);
                 $add($receivable, -((float) $application['amount_applied'] + $withheld));
+            }
+        }
+
+        $payableAccount = collect($this->export->accounts())->first(fn (array $account): bool => ($account['account_type'] ?? '') === 'accounts_payable');
+
+        foreach ($this->export->vendorPayments() as $payment) {
+            foreach ($payment['bills'] as $application) {
+                $add($payment['paid_through_account_id'], -(float) $application['amount_applied']);
+                $add($payableAccount['account_id'] ?? null, (float) $application['amount_applied']);
             }
         }
 

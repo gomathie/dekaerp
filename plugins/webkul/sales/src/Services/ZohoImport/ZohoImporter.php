@@ -330,6 +330,17 @@ class ZohoImporter
             $this->document('bill', (string) $bill['bill_id'], 'Bill '.$bill['bill_number'], fn () => $this->withZohoRounding($bill, fn () => $this->importInvoice($bill, purchase: true)));
         }
 
+        foreach ($this->export->vendorPayments() as $payment) {
+            foreach ($payment['bills'] as $application) {
+                $this->document(
+                    'vendor_payment',
+                    $payment['payment_id'].':'.$application['bill_id'],
+                    'Vendor payment '.$payment['payment_number'].' for bill '.$application['bill_number'],
+                    fn () => $this->importPayment($payment, $application, vendor: true),
+                );
+            }
+        }
+
         foreach ($this->export->expenses() as $expense) {
             $this->document('expense', $expense['expense_id'], 'Expense of '.$expense['date'].' ('.$expense['account_name'].', '.$expense['total'].')', fn () => $this->importExpense($expense));
         }
@@ -486,17 +497,53 @@ class ZohoImporter
             }
         }
 
+        $billIds = array_map('strval', array_column($this->export->bills(), 'bill_id'));
+        $appliedToBills = [];
+
+        foreach ($this->export->vendorPayments() as $payment) {
+            $label = 'Vendor payment '.$payment['payment_number'];
+
+            if (($payment['currency_code'] ?? $currency) !== $currency) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.currency', ['payment' => $label, 'currency' => $currency]));
+            }
+
+            $applied = array_sum(array_map(fn (array $application): float => (float) $application['amount_applied'], $payment['bills']));
+
+            // Money paid in advance has no bill to settle; it would need vendor credit.
+            if ($payment['bills'] === [] || abs($applied - (float) $payment['amount']) > self::TOLERANCE
+                || abs((float) ($payment['balance'] ?? $payment['unused_amount'] ?? 0)) > self::TOLERANCE) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.unapplied', ['payment' => $label]));
+            }
+
+            foreach ($payment['bills'] as $application) {
+                if (! in_array((string) $application['bill_id'], $billIds, true)) {
+                    throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.missing-bill', ['payment' => $label, 'bill' => $application['bill_number']]));
+                }
+
+                $appliedToBills[(string) $application['bill_id']] = ($appliedToBills[(string) $application['bill_id']] ?? 0.0) + (float) $application['amount_applied'];
+            }
+        }
+
         foreach ($this->export->bills() as $bill) {
             // Unknown states must not turn into posted liabilities by default.
             if (! in_array($bill['status'] ?? '', ['draft', 'void', 'open', 'overdue', 'unpaid', 'paid', 'partially_paid'], true)) {
                 throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.status'));
             }
 
-            // A settled bill without its vendor payment would invent a payable.
-            if (! in_array($bill['status'] ?? '', ['draft', 'void', 'open', 'overdue', 'unpaid'], true)
-                || abs((float) ($bill['payment_made'] ?? 0)) > self::TOLERANCE
-                || (! in_array($bill['status'] ?? '', ['draft', 'void'], true) && isset($bill['balance']) && abs((float) $bill['balance'] - (float) $bill['total']) > self::TOLERANCE)) {
-                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.paid'));
+            // A paid bill imports only with the vendor payments that settle it
+            // (user, 2026-11-30): without them it would show a payable that was
+            // already paid. What the export's payments apply must equal what
+            // Zoho says was paid, and what is left must be the rest.
+            $draft = in_array($bill['status'], ['draft', 'void'], true);
+            $paid = (float) ($bill['payment_made'] ?? 0);
+            $applied = $appliedToBills[(string) $bill['bill_id']] ?? 0.0;
+            $settled = $draft
+                ? $applied <= self::TOLERANCE
+                : abs($paid - $applied) <= self::TOLERANCE
+                    && (! isset($bill['balance']) || abs((float) $bill['balance'] - ((float) $bill['total'] - $paid)) <= self::TOLERANCE);
+
+            if (! $settled) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.paid', ['bill' => $bill['bill_number']]));
             }
         }
 
@@ -615,6 +662,7 @@ class ZohoImporter
         $ids = [
             ...array_column($this->export->payments(), 'account_id'),
             ...array_column($this->export->expenses(), 'paid_through_account_id'),
+            ...array_column($this->export->vendorPayments(), 'paid_through_account_id'),
         ];
 
         // A bank transaction's bank or cash side (a transfer has two).
@@ -1315,9 +1363,9 @@ class ZohoImporter
         // Bills share the normal move builder so locks, totals and posting stay identical.
         if ($purchase) {
             $invoice = array_replace($invoice, [
-                'invoice_number' => $invoice['bill_number'],
-                'customer_id' => $invoice['vendor_id'],
-                'due_date' => $invoice['due_date'] ?? $invoice['date'],
+                'invoice_number'   => $invoice['bill_number'],
+                'customer_id'      => $invoice['vendor_id'],
+                'due_date'         => $invoice['due_date'] ?? $invoice['date'],
                 'is_inclusive_tax' => $invoice['is_inclusive_tax'] ?? false,
             ]);
         }
@@ -1494,19 +1542,28 @@ class ZohoImporter
      * @param  array<string, mixed>  $payment
      * @param  array<string, mixed>  $application
      */
-    protected function importPayment(array $payment, array $application): Payment
+    protected function importPayment(array $payment, array $application, bool $vendor = false): Payment
     {
-        $invoiceId = $this->recorded('invoice', (string) $application['invoice_id']);
-        $invoice = $invoiceId ? Move::withoutGlobalScopes()->find($invoiceId) : null;
+        // A vendor payment settles a bill through the same register, sent
+        // instead of received, so a bill is reconciled exactly as an invoice
+        // is (user, 2026-11-30).
+        if ($vendor) {
+            $application = $application + ['invoice_id' => $application['bill_id'], 'invoice_number' => $application['bill_number']];
+            $payment = ['account_id' => $payment['paid_through_account_id']] + $payment;
+        }
+
+        $invoiceId = $this->recorded($vendor ? 'bill' : 'invoice', (string) $application['invoice_id']);
+        $invoice = $invoiceId ? Move::withoutGlobalScopes()->where('company_id', $this->company->id)->find($invoiceId) : null;
 
         if (! $invoice || $invoice->state !== MoveState::POSTED) {
-            throw new ZohoImportException("invoice {$application['invoice_number']} is not imported as a confirmed invoice.");
+            throw new ZohoImportException(($vendor ? 'bill ' : 'invoice ')."{$application['invoice_number']} is not imported as a confirmed document.");
         }
 
         $journal = Journal::withoutGlobalScopes()->findOrFail($this->journalIds[(string) $payment['account_id']]);
-        $withheld = (float) ($application['tax_amount_withheld'] ?? 0);
+        $withheld = $vendor ? 0.0 : (float) ($application['tax_amount_withheld'] ?? 0);
+        $paymentType = $vendor ? PaymentType::SEND : PaymentType::RECEIVE;
         $amount = (float) $application['amount_applied'];
-        $residualBefore = (float) $invoice->amount_residual;
+        $residualBefore = abs((float) $invoice->amount_residual);
 
         $lines = $invoice->paymentTermLines->filter(fn ($line) => ! $line->reconciled);
 
@@ -1517,10 +1574,10 @@ class ZohoImporter
         // The way to pay is chosen before the register is saved: reading a
         // register back computes its bank-account flags from it, and a bank
         // journal's register without one fails there.
-        $methodLineId = $journal->getAvailablePaymentMethodLines(PaymentType::RECEIVE)->first()?->id;
+        $methodLineId = $journal->getAvailablePaymentMethodLines($paymentType)->first()?->id;
 
         if (! $methodLineId) {
-            throw new ZohoImportException("journal {$journal->code} has no way to receive a payment.");
+            throw new ZohoImportException("journal {$journal->code} has no way to ".($vendor ? 'send' : 'receive').' a payment.');
         }
 
         $register = PaymentRegister::create([
@@ -1529,7 +1586,7 @@ class ZohoImporter
             'currency_id'                 => $invoice->currency_id,
             'company_id'                  => $this->company->id,
             'partner_id'                  => $invoice->partner_id,
-            'payment_type'                => PaymentType::RECEIVE,
+            'payment_type'                => $paymentType,
             'payment_date'                => $payment['date'],
             'amount'                      => $amount,
             'installments_mode'           => 'full',
@@ -1562,7 +1619,7 @@ class ZohoImporter
         $invoice->refresh();
         $expected = $residualBefore - $amount - $withheld;
 
-        if (abs((float) $invoice->amount_residual - $expected) > self::TOLERANCE) {
+        if (abs(abs((float) $invoice->amount_residual) - $expected) > self::TOLERANCE) {
             throw new ZohoImportException('the invoice was left with '.$invoice->amount_residual.' to pay instead of '.round($expected, 2).'.');
         }
 
@@ -1578,7 +1635,7 @@ class ZohoImporter
         return implode(' - ', array_filter([
             $application['invoice_number'],
             'Zoho payment '.$payment['payment_number'],
-            $payment['payment_mode'] ?: null,
+            ($payment['payment_mode'] ?? null) ?: null,
             filled($payment['reference_number'] ?? null) ? $payment['reference_number'] : null,
         ]));
     }

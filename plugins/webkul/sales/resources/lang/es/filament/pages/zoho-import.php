@@ -103,12 +103,18 @@ return [
     ],
 
     'vendor-bills' => [
-        'paid' => 'Las facturas de proveedor pagadas total o parcialmente requieren importar los pagos a proveedores, lo que no está admitido.',
+        'paid' => 'La factura :bill está pagada en Zoho, pero la exportación no contiene los pagos a proveedores que la saldan. Exporte también los pagos a proveedores.',
         'status' => 'La factura de proveedor tiene un estado no admitido.',
         'journal' => 'La empresa no tiene un diario de facturas correspondiente.',
         'tax-template' => 'La empresa no tiene un impuesto correspondiente con una cuenta para copiar; configure primero su IVA.',
         'invalid-section' => 'El archivo exportado tiene una sección ":section" no válida.',
         'monthly' => 'Facturas de proveedor por mes',
+    ],
+
+    'vendor-payments' => [
+        'currency' => ':payment no está en :currency; solo se pueden importar pagos en :currency.',
+        'unapplied' => ':payment no está aplicado por completo a facturas. Los anticipos aún no se pueden importar.',
+        'missing-bill' => ':payment paga la factura :bill, que no está en la exportación.',
     ],
 
     'errors' => [

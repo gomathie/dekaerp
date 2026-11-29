@@ -103,12 +103,18 @@ return [
     ],
 
     'vendor-bills' => [
-        'paid' => 'Les factures fournisseurs réglées ou partiellement réglées nécessitent un import des paiements fournisseurs, qui n’est pas pris en charge.',
+        'paid' => 'La facture :bill est réglée dans Zoho, mais l’export ne contient pas les paiements fournisseurs qui la règlent. Exportez aussi les paiements fournisseurs.',
         'status' => 'Le statut de la facture fournisseur n’est pas pris en charge.',
         'journal' => 'L’entreprise ne possède pas de journal de factures correspondant.',
         'tax-template' => 'L’entreprise ne possède pas de taxe correspondante avec un compte à copier ; configurez d’abord sa TVA.',
         'invalid-section' => 'Le fichier exporté contient une section ":section" invalide.',
         'monthly' => 'Factures fournisseurs par mois',
+    ],
+
+    'vendor-payments' => [
+        'currency' => ':payment n’est pas en :currency ; seuls les paiements en :currency peuvent être importés.',
+        'unapplied' => ':payment n’est pas entièrement affecté à des factures. Les avances ne peuvent pas encore être importées.',
+        'missing-bill' => ':payment règle la facture :bill, qui ne figure pas dans l’export.',
     ],
 
     'errors' => [

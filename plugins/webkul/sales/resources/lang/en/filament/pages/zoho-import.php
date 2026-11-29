@@ -103,12 +103,18 @@ return [
     ],
 
     'vendor-bills' => [
-        'paid' => 'Paid or partly paid vendor bills require vendor payment import, which is not supported.',
+        'paid' => 'Bill :bill is paid in Zoho, but the export does not hold the vendor payments that settle it. Export the vendor payments too.',
         'status' => 'The vendor bill has an unsupported status.',
         'journal' => 'The company has no matching invoice or bill journal.',
         'tax-template' => 'The company has no matching tax with an account to copy; set up its VAT first.',
         'invalid-section' => 'The export file has an invalid ":section" section.',
         'monthly' => 'Vendor bills by month',
+    ],
+
+    'vendor-payments' => [
+        'currency' => ':payment is not in :currency; only :currency payments can be imported.',
+        'unapplied' => ':payment is not fully applied to bills. Money paid in advance cannot be imported yet.',
+        'missing-bill' => ':payment pays bill :bill, which is not in the export.',
     ],
 
     'errors' => [

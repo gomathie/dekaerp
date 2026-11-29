@@ -54,7 +54,7 @@ class ZohoExport
             }
         }
 
-        foreach (['salesreceipts', 'bills'] as $section) {
+        foreach (['salesreceipts', 'bills', 'vendorpayments'] as $section) {
             // A malformed optional section must never silently omit documents.
             if (array_key_exists($section, $data) && ! is_array($data[$section])) {
                 throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.invalid-section', ['section' => $section]));
@@ -74,7 +74,7 @@ class ZohoExport
         $day = $cutoff->format('Y-m-d');
         $data = $this->data;
 
-        foreach (['estimates', 'invoices', 'bills', 'customerpayments', 'expenses', 'banktransactions', 'salesreceipts', 'journals'] as $section) {
+        foreach (['estimates', 'invoices', 'bills', 'customerpayments', 'vendorpayments', 'expenses', 'banktransactions', 'salesreceipts', 'journals'] as $section) {
             if (! is_array($data[$section] ?? null)) {
                 continue;
             }
@@ -281,6 +281,26 @@ class ZohoExport
     }
 
     /**
+     * Money paid to vendors against bills, oldest first. Optional: an export
+     * without the section has none. Each row names the bank or cash account
+     * it was paid from as `paid_through_account_id` (Zoho's field; an older
+     * export's `account_id` is read the same way).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function vendorPayments(): array
+    {
+        if (! is_array($this->data['vendorpayments'] ?? null)) {
+            return [];
+        }
+
+        return array_map(fn (array $payment): array => $payment + [
+            'paid_through_account_id' => $payment['account_id'] ?? null,
+            'bills'                   => [],
+        ], $this->chronological('vendorpayments'));
+    }
+
+    /**
      * Zoho bank transaction types that are the bank side of a document the
      * import already records (a customer payment, an expense...). Recording
      * them again would count the same money twice.
@@ -321,6 +341,7 @@ class ZohoExport
         $documentIds = array_flip(array_map('strval', [
             ...array_column($this->payments(), 'payment_id'),
             ...array_column($this->expenses(), 'expense_id'),
+            ...array_column($this->vendorPayments(), 'payment_id'),
             ...array_map(fn (array $receipt): string => (string) ($receipt['sales_receipt_id'] ?? $receipt['receipt_id'] ?? ''), $this->salesReceipts()),
         ]));
 
@@ -507,6 +528,10 @@ class ZohoExport
             }
         }
 
+        foreach ($this->vendorPayments() as $payment) {
+            $count($payment['paid_through_account_id']);
+        }
+
         foreach ($this->expenses() as $expense) {
             foreach ($expense['line_items'] ?? [] as $line) {
                 $count($line['account_id'] ?? null);
@@ -557,17 +582,18 @@ class ZohoExport
     public function counts(): array
     {
         return [
-            'accounts'   => count($this->data['chartofaccounts']),
-            'taxes'      => count($this->data['taxes']),
-            'banks'      => count($this->data['bankaccounts']),
-            'items'      => count($this->data['items']),
-            'contacts'   => count($this->data['contacts']),
-            'estimates'  => count($this->data['estimates']),
-            'invoices'   => count($this->data['invoices']),
-            'payments'   => count($this->data['customerpayments']),
-            'expenses'   => count($this->data['expenses']),
-            'receipts'   => count($this->salesReceipts()),
-            'bills'      => count($this->bills()),
+            'accounts'        => count($this->data['chartofaccounts']),
+            'taxes'           => count($this->data['taxes']),
+            'banks'           => count($this->data['bankaccounts']),
+            'items'           => count($this->data['items']),
+            'contacts'        => count($this->data['contacts']),
+            'estimates'       => count($this->data['estimates']),
+            'invoices'        => count($this->data['invoices']),
+            'payments'        => count($this->data['customerpayments']),
+            'expenses'        => count($this->data['expenses']),
+            'receipts'        => count($this->salesReceipts()),
+            'bills'           => count($this->bills()),
+            'vendor_payments' => count($this->vendorPayments()),
         ];
     }
 

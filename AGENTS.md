@@ -1508,7 +1508,16 @@ log named):
 • Zoho vendor bills, 2026-11-28 (backlog B): purchase taxes have distinct
   `purchase:` mapping keys and must map to a purchase tax in the target company.
   Settled bills are refused before writes until their vendor payments can be
-  reproduced; importing them as unpaid would invent payables. The existing
+  reproduced; importing them as unpaid would invent payables. *Superseded
+  2026-11-30 (user: build vendor payments):* a paid or part-paid bill imports
+  when the export's `vendorpayments` apply exactly what Zoho says was paid;
+  each application is posted through the same register as a customer payment
+  (sent, not received) and reconciled with the bill. Still refused: payments
+  short of `payment_made`, money paid in advance (unapplied), a bill missing
+  from the export, another currency. Do not import a paid bill without its
+  payments. Tests: `ZohoImportTest` "imports a paid or part-paid vendor bill
+  with its vendor payment, once" and "refuses a vendor payment it cannot
+  reproduce". The existing
   one-time load, cut-off and bounded-step rules still apply. Tests:
   `ZohoImportTest` vendor-bill and purchase-tax cases. See the dated review index.
 • Invoice reminders, 2026-11-29 (backlog C; owner delegated decisions): automatic

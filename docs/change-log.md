@@ -1,5 +1,32 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, Zoho vendor payments (backlog B follow-up, HiTrace)
+
+- **Why:** user decision 2026-11-30, "build vendor payments". Backlog B refused
+  the whole import when one bill was paid, and most real exports hold paid bills.
+- **How:** `ZohoExport::vendorPayments()` reads the optional `vendorpayments`
+  section (`paid_through_account_id`, `bills[]` applications; `account_id` read
+  the same way). `checkDocuments()` lets a paid or part-paid bill through only
+  when the export's applications equal Zoho's `payment_made` and the balance is
+  the rest; it refuses unapplied money, a bill not in the export and another
+  currency, with localized messages (7 locales). `importPayment()` takes
+  `vendor: true`: same register, `PaymentType::SEND`, bill read past scopes by
+  the company, residual compared in absolute value. One record per payment and
+  bill (`vendor_payment`), so a rerun adds nothing. The comparison adds the
+  payments to the trial balance (payable debited, bank credited) and to the
+  unmatched list; DEKA's side now reads outbound payments too.
+- **Benefit:** HiTrace-type exports with paid bills import instead of failing,
+  and DEKA shows no payable that Zoho has already paid.
+- **Trade-off / risk:** money paid to a vendor in advance (vendor credit) is
+  still refused, naming the payment. Unmatched now also lists DEKA outbound
+  payments that have no Zoho counterpart.
+- **Verification actually run:** DB `aureuserp_testing_claude`. Vendor payment
+  tests: 9 passed, 53 assertions (paid and part-paid imported twice, four
+  refusals, locales). Bill and section filter before the fixture fix: 15 passed,
+  2 failed (the test's bank balance lacked the payment; fixed). Full Zoho folder (import, page,
+  comparisons): 59 passed, 307 assertions, 908 s. `php -l` clean on the 7 locale files and the services.
+- **Rollback:** revert the commit; no schema change.
+
 ## 2026-11-29, backlog D: currency on customer quick-create
 
 - **Why:** a customer added from an invoice could not carry its default currency;

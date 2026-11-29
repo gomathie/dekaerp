@@ -103,12 +103,18 @@ return [
     ],
 
     'vendor-bills' => [
-        'paid' => 'Bili za wauzaji zilizolipwa kikamilifu au kwa sehemu zinahitaji uingizaji wa malipo ya wauzaji, ambao hautumiki.',
+        'paid' => 'Bili :bill imelipwa katika Zoho, lakini faili la uhamishaji halina malipo ya wauzaji yanayoilipa. Hamisha pia malipo ya wauzaji.',
         'status' => 'Bili ya muuzaji ina hali isiyotumika.',
         'journal' => 'Kampuni haina jarida linalolingana la ankara au bili.',
         'tax-template' => 'Kampuni haina kodi inayolingana yenye akaunti ya kunakili; sanidi VAT kwanza.',
         'invalid-section' => 'Faili la uhamishaji lina sehemu ":section" isiyo sahihi.',
         'monthly' => 'Bili za wauzaji kwa mwezi',
+    ],
+
+    'vendor-payments' => [
+        'currency' => ':payment si kwa :currency; malipo kwa :currency pekee yanaweza kuingizwa.',
+        'unapplied' => ':payment haijatumika kikamilifu kwenye bili. Malipo ya mapema bado hayawezi kuingizwa.',
+        'missing-bill' => ':payment inalipa bili :bill, ambayo haipo kwenye faili la uhamishaji.',
     ],
 
     'errors' => [
