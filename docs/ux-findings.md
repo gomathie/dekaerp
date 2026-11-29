@@ -6,6 +6,17 @@
   invoice/payment model, but optional receipts were absent from the export
   counts. Counts now include receipts and bills. Settled bills have an explicit
   preflight refusal so an operator cannot mistake them for unpaid liabilities.
+## Invoice reminders (2026-11-29, backlog C)
+
+- Review and Livewire tests, no browser pass: overdue posted invoices were
+  unselectable because selection served only draft deletion. They can now be
+  selected for reminders, with a separate refusal preventing posted deletion.
+  The native selection cap is 200 for invoice-list bulk operations, including
+  draft deletion, so select-all cannot load an unbounded posted history.
+- Bulk confirmation states the 200-row bound, skipped ineligible rows and daily
+  deduplication. Automatic controls explain activation without a historical
+  batch and the responsible account. PDFs attach in memory rather than leaving
+  a temporary public file.
 
 ## Recurring invoices (2026-11-26, plan #10 Z4)
 

@@ -11,6 +11,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 ## Unreleased
 
 - Zoho import can include unpaid vendor bills and compare their monthly totals. Settled bills are refused until their vendor payments can be reproduced safely.
+- Send reminders with invoice PDFs from the invoice list. Company administrators can opt into automatic reminders after a chosen number of overdue days. Invoice-list bulk selections use batches of up to 200 records.
 
 # CHANGELOG — v1.18.1 — 2026-11-27
 

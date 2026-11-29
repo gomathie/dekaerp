@@ -23,7 +23,11 @@ class CompanySetting extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'ask_sale_currency' => false,
+        'ask_sale_currency'            => false,
+        'invoice_reminders_enabled'    => false,
+        'invoice_reminder_days'        => 7,
+        'invoice_reminder_user_id'     => null,
+        'invoice_reminders_started_at' => null,
     ];
 
     protected $fillable = [
@@ -34,7 +38,11 @@ class CompanySetting extends Model
     protected function casts(): array
     {
         return [
-            'ask_sale_currency' => 'boolean',
+            'ask_sale_currency'            => 'boolean',
+            'invoice_reminders_enabled'    => 'boolean',
+            'invoice_reminder_days'        => 'integer',
+            'invoice_reminder_user_id'     => 'integer',
+            'invoice_reminders_started_at' => 'immutable_datetime',
         ];
     }
 

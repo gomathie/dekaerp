@@ -5,6 +5,7 @@ namespace Webkul\Account\Filament\Resources\InvoiceResource\Actions;
 use Filament\Actions\Action;
 use Webkul\Account\Facades\Account as AccountFacade;
 use Webkul\Account\Models\Move;
+use Webkul\Account\Services\InvoiceReminders;
 use Webkul\Account\Services\MoveWorkflow;
 
 class SendReminderAction extends Action
@@ -27,7 +28,8 @@ class SendReminderAction extends Action
             ->modalDescription(__('accounts::filament/resources/invoice/actions/send-reminder.description'))
             // The button only shows an overdue customer invoice. The service
             // checks again, because a hidden button is not a guard.
-            ->visible(fn (Move $record): bool => app(MoveWorkflow::class)->canSendReminder($record))
+            ->visible(fn (Move $record): bool => app(MoveWorkflow::class)->canSendReminder($record)
+                && InvoiceReminders::maySend(auth()->user(), (int) $record->company_id))
             ->action(fn (Move $record) => AccountFacade::sendInvoiceReminder($record));
     }
 }

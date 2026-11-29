@@ -1492,6 +1492,16 @@ log named):
   reproduced; importing them as unpaid would invent payables. The existing
   one-time load, cut-off and bounded-step rules still apply. Tests:
   `ZohoImportTest` vendor-bill and purchase-tax cases. See the dated review index.
+• Invoice reminders, 2026-11-29 (backlog C; owner delegated decisions): automatic
+  reminders are opt-in per company in `accounts_company_settings`, never in the
+  default-company fallback store. They start on activation and use the active,
+  still-authorized enabling user. The delivery ledger deduplicates automatic
+  reminders by invoice/due date and bulk reminders by invoice/day. Repeat every
+  guard in services; unregistered optional-module permissions mean denied.
+  Attach the shared invoice PDF in memory, use `Partner::recipientsForCompany`,
+  restore authentication and forced-company context, and never make a posted
+  invoice deletable because reminder selection enabled it. Tests:
+  `InvoiceRemindersTest` and `SendReminderTest`; details in `docs/change-log.md`.
 
 • Filament sidebar group override, 2026-11-27 (backlog A, v1.18.0): `resources/views/vendor/filament-panels/components/sidebar/group.blade.php` is Filament's view minus its exception when a group and its items both have icons (it stopped page renders). Re-diff it on every Filament upgrade, with the summary-row override.
 
