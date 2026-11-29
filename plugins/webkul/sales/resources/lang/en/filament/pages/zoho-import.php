@@ -102,6 +102,15 @@ return [
         'differences' => ':count rows differ.',
     ],
 
+    'vendor-bills' => [
+        'paid' => 'Paid or partly paid vendor bills require vendor payment import, which is not supported.',
+        'status' => 'The vendor bill has an unsupported status.',
+        'journal' => 'The company has no matching invoice or bill journal.',
+        'tax-template' => 'The company has no matching tax with an account to copy; set up its VAT first.',
+        'invalid-section' => 'The export file has an invalid ":section" section.',
+        'monthly' => 'Vendor bills by month',
+    ],
+
     'errors' => [
         'empty-file' => 'The uploaded file could not be read.',
         'no-run'     => 'Upload an export first.',

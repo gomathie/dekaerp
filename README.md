@@ -169,8 +169,7 @@ The app includes a `DatabaseDialect` abstraction layer (`MySqlDialect` / `Postgr
 |----------|--------|-------|
 | PostgreSQL 17 | ✅ **Primary** | Production standard |
 | Supabase | ✅ **Supported** | Use the session pooler; see docs/supabase-database.md |
-| MySQL 8.0+ | ⚠️ Supported | Via `MySqlDialect`; not the primary target |
-| SQLite | ⚠️ Dev only | For quick local testing |
+
 
 ---
 

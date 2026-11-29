@@ -102,6 +102,15 @@ return [
         'differences' => ':count lignes diffèrent.',
     ],
 
+    'vendor-bills' => [
+        'paid' => 'Les factures fournisseurs réglées ou partiellement réglées nécessitent un import des paiements fournisseurs, qui n’est pas pris en charge.',
+        'status' => 'Le statut de la facture fournisseur n’est pas pris en charge.',
+        'journal' => 'L’entreprise ne possède pas de journal de factures correspondant.',
+        'tax-template' => 'L’entreprise ne possède pas de taxe correspondante avec un compte à copier ; configurez d’abord sa TVA.',
+        'invalid-section' => 'Le fichier exporté contient une section ":section" invalide.',
+        'monthly' => 'Factures fournisseurs par mois',
+    ],
+
     'errors' => [
         'empty-file' => 'Le fichier chargé n’a pas pu être lu.',
         'no-run'     => 'Chargez d’abord un export.',

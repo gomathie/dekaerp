@@ -1486,6 +1486,13 @@ therefore carries its reasoning, and nobody undoes reasoning they have not read.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Zoho vendor bills, 2026-11-28 (backlog B): purchase taxes have distinct
+  `purchase:` mapping keys and must map to a purchase tax in the target company.
+  Settled bills are refused before writes until their vendor payments can be
+  reproduced; importing them as unpaid would invent payables. The existing
+  one-time load, cut-off and bounded-step rules still apply. Tests:
+  `ZohoImportTest` vendor-bill and purchase-tax cases. See the dated review index.
+
 • Filament sidebar group override, 2026-11-27 (backlog A, v1.18.0): `resources/views/vendor/filament-panels/components/sidebar/group.blade.php` is Filament's view minus its exception when a group and its items both have icons (it stopped page renders). Re-diff it on every Filament upgrade, with the summary-row override.
 
 • A new user signing in after choosing a password gets a fresh session id, 2026-11-27 (v1.18.0): `AcceptInvitation::create()` calls `session()->regenerate()` after `Auth::guard('web')->login()`. Do not remove it (session fixation). Test: security `CompanyAdministratorInvitationTest`.

@@ -12,6 +12,39 @@ for the task/question log this change log is paired with.
 > "unreleased" and is dated before 2026-11-25 is therefore in production;
 > the headings are left as written at the time.
 
+## 2026-11-28, backlog B: Zoho vendor bills (verified)
+
+- **Why:** sales receipts already normalized into invoices and payments, but
+  vendor bills were not replayed or included in the comparison. Silently
+  dropping either optional section would hide missing liabilities or sales.
+- **How:** `ZohoExport` reads bills, includes them in cut-off filtering, account
+  and tax usage, and reports both optional counts. `MappingProposer` keeps
+  purchase taxes separate from sales taxes and retains vendors used by bills.
+  `ZohoImporter` reuses the move builder with purchase journals and purchase
+  taxes, preserving document rounding, draft/void states, period locks and
+  per-document Zoho IDs. The runner's existing 45-second step machinery is
+  reused. `ZohoComparison` adds monthly bills, unmatched bills and their
+  trial-balance entries.
+- **Benefit:** unpaid liabilities can be imported and compared without creating
+  a parallel ledger builder or bypassing existing accounting rules.
+- **Trade-off / risk:** paid and partly paid bills are refused before writes:
+  vendor-payment import is not implemented. Unknown bill states and malformed
+  optional sections fail closed. No managed database or company 5 was used.
+- **Verification actually run so far:** dedicated local database
+  `aureuserp_testing_zoho_receipts_bills`; first focused run, 3 cases with
+  warnings, 11 assertions, exit 0. Affected Zoho run: 45 cases, 199 assertions,
+  exit 0, 1408.18 seconds; every warning was the disposable snapshot's absent
+  `.env` read by phpdotenv. Added an empty file only to the test volume. The
+  `SaleFeature` run passed 283 tests / 1,084 assertions, exit 0, 969.70 seconds,
+  including the later status, malformed-section and taxable-bill tests. After
+  localization, dedicated database `aureuserp_testing_zoho_receipts_bills_final`:
+  7 tests / 66 assertions and 2 tests / 4 assertions passed, no warnings.
+  Sales translation checker: six passed, zero failed. All seven locale files
+  passed `php -l`; Pint and `git diff --check` passed. No browser pass.
+- **Rollback:** revert this item's Zoho service, test and documentation edits;
+  no schema change. Already imported bills are ordinary accounting records and
+  must follow the normal cancellation/locked-period rules, not be deleted.
+
 ## 2026-11-27, hotfix v1.18.1: Record payment dialog loop (DEKAERP-2C); What's New cache key
 
 - **Why:** right after v1.18.0, opening Record payment on the invoice list exhausted 256 MB in production (Sentry DEKAERP-2C). In `RecordSeveralAction::allocationsRepeater()` a Placeholder named `name` rendered `$get('name')`, its own state, which evaluated itself forever (Xdebug: infinite loop in action-modal.blade.php). The same repeater is on the customer payment form. Agent B's tests called the service and checked the button but never mounted the dialog. Separately, What's New did not list v1.18.0: `loadReleases()` cached on `filemtime()`, which this deploy kept.

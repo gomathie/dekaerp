@@ -7,6 +7,23 @@ Note: this is a working log, separate from [`AGENTS.md`](../AGENTS.md) (Laravel
 Boost guidelines the agent follows) and [`CHANGELOG.md`](../CHANGELOG.md)
 (release notes). Code-change details go in [`docs/change-log.md`](change-log.md).
 
+## 2026-11-28 — delegated backlog A–J
+
+**Requested:** Continue to the end while the owner is away for seven hours;
+make the remaining decisions and record everything for review. The owner chose
+the DEKA bank/cash/Mobile Money template for A. Decision prompts for vendor
+payments, messaging providers and landing-page choices are delegated for this
+session. Existing production, company 5 and unrelated work remain outside scope.
+
+**Review index:** `docs/backlog-review-2026-11-28.md`. A is verified on
+`feature/r4-statement` (136 tests, 365 assertions; Pint, translations, locale
+syntax and diff checks passed). B is verified on
+`feature/zoho-receipts-bills`: Sales suite 283 passed / 1,084 assertions, then
+localized focused runs 9 passed / 70 assertions; six translation checks,
+locale syntax, Pint and diff checks passed. Paid bills are deliberately refused
+until vendor payments are supported. Later items are pending. The review index states
+the actual status and limitations, rather than treating planned work as done.
+
 ## 2026-11-27
 
 **Requested:** Finish backlog part B (U98, U99, U97, U95+U96, U100, then

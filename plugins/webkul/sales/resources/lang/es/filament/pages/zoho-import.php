@@ -102,6 +102,15 @@ return [
         'differences' => ':count filas difieren.',
     ],
 
+    'vendor-bills' => [
+        'paid' => 'Las facturas de proveedor pagadas total o parcialmente requieren importar los pagos a proveedores, lo que no está admitido.',
+        'status' => 'La factura de proveedor tiene un estado no admitido.',
+        'journal' => 'La empresa no tiene un diario de facturas correspondiente.',
+        'tax-template' => 'La empresa no tiene un impuesto correspondiente con una cuenta para copiar; configure primero su IVA.',
+        'invalid-section' => 'El archivo exportado tiene una sección ":section" no válida.',
+        'monthly' => 'Facturas de proveedor por mes',
+    ],
+
     'errors' => [
         'empty-file' => 'No se pudo leer el archivo subido.',
         'no-run'     => 'Primero suba una exportación.',

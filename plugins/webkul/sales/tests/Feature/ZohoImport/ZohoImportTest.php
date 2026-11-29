@@ -66,6 +66,119 @@ beforeEach(function () {
     app()->forgetInstance(CompanyContext::class);
 });
 
+it('imports an unpaid vendor bill once and includes it in both comparisons', function () {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $data['chartofaccounts'][] = ['account_id' => 'A-AP', 'account_name' => 'Accounts Payable', 'account_type' => 'accounts_payable', 'account_code' => ''];
+    $data['bills'] = [[
+        'bill_id' => 'BILL-1', 'bill_number' => 'VENDOR-001', 'vendor_id' => 'V-1',
+        'date' => '2025-04-15', 'due_date' => '2025-05-15', 'status' => 'open',
+        'currency_code' => 'GHS', 'is_inclusive_tax' => false,
+        'sub_total' => 25, 'tax_total' => 0, 'total' => 25, 'balance' => 25,
+        'line_items' => [['name' => 'Synthetic vendor service', 'description' => '', 'account_id' => 'A-TRAVEL', 'quantity' => 1, 'rate' => 25, 'item_total' => 25]],
+    ]];
+    $export = ZohoExport::fromJson(json_encode($data));
+    $mapping = zohoApprovedMapping($this->company, $export);
+    zohoImport($this->company, $export, $mapping);
+    zohoImport($this->company, $export, $mapping);
+
+    $bills = Move::withoutGlobalScopes()->where('company_id', $this->company->id)->where('move_type', MoveType::IN_INVOICE)->get();
+    expect($bills)->toHaveCount(1)
+        ->and($bills->first()->state)->toBe(MoveState::POSTED)
+        ->and((float) $bills->first()->amount_residual)->toBe(25.0);
+    $comparison = app(ZohoComparison::class);
+    expect(collect($comparison->compare($this->company, $export, $mapping))->where('status', 'DIFF')->values()->all())->toBe([])
+        ->and($comparison->unmatched($this->company, $export, $mapping))->toBe([])
+        ->and($export->before(new DateTimeImmutable('2025-04-15'))->bills())->toBe([]);
+});
+
+it('refuses a settled or unsupported vendor bill before writing any document', function (string $status, string $message) {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $data['bills'] = [[
+        'bill_id' => 'BILL-PAID', 'bill_number' => 'VENDOR-PAID', 'vendor_id' => 'V-1',
+        'date' => '2025-04-15', 'status' => $status, 'total' => 25, 'balance' => 0,
+        'line_items' => [],
+    ]];
+    $export = new ZohoExport($data);
+    expect(fn () => zohoImport($this->company, $export))->toThrow(ZohoImportException::class, $message)
+        ->and(Move::withoutGlobalScopes()->where('company_id', $this->company->id)->count())->toBe(0);
+})->with([
+    ['paid', 'vendor payment import'],
+    ['partially_paid', 'vendor payment import'],
+    ['unexpected', 'unsupported status'],
+]);
+
+it('keeps purchase tax mappings separate from sales tax on vendor bills', function () {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $invoice = $data['invoices'][0];
+    $data['bills'] = [array_replace($invoice, ['bill_id' => 'TAX-BILL', 'bill_number' => 'TAX-001', 'vendor_id' => 'V-1', 'status' => 'draft'])];
+    $export = new ZohoExport($data);
+    $mapping = zohoApprovedMapping($this->company, $export);
+    $taxes = $export->lineTaxes();
+    $purchase = array_filter($taxes, fn (array $tax): bool => $tax['purchase']);
+
+    expect($purchase)->not->toBeEmpty();
+
+    foreach ($purchase as $key => $tax) {
+        expect($key)->toStartWith('purchase:');
+        if ($mapping['taxes'][$key]['action'] === 'map') {
+            expect(\Webkul\Account\Models\Tax::withoutGlobalScopes()->findOrFail($mapping['taxes'][$key]['deka_tax_id'])->type_tax_use)
+                ->toBe(\Webkul\Account\Enums\TypeTaxUse::PURCHASE);
+        }
+    }
+
+    $key = array_key_first($purchase);
+    $mapping['taxes'][$key]['action'] = 'map';
+    $mapping['taxes'][$key]['deka_tax_id'] = \Webkul\Account\Models\Tax::withoutGlobalScopes()
+        ->where('company_id', $this->company->id)
+        ->where('type_tax_use', \Webkul\Account\Enums\TypeTaxUse::SALE)->firstOrFail()->id;
+
+    expect(fn () => zohoImport($this->company, $export, $mapping))
+        ->toThrow(ZohoImportException::class, 'to a tax this company does not have')
+        ->and(Move::withoutGlobalScopes()->where('company_id', $this->company->id)->count())->toBe(0);
+});
+
+it('refuses malformed optional document sections instead of dropping them', function (string $section) {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $data[$section] = 'invalid';
+
+    expect(fn () => ZohoExport::fromJson(json_encode($data)))
+        ->toThrow(ZohoImportException::class, 'invalid "'.$section.'" section');
+})->with(['bills', 'salesreceipts']);
+
+it('computes a taxable vendor bill through the purchase tax builder', function () {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $bill = array_replace($data['invoices'][0], [
+        'bill_id' => 'BILL-TAXED', 'bill_number' => 'VENDOR-TAXED', 'vendor_id' => 'V-1', 'status' => 'draft',
+    ]);
+    foreach ($bill['line_items'] as &$line) {
+        $line['item_id'] = null;
+        $line['account_id'] = 'A-TRAVEL';
+    }
+    unset($line);
+    $data['bills'] = [$bill];
+    $export = new ZohoExport($data);
+    zohoImport($this->company, $export);
+    $move = Move::withoutGlobalScopes()->where('company_id', $this->company->id)->where('move_type', MoveType::IN_INVOICE)->firstOrFail();
+
+    expect($move->state)->toBe(MoveState::DRAFT)
+        ->and((float) $move->amount_total)->toBe((float) $bill['total'])
+        ->and((float) $move->amount_tax)->toBe((float) $bill['tax_total']);
+    foreach ($move->lines()->with('taxes')->get() as $moveLine) {
+        foreach ($moveLine->taxes as $tax) {
+            expect($tax->type_tax_use)->toBe(\Webkul\Account\Enums\TypeTaxUse::PURCHASE);
+        }
+    }
+});
+
+it('names vendor bill import messages in every plugin locale', function () {
+    foreach (['ar', 'en', 'es', 'fr', 'pt_BR', 'ru', 'sw'] as $locale) {
+        foreach (['paid', 'status', 'journal', 'tax-template', 'invalid-section', 'monthly'] as $name) {
+            $key = 'sales::filament/pages/zoho-import.vendor-bills.'.$name;
+            expect(\Illuminate\Support\Facades\Lang::hasForLocale($key, $locale))->toBeTrue();
+        }
+    }
+});
+
 it('proposes a mapping of accounts, taxes, banks, items, contacts and numbering', function () {
     $mapping = zohoApprovedMapping($this->company, $this->export);
 
