@@ -1821,6 +1821,17 @@ log named):
     If a company's own server or SMS provider fails, **never** fall back to
     the application's (user, 2026-11-11). Record the failure for the Super
     Admin, without secrets, and leave the message failed so it can be retried.
+    *Built for email 2026-11-30:* the resolver is
+    `Support\Services\CompanyMailer`. Every sender goes through
+    `CompanyMailer::deliver($companyId, ...)` and `fromAddress($companyId)`
+    with the record's company (EmailService `companyId:`, chatter, purchase
+    orders, invitations, email templates). Never call `Mail::to()` directly
+    in new sending code. A Super Admin sets it with "Email and SMS" on the
+    company page; a test message must pass before it is used, a failed test
+    changes nothing, and local or private hosts are refused (SSRF). The
+    password is encrypted and never shown. Test: support
+    `Workflows/CompanyMailServerTest`. SMS (Twilio, Africa's Talking, mNotify
+    BMS) is the next piece.
   - A tampered Livewire update is a client error, not a server fault:
     `CannotUpdateLockedPropertyException` is excluded from reporting and answers
     400 (`bootstrap/app.php`). Sentry 151536596 came from an unauthenticated

@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, D16 email piece: a company's own mail server
+
+- **Why:** D16 (user 2026-11-11), started 2026-11-30 with the user's choices: a button on the company page, email first, then SMS (Twilio, Africa's Talking, mNotify BMS).
+- **How:** table `support_company_mail_servers` (one row per company, password encrypted, safe failure code only). `CompanyMailer` (support): `for()`, `fromAddress()`, `deliver()` by the record's company; `saveAndTest()` and `turnOff()` for an active Super Admin only. A test message to the Super Admin must pass before the server is saved active; a failed test saves nothing. Host must be public (no localhost or private ranges). Senders routed through it: `EmailService` (new `companyId:` passed by invoices, sales orders, followers), chatter notifications, purchase-order mail, user invitations (both paths), email templates. "Email and SMS" action on the company view and edit pages; 7 locales.
+- **Benefit:** a client's mail can leave from its own domain and pass DMARC. Without a server, nothing changes.
+- **Trade-off / risk:** a company server that fails makes that company's mail fail (no fallback, user rule); the failure is stored and reported to Sentry without the server reply. Mail sent with no record company (some recruitment mails) uses the session's company, as before.
+- **Verification actually run:** `aureuserp_testing_claude`. `CompanyMailServerTest` 13 passed, 95 assertions. Regression: chatter `MailSenderTest`, accounts `SendReminderTest`, sales `OrderRecipientsTest`, security `CompanyAdministratorInvitationTest`: 64 passed, 201 assertions. `php -l` on all touched files and the 7 locale files; Pint.
+- **Rollback:** revert commit 4f70838cd; the migration only adds a table.
+
 ## 2026-11-30, Expenses and supplier bills named apart
 
 - **Why:** user asked how expenses are recorded and whether Bills should be called Expenses. Both screens sit in the same vendor menu; the user chose clearer names over a rename.
