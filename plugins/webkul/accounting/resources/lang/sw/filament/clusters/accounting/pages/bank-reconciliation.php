@@ -7,9 +7,10 @@ return [
 
     'import' => [
         'label'                => 'Leta taarifa',
-        'description'          => 'Pakia faili la CSV kutoka benki yako. Toa nambari ya kila safu wima, ukianza na 1 upande wa kushoto. Kila akaunti ya benki inakumbuka safu wima zake kwa wakati ujao; benki ikihamisha safu wima, inapatikana tena kwa kichwa chake.',
+        'description'          => 'Pakia taarifa. Pakua kiolezo cha DEKA cha akaunti hii ukijaze: faili hilo halihitaji nambari za safu. Au pakia CSV ya benki yako na uandike nambari za safu. Kila akaunti hukumbuka safu zake kwa mara nyingine.',
         'journal'              => 'Akaunti ya benki',
-        'file'                 => 'Faili la taarifa (CSV)',
+        'file'                 => 'Faili la taarifa',
+        'file-help'            => 'Tumia kiolezo cha DEKA (Excel au CSV), au CSV ya benki yako. Faili la kiolezo halihitaji nambari za safu. Nambari hapa chini ni za faili la benki.',
         'name'                 => 'Jina la taarifa',
         'date-format'          => 'Muundo wa tarehe',
         'has-header'           => 'Mstari wa kwanza ni kichwa',
@@ -29,6 +30,16 @@ return [
             'reference' => 'Safu wima ya kumbukumbu',
             'balance'   => 'Safu wima ya salio',
         ],
+    ],
+
+    'template' => [
+        'label'       => 'Pakua kiolezo cha DEKA',
+        'heading'     => 'Pakua kiolezo cha taarifa',
+        'description' => 'Vichwa hubaki kwa Kiingereza ili faili liingie katika kila lugha. Jaza salio la kufungua na la kufunga, tarehe, na mstari mmoja kwa kila muamala. Pesa zilizoingia na zilizotoka ziko kwenye safu tofauti. Andika kiasi kwa nukta, kwa mfano 1250.50.',
+        'submit'      => 'Pakua',
+        'format'      => 'Aina ya faili',
+        'excel'       => 'Excel',
+        'csv'         => 'CSV',
     ],
 
     'match-all' => [

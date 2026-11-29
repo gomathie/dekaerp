@@ -1519,6 +1519,17 @@ log named):
   - “Create the next invoice now” uses the next scheduled period and advances
     it. Pausing or stopping a template does not modify existing drafts.
 
+• DEKA statement template, 2026-11-28 (plan #9 R-4, user-approved layout
+  2026-11-25): one template for cash, bank and Mobile Money. Headings stay
+  English on the way back in (`StatementTemplate`), so a download in another
+  language still imports. Opening plus money in minus money out must equal
+  the closing balance, or the import is refused with the difference. A
+  different currency is refused and never converted. Excel must be this
+  layout. A repeated reference on the same journal is skipped. A formula
+  cell is refused. Another company's journal is refused in
+  `BankReconciliation::bankJournal()`. Do not add per-bank presets. Test:
+  accounting `StatementTemplateTest`.
+
 • SaaS administration review, 2026-10-28
   (`docs/completed/saas-administration-billing-audit-plan.md`, review block):
   - A tenant role row exists only inside its membership: composite foreign key

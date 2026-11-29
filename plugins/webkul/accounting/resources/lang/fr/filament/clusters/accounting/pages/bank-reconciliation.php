@@ -7,9 +7,10 @@ return [
 
     'import' => [
         'label'                => 'Importer un relevé',
-        'description'          => 'Téléversez le fichier CSV de votre banque. Indiquez le numéro de chaque colonne, en comptant à partir de 1 à gauche. Chaque compte bancaire retient ses colonnes pour la prochaine fois ; si la banque déplace une colonne, elle est retrouvée par son titre.',
+        'description'          => 'Téléversez un relevé. Téléchargez le modèle DEKA de ce compte et remplissez-le : ce fichier n\'a pas besoin de numéros de colonnes. Ou téléversez le CSV de votre banque et numérotez les colonnes. Chaque compte retient ses colonnes pour la prochaine fois.',
         'journal'              => 'Compte bancaire',
-        'file'                 => 'Fichier du relevé (CSV)',
+        'file'                 => 'Fichier du relevé',
+        'file-help'            => 'Utilisez le modèle DEKA (Excel ou CSV), ou le CSV de votre banque. Un fichier au modèle n\'a pas besoin de numéros de colonnes. Les numéros ci-dessous servent pour un fichier de banque.',
         'name'                 => 'Nom du relevé',
         'date-format'          => 'Format de date',
         'has-header'           => 'La première ligne est un en-tête',
@@ -29,6 +30,16 @@ return [
             'reference' => 'Colonne référence',
             'balance'   => 'Colonne solde',
         ],
+    ],
+
+    'template' => [
+        'label'       => 'Télécharger le modèle DEKA',
+        'heading'     => 'Télécharger le modèle de relevé',
+        'description' => 'Les titres restent en anglais pour que le fichier s\'importe dans toutes les langues. Indiquez les soldes d\'ouverture et de clôture, les dates, et une ligne par opération. Les entrées et les sorties ont chacune leur colonne. Écrivez les montants avec un point, par exemple 1250.50.',
+        'submit'      => 'Télécharger',
+        'format'      => 'Type de fichier',
+        'excel'       => 'Excel',
+        'csv'         => 'CSV',
     ],
 
     'match-all' => [

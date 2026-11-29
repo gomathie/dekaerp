@@ -51,6 +51,25 @@ account), 2 (Match all suggested), 3 (remembered column mapping) and 4
 counting. The DEKA statement template (below) is built and waiting for its
 test run.
 
+*Tested 2026-11-28 on `feature/r4-statement` (branched from `feature/plan9-r4`).*
+Balance cards, Match all suggested, remembered column mapping and the DEKA
+statement template are in this branch. Bank presets were not built: one DEKA
+template covers cash, bank and Mobile Money (user-approved layout, 2026-11-25).
+Excel and CSV, downloaded from the import dialog, pre-filled with the account
+and currency. Headings stay English on the way back in. A file in that layout
+needs no column mapping. Opening plus money in minus money out must equal the
+closing balance, or the import is refused with the difference. Another
+currency is refused and never converted. A repeated reference on the same
+account is skipped. A formula cell is refused. Another company's account is
+refused. Database `aureuserp_testing_r4_statement`: accounting feature suite
+135 passed, 351 assertions, before the download labels were added.
+`StatementTemplateTest` "names the template download in every language":
+1 passed, 14 assertions. `translations:check --plugin=accounting`: 6 passed,
+0 failed. `php -l` clean on the seven page locale files. The suite
+had died on load because `BankReconciliationTest` declared `journalCard()`
+and `JournalCardAgreementTest` already had that name; the balance-card helper
+is `reconciliationCard()`.
+
 User, 2026-11-20: "Mobile Money, bank and cash reconcile cleanly in Zoho; we
 should have that too." We have the base already (accounting plan A3,
 Accounting → Bank Reconciliation: CSV import per cash/bank journal, match a

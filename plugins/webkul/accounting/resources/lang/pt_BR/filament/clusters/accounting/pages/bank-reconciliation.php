@@ -7,9 +7,10 @@ return [
 
     'import' => [
         'label'                => 'Importar extrato',
-        'description'          => 'Envie o arquivo CSV do seu banco. Informe o número de cada coluna, contando a partir de 1 à esquerda. Cada conta bancária lembra suas colunas para a próxima vez; se o banco mover uma coluna, ela é encontrada de novo pelo título.',
+        'description'          => 'Envie um extrato. Baixe o modelo DEKA desta conta e preencha-o: esse arquivo não precisa de números de coluna. Ou envie o CSV do seu banco e numere as colunas. Cada conta lembra as colunas para a próxima vez.',
         'journal'              => 'Conta bancária',
-        'file'                 => 'Arquivo do extrato (CSV)',
+        'file'                 => 'Arquivo do extrato',
+        'file-help'            => 'Use o modelo DEKA (Excel ou CSV), ou o CSV do seu banco. Um arquivo no modelo não precisa de números de coluna. Os números abaixo são para um arquivo do banco.',
         'name'                 => 'Nome do extrato',
         'date-format'          => 'Formato de data',
         'has-header'           => 'A primeira linha é um cabeçalho',
@@ -29,6 +30,16 @@ return [
             'reference' => 'Coluna de referência',
             'balance'   => 'Coluna de saldo',
         ],
+    ],
+
+    'template' => [
+        'label'       => 'Baixar modelo DEKA',
+        'heading'     => 'Baixar o modelo de extrato',
+        'description' => 'Os títulos ficam em inglês para o arquivo importar em qualquer idioma. Preencha os saldos inicial e final, as datas e uma linha por lançamento. Entradas e saídas ficam em colunas separadas. Escreva os valores com ponto, por exemplo 1250.50.',
+        'submit'      => 'Baixar',
+        'format'      => 'Tipo de arquivo',
+        'excel'       => 'Excel',
+        'csv'         => 'CSV',
     ],
 
     'match-all' => [

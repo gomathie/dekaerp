@@ -26,7 +26,9 @@ use Webkul\Account\Models\MoveLine;
 use Webkul\Account\Models\Payment;
 use Webkul\Account\Services\MoveWorkflow;
 use Webkul\Account\Services\Reconciler;
+use Maatwebsite\Excel\Facades\Excel;
 use Webkul\Accounting\Exceptions\CannotReconcile;
+use Webkul\Partner\Services\ContactImporter;
 use Webkul\PluginManager\Support\PluginEntitlement;
 use Webkul\Support\Services\CompanyContext;
 
@@ -160,6 +162,144 @@ class BankReconciliation
 
             return $statement;
         });
+    }
+
+    /**
+     * The DEKA statement template for one journal, its name and currency
+     * filled in. Through bankJournal(), so another company's journal (or one
+     * the user may not reconcile) is refused, not described.
+     *
+     * @return list<list<string>>
+     */
+    public function templateRows(Journal|int $journal): array
+    {
+        $journal = $this->bankJournal($journal instanceof Journal ? $journal->getKey() : $journal);
+
+        return app(StatementTemplate::class)->rows($journal, $this->currencyCode($journal));
+    }
+
+    /**
+     * Import an uploaded statement, whatever its layout: a file in the DEKA
+     * layout (CSV or Excel) needs no mapping; any other CSV goes through the
+     * column mapping. An Excel file must use the DEKA layout, because the
+     * column mapping only reads CSV.
+     *
+     * @param  array<string, mixed>  $map
+     * @return array{statement: BankStatement, imported: int, duplicates: int}
+     */
+    public function importUpload(Journal $journal, string $path, ?string $extension, array $map, ?string $name = null, ?float $closingBalance = null): array
+    {
+        $journal = $this->bankJournal($journal->getKey());
+
+        $isExcel = in_array(strtolower((string) $extension), ['xlsx', 'xls'], true);
+
+        $rows = $isExcel
+            ? (Excel::toArray(new class {}, $path, null, ContactImporter::readerTypeFor($extension))[0] ?? [])
+            : $this->readRows($path, false)[1];
+
+        $template = app(StatementTemplate::class);
+
+        if ($template->matches($rows)) {
+            return $this->importTemplate($journal, $template->parse($rows, $this->currencyCode($journal)), $name);
+        }
+
+        if ($isExcel) {
+            throw CannotReconcile::notTemplate();
+        }
+
+        $statement = $this->import($journal, $path, $map, $name, $closingBalance);
+
+        return [
+            'statement'  => $statement,
+            'imported'   => BankStatementLine::query()->where('statement_id', $statement->id)->count(),
+            'duplicates' => 0,
+        ];
+    }
+
+    /**
+     * Write a parsed DEKA statement. Its opening and closing balances are the
+     * statement's own (balance_start / balance_end_real), so the balance
+     * check reads what the bank said. A line whose Reference this account
+     * already has is skipped: importing the same file twice must not count
+     * money twice. A file with nothing new is refused rather than leaving an
+     * empty statement behind.
+     *
+     * @param  array{opening: float, closing: float, currency: string, from: ?Carbon, to: ?Carbon, lines: list<array{date: Carbon, amount: float, payment_reference: string, partner_name: ?string, reference: ?string}>}  $parsed
+     * @return array{statement: BankStatement, imported: int, duplicates: int}
+     */
+    protected function importTemplate(Journal $journal, array $parsed, ?string $name): array
+    {
+        return DB::transaction(function () use ($journal, $parsed, $name): array {
+            // Locked so two uploads of one file cannot both see its
+            // references as new.
+            $journal = Journal::query()->whereKey($journal->id)->lockForUpdate()->firstOrFail();
+
+            $references = collect($parsed['lines'])->pluck('reference')->filter()->unique()->values();
+
+            $known = $references->isEmpty() ? collect() : BankStatementLine::query()
+                ->where('company_id', $journal->company_id)
+                ->where('journal_id', $journal->id)
+                ->whereIn('transaction_details->reference', $references->all())
+                ->pluck('transaction_details')
+                ->map(fn ($details): ?string => (is_array($details) ? $details : (array) json_decode((string) $details, true))['reference'] ?? null)
+                ->filter()
+                ->flip();
+
+            $new = array_values(array_filter($parsed['lines'], fn (array $line): bool => $line['reference'] === null || ! $known->has($line['reference'])));
+
+            if ($new === []) {
+                throw CannotReconcile::nothingNew();
+            }
+
+            $dates = collect($parsed['lines'])->pluck('date');
+            $from = $parsed['from'] ?? $dates->min();
+            $to = $parsed['to'] ?? $dates->max();
+
+            $statement = BankStatement::create([
+                'company_id'       => $journal->company_id,
+                'journal_id'       => $journal->id,
+                'name'             => $name ?: __('accounting::bank-reconciliation.statement-name', [
+                    'from' => $from->toDateString(),
+                    'to'   => $to->toDateString(),
+                ]),
+                'date'             => $dates->max()->toDateString(),
+                'balance_start'    => $parsed['opening'],
+                'balance_end'      => $parsed['closing'],
+                'balance_end_real' => $parsed['closing'],
+                'is_completed'     => false,
+            ]);
+
+            foreach ($new as $sort => $line) {
+                $statementLine = new BankStatementLine([
+                    'sort'              => $sort + 1,
+                    'statement_id'      => $statement->id,
+                    'journal_id'        => $journal->id,
+                    'currency_id'       => $this->currencyId($journal),
+                    'date'              => $line['date'],
+                    'amount'            => $line['amount'],
+                    'payment_reference' => $line['payment_reference'],
+                    'partner_name'      => $line['partner_name'],
+                ]);
+
+                // Not fillable: only this import sets the reference that the
+                // duplicate check reads.
+                // The model has no cast for this json column, so it is encoded here.
+                $statementLine->forceFill([
+                    'transaction_details' => $line['reference'] !== null ? json_encode(['reference' => $line['reference']]) : null,
+                ])->save();
+            }
+
+            return [
+                'statement'  => $statement,
+                'imported'   => count($new),
+                'duplicates' => count($parsed['lines']) - count($new),
+            ];
+        });
+    }
+
+    protected function currencyCode(Journal $journal): string
+    {
+        return (string) (($journal->currency_id ? $journal->currency : null) ?? $journal->company?->currency)?->name;
     }
 
     /**

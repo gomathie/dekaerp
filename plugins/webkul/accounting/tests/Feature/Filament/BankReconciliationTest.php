@@ -238,7 +238,12 @@ it('does not reach another company\'s statement line', function () {
  * column mapping remembered per journal.
  */
 
-function journalCard(BankReconciliation $service, Journal $journal): ?array
+/**
+ * Named apart from JournalCardAgreementTest's journalCard(): Pest loads
+ * every file in the suite into one process, and a second journalCard()
+ * stops the suite before any test runs.
+ */
+function reconciliationCard(BankReconciliation $service, Journal $journal): ?array
 {
     return collect($service->balances())->first(fn (array $card): bool => $card['journal']->id === $journal->id);
 }
@@ -264,7 +269,7 @@ it('shows an account as clean when the statement and the books agree and nothing
     $line = BankStatementLine::query()->where('statement_id', $statement->id)->firstOrFail();
     $this->service->bookToAccount($line, AccountHelper::account('income'));
 
-    $card = journalCard($this->service, $journal);
+    $card = reconciliationCard($this->service, $journal);
 
     expect($card['statement'])->toBe(200.0)
         ->and($card['book'])->toBe(200.0)
@@ -283,7 +288,7 @@ it('counts the lines still to match and shows the difference they leave', functi
     $first = BankStatementLine::query()->where('statement_id', $statement->id)->orderBy('sort')->firstOrFail();
     $this->service->bookToAccount($first, AccountHelper::account('income'));
 
-    $card = journalCard($this->service, $journal);
+    $card = reconciliationCard($this->service, $journal);
 
     expect($card['statement'])->toBe(250.0)
         ->and($card['book'])->toBe(200.0)
@@ -300,7 +305,7 @@ it('shows a cash journal without a statement as having none', function () {
         'default_account_id' => Account::factory()->create(['account_type' => AccountType::ASSET_CASH])->id,
     ]);
 
-    $card = journalCard($this->service, $cash);
+    $card = reconciliationCard($this->service, $cash);
 
     expect($card['state'])->toBe('none')
         ->and($card['statement'])->toBeNull()
@@ -315,12 +320,12 @@ it('never shows another company\'s bank or cash journals in the balance check', 
     $companies = fn (): array => collect($this->service->balances())->map(fn (array $card): int => $card['journal']->company_id)->unique()->values()->all();
 
     expect($companies())->toBe([$own->company_id])
-        ->and(journalCard($this->service, $foreign))->toBeNull();
+        ->and(reconciliationCard($this->service, $foreign))->toBeNull();
 
     CompanyHelper::actingAsCompanyUser($own->company_id, [BankReconciliation::PERMISSION]);
 
     expect($companies())->toBe([$own->company_id])
-        ->and(journalCard($this->service, $foreign))->toBeNull();
+        ->and(reconciliationCard($this->service, $foreign))->toBeNull();
 });
 
 it('takes the closing balance from the balance column on the statement\'s last day', function () {
@@ -357,8 +362,8 @@ it('continues a statement without a closing balance from the previous one', func
 
     expect((float) $second->balance_start)->toBe(100.0)
         ->and((float) $second->balance_end_real)->toBe(70.0)
-        ->and(journalCard($this->service, $journal)['statement'])->toBe(70.0)
-        ->and(journalCard($this->service, $journal)['date'])->toBe('2026-11-05');
+        ->and(reconciliationCard($this->service, $journal)['statement'])->toBe(70.0)
+        ->and(reconciliationCard($this->service, $journal)['date'])->toBe('2026-11-05');
 });
 
 it('chains the balances of statements imported before the balance check', function () {
