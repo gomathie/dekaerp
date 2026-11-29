@@ -33,6 +33,7 @@ use Webkul\Account\Filament\Resources\InvoiceResource;
 use Webkul\Account\Filament\Resources\InvoiceResource\Pages\CreateInvoice;
 use Webkul\Account\Filament\Resources\InvoiceResource\Support\InvoiceSchemaRegistry;
 use Webkul\Account\Filament\Resources\JournalResource;
+use Webkul\Account\Filament\Resources\PartnerResource\Schemas\AccountPartnerSchema;
 use Webkul\Account\Models\FiscalPosition;
 use Webkul\Account\Models\Journal;
 use Webkul\Account\Models\Move;
@@ -131,6 +132,7 @@ class InvoiceForm
                                                     ->label(__('partners::filament/resources/partner.form.sections.general.fields.phone'))
                                                     ->tel()
                                                     ->maxLength(255),
+                                                AccountPartnerSchema::defaultCurrencyField(),
                                             ])
                                             ->createOptionAction(fn (Action $action) => $action
                                                 ->visible(fn (): bool => (bool) Auth::user()?->can('create', BasePartner::class)))

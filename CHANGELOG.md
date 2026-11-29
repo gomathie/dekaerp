@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+- Choose a default currency when adding a customer from an invoice. Invoices and quotations follow the customer's usable currency.
+
 # CHANGELOG — v1.18.1 — 2026-11-27
 
 ### Fixes

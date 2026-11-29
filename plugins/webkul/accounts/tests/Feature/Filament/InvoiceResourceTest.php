@@ -18,6 +18,7 @@ use Webkul\Account\Filament\Resources\InvoiceResource\Pages\ListInvoices;
 use Webkul\Account\Filament\Resources\InvoiceResource\Pages\ViewInvoice;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Services\SaleCurrencyQuestion;
+use Webkul\Account\Support\DocumentCurrency;
 use Webkul\Partner\Models\Partner;
 use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
@@ -548,3 +549,44 @@ it('registers a full payment and marks the invoice paid through the action', fun
 
     expect($invoice->refresh()->payment_state)->toBe(PaymentState::PAID);
 });
+
+it('keeps the quick-created customer currency and applies it to the invoice', function () {
+    FilamentHelper::actingAs(['view_any_account_invoice', 'create_account_invoice', 'create_partner_partner']);
+    $currency = AccountHelper::otherCurrency();
+    $currency->forceFill(['active' => true])->save();
+    AccountHelper::setCurrencyRate($currency, 10);
+
+    $component = Livewire::test(CreateInvoice::class)
+        ->callFormComponentAction('partner_id', 'createOption', [
+            'name'                => 'Currency customer',
+            'default_currency_id' => $currency->id,
+        ])
+        ->assertHasNoFormComponentActionErrors()
+        ->assertSet('data.currency_id', $currency->id);
+
+    $customer = Webkul\Account\Models\Partner::query()->where('name', 'Currency customer')->firstOrFail();
+    expect((int) $customer->default_currency_id)->toBe($currency->id)
+        ->and($customer->company_id)->toBe(current_company_id())
+        ->and(DocumentCurrency::ofContact($customer->id))->toBe($currency->id);
+});
+
+it('refuses inactive or unpermitted currencies in the customer quick-create dialog', function (bool $active) {
+    FilamentHelper::actingAs(['view_any_account_invoice', 'create_account_invoice', 'create_partner_partner']);
+    $currency = AccountHelper::otherCurrency();
+    $currency->forceFill(['active' => $active])->save();
+    if ($active) {
+        DB::table('company_currencies')->insertOrIgnore([
+            'company_id'  => current_company_id(),
+            'currency_id' => AccountHelper::currency()->id,
+        ]);
+    }
+
+    Livewire::test(CreateInvoice::class)
+        ->callFormComponentAction('partner_id', 'createOption', [
+            'name'                => 'Refused currency customer',
+            'default_currency_id' => $currency->id,
+        ])
+        ->assertHasFormComponentActionErrors(['default_currency_id']);
+
+    expect(Partner::query()->where('name', 'Refused currency customer')->exists())->toBeFalse();
+})->with([false, true]);

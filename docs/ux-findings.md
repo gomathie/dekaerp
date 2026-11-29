@@ -1,5 +1,13 @@
 # UX findings
 
+## Customer quick-create currency (2026-11-29, backlog D)
+
+The invoice's short customer dialog now uses the full contact form's optional
+currency field and helper. Quotation quick-create already includes that field
+through CustomerResource; selection now applies the same DocumentCurrency rule.
+No extra required field or modal was added. Reviewed in source; browser pass
+not performed. Regression coverage mounts the actual dialogs.
+
 ## Recurring invoices (2026-11-26, plan #10 Z4)
 
 | # | Seen | Proposal | Effort | Status |
