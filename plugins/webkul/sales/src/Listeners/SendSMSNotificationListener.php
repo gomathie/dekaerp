@@ -9,11 +9,11 @@ use Webkul\Account\Models\Move;
 use Webkul\PluginManager\Package;
 use Webkul\Partner\Models\Partner;
 use Webkul\Sale\Models\Order;
-use Webkul\Sale\Services\Msg91Service;
+use Webkul\Support\Services\CompanySms;
 
 class SendSMSNotificationListener
 {
-    public function __construct(private Msg91Service $sms) {}
+    public function __construct(private CompanySms $sms) {}
 
     public function handle(MovePaid $event): void
     {
@@ -55,13 +55,13 @@ class SendSMSNotificationListener
         $customerMobile = $customer?->mobile ?? $customer?->phone;
 
         if ($customerMobile) {
-            $this->sms->send($customerMobile, $customerMessage);
+            $this->sms->send((int) $order->company_id, $customerMobile, $customerMessage);
         }
 
         $adminMobile = config('services.msg91.admin_mobile');
 
         if ($adminMobile) {
-            $this->sms->send($adminMobile, $adminMessage);
+            $this->sms->send((int) $order->company_id, $adminMobile, $adminMessage);
         }
     }
 

@@ -4,7 +4,7 @@ use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Models\Move;
 use Webkul\Sale\Listeners\SendSMSNotificationListener;
 use Webkul\Sale\Models\Order;
-use Webkul\Sale\Services\Msg91Service;
+use Webkul\Support\Services\CompanySms;
 use Webkul\Support\Models\Company;
 use Webkul\Support\Models\Currency;
 
@@ -17,7 +17,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php
  */
 function smsTotals(array $moves, Order $order): array
 {
-    $listener = new SendSMSNotificationListener(Mockery::mock(Msg91Service::class));
+    $listener = new SendSMSNotificationListener(Mockery::mock(CompanySms::class));
     $method = new ReflectionMethod($listener, 'totals');
 
     return $method->invoke($listener, collect($moves), $order);

@@ -6,7 +6,9 @@ use Webkul\Account\Models\Move;
 use Webkul\Partner\Models\Partner;
 use Webkul\Sale\Listeners\SendSMSNotificationListener;
 use Webkul\Sale\Models\Order;
-use Webkul\Sale\Services\Msg91Service;
+use Webkul\Support\Models\CompanySmsProvider;
+use Webkul\Support\Services\CompanySms;
+use Illuminate\Support\Facades\Http;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
@@ -37,6 +39,8 @@ it('copies a cross-company order partner into the address defaults during its mo
 });
 
 it('notifies a cross-company order customer when a payment event has no company session', function () {
+    Http::fake(['https://api.twilio.com/*' => Http::response(['sid' => 'SM-test'], 201)]);
+
     $companyA = CompanyHelper::company();
     $companyB = CompanyHelper::company();
 
@@ -64,12 +68,20 @@ it('notifies a cross-company order customer when a payment event has no company 
     ]);
     $order->accountMoves()->attach($move->id);
 
-    $sms = Mockery::mock(Msg91Service::class);
-    $sms->shouldReceive('send')
-        ->once()
-        ->withArgs(fn (string $mobile, string $message): bool => $mobile === $partner->mobile && str_contains($message, $partner->name));
+    $provider = new CompanySmsProvider;
+    $provider->forceFill([
+        'company_id' => $companyB->id,
+        'provider' => 'twilio',
+        'options' => ['account_sid' => 'AC'.str_repeat('a', 32), 'auth_token' => 'Synthetic-token', 'sender_id' => '+12025550100'],
+        'is_active' => true,
+        'verified_at' => now(),
+    ])->save();
 
-    app()->instance(Msg91Service::class, $sms);
+    CompanyHelper::actingAsCompanyUser($companyA);
 
-    (new SendSMSNotificationListener($sms))->handle(new MovePaid($move));
+    (new SendSMSNotificationListener(app(CompanySms::class)))->handle(new MovePaid($move));
+
+    Http::assertSent(fn ($request): bool => str_starts_with($request->url(), 'https://api.twilio.com/2010-04-01/Accounts/AC'.str_repeat('a', 32).'/Messages.json')
+        && $request->data()['To'] === $partner->mobile
+        && str_contains($request->data()['Body'], $partner->name));
 });
