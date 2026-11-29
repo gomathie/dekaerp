@@ -1492,6 +1492,11 @@ uses the active company and existing assignable role templates. More options
 keeps the full user form. SeatCapacityService, UserInvitationService and
 TenantRoleAssigner remain authoritative; never add a parallel capacity or role
 rule. A password set in this shortcut requires changing it on next sign-in.
+Protected decision, 2026-11-29 (backlog F): Paid now on a new vendor bill
+confirms the bill but leaves its linked payment DRAFT. Preparing its journal
+entry must not leave it IN_PROCESS. No posting, reconciliation or MovePaid
+until the normal payment workflow. Existing Record payment keeps its contract.
+QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):

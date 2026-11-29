@@ -604,6 +604,17 @@ class QuickPayment
         }
 
         return DB::transaction(function () use ($move, $journalId): Move {
+            if ($move->move_type === MoveType::IN_INVOICE) {
+                // The bill's company is authoritative even for direct service calls.
+                if (! app(CompanyContext::class)->mayWriteTo($move->company_id)) {
+                    throw ValidationException::withMessages(['paid_now' => __('accounts::filament/resources/bill/actions/paid-now.denied')]);
+                }
+                $move = Move::withoutGlobalScopes()->where('company_id', $move->company_id)->lockForUpdate()->findOrFail($move->id);
+                // Re-read under the lock: a replay must not create a second draft payment.
+                if ($move->move_type !== MoveType::IN_INVOICE || $move->state !== MoveState::DRAFT) {
+                    throw ValidationException::withMessages(['paid_now' => __('accounts::filament/resources/bill/actions/paid-now.draft-required')]);
+                }
+            }
             if ($move->state === MoveState::DRAFT) {
                 $move->checked = $move->journal?->auto_check_on_post;
                 $move = AccountFacade::confirmMove($move);
@@ -652,7 +663,7 @@ class QuickPayment
             $paymentRegister->computeFromLines();
             $paymentRegister->save();
 
-            AccountFacade::createPayments($paymentRegister);
+            AccountFacade::createPayments($paymentRegister, post: $move->move_type !== MoveType::IN_INVOICE);
 
             return $move->refresh();
         });

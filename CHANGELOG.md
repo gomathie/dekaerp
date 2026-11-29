@@ -14,6 +14,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Send reminders with invoice PDFs from the invoice list. Company administrators can opt into automatic reminders after a chosen number of overdue days. Invoice-list bulk selections use batches of up to 200 records.
 - Choose a default currency when adding a customer from an invoice. Invoices and quotations follow the customer's usable currency.
 - Company Admins can add a colleague in one short dialog, by invitation or with a password, using their company's existing seats and roles.
+- New vendor bills can prepare a payment with Paid now. The bill is confirmed and the payment stays draft for review, posting and application.
 
 # CHANGELOG — v1.18.1 — 2026-11-27
 

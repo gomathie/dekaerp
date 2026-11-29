@@ -17,7 +17,7 @@ use Webkul\PluginManager\Support\PluginEntitlement;
 
 class PaymentRegistrar
 {
-    public function register(PaymentRegister $register): void
+    public function register(PaymentRegister $register, bool $post = true): void
     {
         PluginEntitlement::assertForCompany('accounts', (int) $register->company_id);
 
@@ -41,6 +41,17 @@ class PaymentRegistrar
         }
 
         $this->createPayments($register, $pending, $editMode);
+
+        // Paid now on a vendor bill prepares a draft: no posting, reconciliation or paid event.
+        if (! $post) {
+            foreach ($pending as $job) {
+                // Preparing journal lines marks a payment in process; this flow still requires review.
+                $job['payment']->forceFill(['state' => PaymentStatus::DRAFT])->save();
+                $job['payment']->invoices()->syncWithoutDetaching($job['to_reconcile']->pluck('move_id')->unique()->all());
+            }
+
+            return;
+        }
 
         $this->postPayments($pending);
 

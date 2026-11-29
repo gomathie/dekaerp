@@ -681,6 +681,8 @@ name, e-mail, and an access level per app.
     D5) Built 2026-11-27, including keep as credit (D5).
 15. **"Add user" dialog** for Company Admins. (M) Built 2026-11-29 on `feature/company-admin-add-user`; current company, assignable templates and the existing seat/invitation/role services. Verification in its change log.
 16. **"Paid now" on new bills.** (M)
+15. **"Add user" dialog** for Company Admins. (M)
+16. **"Paid now" on new bills.** (M) Built 2026-11-29 on `feature/vendor-bill-paid-now`: bill confirmed, linked payment draft; review/post/apply before it is paid. Verification in its change log.
 17. **Month summary PDF**, then **customer statement**. (M each)
 
 Items 1 to 4 are fixes to wrong behaviour and can ship as TRACE365

@@ -32,6 +32,14 @@ name and password when accepting. More options keeps the full form for custom
 roles. Seat refusals show a notification because the short form has no seat
 field. Native Filament layout; actual action tests passed, browser review not
 performed. No new CSS or JavaScript.
+## Vendor bill Paid now (2026-11-29, backlog F)
+
+The new bill form shares the invoice's Paid now and journal controls. Its helper
+states that the payment stays draft and must be reviewed, posted and applied.
+The existing Payments tab exposes the draft without pretending the bill is
+paid. A no-lines confirmation shows the existing warning and rolls back the
+create. Service validation appears on the form and in a notification if a
+permission change hid the field. Native Filament controls; browser pass not run.
 
 ## Recurring invoices (2026-11-26, plan #10 Z4)
 

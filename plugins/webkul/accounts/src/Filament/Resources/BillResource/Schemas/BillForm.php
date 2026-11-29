@@ -28,6 +28,7 @@ use Webkul\Account\Enums\PaymentState;
 use Webkul\Account\Enums\PaymentType;
 use Webkul\Account\Filament\Resources\BankAccountResource;
 use Webkul\Account\Filament\Resources\BillResource;
+use Webkul\Account\Filament\Resources\InvoiceResource\Schemas\QuickPaymentSchema;
 use Webkul\Account\Filament\Resources\JournalResource;
 use Webkul\Account\Models\FiscalPosition;
 use Webkul\Account\Models\Journal;
@@ -108,6 +109,7 @@ class BillForm
                                         TextInput::make('reference')
                                             ->label(__('accounts::filament/resources/bill.form.section.general.fields.bill-reference'))
                                             ->disabled(fn ($record) => in_array($record?->state, [MoveState::POSTED, MoveState::CANCEL])),
+                                        ...QuickPaymentSchema::fields(vendor: true),
                                     ]),
 
                                 Group::make()

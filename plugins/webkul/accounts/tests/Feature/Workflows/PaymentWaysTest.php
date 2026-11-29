@@ -1,21 +1,29 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Enums\PaymentState;
+use Webkul\Account\Enums\PaymentStatus;
 use Webkul\Account\Enums\PaymentType;
+use Webkul\Account\Events\MovePaid;
 use Webkul\Account\Models\Journal;
+use Webkul\Account\Models\Move;
+use Webkul\Account\Models\Partner;
+use Webkul\Account\Models\Payment;
 use Webkul\Account\Services\PaymentWaysProvisioner;
 use Webkul\Account\Services\QuickPayment;
 use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
 use Webkul\Support\Models\Company;
+use Webkul\Support\Services\CompanyContext;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/SecurityHelper.php';
+require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../Helpers/AccountHelper.php';
 
 /**
@@ -92,6 +100,60 @@ it('confirms a new invoice and pays it in full in one step', function () {
 
     expect($paid->state)->toBe(MoveState::POSTED)
         ->and($paid->payment_state)->toBeIn([PaymentState::PAID, PaymentState::IN_PAYMENT]);
+});
+
+it('confirms a vendor bill but keeps its linked paid now payment in draft without a paid event', function () {
+    Event::fake([MovePaid::class]);
+    $bank = AccountHelper::bankJournal();
+    $bill = AccountHelper::invoice(MoveType::IN_INVOICE, overrides: ['invoice_date' => now()]);
+    AccountHelper::productLine($bill, AccountHelper::account('expense'), qty: 1, priceUnit: 80);
+    $bill = AccountHelper::compute($bill);
+    $stale = clone $bill;
+
+    $confirmed = app(QuickPayment::class)->confirmAndPay($bill, $bank->id);
+    $payment = $confirmed->matchedPayments()->firstOrFail();
+    expect($confirmed->state)->toBe(MoveState::POSTED)
+        ->and($confirmed->payment_state)->toBe(PaymentState::NOT_PAID)
+        ->and((float) $confirmed->amount_residual)->toBe(80.0)
+        ->and($payment->state)->toBe(PaymentStatus::DRAFT)
+        ->and($payment->payment_type)->toBe(PaymentType::SEND)
+        ->and((float) $payment->amount)->toBe(80.0)
+        ->and($payment->move?->state)->not->toBe(MoveState::POSTED)
+        ->and(QuickPayment::rememberedJournalId($confirmed->company_id, [$bank->id], PaymentType::SEND))->toBe($bank->id);
+    Event::assertNotDispatched(MovePaid::class);
+
+    expect(fn () => app(QuickPayment::class)->confirmAndPay($stale, $bank->id))
+        ->toThrow(ValidationException::class, __('accounts::filament/resources/bill/actions/paid-now.draft-required'));
+    expect($confirmed->matchedPayments()->count())->toBe(1);
+});
+
+it('rolls a paid now vendor bill back when its selected journal belongs to another company', function () {
+    $foreign = CompanyHelper::asNobody(fn () => Journal::factory()->bank()->create([
+        'company_id' => Company::factory()->create()->id,
+    ]));
+    AccountHelper::bankJournal();
+    $bill = AccountHelper::invoice(MoveType::IN_INVOICE, overrides: ['invoice_date' => now()]);
+    AccountHelper::productLine($bill, AccountHelper::account('expense'), qty: 1, priceUnit: 80);
+    AccountHelper::compute($bill);
+    $before = Payment::withoutGlobalScopes()->count();
+    expect(fn () => app(QuickPayment::class)->confirmAndPay($bill, $foreign->id))
+        ->toThrow(ValidationException::class, 'This way to pay cannot be used for this invoice.');
+    expect($bill->refresh()->state)->toBe(MoveState::DRAFT)
+        ->and(Payment::withoutGlobalScopes()->count())->toBe($before);
+});
+
+it('refuses a vendor paid now service call outside the bill company context', function () {
+    $bank = AccountHelper::bankJournal();
+    $other = CompanyHelper::asNobody(fn () => Company::factory()->create());
+    $bill = CompanyHelper::asNobody(fn () => AccountHelper::invoice(MoveType::IN_INVOICE,
+        Partner::factory()->create(['company_id' => $other->id]),
+        Journal::factory()->purchase()->create(['company_id' => $other->id]),
+        ['company_id' => $other->id, 'invoice_date' => now()]));
+    FilamentHelper::actingAs(['create_invoice_payment']);
+    expect(app(CompanyContext::class)->mayWriteTo($other->id))->toBeFalse();
+    expect(fn () => app(QuickPayment::class)->confirmAndPay($bill, $bank->id))
+        ->toThrow(ValidationException::class, __('accounts::filament/resources/bill/actions/paid-now.denied'));
+    expect(Move::withoutGlobalScopes()->findOrFail($bill->id)->state)->toBe(MoveState::DRAFT);
 });
 
 it('refuses another company\'s journal for paid now', function () {

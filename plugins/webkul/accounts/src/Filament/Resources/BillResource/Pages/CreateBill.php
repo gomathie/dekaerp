@@ -4,11 +4,15 @@ namespace Webkul\Account\Filament\Resources\BillResource\Pages;
 
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 use Webkul\Account\Enums\JournalType;
 use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Facades\Account as AccountFacade;
 use Webkul\Account\Filament\Resources\BillResource;
 use Webkul\Account\Models\Journal;
+use Webkul\Account\Services\QuickPayment;
 use Webkul\Support\Filament\Concerns\HandlesCrossCompanyException;
 use Webkul\Support\Filament\Concerns\HasRepeaterColumnManager;
 
@@ -66,5 +70,31 @@ class CreateBill extends CreateRecord
     protected function afterCreate(): void
     {
         AccountFacade::computeAccountMove($this->getRecord());
+
+        if (! empty($this->data['paid_now'])) {
+            // The bill screen must not turn a forged document type into a posted customer payment.
+            if ($this->getRecord()->move_type !== MoveType::IN_INVOICE) {
+                throw ValidationException::withMessages(['data.paid_now' => __('accounts::filament/resources/bill/actions/paid-now.draft-required')]);
+            }
+            try {
+                app(QuickPayment::class)->confirmAndPay($this->getRecord()->refresh(), (int) ($this->data['paid_journal_id'] ?? 0));
+            } catch (ValidationException $exception) {
+                // Service errors need the form state path, and a notification if permissions hid the field.
+                Notification::make()->danger()->title($exception->getMessage())->send();
+                $messages = [];
+                foreach ($exception->errors() as $field => $errors) {
+                    $messages['data.'.$field] = $errors;
+                }
+                throw ValidationException::withMessages($messages);
+            } catch (QueryException $exception) {
+                throw $exception;
+            } catch (Throwable $exception) {
+                // Match invoice creation: a refused confirmation rolls back the whole create.
+                Notification::make()->warning()
+                    ->title(__('accounts::filament/resources/invoice/actions/confirm-action.notification.error.title'))
+                    ->body($exception->getMessage())->persistent()->send();
+                $this->halt(shouldRollbackDatabaseTransaction: true);
+            }
+        }
     }
 }
