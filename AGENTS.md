@@ -1069,6 +1069,10 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
   unless the user asks for a history rewrite: rewriting shared `develop` or
   `production` needs a force push and breaks every other branch built on
   them.
+  *Widened 2026-11-30 (user):* tool-added trailers count too (Cursor adds
+  "Co-authored-by: Cursor" by itself; turn that setting off or remove the
+  line). Every prompt written for another agent must state this rule, and a
+  reviewer removes any such line before merging an agent's branch.
 • Host PHP is too old. Run tests, artisan and composer in the Sail image:
     docker compose up -d pgsql
     docker compose run --rm --no-deps laravel.test php artisan test --testsuite=SUITE_NAME
