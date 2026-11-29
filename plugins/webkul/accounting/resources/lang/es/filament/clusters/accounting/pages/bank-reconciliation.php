@@ -7,9 +7,10 @@ return [
 
     'import' => [
         'label'                => 'Importar extracto',
-        'description'          => 'Suba el archivo CSV de su banco. Indique el número de cada columna, contando desde 1 a la izquierda. Cada cuenta bancaria recuerda sus columnas para la próxima vez; si el banco mueve una columna, se vuelve a encontrar por su encabezado.',
+        'description'          => 'Suba un extracto. Descargue la plantilla DEKA de esta cuenta y complétela: ese archivo no necesita números de columna. O suba el CSV de su banco y numere las columnas. Cada cuenta recuerda sus columnas para la próxima vez.',
         'journal'              => 'Cuenta bancaria',
-        'file'                 => 'Archivo del extracto (CSV)',
+        'file'                 => 'Archivo del extracto',
+        'file-help'            => 'Use la plantilla DEKA (Excel o CSV), o el CSV de su banco. Un archivo de la plantilla no necesita números de columna. Los números de abajo son para un archivo del banco.',
         'name'                 => 'Nombre del extracto',
         'date-format'          => 'Formato de fecha',
         'has-header'           => 'La primera línea es un encabezado',
@@ -29,6 +30,16 @@ return [
             'reference' => 'Columna de referencia',
             'balance'   => 'Columna de saldo',
         ],
+    ],
+
+    'template' => [
+        'label'       => 'Descargar plantilla DEKA',
+        'heading'     => 'Descargar la plantilla de extracto',
+        'description' => 'Los títulos se quedan en inglés para que el archivo se importe en cualquier idioma. Indique los saldos inicial y final, las fechas y una fila por movimiento. Las entradas y las salidas van en columnas distintas. Escriba los importes con punto, por ejemplo 1250.50.',
+        'submit'      => 'Descargar',
+        'format'      => 'Tipo de archivo',
+        'excel'       => 'Excel',
+        'csv'         => 'CSV',
     ],
 
     'match-all' => [

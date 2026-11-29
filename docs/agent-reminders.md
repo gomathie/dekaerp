@@ -55,6 +55,19 @@ docs brought up to date. **In progress:** four agents in worktrees
 `dekaerp-plan9-r5`, `-r2`, `-r4` and `dekaerp-api-help` (test databases
 `aureuserp_testing_r5`, `_r2`, `_r4`, `_api`, each with a `b` twin).
 
+## 2026-11-28
+
+**Requested:** Finish the DEKA bank, cash and Mobile Money statement template
+(plan #9 R-4) from `feature/plan9-r4`. The customer statement was a different
+item; the user chose the bank template.
+
+**Decision:** One template, English headings, no bank presets. An unbalanced
+file or another currency is refused. This branch stays based on
+`feature/plan9-r4`. *Superseded 2026-11-30:* rebuilt on `develop` as `feature/r4-statement-template` (one commit) by the reviewer.
+
+**Implementation and verification:** `docs/change-log.md` (2026-11-28) and
+plan #9. Database `aureuserp_testing_r4_statement`.
+
 ## 2026-11-23
 
 **Requested:** Finish plan #3, Russian and Swahili, on a feature branch for

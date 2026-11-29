@@ -19,6 +19,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Maatwebsite\Excel\Excel as ExcelFormat;
+use Maatwebsite\Excel\Facades\Excel;
 use Webkul\Account\Enums\AccountType;
 use Webkul\Account\Enums\JournalType;
 use Webkul\Account\Exceptions\PeriodLockedException;
@@ -29,6 +31,7 @@ use Webkul\Account\Models\Journal;
 use Webkul\Account\Models\Payment;
 use Webkul\Accounting\Exceptions\CannotReconcile;
 use Webkul\Accounting\Filament\Clusters\Accounting;
+use Webkul\Accounting\Filament\Exports\StatementTemplateExport;
 use Webkul\Accounting\Services\BankReconciliation as Reconciliation;
 use Webkul\PluginManager\Support\PluginEntitlement;
 use Webkul\Support\Filament\Concerns\ChecksPagePermission;
@@ -171,10 +174,12 @@ class BankReconciliation extends Page implements HasTable
                         ->required(),
                     FileUpload::make('file')
                         ->label(__(self::LANG.'.import.file'))
-                        ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/csv'])
+                        ->helperText(__(self::LANG.'.import.file-help'))
+                        ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
                         // The browser hint above is trivially bypassed; the
-                        // `mimes` rule sniffs the content server-side.
-                        ->rules(['file', 'mimes:csv,txt', 'max:2048'])
+                        // `mimes` rule sniffs the content server-side. Excel
+                        // (.xlsx) only for the DEKA statement template.
+                        ->rules(['file', 'mimes:csv,txt,xlsx', 'max:2048'])
                         ->maxSize(2048)
                         ->required(),
                     TextInput::make('name')
@@ -208,6 +213,48 @@ class BankReconciliation extends Page implements HasTable
                         ->helperText(__(self::LANG.'.import.closing-balance-help'))
                         ->numeric(),
                 ])
+                // The DEKA statement template (user-approved, 2026-11-25),
+                // for the chosen account, as Excel or CSV.
+                ->registerModalActions([
+                    Action::make('downloadTemplate')
+                        ->label(__(self::LANG.'.template.label'))
+                        ->icon('heroicon-o-arrow-down-tray')
+                        ->link()
+                        ->modalHeading(__(self::LANG.'.template.heading'))
+                        ->modalDescription(__(self::LANG.'.template.description'))
+                        ->modalSubmitActionLabel(__(self::LANG.'.template.submit'))
+                        ->schema([
+                            Select::make('journal_id')
+                                ->label(__(self::LANG.'.import.journal'))
+                                ->options(fn (): array => $this->journalOptions())
+                                ->required(),
+                            Select::make('format')
+                                ->label(__(self::LANG.'.template.format'))
+                                ->options(['xlsx' => __(self::LANG.'.template.excel'), 'csv' => __(self::LANG.'.template.csv')])
+                                ->default('xlsx')
+                                ->required(),
+                        ])
+                        ->action(function (array $data, Reconciliation $service) {
+                            try {
+                                $rows = $service->templateRows((int) $data['journal_id']);
+                            } catch (CannotReconcile $exception) {
+                                Notification::make()->danger()->title($exception->getMessage())->send();
+
+                                return null;
+                            }
+
+                            $csv = ($data['format'] ?? 'xlsx') === 'csv';
+
+                            return Excel::download(
+                                new StatementTemplateExport($rows),
+                                'deka-statement-template.'.($csv ? 'csv' : 'xlsx'),
+                                $csv ? ExcelFormat::CSV : ExcelFormat::XLSX,
+                            );
+                        }),
+                ])
+                ->extraModalFooterActions(fn (Action $action): array => [
+                    $action->getModalAction('downloadTemplate'),
+                ])
                 ->action(function (array $data, Reconciliation $service): void {
                     $resolved = ImportUpload::resolve($data['file'] ?? null, 'bank-statement-');
 
@@ -217,7 +264,7 @@ class BankReconciliation extends Page implements HasTable
                         return;
                     }
 
-                    [$path, , $isTemporaryCopy] = $resolved;
+                    [$path, $extension, $isTemporaryCopy] = $resolved;
 
                     try {
                         $journal = Journal::query()->findOrFail($data['journal_id']);
@@ -228,24 +275,24 @@ class BankReconciliation extends Page implements HasTable
                             $map[$field] = filled($data['col_'.$field] ?? null) ? ((int) $data['col_'.$field]) - 1 : null;
                         }
 
-                        if ($map['amount'] === null && $map['money_in'] === null && $map['money_out'] === null) {
-                            throw CannotReconcile::badRow(1, __('accounting::bank-reconciliation.fields.amount'));
-                        }
-
-                        $statement = $service->import(
+                        $result = $service->importUpload(
                             $journal,
                             $path,
+                            $extension,
                             array_filter($map, fn ($value) => $value !== null),
                             filled($data['name'] ?? null) ? (string) $data['name'] : null,
                             filled($data['closing_balance'] ?? null) ? (float) $data['closing_balance'] : null,
                         );
 
-                        Notification::make()
+                        $notification = Notification::make()
                             ->success()
-                            ->title(__(self::LANG.'.import.done', [
-                                'count' => BankStatementLine::query()->where('statement_id', $statement->id)->count(),
-                            ]))
-                            ->send();
+                            ->title(__(self::LANG.'.import.done', ['count' => $result['imported']]));
+
+                        if ($result['duplicates'] > 0) {
+                            $notification->body(trans_choice(self::LANG.'.import.duplicates', $result['duplicates'], ['count' => $result['duplicates']]));
+                        }
+
+                        $notification->send();
 
                         $this->refreshSuggestedCount();
                     } catch (CannotReconcile $exception) {

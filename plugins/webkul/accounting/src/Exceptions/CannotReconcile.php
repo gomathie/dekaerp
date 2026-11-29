@@ -64,4 +64,62 @@ class CannotReconcile extends RuntimeException
     {
         return new self(__('accounting::bank-reconciliation.errors.account-not-allowed'));
     }
+
+    /*
+     * The DEKA statement file (plan #9 R-4, 2026-11-25).
+     */
+
+    public static function notTemplate(): self
+    {
+        return new self(__('accounting::bank-reconciliation.errors.not-template'));
+    }
+
+    public static function templateValue(int $row, string $field): self
+    {
+        return new self(__('accounting::bank-reconciliation.errors.template-value', ['row' => $row, 'field' => $field]));
+    }
+
+    public static function templateDate(int $row): self
+    {
+        return new self(__('accounting::bank-reconciliation.errors.template-date', ['row' => $row]));
+    }
+
+    public static function templateRequired(int $row): self
+    {
+        return new self(__('accounting::bank-reconciliation.errors.template-required', ['row' => $row]));
+    }
+
+    public static function templateBoth(int $row): self
+    {
+        return new self(__('accounting::bank-reconciliation.errors.template-both', ['row' => $row]));
+    }
+
+    public static function templateFormula(int $row, string $column): self
+    {
+        return new self(__('accounting::bank-reconciliation.errors.template-formula', ['row' => $row, 'column' => $column]));
+    }
+
+    public static function templateCurrency(string $file, string $journal): self
+    {
+        return new self(__('accounting::bank-reconciliation.errors.template-currency', ['file' => $file, 'journal' => $journal]));
+    }
+
+    public static function templateUnbalanced(float $opening, float $in, float $out, float $computed, float $closing): self
+    {
+        $format = fn (float $value): string => number_format($value, 2, '.', '');
+
+        return new self(__('accounting::bank-reconciliation.errors.template-unbalanced', [
+            'opening'    => $format($opening),
+            'in'         => $format($in),
+            'out'        => $format($out),
+            'computed'   => $format($computed),
+            'closing'    => $format($closing),
+            'difference' => $format(round($closing - $computed, 2)),
+        ]));
+    }
+
+    public static function nothingNew(): self
+    {
+        return new self(__('accounting::bank-reconciliation.errors.nothing-new'));
+    }
 }

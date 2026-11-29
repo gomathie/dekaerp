@@ -1154,6 +1154,17 @@ orders 200 (empty list in that company, date column no longer in the
 header); sales orders 200 with the Order Date column. Sentry: no unresolved
 issue after the deploy.
 
+## 2026-11-28, DEKA statement template (plan #9 R-4)
+
+- **Why:** cash, bank and Mobile Money statements still needed a column mapping, and a file that did not add up could be imported. The template was written on `feature/plan9-r4` and had not been run.
+- **How:** `StatementTemplate` reads and writes one layout (Account; opening, closing, currency; dates; then Date, Description, Reference, Partner, Money in, Money out, Balance). `BankReconciliation::importUpload()` sends that layout straight in and leaves every other CSV on the remembered column mapping. Excel must be this layout. The import dialog can download the template; its labels were missing and showed the translation key, so they are now in all seven languages. The balance-card test helper is `reconciliationCard()` because Pest loads the suite in one process and `journalCard()` was already defined.
+- **Benefit:** A statement in the DEKA layout imports with no mapping. An unbalanced file, another currency, a formula cell, or another company's account is refused. Importing the same file again does not count the same reference twice.
+- **Trade-off / risk:** This branch is behind current `develop`. Merging it needs a merge that keeps later accounting work. Headings stay English in every language, on purpose, so a French download still imports.
+- **Verification actually run:** database `aureuserp_testing_r4_statement`. Accounting feature suite: 135 passed, 351 assertions (before the label strings; the suite was not repeated after them). `StatementTemplateTest` "names the template download in every language": 1 passed, 14 assertions. `translations:check --plugin=accounting`: 6 passed, 0 failed. `php -l` clean on the seven page locale files. Pint formatted `BankReconciliationTest.php` and left `StatementTemplateTest.php` unchanged.
+- **Rollback:** remove `StatementTemplate`, the template branch of `importUpload()`, the download action and the `template` translation keys.
+
+## 2026-11-25, the four items v1.17.0 left out (develop, unreleased)
+
 - **Why:** user, 2026-11-25: "continue with the items not built yet". The
   four were listed open in plan #10 §5a (MC-2 "offers today's rate", phone
   bottom sheet) and plan #9 R-9 (Accounting's payments page cards,
