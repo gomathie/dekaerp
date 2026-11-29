@@ -1483,6 +1483,12 @@ therefore carries its reasoning, and nobody undoes reasoning they have not read.
   agent may have changed it since you last looked), stay inside the files your
   package owns, and record any edit outside them in your handoff.
 
+Protected decision, 2026-11-29 (backlog F): Paid now on a new vendor bill
+confirms the bill but leaves its linked payment DRAFT. Preparing its journal
+entry must not leave it IN_PROCESS. No posting, reconciliation or MovePaid
+until the normal payment workflow. Existing Record payment keeps its contract.
+QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
+
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 

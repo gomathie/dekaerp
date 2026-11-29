@@ -680,7 +680,7 @@ name, e-mail, and an access level per app.
 14. **Credit note in one step** (whole invoice, apply or refund). (M, after
     D5) Built 2026-11-27, including keep as credit (D5).
 15. **"Add user" dialog** for Company Admins. (M)
-16. **"Paid now" on new bills.** (M)
+16. **"Paid now" on new bills.** (M) Built 2026-11-29 on `feature/vendor-bill-paid-now`: bill confirmed, linked payment draft; review/post/apply before it is paid. Verification in its change log.
 17. **Month summary PDF**, then **customer statement**. (M each)
 
 Items 1 to 4 are fixes to wrong behaviour and can ship as TRACE365

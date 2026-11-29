@@ -1,5 +1,13 @@
 # Agent Reminders
 
+## 2026-11-29, backlog F: vendor bill Paid now
+
+Branch `feature/vendor-bill-paid-now`, from develop. Owner's delegated choice:
+keep payments in draft. New bill creation confirms the bill and prepares a
+linked draft payment using QuickPayment; it does not mark the bill paid or emit
+MovePaid. Existing posted-bill Record payment remains unchanged. Shared form
+fields preserve customer Paid now. Verification: 31 affected tests / 173 assertions; full Accounts 701 / 2,215; all locale checks and Pint passed. Rollback: change log.
+
 Running log of questions asked, tasks requested, and work done by the AI
 coding agent on this project. Newest entries at the top.
 

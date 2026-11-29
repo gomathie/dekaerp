@@ -1,5 +1,36 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-29, backlog F: Paid now on new vendor bills
+
+- **Why:** a bill paid at purchase required a separate payment entry. The
+  owner delegated decisions; vendor payments remain drafts in this new flow.
+- **How:** invoice and bill creation share QuickPaymentSchema. QuickPayment
+  uses the existing register builder and journal validation. PaymentRegistrar
+  has an optional posting flag, default true for existing callers. The vendor
+  path prepares journal lines, explicitly restores draft payment status, links
+  the payment to the bill, and returns before posting, reconciliation or
+  MovePaid. A locked, fresh bill must still be draft to prevent replay.
+- **Benefit:** the bill is confirmed and its full draft payment is ready for
+  review from the bill's Payments tab, with the last outbound journal selected
+  next time. No second payment calculation or journal-eligibility rule.
+- **Decision / risk:** the bill stays unpaid until the payment is reviewed,
+  posted and applied. The form says so. Existing Record payment on a posted
+  bill keeps its current posting behavior; changing that would break its
+  pinned contract. Refunds do not offer Paid now. No schema or dependency
+  changes; all seven Accounts locales include the draft-flow explanation.
+- **Verification actually run:** local DB
+  `aureuserp_testing_vendor_bill_paid_now`. Initial affected run: 27 passed,
+  4 failed, 159 assertions (94.74 seconds). The builder marks generated
+  payments in process, which required an explicit draft-state restoration;
+  service validation errors needed the form state path. The foreign-company
+  test also used a Super Admin, whose cross-company authority is intentional;
+  it now uses an ordinary user and a real foreign bill. Focused rerun: 31 passed,
+  173 assertions, exit 0 (92.50 seconds). Full Accounts suite passed: 701 tests, 2,215 assertions, exit 0 (887.85 seconds).
+  All six locale checks and final diff review passed. All 16 PHP files, including seven locales, passed syntax checks;
+  Pint passed. No browser pass or live transactions.
+- **Rollback:** revert the source/translation changes. Created bills and draft
+  payments remain normal records, reviewable in the existing payment screens.
+
 A running record of code changes made during AI-agent-assisted work sessions,
 with the reasoning behind each one. This is distinct from
 [`CHANGELOG.md`](../CHANGELOG.md) at the repo root, which tracks user-facing

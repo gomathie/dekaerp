@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+- New vendor bills can prepare a payment with Paid now. The bill is confirmed and the payment stays draft for review, posting and application.
+
 # CHANGELOG — v1.18.1 — 2026-11-27
 
 ### Fixes

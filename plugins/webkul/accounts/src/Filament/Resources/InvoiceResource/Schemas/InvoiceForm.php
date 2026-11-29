@@ -37,7 +37,6 @@ use Webkul\Account\Models\FiscalPosition;
 use Webkul\Account\Models\Journal;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Models\Partner;
-use Webkul\Account\Services\QuickPayment;
 use Webkul\Account\Services\SaleCurrencyQuestion;
 use Webkul\Account\Settings\CustomerInvoiceSettings;
 use Webkul\Account\Support\DocumentCurrency;
@@ -49,18 +48,6 @@ use Webkul\Support\Models\Currency;
 
 class InvoiceForm
 {
-    /**
-     * Credit notes reuse this form. Before the form moved out of the
-     * resource, `static::class` named the resource; here it would always
-     * name InvoiceForm, so ask the page which resource it serves.
-     */
-    protected static function isCreditNote($livewire): bool
-    {
-        return is_object($livewire)
-            && method_exists($livewire, 'getResource')
-            && str_contains($livewire::getResource(), 'CreditNote');
-    }
-
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -185,47 +172,7 @@ class InvoiceForm
                                             ->default(now())
                                             ->native(false)
                                             ->disabled(fn ($record) => in_array($record?->state, [MoveState::POSTED, MoveState::CANCEL])),
-                                        /*
-                                         * "Paid now" (user, 2026-11-20): saving a new invoice
-                                         * confirms it and records the full payment in one step
-                                         * (QuickPayment). Not stored on the invoice; read by
-                                         * CreateInvoice::afterCreate(). Create only, and
-                                         * customer invoices only: credit notes reuse this form.
-                                         * Only for whoever may record payments (2026-11-26),
-                                         * the same rule as Record payment.
-                                         */
-                                        Toggle::make('paid_now')
-                                            ->label(__('accounts::filament/resources/invoice/actions/pay-action.paid-now.label'))
-                                            ->helperText(__('accounts::filament/resources/invoice/actions/pay-action.paid-now.helper'))
-                                            ->live()
-                                            ->dehydrated(false)
-                                            ->visible(fn (string $operation, $livewire): bool => $operation === 'create' && ! static::isCreditNote($livewire) && QuickPayment::mayRecordPayment()),
-                                        Select::make('paid_journal_id')
-                                            ->label(__('accounts::filament/resources/invoice/actions/pay-action.form.fields.paid-how'))
-                                            ->options(fn (Get $get): array => Journal::query()
-                                                ->where('company_id', $get('company_id') ?: current_company_id())
-                                                ->whereIn('type', [JournalType::BANK, JournalType::CASH])
-                                                ->orderBy('sort')
-                                                ->pluck('name', 'id')
-                                                ->all())
-                                            ->default(function (Get $get): ?int {
-                                                $companyId = (int) ($get('company_id') ?: current_company_id());
-                                                $allowed = Journal::query()
-                                                    ->where('company_id', $companyId)
-                                                    ->whereIn('type', [JournalType::BANK, JournalType::CASH])
-                                                    ->pluck('id')
-                                                    ->all();
-
-                                                // Same last-used way as Record payment (U98).
-                                                return QuickPayment::rememberedJournalId($companyId, $allowed, PaymentType::RECEIVE)
-                                                    ?? Journal::query()
-                                                        ->where('company_id', $companyId)
-                                                        ->where('type', JournalType::CASH)
-                                                        ->value('id');
-                                            })
-                                            ->required(fn (Get $get): bool => (bool) $get('paid_now'))
-                                            ->visible(fn (Get $get, string $operation, $livewire): bool => $operation === 'create' && (bool) $get('paid_now') && ! static::isCreditNote($livewire) && QuickPayment::mayRecordPayment())
-                                            ->dehydrated(false),
+                                        ...QuickPaymentSchema::fields(),
                                         // Fields other plugins add (Sales: create a linked
                                         // sales order). Accounts must not reference them.
                                         ...InvoiceSchemaRegistry::renderForm('general.after'),

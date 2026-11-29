@@ -115,9 +115,9 @@ class AccountManager
         $this->reconciler->assertReconcilable(collect($lines));
     }
 
-    public function createPayments(PaymentRegister $paymentRegister): void
+    public function createPayments(PaymentRegister $paymentRegister, bool $post = true): void
     {
-        $this->payments->register($paymentRegister);
+        $this->payments->register($paymentRegister, $post);
     }
 
     public function postPayment(Payment $payment): Payment
