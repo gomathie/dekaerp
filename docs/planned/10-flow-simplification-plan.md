@@ -679,7 +679,7 @@ name, e-mail, and an access level per app.
     the credit-note label becomes "Reason (shown on the credit note)". (S)
 14. **Credit note in one step** (whole invoice, apply or refund). (M, after
     D5) Built 2026-11-27, including keep as credit (D5).
-15. **"Add user" dialog** for Company Admins. (M)
+15. **"Add user" dialog** for Company Admins. (M) Built 2026-11-29 on `feature/company-admin-add-user`; current company, assignable templates and the existing seat/invitation/role services. Verification in its change log.
 16. **"Paid now" on new bills.** (M)
 17. **Month summary PDF**, then **customer statement**. (M each)
 

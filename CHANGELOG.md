@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+- Company Admins can add a colleague in one short dialog, by invitation or with a password, using their company's existing seats and roles.
+
 # CHANGELOG — v1.18.1 — 2026-11-27
 
 ### Fixes

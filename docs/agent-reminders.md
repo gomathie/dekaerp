@@ -1,5 +1,14 @@
 # Agent Reminders
 
+## 2026-11-29, backlog E: simpler Add user
+
+Branch `feature/company-admin-add-user`, from develop, isolated checkout
+`.worktrees/company-admin-add-user`. Owner delegated decisions and continued
+work. Company Admins get one short modal, default invitation when enabled;
+password mode requires a change at next sign-in. Existing seat, invitation,
+delivery and role services remain authoritative. Focused tests: 15 passed,
+165 assertions. Full Security suite: 218 passed, 918 assertions; all locale checks passed. Details in `docs/change-log.md`.
+
 Running log of questions asked, tasks requested, and work done by the AI
 coding agent on this project. Newest entries at the top.
 

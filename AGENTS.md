@@ -1483,6 +1483,12 @@ therefore carries its reasoning, and nobody undoes reasoning they have not read.
   agent may have changed it since you last looked), stay inside the files your
   package owns, and record any edit outside them in your handoff.
 
+Protected decision, 2026-11-29 (backlog E): the Company Admin Add user shortcut
+uses the active company and existing assignable role templates. More options
+keeps the full user form. SeatCapacityService, UserInvitationService and
+TenantRoleAssigner remain authoritative; never add a parallel capacity or role
+rule. A password set in this shortcut requires changing it on next sign-in.
+
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
