@@ -82,7 +82,9 @@ it('adds a colleague through the short modal with safe account and company defau
         ->and(Hash::check('Synthetic-pass-123', $user->password))->toBeTrue()
         ->and(app(TenantRoleResolver::class)->hasRoleInCompany($user, 'Sales Manager', $this->company->id))->toBeTrue()
         ->and($user->roles()->whereKey($this->business->id)->exists())->toBeFalse();
-    Mail::assertNothingSent();
+    // Scoped to this flow: a mixed-suite run installs plugins whose own after-commit mail lands in the same fake.
+    Mail::assertNotSent(UserInvitationMail::class);
+    expect(Mail::sent(\Illuminate\Mail\Mailable::class, fn ($mail): bool => $mail->hasTo('colleague@quick-add.test')))->toBeEmpty();
 });
 
 it('creates an invitation through the modal and accepts it through the existing service', function (): void {
@@ -94,7 +96,7 @@ it('creates an invitation through the modal and accepts it through the existing 
         ->and(array_map('intval', $invitation->role_ids))->toBe([$this->business->id])
         ->and(app(SeatCapacityService::class)->usedSeats($this->company))->toBe(2);
     Mail::assertSent(UserInvitationMail::class, fn (UserInvitationMail $mail): bool => $mail->hasTo('colleague@quick-add.test'));
-    Mail::assertSentCount(1);
+    Mail::assertSent(UserInvitationMail::class, 1);
     $user = app(UserInvitationService::class)->accept($invitation, 'Invited colleague', 'Synthetic-pass-123');
     expect($user->default_company_id)->toBe($this->company->id)
         ->and(app(TenantRoleResolver::class)->hasRoleInCompany($user, 'Sales Manager', $this->company->id))->toBeTrue();
@@ -197,5 +199,5 @@ it('does not expose shared invitation delivery to an unrelated company administr
     ]);
     expect(fn () => app(CompanyAdministratorInviter::class)->sendAfterCommit($invitation, $this->actor))
         ->toThrow(AuthorizationException::class);
-    Mail::assertNothingSent();
+    Mail::assertNotSent(UserInvitationMail::class);
 });
