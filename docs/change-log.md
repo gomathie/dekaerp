@@ -1,5 +1,12 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, Expenses and supplier bills named apart
+
+- **Why:** user asked how expenses are recorded and whether Bills should be called Expenses. Both screens sit in the same vendor menu; the user chose clearer names over a rename.
+- **How:** new `navigation.label` and `navigation.hint` keys in the invoices `bill` and `expense` language files (7 locales); `getNavigationLabel()` reads the label, `ListBills` / `ListExpenses` show the hint as subheading. Page titles and record names (`navigation.title`) unchanged.
+- **Verification actually run:** `aureuserp_testing_claude`, `ExpenseResourceTest` 14 passed, 80 assertions (new "names expenses and supplier bills apart"); sales `PluginEntitlementTest` passed in the same run; `php -l` on the 14 locale files.
+- **Rollback:** point `getNavigationLabel()` back at `navigation.title` and drop the two subheadings.
+
 ## 2026-11-30, Zoho vendor payments (backlog B follow-up, HiTrace)
 
 - **Why:** user decision 2026-11-30, "build vendor payments". Backlog B refused

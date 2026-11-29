@@ -5,6 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Expenses',
+        'label' => 'Expenses (paid now)',
+        'hint'  => 'Money already paid, such as fuel, airtime or rent paid in cash. Saved and booked at once.',
     ],
 
     'form' => [

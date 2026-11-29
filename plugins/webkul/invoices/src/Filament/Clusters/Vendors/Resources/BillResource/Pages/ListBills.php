@@ -11,6 +11,11 @@ class ListBills extends BaseListBills
 {
     protected static string $resource = BillResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __('invoices::filament/clusters/vendors/resources/bill.navigation.hint');
+    }
+
     /**
      * This month's bill figures above the list (plan #9 R-9, TRACE365's
      * reference screens). It is the Invoices dashboard's own widget and

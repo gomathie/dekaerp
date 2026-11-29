@@ -10,6 +10,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+- The vendor menu now says **Expenses (paid now)** and **Supplier bills (pay later)**, with a one-line hint on each list, so it is clear where money already paid is recorded.
 - Zoho import brings in vendor bills, paid or not, with the vendor payments that settle them, and compares them month by month and in the bank balances.
 - Send reminders with invoice PDFs from the invoice list. Company administrators can opt into automatic reminders after a chosen number of overdue days. Invoice-list bulk selections use batches of up to 200 records.
 - Choose a default currency when adding a customer from an invoice. Invoices and quotations follow the customer's usable currency.
