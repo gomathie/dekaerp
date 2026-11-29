@@ -1483,6 +1483,11 @@ therefore carries its reasoning, and nobody undoes reasoning they have not read.
   agent may have changed it since you last looked), stay inside the files your
   package owns, and record any edit outside them in your handoff.
 
+Protected decision, 2026-11-29 (backlog D): customer quick-create reuses
+AccountPartnerSchema::defaultCurrencyField. Invoice and quotation customer
+selection uses DocumentCurrency; an absent or unusable default preserves the
+chosen document currency. Do not add another currency precedence rule.
+
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 

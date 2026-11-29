@@ -6,7 +6,9 @@ use Livewire\Livewire;
 use Webkul\Account\Enums\InvoicePolicy;
 use Webkul\Account\Models\CompanySetting;
 use Webkul\Account\Models\Move;
+use Webkul\Account\Models\Partner;
 use Webkul\Account\Models\PaymentTerm;
+use Webkul\Account\Support\DocumentCurrency;
 use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
 use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Pages\CreateQuotation;
@@ -133,8 +135,8 @@ it('asks the currency on a new quotation and keeps a corrected rate, noted on it
         ->assertSet('data.currency_id', $this->foreign->id)
         ->assertSet('saleCurrencyRate', 12.5)
         ->fillForm([
-            'partner_id'    => SaleHelper::partner()->id,
-            'date_order'    => now(),
+            'partner_id'      => SaleHelper::partner()->id,
+            'date_order'      => now(),
             'validity_date'   => now()->addDays(30),
             'payment_term_id' => PaymentTerm::query()->value('id'),
         ])
@@ -151,4 +153,22 @@ it('asks the currency on a new quotation and keeps a corrected rate, noted on it
     CompanySetting::withoutGlobalScopes()->where('company_id', $company->id)->update(['ask_sale_currency' => false]);
 
     expect(Livewire::test(CreateQuotation::class)->get('defaultAction'))->toBeNull();
+});
+
+it('uses the quick-created customer currency on a quotation through DocumentCurrency', function () {
+    $component = Livewire::test(CreateQuotation::class)
+        ->callFormComponentAction('partner_id', 'createOption', [
+            'name'                => 'Quotation currency customer',
+            'default_currency_id' => $this->foreign->id,
+        ])
+        ->assertHasNoFormComponentActionErrors()
+        ->assertSet('data.currency_id', $this->foreign->id);
+
+    $customer = Partner::query()->where('name', 'Quotation currency customer')->firstOrFail();
+    expect((int) $customer->default_currency_id)->toBe($this->foreign->id)
+        ->and(DocumentCurrency::ofContact($customer->id))->toBe($this->foreign->id);
+
+    $withoutCurrency = SaleHelper::partner();
+    $component->fillForm(['partner_id' => $withoutCurrency->id])
+        ->assertSet('data.currency_id', $this->foreign->id);
 });

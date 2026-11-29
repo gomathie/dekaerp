@@ -1,5 +1,21 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-29, backlog D: currency on customer quick-create
+
+- **Why:** a customer added from an invoice could not carry its default currency;
+  quotations did not apply the existing contact-currency rule on selection.
+- **How:** reuse `AccountPartnerSchema::defaultCurrencyField()` in the full
+  contact form and the invoice's short dialog. Quotation customer selection
+  calls `DocumentCurrency::ofContact()` and the existing line-conversion handler.
+- **Benefit:** the customer keeps its usable default currency and the document
+  follows it. An empty default preserves the currency already chosen.
+- **Risk:** selecting a customer can convert quotation lines, just like a manual
+  currency switch. Existing missing-rate notifications remain authoritative.
+  No new database columns, dependencies, translated strings or currency rules.
+- **Verification actually run:** dedicated local DB `aureuserp_testing_quick_customer_currency`; focused dialogs/currency tests: 8 passed, 61 assertions, exit 0 (84.14 seconds). All five PHP syntax checks and required Pint passed. Accounts suite passed: 697 tests, 2,191 assertions (979.97 seconds). Sales suite passed: 276 tests, 1,067 assertions (926.52 seconds), exit 0. Final diff review passed. No browser pass or production operations.
+- **Rollback:** revert these form/test changes. Stored contact defaults remain
+  valid under the existing DocumentCurrency implementation.
+
 A running record of code changes made during AI-agent-assisted work sessions,
 with the reasoning behind each one. This is distinct from
 [`CHANGELOG.md`](../CHANGELOG.md) at the repo root, which tracks user-facing

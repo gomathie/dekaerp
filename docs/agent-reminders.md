@@ -1,5 +1,13 @@
 # Agent Reminders
 
+## 2026-11-29, backlog D: quick-create customer currency
+
+Owner authorized continuation and delegated decisions. Branch
+`feature/quick-customer-currency`, from develop. Reuse the full contact currency
+field in invoice quick-create; apply DocumentCurrency on quotation customer
+selection, preserving the current currency when no usable default exists.
+Verification and rollback: `docs/change-log.md`. No production operations.
+
 Running log of questions asked, tasks requested, and work done by the AI
 coding agent on this project. Newest entries at the top.
 
