@@ -7,6 +7,14 @@ Owner authorized continuation and delegated decisions. Branch
 field in invoice quick-create; apply DocumentCurrency on quotation customer
 selection, preserving the current currency when no usable default exists.
 Verification and rollback: `docs/change-log.md`. No production operations.
+## 2026-11-29, backlog E: simpler Add user
+
+Branch `feature/company-admin-add-user`, from develop, isolated checkout
+`.worktrees/company-admin-add-user`. Owner delegated decisions and continued
+work. Company Admins get one short modal, default invitation when enabled;
+password mode requires a change at next sign-in. Existing seat, invitation,
+delivery and role services remain authoritative. Focused tests: 15 passed,
+165 assertions. Full Security suite: 218 passed, 918 assertions; all locale checks passed. Details in `docs/change-log.md`.
 
 Running log of questions asked, tasks requested, and work done by the AI
 coding agent on this project. Newest entries at the top.

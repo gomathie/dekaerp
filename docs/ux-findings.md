@@ -24,6 +24,14 @@ currency field and helper. Quotation quick-create already includes that field
 through CustomerResource; selection now applies the same DocumentCurrency rule.
 No extra required field or modal was added. Reviewed in source; browser pass
 not performed. Regression coverage mounts the actual dialogs.
+## Company Admin Add user (2026-11-29, backlog E)
+
+One modal offers invitation or password setup for the active company. The
+invitation asks for email and one assignable role template; the person supplies
+name and password when accepting. More options keeps the full form for custom
+roles. Seat refusals show a notification because the short form has no seat
+field. Native Filament layout; actual action tests passed, browser review not
+performed. No new CSS or JavaScript.
 
 ## Recurring invoices (2026-11-26, plan #10 Z4)
 

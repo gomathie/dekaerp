@@ -1487,6 +1487,11 @@ Protected decision, 2026-11-29 (backlog D): customer quick-create reuses
 AccountPartnerSchema::defaultCurrencyField. Invoice and quotation customer
 selection uses DocumentCurrency; an absent or unusable default preserves the
 chosen document currency. Do not add another currency precedence rule.
+Protected decision, 2026-11-29 (backlog E): the Company Admin Add user shortcut
+uses the active company and existing assignable role templates. More options
+keeps the full user form. SeatCapacityService, UserInvitationService and
+TenantRoleAssigner remain authoritative; never add a parallel capacity or role
+rule. A password set in this shortcut requires changing it on next sign-in.
 
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):

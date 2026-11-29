@@ -148,8 +148,10 @@ class CompanyAdministratorInviter
             ->acceptUrl();
     }
 
-    protected function sendAfterCommit(Invitation $invitation, User $actor): void
+    public function sendAfterCommit(Invitation $invitation, User $actor): void
     {
+        // Shared delivery is public for Add user; repeat the existing invitation authority rule.
+        $this->invitations->assertMayManageInvitation($invitation, $actor);
         // Never deliver a link for a row that may still roll back. The callback
         // re-reads pending state because staff may revoke it before dispatch.
         DB::afterCommit(function () use ($invitation, $actor): void {

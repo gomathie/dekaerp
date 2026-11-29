@@ -15,6 +15,40 @@
 - **Verification actually run:** dedicated local DB `aureuserp_testing_quick_customer_currency`; focused dialogs/currency tests: 8 passed, 61 assertions, exit 0 (84.14 seconds). All five PHP syntax checks and required Pint passed. Accounts suite passed: 697 tests, 2,191 assertions (979.97 seconds). Sales suite passed: 276 tests, 1,067 assertions (926.52 seconds), exit 0. Final diff review passed. No browser pass or production operations.
 - **Rollback:** revert these form/test changes. Stored contact defaults remain
   valid under the existing DocumentCurrency implementation.
+## 2026-11-29, backlog E: short Company Admin Add user flow
+
+- **Why:** the full user form asks Company Admins for platform and account
+  details when they usually need one colleague in their current company.
+- **How:** a native Filament modal offers an invitation, or a password set now.
+  It uses existing assignable role templates; the full form remains under More
+  options for custom roles and administration. CompanyUserCreator repeats
+  company, actor and permission checks, then delegates seats to
+  SeatCapacityService, invitations to UserInvitationService, delivery to the
+  existing after-commit sender, and membership roles to TenantRoleAssigner.
+  The shared sender repeats the existing invitation-management guard.
+- **Benefit:** invitation needs only an email and role; the invitee chooses
+  their name and password. Password creation uses name, email, role and a
+  confirmed password, with a required password change at next sign-in.
+- **Decisions:** current company only; company-wide record access as in the
+  existing invitation flow; invitation by default when enabled; Standard
+  Employee defaults only when assignable. The short flow does not offer
+  administrator or custom roles. More options preserves the existing form.
+- **Risk:** renamed templates use the full form. A failed email leaves the
+  existing pending invitation available to Resend invitation. No new schema,
+  dependency, seat rule or role authorization rule.
+- **Verification actually run:** DB
+  `aureuserp_testing_company_admin_add_user`. First focused run: 9 passed,
+  4 failed, 149 assertions. The seat fixture update was guarded and the mail
+  expectation did not match Laravel's test transaction manager. Next run:
+  14 passed, 1 failed, 163 assertions; the foreign company fixture had attached
+  its creator, making that actor a legitimate member. Corrected fixtures and
+  pinned their precondition. Final focused run: 15 passed, 165 assertions,
+  exit 0 (19.96 seconds), including the actual modal and invitation acceptance.
+  All 13 PHP syntax checks, seven locale syntax checks and Pint passed. Full
+  Security suite passed: 218 tests, 918 assertions, exit 0 (116.47 seconds).
+  All six Security translation checks and final diff review passed. No browser pass or live mail.
+- **Rollback:** revert these source and translation changes; existing users,
+  invitations, memberships and roles remain valid with the original screens.
 
 A running record of code changes made during AI-agent-assisted work sessions,
 with the reasoning behind each one. This is distinct from
