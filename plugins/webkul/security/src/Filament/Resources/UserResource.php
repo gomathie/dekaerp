@@ -2,6 +2,7 @@
 
 namespace Webkul\Security\Filament\Resources;
 
+use Webkul\Support\Filament\Clusters\Settings;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Resources\Resource;
@@ -27,9 +28,17 @@ use Webkul\Support\Enums\NavigationGroup;
 
 class UserResource extends Resource
 {
+    /**
+     * One Settings list (TRACE365, user 2026-11-30): company and user pages
+     * sit in the Settings cluster under "Company and users", so clicking
+     * Settings opens one list instead of a second Settings menu on top.
+     */
+    protected static ?string $cluster = Settings::class;
+
     protected static ?string $model = User::class;
 
-    protected static ?int $navigationSort = 4;
+    // Negative: "Company and users" leads the Settings list.
+    protected static ?int $navigationSort = -89;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -52,7 +61,7 @@ class UserResource extends Resource
 
     public static function getNavigationGroup(): string|\UnitEnum
     {
-        return NavigationGroup::Setting;
+        return __('support::filament/clusters/settings/pages/settings.groups.company-and-users');
     }
 
     public static function getGloballySearchableAttributes(): array

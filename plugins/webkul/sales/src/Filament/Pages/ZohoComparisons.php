@@ -2,6 +2,7 @@
 
 namespace Webkul\Sale\Filament\Pages;
 
+use Webkul\Support\Filament\Clusters\Settings;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Webkul\Sale\Models\ZohoImportRun;
@@ -22,11 +23,19 @@ use Webkul\Support\Enums\NavigationGroup;
  */
 class ZohoComparisons extends Page
 {
+    /**
+     * One Settings list (TRACE365, user 2026-11-30): company and user pages
+     * sit in the Settings cluster under "Company and users", so clicking
+     * Settings opens one list instead of a second Settings menu on top.
+     */
+    protected static ?string $cluster = Settings::class;
+
     protected const LANG = 'sales::filament/pages/zoho-comparisons';
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-scale';
 
-    protected static ?int $navigationSort = 96;
+    // Negative: "Company and users" leads the Settings list.
+    protected static ?int $navigationSort = -82;
 
     protected static ?string $slug = 'zoho-comparisons';
 
@@ -66,7 +75,7 @@ class ZohoComparisons extends Page
 
     public static function getNavigationGroup(): string|\UnitEnum
     {
-        return NavigationGroup::Setting;
+        return __('support::filament/clusters/settings/pages/settings.groups.company-and-users');
     }
 
     public static function getNavigationLabel(): string

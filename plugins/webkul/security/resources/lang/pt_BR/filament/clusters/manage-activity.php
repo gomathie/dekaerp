@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'breadcrumb' => 'Gerenciar atividades',
-    'title'      => 'Gerenciar atividades',
+    'breadcrumb' => 'Atividades',
+    'title'      => 'Atividades',
     'group'      => 'Geral',
 
     'navigation' => [

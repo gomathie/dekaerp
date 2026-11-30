@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'إدارة المستودعات',
+    'title' => 'المستودعات',
 
     'form' => [
         'enable-locations'                      => 'المواقع',

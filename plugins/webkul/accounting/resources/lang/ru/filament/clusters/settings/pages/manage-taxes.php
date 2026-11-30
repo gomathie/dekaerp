@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Управление налогами',
+    'title' => 'Налоги',
 
     'form' => [
         'default-taxes' => [

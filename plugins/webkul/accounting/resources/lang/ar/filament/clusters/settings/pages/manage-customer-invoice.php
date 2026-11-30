@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'إدارة فواتير العميل',
+    'title' => 'فواتير العميل',
 
     'form' => [
         'cash-rounding' => [

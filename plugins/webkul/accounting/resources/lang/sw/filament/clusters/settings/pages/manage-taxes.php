@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia kodi',
+    'title' => 'Kodi',
 
     'form' => [
         'default-taxes' => [

@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'breadcrumb' => 'Gérer la devise',
-    'title'      => 'Gérer la devise',
+    'breadcrumb' => 'Devise',
+    'title'      => 'Devise',
     'group'      => 'Général',
 
     'navigation' => [

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gestionar tiempo',
+    'title' => 'Tiempo',
 
     'form' => [
         'enable-timesheets'             => 'Habilitar partes de horas',

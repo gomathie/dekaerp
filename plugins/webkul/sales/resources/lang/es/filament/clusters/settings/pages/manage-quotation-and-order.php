@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'title' => 'Gestionar presupuesto y pedido',
+    'title' => 'Presupuesto y pedido',
 
-    'breadcrumb' => 'Gestionar presupuesto y pedido',
+    'breadcrumb' => 'Presupuesto y pedido',
 
     'navigation' => [
-        'title' => 'Gestionar presupuesto y pedido',
+        'title' => 'Presupuesto y pedido',
     ],
 
     'form' => [

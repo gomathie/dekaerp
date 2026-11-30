@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gestionar almacenes',
+    'title' => 'Almacenes',
 
     'form' => [
         'enable-locations'                      => 'Ubicaciones',

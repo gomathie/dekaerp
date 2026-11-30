@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia akaunti chaguomsingi',
+    'title' => 'Akaunti chaguomsingi',
 
     'setup' => [
         'action'       => 'Weka uhasibu kwa kampuni hii',

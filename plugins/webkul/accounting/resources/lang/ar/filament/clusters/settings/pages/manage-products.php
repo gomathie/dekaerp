@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'إدارة المنتجات',
+    'title' => 'المنتجات',
 
     'form' => [
         'enable-variants'               => 'المتغيرات',

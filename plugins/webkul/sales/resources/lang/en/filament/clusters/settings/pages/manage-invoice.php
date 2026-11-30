@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'title' => 'Manage Invoice',
+    'title' => 'Invoice',
 
-    'breadcrumb' => 'Manage Invoice',
+    'breadcrumb' => 'Invoice',
 
     'navigation' => [
-        'title' => 'Manage Invoice',
+        'title' => 'Invoice',
     ],
 
     'form' => [

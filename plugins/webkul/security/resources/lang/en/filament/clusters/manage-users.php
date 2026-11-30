@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'breadcrumb' => 'Manage Users',
-    'title'      => 'Manage Users',
+    'breadcrumb' => 'User settings',
+    'title'      => 'User settings',
     'group'      => 'General',
 
     'navigation' => [

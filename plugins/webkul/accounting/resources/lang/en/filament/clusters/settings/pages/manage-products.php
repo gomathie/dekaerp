@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Manage Products',
+    'title' => 'Products',
 
     'form' => [
         'enable-variants'               => 'Variants',

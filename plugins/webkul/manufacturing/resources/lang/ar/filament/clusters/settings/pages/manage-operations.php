@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'إدارة العمليات',
+    'title' => 'العمليات',
 
     'form' => [
         'enable-work-orders' => [

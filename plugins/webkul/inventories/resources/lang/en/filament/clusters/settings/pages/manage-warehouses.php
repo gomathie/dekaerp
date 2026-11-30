@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Manage Warehouses',
+    'title' => 'Warehouses',
 
     'form' => [
         'enable-locations'                      => 'Locations',

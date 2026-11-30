@@ -2,6 +2,7 @@
 
 namespace Webkul\PlatformBilling\Filament\Pages;
 
+use Webkul\Support\Filament\Clusters\Settings;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -38,15 +39,26 @@ use Webkul\Support\Models\Company;
  */
 class CompanyAccount extends Page implements HasTable
 {
+    /**
+     * One Settings list (TRACE365, user 2026-11-30): company and user pages
+     * sit in the Settings cluster under "Company and users", so clicking
+     * Settings opens one list instead of a second Settings menu on top.
+     */
+    protected static ?string $cluster = Settings::class;
+
     use ChecksPagePermission;
     use HasPageShield;
     use InteractsWithTable;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-office';
 
-    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Setting;
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('support::filament/clusters/settings/pages/settings.groups.company-and-users');
+    }
 
-    protected static ?int $navigationSort = 91;
+    // Negative: "Company and users" leads the Settings list.
+    protected static ?int $navigationSort = -84;
 
     protected string $view = 'platform-billing::filament.pages.table';
 

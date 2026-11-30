@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'إدارة التتبع',
+    'title' => 'التتبع',
 
     'form' => [
         'enable-lots-serial-numbers'                             => 'الدفعات والأرقام التسلسلية',

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Manage Customer Invoice',
+    'title' => 'Customer Invoice',
 
     'form' => [
         'cash-rounding' => [

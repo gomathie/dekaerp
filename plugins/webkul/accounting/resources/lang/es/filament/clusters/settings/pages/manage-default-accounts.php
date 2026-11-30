@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gestionar cuentas predeterminadas',
+    'title' => 'Cuentas predeterminadas',
 
     'setup' => [
         'action'       => 'Configurar la contabilidad para esta empresa',

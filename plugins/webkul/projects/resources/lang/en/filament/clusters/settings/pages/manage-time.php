@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Manage Time',
+    'title' => 'Time',
 
     'form' => [
         'enable-timesheets'             => 'Enable Timesheets',

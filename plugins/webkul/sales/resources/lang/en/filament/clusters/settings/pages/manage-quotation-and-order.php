@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'title' => 'Manage Quotation & Order',
+    'title' => 'Quotation & Order',
 
-    'breadcrumb' => 'Manage Quotation & Order',
+    'breadcrumb' => 'Quotation & Order',
 
     'navigation' => [
-        'title' => 'Manage Quotation & Order',
+        'title' => 'Quotation & Order',
     ],
 
     'form' => [

@@ -3,6 +3,7 @@
 namespace Webkul\Support\Policies;
 
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Webkul\Security\Models\User;
 use Webkul\Security\Services\MultiCompanyAdminService;
 use Webkul\Support\Models\Sequence;
@@ -99,6 +100,19 @@ class SequencePolicy
      * the list and create checks: either way, installation staff only.
      */
     protected function mayManage(User $user, string $permission, ?int $companyId): bool
+    {
+        // A permission that does not exist for the guard in use means "no",
+        // never an exception: since the Settings list (2026-11-30) every
+        // settings page asks this for its navigation, and a missing row made
+        // the whole page fail instead of hiding one link.
+        try {
+            return $this->checkManage($user, $permission, $companyId);
+        } catch (PermissionDoesNotExist) {
+            return false;
+        }
+    }
+
+    protected function checkManage(User $user, string $permission, ?int $companyId): bool
     {
         if (! $user->is_active) {
             return false;
