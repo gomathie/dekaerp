@@ -113,8 +113,9 @@ return [
 
     'vendor-payments' => [
         'currency' => ':payment не в :currency; импортировать можно только платежи в :currency.',
-        'unapplied' => ':payment не полностью распределён по счетам. Авансы пока нельзя импортировать.',
+        'amounts-do-not-add-up' => 'Сумма распределённых и неиспользованных средств платежа :payment не совпадает с общей суммой.',
         'missing-bill' => ':payment оплачивает счёт :bill, которого нет в экспорте.',
+        'vendor-mismatch' => ':payment распределён на счёт другого поставщика.',
     ],
 
     'errors' => [

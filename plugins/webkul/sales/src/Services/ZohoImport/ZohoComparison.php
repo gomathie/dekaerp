@@ -93,9 +93,8 @@ class ZohoComparison
         }
 
         foreach ($export->vendorPayments() as $payment) {
-            foreach ($payment['bills'] as $application) {
-                $zoho[] = ['kind' => 'payment', 'zoho_type' => 'vendor_payment', 'zoho_id' => $payment['payment_id'].':'.$application['bill_id'], 'number' => 'vendor payment '.$payment['payment_number'], 'date' => (string) $payment['date'], 'partner_id' => $partners[(string) ($payment['vendor_id'] ?? '')] ?? null, 'partner' => $names[(string) ($payment['vendor_id'] ?? '')] ?? '', 'amount' => (float) $application['amount_applied']];
-            }
+            // One Zoho payment is one bank movement; applied and unused portions share its full amount.
+            $zoho[] = ['kind' => 'payment', 'zoho_type' => 'vendor_payment', 'zoho_id' => (string) $payment['payment_id'], 'number' => 'vendor payment '.$payment['payment_number'], 'date' => (string) $payment['date'], 'partner_id' => $partners[(string) ($payment['vendor_id'] ?? '')] ?? null, 'partner' => $names[(string) ($payment['vendor_id'] ?? '')] ?? '', 'amount' => (float) $payment['amount']];
         }
 
         foreach ($export->payments() as $payment) {
@@ -650,13 +649,12 @@ class ZohoComparison
             }
         }
 
-        $payableAccount = collect($this->export->accounts())->first(fn (array $account): bool => ($account['account_type'] ?? '') === 'accounts_payable');
+        $payableAccount = $this->export->accounts()[$this->export->payableAccountId() ?? ''] ?? null;
 
         foreach ($this->export->vendorPayments() as $payment) {
-            foreach ($payment['bills'] as $application) {
-                $add($payment['paid_through_account_id'], -(float) $application['amount_applied']);
-                $add($payableAccount['account_id'] ?? null, (float) $application['amount_applied']);
-            }
+            // The bank paid the full amount; unapplied value remains a debit credit on payables.
+            $add($payment['paid_through_account_id'], -(float) $payment['amount']);
+            $add($payableAccount['account_id'] ?? null, (float) $payment['amount']);
         }
 
         foreach ($this->export->expenses() as $expense) {
@@ -672,8 +670,7 @@ class ZohoComparison
                 continue;
             }
 
-            $payable = collect($this->export->accounts())->first(fn (array $account): bool => ($account['account_type'] ?? '') === 'accounts_payable');
-            $add($payable['account_id'] ?? null, -(float) $bill['total']);
+            $add($payableAccount['account_id'] ?? null, -(float) $bill['total']);
             $lines = 0.0;
 
             foreach ($bill['line_items'] as $index => $line) {

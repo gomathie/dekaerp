@@ -113,8 +113,9 @@ return [
 
     'vendor-payments' => [
         'currency' => ':payment não está em :currency; só pagamentos em :currency podem ser importados.',
-        'unapplied' => ':payment não está totalmente aplicado a faturas. Adiantamentos ainda não podem ser importados.',
+        'amounts-do-not-add-up' => 'As aplicações e o crédito não utilizado de :payment não correspondem ao valor total.',
         'missing-bill' => ':payment paga a fatura :bill, que não está na exportação.',
+        'vendor-mismatch' => ':payment está aplicado a uma fatura de outro fornecedor.',
     ],
 
     'errors' => [

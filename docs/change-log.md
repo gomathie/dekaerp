@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, Zoho vendor advances and overpayments
+
+- **Why:** backlog B's paid-bill import handled only payments fully applied to bills. A paid amount with unused credit stopped the import, even though Zoho keeps that value as vendor credit.
+- **How:** `ZohoExport` normalizes `unused_amount`, falling back to the export's `balance`. `ZohoImporter` preflights that applications plus unused credit equal the full payment and that every bill belongs to the same vendor. It creates one posted outbound `Payment` for the total on the mapped bank/cash journal, then stores one import record per payment and one per bill application. Applications reconcile that payment against posted bills; the leftover debit stays open on the vendor payable account. The comparison reports the full bank movement and payable debit once, and matches the full payment by Zoho id. Source documentation: [Zoho Books Vendor Payments](https://www.zoho.com/ke/books/help/payments-made/vendor-payments.html) (including import of applied excess payments) and [Zoho Books Vendor Advances](https://www.zoho.com/in/books/help/payments-made/vendor-advance.html) (advance application to later bills).
+- **Benefit:** initial imports and later applications preserve one bank transaction, correct bill status and an accurate remaining vendor credit; reruns and resumed steps do not duplicate payments or allocations.
+- **Trade-off / risk:** only same-currency vendor payments represented by the export are supported. A mismatched total, foreign bill/vendor, missing bill or foreign currency stops before writes. The existing one-time initial-load cut-off and 45-second queued-step rules still govern imports.
+- **Verification actually run:** dedicated local DB `aureuserp_testing_zoho_advances`. Full `plugins/webkul/sales/tests/Feature/ZohoImport` passed: 63 tests, 340 assertions, 2,081.29s. Focused advance cases passed: 3 tests, 23 assertions, 655.62s. An earlier complete `ZohoImportTest.php` run had 47 passed/264 assertions and 2 failures because advance payments did not yet count the payable account and the selected payable account did not match the vendor's company property; both were corrected before the passing runs. Pint passed. `php -l` passed for all 3 changed services, the test file and all 7 locale files.
+- **Rollback:** revert this feature commit. No schema changes or data backfill are required; imported payments remain ordinary posted supplier payments under the existing model.
+
 ## 2026-11-30, D16 email piece: a company's own mail server
 
 - **Why:** D16 (user 2026-11-11), started 2026-11-30 with the user's choices: a button on the company page, email first, then SMS (Twilio, Africa's Talking, mNotify BMS).

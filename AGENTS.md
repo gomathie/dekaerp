@@ -1510,14 +1510,22 @@ log named):
   Settled bills are refused before writes until their vendor payments can be
   reproduced; importing them as unpaid would invent payables. *Superseded
   2026-11-30 (user: build vendor payments):* a paid or part-paid bill imports
-  when the export's `vendorpayments` apply exactly what Zoho says was paid;
-  each application is posted through the same register as a customer payment
-  (sent, not received) and reconciled with the bill. Still refused: payments
-  short of `payment_made`, money paid in advance (unapplied), a bill missing
-  from the export, another currency. Do not import a paid bill without its
-  payments. Tests: `ZohoImportTest` "imports a paid or part-paid vendor bill
-  with its vendor payment, once" and "refuses a vendor payment it cannot
-  reproduce". The existing
+  when the export's `vendorpayments` applications equal its `payment_made`;
+  each Zoho payment creates one posted outbound DEKA payment for its full
+  amount, directly on the paid-from bank or cash account. Applications have
+  their own import records and reconcile that same payment with each bill;
+  `unused_amount` (or the export's `balance` field) remains as an open debit
+  on the vendor's payable account, so advances and overpayments stay as vendor
+  credit and can be applied when a later export lists the bill. The comparison
+  books the full payment once on both bank and payables and matches one payment
+  by Zoho id. Refuse another currency, a bill missing from the export, another
+  vendor's bill, negative amounts, or when applications plus unused amount do
+  not equal the Zoho total. Never import a paid bill without its payments.
+  Tests: `ZohoImportTest` "imports a pure vendor advance as one posted payment
+  with open payable credit and a clean comparison", "imports a vendor
+  overpayment in full and reconciles only the bill application", "applies
+  vendor advance credit when a later export lists its bill application", and
+  "refuses a vendor payment it cannot reproduce before writing anything". The existing
   one-time load, cut-off and bounded-step rules still apply. Tests:
   `ZohoImportTest` vendor-bill and purchase-tax cases. See the dated review index.
 • Invoice reminders, 2026-11-29 (backlog C; owner delegated decisions): automatic
