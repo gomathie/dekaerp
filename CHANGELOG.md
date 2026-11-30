@@ -10,6 +10,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+- A customer whose company has lost Website access is now blocked from the portal on the next request; shared contacts without a company remain able to sign in.
 - Companies can send SMS through their own Twilio, Africa's Talking or mNotify BMS account; otherwise DEKA continues to use MSG91.
 - Download a one-page monthly financial summary PDF from Accounting Overview, with figures limited to the selected company and its enabled modules.
 - Zoho Books imports now include vendor advances and overpayments; the unused amount stays as vendor credit and appears in comparisons.

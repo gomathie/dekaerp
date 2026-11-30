@@ -1,5 +1,20 @@
 # UX findings
 
+## CR-10 SaaS administration (2026-11-30, in progress)
+
+- Local browser/Mailpit smoke has not started; no screenshots or click-through
+  results are claimed. The historical 2026-11-14 production journey is not a
+  substitute for this local-only pass.
+- Code review found the Website entitlement middleware was never attached to
+  the customer panel. It is now placed after customer authentication and is
+  persistent for Livewire requests, so removing a company's Website grant
+  takes effect on the next request. Shared customers without a company remain
+  eligible. The registration test passes; the full SupportFeature result is
+  still pending.
+- One SupportFeature full run has emitted failure markers, but the suite has
+  not reported its names or exceptions yet. UX impact is not assessed until
+  those results are inspected.
+
 ## Company Email and SMS settings (2026-11-30, D16)
 
 - Review only, no browser pass: one company action handles email and SMS. Its

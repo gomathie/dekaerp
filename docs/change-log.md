@@ -24,7 +24,12 @@
   `CompanyOnboardingTest` mail-failure case passed, 1 test / 5 assertions, on
   `aureuserp_testing_cr10_security_retry` (94.44s). The full SecurityFeature
   run before the test-only mock correction was 217 passed / 1 failed / 919
-  assertions; full required-suite runs are pending.
+  assertions (2,464.45s). The isolated `CompanyOnboardingTest.php` first
+  reproduced that one mock failure (6 passed / 1 failed / 22 assertions,
+  208.31s); the corrected specific case then passed. PlatformBillingFeature
+  passed, 126 tests / 656 assertions, on `aureuserp_testing_cr10`
+  (1,926.76s). SupportFeature is running; its result and the full Security
+  rerun remain pending.
 - **Rollback:** remove the customer panel's entitlement middleware registration
   and its SupportFeature test; restore the prior mailer mock only if reverting
   the D16 mailer is also intended.
