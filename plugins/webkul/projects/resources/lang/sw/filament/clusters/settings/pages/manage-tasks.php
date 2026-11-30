@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia kazi',
+    'title' => 'Kazi',
 
     'form' => [
         'enable-project-stages'             => 'Washa hatua za mradi',

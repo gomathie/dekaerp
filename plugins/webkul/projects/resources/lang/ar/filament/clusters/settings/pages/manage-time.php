@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'إدارة الوقت',
+    'title' => 'الوقت',
 
     'form' => [
         'enable-timesheets'             => 'تفعيل الجداول الزمنية',

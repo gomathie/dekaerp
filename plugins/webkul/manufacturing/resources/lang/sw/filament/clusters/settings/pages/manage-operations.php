@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia operesheni',
+    'title' => 'Operesheni',
 
     'form' => [
         'enable-work-orders' => [

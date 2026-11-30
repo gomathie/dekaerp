@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'breadcrumb' => 'Manage Currency',
-    'title'      => 'Manage Currency',
+    'breadcrumb' => 'Currency',
+    'title'      => 'Currency',
     'group'      => 'General',
 
     'navigation' => [

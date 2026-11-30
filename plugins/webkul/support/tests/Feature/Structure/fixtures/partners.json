@@ -277,6 +277,10 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "property_inbound_payment_method_line_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "default_currency_id"
                                             }
                                         ]
                                     }
@@ -535,6 +539,10 @@
                                             {
                                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                                 "name": "propertyInboundPaymentMethodLine.name"
+                                            },
+                                            {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "defaultCurrency.name"
                                             }
                                         ]
                                     }

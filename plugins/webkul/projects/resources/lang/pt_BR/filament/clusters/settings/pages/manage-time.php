@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gerenciar tempo',
+    'title' => 'Tempo',
 
     'form' => [
         'enable-timesheets'             => 'Habilitar apontamentos de horas',

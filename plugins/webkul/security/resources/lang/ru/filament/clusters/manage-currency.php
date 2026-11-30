@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'breadcrumb' => 'Управление валютой',
-    'title'      => 'Управление валютой',
+    'breadcrumb' => 'Валюта',
+    'title'      => 'Валюта',
     'group'      => 'Общее',
 
     'navigation' => [

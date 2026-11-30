@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gerenciar pedidos',
+    'title' => 'Pedidos',
 
     'form' => [
         'enable-order-approval'                    => 'Aprovação de pedido de compra',

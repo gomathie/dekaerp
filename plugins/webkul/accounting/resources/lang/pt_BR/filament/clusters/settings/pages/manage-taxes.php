@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gerenciar impostos',
+    'title' => 'Impostos',
 
     'form' => [
         'default-taxes' => [

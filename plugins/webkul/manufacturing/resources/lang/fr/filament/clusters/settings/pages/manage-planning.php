@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gérer la planification',
+    'title' => 'Planification',
 
     'form' => [
         'manufacturing-lead-time' => [

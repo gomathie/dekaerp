@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Управление задачами',
+    'title' => 'Задачи',
 
     'form' => [
         'enable-project-stages'             => 'Включить этапы проектов',

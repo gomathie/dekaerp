@@ -2,6 +2,7 @@
 
 namespace Webkul\Security\Filament\Resources;
 
+use Webkul\Support\Filament\Clusters\Settings;
 use BackedEnum;
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource as RolesRoleResource;
@@ -36,13 +37,36 @@ use Webkul\Support\Enums\NavigationGroup;
 
 class RoleResource extends RolesRoleResource
 {
+    /**
+     * One Settings list (TRACE365, user 2026-11-30): company and user pages
+     * sit in the Settings cluster under "Company and users", so clicking
+     * Settings opens one list instead of a second Settings menu on top.
+     */
+    protected static ?string $cluster = Settings::class;
+
+    /**
+     * Shield's RoleResource answers getCluster() from its config (null), which
+     * beats the property above. Without this, Roles stayed outside the one
+     * Settings list.
+     */
+    public static function getCluster(): ?string
+    {
+        return Settings::class;
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return static::$navigationSort;
+    }
+
     protected static ?string $recordTitleAttribute = 'name';
 
-    protected static ?int $navigationSort = 1;
+    // Negative: "Company and users" leads the Settings list.
+    protected static ?int $navigationSort = -88;
 
     public static function getNavigationGroup(): string|\UnitEnum
     {
-        return NavigationGroup::Setting;
+        return __('support::filament/clusters/settings/pages/settings.groups.company-and-users');
     }
 
     protected static bool $isGloballySearchable = false;

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'إدارة التخطيط',
+    'title' => 'التخطيط',
 
     'form' => [
         'manufacturing-lead-time' => [

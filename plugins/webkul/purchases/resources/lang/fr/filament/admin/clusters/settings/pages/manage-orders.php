@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gérer les commandes',
+    'title' => 'Commandes',
 
     'form' => [
         'enable-order-approval'                    => 'Approbation des bons de commande',

@@ -23,6 +23,9 @@ it('limits every transaction currency picker to the company list', function () {
         'security/src/Filament/Clusters/Settings/Pages/ManageCurrency.php',
         'support/src/Filament/Resources/CompanyResource/RelationManagers/BranchesRelationManager.php',
         'support/src/Filament/Resources/CompanyResource/Schemas/CompanyForm.php',
+        // Scoped, but out of this scan's 16-line window: the options come from
+        // ExpenseRecorder::currenciesQuery(), which calls permittedFor() (U103).
+        'invoices/src/Filament/Clusters/Vendors/Resources/ExpenseResource/Schemas/ExpenseForm.php',
     ];
 
     $root = base_path('plugins/webkul');

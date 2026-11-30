@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gérer le Temps',
+    'title' => 'Temps',
 
     'form' => [
         'enable-timesheets'             => 'Activer les Feuilles de Temps',

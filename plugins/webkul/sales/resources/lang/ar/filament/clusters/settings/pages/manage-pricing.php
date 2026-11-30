@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'title' => 'إدارة الأسعار',
+    'title' => 'الأسعار',
 
-    'breadcrumb' => 'إدارة الأسعار',
+    'breadcrumb' => 'الأسعار',
 
     'navigation' => [
-        'title' => 'إدارة الأسعار',
+        'title' => 'الأسعار',
     ],
 
     'form' => [

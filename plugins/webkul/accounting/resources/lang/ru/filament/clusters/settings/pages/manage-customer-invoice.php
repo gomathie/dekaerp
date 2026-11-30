@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Управление счетами клиентам',
+    'title' => 'Счета клиентам',
 
     'form' => [
         'cash-rounding' => [

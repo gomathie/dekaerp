@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Manage Traceability',
+    'title' => 'Traceability',
 
     'form' => [
         'enable-lots-serial-numbers'                             => 'Lots & Serial Numbers',

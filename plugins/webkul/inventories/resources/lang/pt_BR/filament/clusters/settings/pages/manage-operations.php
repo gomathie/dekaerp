@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gerenciar operações',
+    'title' => 'Operações',
 
     'form' => [
         'enable-packages'                     => 'Embalagens',

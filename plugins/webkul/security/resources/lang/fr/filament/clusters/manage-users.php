@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'breadcrumb' => 'Gérer les utilisateurs',
-    'title'      => 'Gérer les utilisateurs',
+    'breadcrumb' => 'Paramètres utilisateurs',
+    'title'      => 'Paramètres utilisateurs',
     'group'      => 'Général',
 
     'navigation' => [

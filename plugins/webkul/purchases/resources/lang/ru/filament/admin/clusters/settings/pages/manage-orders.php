@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Управление заказами',
+    'title' => 'Заказы',
 
     'form' => [
         'enable-order-approval'                    => 'Утверждение заказов на закупку',

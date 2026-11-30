@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia upangaji',
+    'title' => 'Upangaji',
 
     'form' => [
         'manufacturing-lead-time' => [

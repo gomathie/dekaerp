@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Управление складами',
+    'title' => 'Склады',
 
     'form' => [
         'enable-locations'                      => 'Местоположения',

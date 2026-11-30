@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia oda',
+    'title' => 'Oda',
 
     'form' => [
         'enable-order-approval'                    => 'Idhini ya oda za ununuzi',

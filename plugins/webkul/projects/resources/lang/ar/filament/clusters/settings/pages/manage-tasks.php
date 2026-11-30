@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'إدارة المهام',
+    'title' => 'المهام',
 
     'form' => [
         'enable-project-stages'             => 'تفعيل مراحل المشروع',

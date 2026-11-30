@@ -5198,6 +5198,18 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "tracking"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "opening_quantity"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "in_stock"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "reorder_minimum"
                                     }
                                 ]
                             },

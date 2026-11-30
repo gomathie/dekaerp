@@ -22,8 +22,13 @@ beforeEach(function (): void {
 it('serves the company create and edit pages from Security, which creates the administrator', function () {
     FilamentHelper::bootAdminPanel();
 
-    expect(Route::getRoutes()->getByName('filament.admin.resources.companies.create')?->getActionName())
+    // The resource's own route name: it sits in the Settings cluster since
+    // 2026-11-30 (one Settings list), which prefixes the name.
+    $base = \Webkul\Security\Filament\Resources\CompanyResource::getRouteBaseName();
+
+    expect($base)->toContain('settings')
+        ->and(Route::getRoutes()->getByName($base.'.create')?->getActionName())
         ->toBe(CreateCompany::class)
-        ->and(Route::getRoutes()->getByName('filament.admin.resources.companies.edit')?->getActionName())
+        ->and(Route::getRoutes()->getByName($base.'.edit')?->getActionName())
         ->toBe(EditCompany::class);
 });

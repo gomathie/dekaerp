@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gerenciar contas padrão',
+    'title' => 'Contas padrão',
 
     'setup' => [
         'action'       => 'Configurar a contabilidade para esta empresa',

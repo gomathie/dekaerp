@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gerenciar tarefas',
+    'title' => 'Tarefas',
 
     'form' => [
         'enable-project-stages'             => 'Habilitar etapas do projeto',

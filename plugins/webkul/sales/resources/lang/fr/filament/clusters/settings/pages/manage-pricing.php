@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'title' => 'Gérer la tarification',
+    'title' => 'Tarification',
 
-    'breadcrumb' => 'Gérer la tarification',
+    'breadcrumb' => 'Tarification',
 
     'navigation' => [
-        'title' => 'Gérer la tarification',
+        'title' => 'Tarification',
     ],
 
     'form' => [
