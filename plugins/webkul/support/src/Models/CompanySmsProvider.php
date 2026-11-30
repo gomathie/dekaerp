@@ -17,9 +17,9 @@ class CompanySmsProvider extends Model
     protected function casts(): array
     {
         return [
-            'options'     => 'encrypted:array',
-            'is_active'   => 'boolean',
-            'verified_at' => 'datetime',
+            'options'        => 'encrypted:array',
+            'is_active'      => 'boolean',
+            'verified_at'    => 'datetime',
             'last_failed_at' => 'datetime',
         ];
     }

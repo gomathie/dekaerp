@@ -26,10 +26,10 @@ function makeActiveCompanySmsProvider(Company $company, CompanySmsProviderType $
 {
     $record = new CompanySmsProvider;
     $record->forceFill([
-        'company_id' => $company->getKey(),
-        'provider' => $provider->value,
-        'options' => $options,
-        'is_active' => true,
+        'company_id'  => $company->getKey(),
+        'provider'    => $provider->value,
+        'options'     => $options,
+        'is_active'   => true,
         'verified_at' => now(),
     ])->save();
 
@@ -39,20 +39,20 @@ function makeActiveCompanySmsProvider(Company $company, CompanySmsProviderType $
 function companySmsTestData(array $overrides = []): array
 {
     return [
-        'provider' => 'twilio',
+        'provider'    => 'twilio',
         'account_sid' => 'AC'.str_repeat('a', 32),
-        'auth_token' => 'Synthetic-twilio-token',
-        'sender_id' => '+12025550100',
-        'test_phone' => '+260 97 000 0000',
+        'auth_token'  => 'Synthetic-twilio-token',
+        'sender_id'   => '+12025550100',
+        'test_phone'  => '+260 97 000 0000',
         ...$overrides,
     ];
 }
 
 it('keeps MSG91 as the default SMS provider and preserves its request contract', function () {
     config([
-        'services.msg91.auth_key' => 'Synthetic-msg91-key',
+        'services.msg91.auth_key'  => 'Synthetic-msg91-key',
         'services.msg91.sender_id' => 'AUREUS',
-        'services.msg91.route' => '4',
+        'services.msg91.route'     => '4',
     ]);
     Http::fake(['https://api.msg91.com/*' => Http::response('accepted', 200)]);
 
@@ -66,8 +66,8 @@ it('sends Twilio SMS using Basic Auth and the record company provider', function
     $sid = 'AC'.str_repeat('b', 32);
     makeActiveCompanySmsProvider($this->company, CompanySmsProviderType::Twilio, [
         'account_sid' => $sid,
-        'auth_token' => 'Synthetic-twilio-token',
-        'sender_id' => '+12025550100',
+        'auth_token'  => 'Synthetic-twilio-token',
+        'sender_id'   => '+12025550100',
     ]);
     Http::fake(['https://api.twilio.com/*' => Http::response(['sid' => 'SM-test'], 201)]);
 
@@ -80,9 +80,9 @@ it('sends Twilio SMS using Basic Auth and the record company provider', function
 
 it('sends Africa\'s Talking SMS to the selected sandbox using its documented fields', function () {
     makeActiveCompanySmsProvider($this->company, CompanySmsProviderType::AfricasTalking, [
-        'api_key' => 'Synthetic-at-key',
-        'username' => 'sandbox',
-        'sender_id' => 'DEKA',
+        'api_key'     => 'Synthetic-at-key',
+        'username'    => 'sandbox',
+        'sender_id'   => 'DEKA',
         'environment' => 'sandbox',
     ]);
     Http::fake(['https://api.sandbox.africastalking.com/*' => Http::response(['SMSMessageData' => ['Recipients' => []]], 201)]);
@@ -96,7 +96,7 @@ it('sends Africa\'s Talking SMS to the selected sandbox using its documented fie
 
 it('sends mNotify BMS SMS with its API key and sender ID', function () {
     makeActiveCompanySmsProvider($this->company, CompanySmsProviderType::MnotifyBms, [
-        'api_key' => 'Synthetic-mnotify-key',
+        'api_key'   => 'Synthetic-mnotify-key',
         'sender_id' => 'DEKA',
     ]);
     Http::fake(['https://api.mnotify.com/*' => Http::response(['status' => 'success', 'code' => '2000', 'summary' => ['international_dropped' => 0]], 200)]);
@@ -110,12 +110,12 @@ it('sends mNotify BMS SMS with its API key and sender ID', function () {
 it('records a company provider failure without calling MSG91 or exposing response data', function () {
     $provider = makeActiveCompanySmsProvider($this->company, CompanySmsProviderType::Twilio, [
         'account_sid' => 'AC'.str_repeat('c', 32),
-        'auth_token' => 'Synthetic-secret-token',
-        'sender_id' => '+12025550100',
+        'auth_token'  => 'Synthetic-secret-token',
+        'sender_id'   => '+12025550100',
     ]);
     Http::fake([
         'https://api.twilio.com/*' => Http::response(['error' => 'Synthetic-secret-token'], 401),
-        'https://api.msg91.com/*' => Http::response('must not be called', 200),
+        'https://api.msg91.com/*'  => Http::response('must not be called', 200),
     ]);
 
     expect(app(CompanySms::class)->send($this->company->id, '+260970000000', 'Sensitive text'))->toBeFalse();
@@ -130,8 +130,8 @@ it('records a company provider failure without calling MSG91 or exposing respons
 it('encrypts provider options and omits them from model arrays', function () {
     $provider = makeActiveCompanySmsProvider($this->company, CompanySmsProviderType::Twilio, [
         'account_sid' => 'AC'.str_repeat('d', 32),
-        'auth_token' => 'Synthetic-secret-token',
-        'sender_id' => '+12025550100',
+        'auth_token'  => 'Synthetic-secret-token',
+        'sender_id'   => '+12025550100',
     ]);
     $stored = DB::table('support_company_sms_providers')->where('id', $provider->id)->value('options');
 
@@ -159,8 +159,8 @@ it('allows only an active Super Admin to save, test or turn off a company SMS pr
 it('leaves existing SMS settings unchanged when a provider test fails', function () {
     $provider = makeActiveCompanySmsProvider($this->company, CompanySmsProviderType::Twilio, [
         'account_sid' => 'AC'.str_repeat('e', 32),
-        'auth_token' => 'Synthetic-old-token',
-        'sender_id' => '+12025550100',
+        'auth_token'  => 'Synthetic-old-token',
+        'sender_id'   => '+12025550100',
     ]);
     Http::fake(['https://api.twilio.com/*' => Http::response([], 401)]);
     $data = companySmsTestData(['sender_id' => '+12025550101']);

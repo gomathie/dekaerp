@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Http;
 use Webkul\Account\Events\MovePaid;
 use Webkul\Account\Models\Journal;
 use Webkul\Account\Models\Move;
@@ -8,7 +9,6 @@ use Webkul\Sale\Listeners\SendSMSNotificationListener;
 use Webkul\Sale\Models\Order;
 use Webkul\Support\Models\CompanySmsProvider;
 use Webkul\Support\Services\CompanySms;
-use Illuminate\Support\Facades\Http;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
@@ -70,10 +70,10 @@ it('notifies a cross-company order customer when a payment event has no company 
 
     $provider = new CompanySmsProvider;
     $provider->forceFill([
-        'company_id' => $companyB->id,
-        'provider' => 'twilio',
-        'options' => ['account_sid' => 'AC'.str_repeat('a', 32), 'auth_token' => 'Synthetic-token', 'sender_id' => '+12025550100'],
-        'is_active' => true,
+        'company_id'  => $companyB->id,
+        'provider'    => 'twilio',
+        'options'     => ['account_sid' => 'AC'.str_repeat('a', 32), 'auth_token' => 'Synthetic-token', 'sender_id' => '+12025550100'],
+        'is_active'   => true,
         'verified_at' => now(),
     ])->save();
 

@@ -95,7 +95,7 @@ class CompanySms
         $normalized = preg_replace('/[\s().-]/', '', trim($phone));
 
         if (! is_string($normalized) || ! preg_match('/^\+[1-9]\d{7,14}$/', $normalized)) {
-            throw ValidationException::withMessages(['test_phone' => __(self::LANG.'.phone-invalid')]);
+            throw ValidationException::withMessages(['test_phone' => __(self::LANG.'.sms.phone-invalid')]);
         }
 
         return $normalized;
@@ -136,9 +136,9 @@ class CompanySms
         $options = $this->optionsFor($providerType, $data, $oldOptions);
 
         $required = match ($providerType) {
-            CompanySmsProviderType::Twilio => ['account_sid', 'auth_token', 'sender_id'],
+            CompanySmsProviderType::Twilio         => ['account_sid', 'auth_token', 'sender_id'],
             CompanySmsProviderType::AfricasTalking => ['api_key', 'username'],
-            CompanySmsProviderType::MnotifyBms => ['api_key', 'sender_id'],
+            CompanySmsProviderType::MnotifyBms     => ['api_key', 'sender_id'],
         };
 
         foreach ($required as $key) {
@@ -194,9 +194,9 @@ class CompanySms
     protected function driver(CompanySmsProviderType $provider): SmsDriver
     {
         return match ($provider) {
-            CompanySmsProviderType::Twilio => app(TwilioSmsDriver::class),
+            CompanySmsProviderType::Twilio         => app(TwilioSmsDriver::class),
             CompanySmsProviderType::AfricasTalking => app(AfricasTalkingSmsDriver::class),
-            CompanySmsProviderType::MnotifyBms => app(MnotifyBmsSmsDriver::class),
+            CompanySmsProviderType::MnotifyBms     => app(MnotifyBmsSmsDriver::class),
         };
     }
 
@@ -208,9 +208,9 @@ class CompanySms
     protected function optionsFor(CompanySmsProviderType $provider, array $data, array $oldOptions): array
     {
         $keys = match ($provider) {
-            CompanySmsProviderType::Twilio => ['account_sid', 'auth_token', 'sender_id'],
+            CompanySmsProviderType::Twilio         => ['account_sid', 'auth_token', 'sender_id'],
             CompanySmsProviderType::AfricasTalking => ['api_key', 'username', 'sender_id', 'environment'],
-            CompanySmsProviderType::MnotifyBms => ['api_key', 'sender_id'],
+            CompanySmsProviderType::MnotifyBms     => ['api_key', 'sender_id'],
         };
 
         $options = [];

@@ -4,9 +4,9 @@ use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Models\Move;
 use Webkul\Sale\Listeners\SendSMSNotificationListener;
 use Webkul\Sale\Models\Order;
-use Webkul\Support\Services\CompanySms;
 use Webkul\Support\Models\Company;
 use Webkul\Support\Models\Currency;
+use Webkul\Support\Services\CompanySms;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
 

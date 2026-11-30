@@ -1125,19 +1125,41 @@ GPS-owned fields.
 - **SMS providers:** vendor-agnostic. A provider enum plus an options bag,
   never columns named after one vendor (user rule). *Chosen 2026-11-30
   (user):* a company's own SMS may use **Twilio**, **Africa's Talking** or
-  **mNotify BMS** (Ghana). DEKA's own default stays MSG91. Email is built
-  first; SMS is the next piece.
+  **mNotify BMS** (Ghana). DEKA's own default stays MSG91. Provider options
+  are encrypted, and a test SMS must pass before settings are saved active.
 - *Built 2026-11-30 (email piece):* `Support\Services\CompanyMailer`
   (`for()`, `fromAddress()`, `deliver()`, `saveAndTest()`, `turnOff()`) and
   the "Email and SMS" button on the company page (Super Admin only, user
   choice). A test message must go through before the server is used; a
   failed test changes nothing. Local and private server addresses are
   refused.
-- **Where it goes:** one resolver (for example `CompanyMailer::for($companyId)`
-  and `CompanySms::for($companyId)`) that every sender calls:
-  `EmailService`, `ChatterNotificationService`, invoice, sales and purchase
-  email, invitations and Logistics WP-16. One rule, one place.
+- *Built 2026-11-30 (SMS piece):* `Support\\Services\\CompanySms` resolves by
+  the business record's company; Twilio, Africa's Talking, mNotify BMS and
+  MSG91 drivers follow their HTTPS APIs. Sales payment SMS passes the order's
+  company ID. A company provider failure is recorded with only a safe code and
+  time and reported without credentials, body or provider response; it never
+  falls back to MSG91. mNotify's quick endpoint can report internationally
+  dropped recipients, which are treated as failures.
+- **Where it goes:** email senders use `CompanyMailer::deliver($companyId, ...)`;
+  SMS senders use `CompanySms::send($companyId, ...)`. Sales payment SMS passes
+  the order's company ID. Logistics WP-16 uses the same resolvers for customer
+  notifications. One rule per channel, in one place.
 - **Mail leaves after commit,** as today.
+
+**D16 SMS handoff — 2026-11-30:** support now owns the company SMS provider
+table, encrypted model, driver contract and Twilio, Africa's Talking, mNotify
+BMS and MSG91 drivers; the company action includes provider test/save/disable.
+Sales payment SMS resolves from the order's company. The implementation is on
+`feature/d16-company-sms` (code commit `d69b754848`; follow-up carries the
+translation correction and docs). Verification on
+`aureuserp_testing_d16_sms`: `CompanySmsTest` 11 passed/266 assertions;
+`SmsPaymentTotalsTest` 2/6; `CrossCompanyParentReadTest` 2/3;
+`CompanyMailServerTest` 13/95. The corrected invalid-number test also passed
+alone (1/4). Pint passed and all seven locale files passed `php -l`.
+mNotify's quick endpoint can drop international recipients; the driver records
+that as failure and does not fall back. Rollback the follow-up and SMS feature
+commit; the migration only adds the company SMS settings table. Every provider
+test used fake HTTP; no live credentials or real SMS delivery were tested.
 
 WP-16 depends on this for company-branded notifications. It may ship first
 on the application's SMTP, because the resolver's fallback makes that
