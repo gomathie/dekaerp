@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'action'         => 'PDF del resumen mensual',
+    'month-picker'   => 'Mes',
+    'title'          => 'Resumen mensual',
+    'unavailable'    => 'Elija una empresa y compruebe que tiene permiso para ver sus cifras financieras.',
+    'invalid-month'  => 'Elija un mes válido.',
+    'month'          => 'Mes: :month',
+    'item'           => 'Resumen',
+    'count'          => 'Ventas',
+    'amount'         => 'Importe',
+    'no-sections'    => 'No hay cifras de resumen para los módulos habilitados de esta empresa.',
+    'sales'          => 'Ventas',
+    'invoiced-sales' => 'Ventas facturadas',
+    'previous-month' => 'Mes anterior',
+    'payments'       => 'Pagos recibidos',
+    'received'       => 'Recibido',
+    'expenses'       => 'Gastos pagados por cuenta',
+    'other'          => 'Otros',
+    'receivables'    => 'Cuentas por cobrar',
+    'payables'       => 'Cuentas por pagar',
+    'total-owed'     => 'Total pendiente',
+    'overdue'        => 'Vencido',
+    'balance-note'   => 'La antigüedad usa los saldos pendientes actuales, agrupados por su antigüedad al cierre del mes seleccionado.',
+];

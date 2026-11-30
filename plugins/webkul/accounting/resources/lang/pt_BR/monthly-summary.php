@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'action'         => 'PDF do resumo mensal',
+    'month-picker'   => 'Mês',
+    'title'          => 'Resumo mensal',
+    'unavailable'    => 'Escolha uma empresa e confirme que você tem permissão para ver os dados financeiros dela.',
+    'invalid-month'  => 'Escolha um mês válido.',
+    'month'          => 'Mês: :month',
+    'item'           => 'Resumo',
+    'count'          => 'Vendas',
+    'amount'         => 'Valor',
+    'no-sections'    => 'Não há dados para os módulos ativados desta empresa.',
+    'sales'          => 'Vendas',
+    'invoiced-sales' => 'Vendas faturadas',
+    'previous-month' => 'Mês anterior',
+    'payments'       => 'Pagamentos recebidos',
+    'received'       => 'Recebido',
+    'expenses'       => 'Despesas pagas por conta',
+    'other'          => 'Outros',
+    'receivables'    => 'Contas a receber',
+    'payables'       => 'Contas a pagar',
+    'total-owed'     => 'Total em aberto',
+    'overdue'        => 'Vencido',
+    'balance-note'   => 'O envelhecimento usa os saldos atualmente em aberto, agrupados pela idade no fim do mês selecionado.',
+];

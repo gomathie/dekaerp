@@ -3,13 +3,18 @@
 namespace Webkul\Accounting\Filament\Pages;
 
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Webkul\Accounting\Services\MonthlySummary;
 use Webkul\Accounting\Filament\Widgets\JournalChartsWidget;
 use Webkul\PluginManager\Support\PluginEntitlement;
 use Webkul\Support\Enums\NavigationGroup;
 use Webkul\Support\Filament\Concerns\ChecksPagePermission;
 use Webkul\Support\Filament\Contracts\ShowsDashboardBanner;
 use Webkul\Support\Filament\DashboardAccess;
+use Webkul\Support\Support\ReportPdf;
 
 class Overview extends Page implements ShowsDashboardBanner
 {
@@ -39,6 +44,25 @@ class Overview extends Page implements ShowsDashboardBanner
     {
         return [
             JournalChartsWidget::class,
+        ];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('monthlySummary')
+                ->label(__('accounting::monthly-summary.action'))
+                ->icon('heroicon-o-document-arrow-down')
+                ->schema([
+                    DatePicker::make('month')
+                        ->label(__('accounting::monthly-summary.month-picker'))
+                        ->default(now()->subMonth()->startOfMonth())
+                        ->displayFormat('F Y')
+                        ->native(false)
+                        ->required(),
+                ])
+                // The Accounting overview owns money reporting and already applies its Shield page permission.
+                ->action(fn (array $data): StreamedResponse => ReportPdf::download(app(MonthlySummary::class)->report($data['month']))),
         ];
     }
 

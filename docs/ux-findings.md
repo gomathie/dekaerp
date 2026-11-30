@@ -9,6 +9,17 @@
   changes more obvious. If email saves successfully before the SMS test fails,
   the action has partial success; make that state explicit in the dialog. Verify
   both cases in a browser before redesigning it.
+## Monthly summary PDF (2026-11-30, backlog G)
+
+The action lives on Accounting Overview, where owners already look at money
+figures. It uses a calendar date field displayed as a month; any day chosen
+produces that whole month. A month-only picker would remove that small
+ambiguity. The PDF caps expense accounts at five and totals the remainder as
+Other to protect the one-page layout. Aging follows the current Aged receivable
+and Aged payable reports, which classify today's open residuals against the
+selected month-end date; the PDF states this so readers do not mistake it for
+a historical ledger reconstruction. Livewire tests cover the action and PDF;
+browser review was not performed.
 
 ## Zoho import (2026-11-28, backlog B)
 
