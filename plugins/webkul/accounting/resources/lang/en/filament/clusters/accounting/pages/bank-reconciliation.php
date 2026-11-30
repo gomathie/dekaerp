@@ -7,9 +7,10 @@ return [
 
     'import' => [
         'label'                => 'Import statement',
-        'description'          => 'Upload the CSV file from your bank. Give the number of each column, counting from 1 on the left. Each bank account remembers its columns for next time; if the bank moves a column, it is found again by its heading.',
+        'description'          => 'Upload a statement. Download the DEKA template for this account and fill it in: that file needs no column numbers. Or upload your bank\'s own CSV and number the columns. Each account remembers those columns for next time.',
         'journal'              => 'Bank account',
-        'file'                 => 'Statement file (CSV)',
+        'file'                 => 'Statement file',
+        'file-help'            => 'Use the DEKA template (Excel or CSV), or your bank\'s own CSV. A template file needs no column numbers. The column numbers below are for a bank file.',
         'name'                 => 'Statement name',
         'date-format'          => 'Date format',
         'has-header'           => 'First line is a header',
@@ -29,6 +30,16 @@ return [
             'reference' => 'Reference column',
             'balance'   => 'Balance column',
         ],
+    ],
+
+    'template' => [
+        'label'       => 'Download DEKA template',
+        'heading'     => 'Download the statement template',
+        'description' => 'The headings stay in English so the file imports in every language. Fill the opening and closing balances, the dates, and one row per transaction. Put money in and money out in their own columns. Write amounts with a dot, for example 1250.50.',
+        'submit'      => 'Download',
+        'format'      => 'File type',
+        'excel'       => 'Excel',
+        'csv'         => 'CSV',
     ],
 
     'match-all' => [

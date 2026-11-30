@@ -204,6 +204,7 @@ class FollowerAction extends Action
             mailClass: FollowerMail::class,
             view: $this->getFollowerMailView(),
             payload: $this->preparePayload($record, $partner, $data),
+            companyId: $record->company_id ? (int) $record->company_id : null,
         );
     }
 

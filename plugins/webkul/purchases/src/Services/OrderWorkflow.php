@@ -3,7 +3,6 @@
 namespace Webkul\Purchase\Services;
 
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Webkul\Account\Models\Partner;
 use Webkul\Purchase\Enums as PurchaseEnums;
@@ -17,6 +16,7 @@ use Webkul\Purchase\Models\Order;
 use Webkul\Purchase\Settings\OrderSettings;
 use Webkul\Purchase\Support\PurchasesAccess;
 use Webkul\Security\Enums\PermissionType;
+use Webkul\Support\Services\CompanyMailer;
 
 class OrderWorkflow
 {
@@ -72,7 +72,10 @@ class OrderWorkflow
             ->filter(fn (Partner $vendor): bool => filled($vendor->email));
 
         foreach ($vendors as $vendor) {
-            Mail::to($vendor->email)->send(new VendorPurchaseOrderMail($data['subject'], $data['message'], $pdfPath));
+            // The order's company's own mail server, when it has one (D16).
+            CompanyMailer::deliver((int) $record->company_id, fn ($mailer) => $mailer
+                ->to($vendor->email)
+                ->send(new VendorPurchaseOrderMail($data['subject'], $data['message'], $pdfPath)));
         }
 
         return $vendors->count();

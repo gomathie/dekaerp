@@ -1,5 +1,26 @@
 # UX findings
 
+## Company Email and SMS settings (2026-11-30, D16)
+
+- Review only, no browser pass: one company action handles email and SMS. Its
+  email section starts selected to preserve the existing mail-server flow, so
+  an admin setting up SMS alone must turn off the email toggle. Separate
+  section actions or a clearer initial choice could make single-channel
+  changes more obvious. If email saves successfully before the SMS test fails,
+  the action has partial success; make that state explicit in the dialog. Verify
+  both cases in a browser before redesigning it.
+## Monthly summary PDF (2026-11-30, backlog G)
+
+The action lives on Accounting Overview, where owners already look at money
+figures. It uses a calendar date field displayed as a month; any day chosen
+produces that whole month. A month-only picker would remove that small
+ambiguity. The PDF caps expense accounts at five and totals the remainder as
+Other to protect the one-page layout. Aging follows the current Aged receivable
+and Aged payable reports, which classify today's open residuals against the
+selected month-end date; the PDF states this so readers do not mistake it for
+a historical ledger reconstruction. Livewire tests cover the action and PDF;
+browser review was not performed.
+
 ## Zoho import (2026-11-28, backlog B)
 
 - Review observation, no browser pass: sales receipts already enter through the
@@ -321,3 +342,5 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U104 | A bank statement line for an expense cannot be matched to it in reconciliation (only payments are matched) | "Match to an expense" beside "Match to a payment" in bank reconciliation, linking the line without posting again | M | **Built** 2026-11-26 (user decision C), feature/expenses |
 | U105 | The receipt opens in a new tab only from the view page | A paperclip in the list row that opens the receipt directly | S | **Built** 2026-11-26 (`feature/backlog-a`) |
 | U106 | On the invoice line, the item box placeholder ("Type or choose an item or service") and the description placeholder are cut off at 1440 px (seen in production, v1.17.18) | Shorter placeholders ("Item or service", "Description") or a wider first column | S | **Built** 2026-11-26 (`feature/backlog-a`): placeholders shortened in all seven locales |
+
+| U107 | The statement import dialog said "CSV" only, and the DEKA template download had no translated label, so the button showed a translation key | The dialog explains the template, and "Download DEKA template" is translated. Headings inside the file stay English so it still imports | S | Built (`feature/r4-statement`) |

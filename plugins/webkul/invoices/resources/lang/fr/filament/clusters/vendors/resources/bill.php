@@ -5,6 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Factures fournisseur',
+        'label' => 'Factures fournisseurs (à payer)',
+        'hint'  => 'Factures de fournisseurs que vous payez plus tard. Enregistrez le paiement au moment de payer.',
     ],
 
     'form' => [

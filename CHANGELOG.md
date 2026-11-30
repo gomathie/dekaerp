@@ -10,6 +10,22 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.3 — 2026-11-30
+
+### Features
+
+- A company can send all its email through its own mail server. A Super Admin sets it with **Email and SMS** on the company page; a test message must go through first.
+- Companies can send SMS through their own Twilio, Africa's Talking or mNotify BMS account; otherwise DEKA continues to use MSG91.
+- Download a one-page monthly financial summary PDF from Accounting Overview, with figures limited to the selected company and its enabled modules.
+- Send reminders with invoice PDFs from the invoice list. Company administrators can opt into automatic reminders after a chosen number of overdue days. Invoice-list bulk selections use batches of up to 200 records.
+- Company Admins can add a colleague in one short dialog, by invitation or with a password, using their company's existing seats and roles.
+- New vendor bills can prepare a payment with Paid now. The bill is confirmed and the payment stays draft for review, posting and application.
+- Bank, cash and Mobile Money reconciliation can download a DEKA statement template. A file filled in on that template imports without matching columns. A statement that does not add up, or that is in another currency, is refused.
+
+### Improvements
+
+- The vendor menu now says **Expenses (paid now)** and **Supplier bills (pay later)**, with a one-line hint on each list, so it is clear where money already paid is recorded.
+
 # CHANGELOG — v1.18.2 — 2026-11-30
 
 ### Improvements

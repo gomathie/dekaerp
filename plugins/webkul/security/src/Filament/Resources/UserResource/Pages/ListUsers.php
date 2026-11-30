@@ -11,17 +11,19 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Webkul\Security\Filament\Resources\UserResource;
+use Webkul\Security\Filament\Resources\UserResource\Actions\AddCompanyUserAction;
 use Webkul\Security\Mail\UserInvitationMail;
 use Webkul\Security\Models\Invitation;
 use Webkul\Security\Models\Role;
 use Webkul\Security\Models\User;
 use Webkul\Security\Services\CompanyAdministratorInviter;
+use Webkul\Security\Services\CompanyUserCreator;
 use Webkul\Security\Services\MultiCompanyAdminService;
 use Webkul\Security\Services\UserInvitationService;
 use Webkul\Security\Settings\UserSettings;
 use Webkul\Support\Models\Company;
+use Webkul\Support\Services\CompanyMailer;
 
 class ListUsers extends ListRecords
 {
@@ -45,15 +47,19 @@ class ListUsers extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            AddCompanyUserAction::make(),
             CreateAction::make()
                 ->icon('heroicon-o-user-plus')
-                ->label(__('security::filament/resources/user/pages/list-user.header-actions.create.label')),
+                ->label(fn (): string => CompanyUserCreator::available()
+                    ? __(CompanyUserCreator::LANG.'.advanced')
+                    : __('security::filament/resources/user/pages/list-user.header-actions.create.label')),
             Action::make('inviteUser')
                 ->label(__('security::filament/resources/user/pages/list-user.header-actions.invite.title'))
                 ->icon('heroicon-o-envelope')
                 ->modalIcon('heroicon-o-envelope')
                 ->modalSubmitActionLabel(__('security::filament/resources/user/pages/list-user.header-actions.invite.modal.submit-action-label'))
                 ->visible(fn (UserSettings $userSettings): bool => $userSettings->enable_user_invitation
+                    && ! CompanyUserCreator::available()
                     && (Auth::user()?->can('create_security_user') ?? false))
                 ->schema([
                     TextInput::make('email')
@@ -111,7 +117,8 @@ class ListUsers extends ListRecords
                     );
 
                     try {
-                        Mail::to($invitation->email)->send(new UserInvitationMail($invitation));
+                        CompanyMailer::deliver((int) $invitation->default_company_id, fn ($mailer) => $mailer
+                            ->to($invitation->email)->send(new UserInvitationMail($invitation)));
 
                         Notification::make('invitedSuccess')
                             ->title(__('security::filament/resources/user/pages/list-user.header-actions.invite.notification.success.title'))

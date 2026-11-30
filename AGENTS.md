@@ -1069,6 +1069,10 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
   unless the user asks for a history rewrite: rewriting shared `develop` or
   `production` needs a force push and breaks every other branch built on
   them.
+  *Widened 2026-11-30 (user):* tool-added trailers count too (Cursor adds
+  "Co-authored-by: Cursor" by itself; turn that setting off or remove the
+  line). Every prompt written for another agent must state this rule, and a
+  reviewer removes any such line before merging an agent's branch.
 • Host PHP is too old. Run tests, artisan and composer in the Sail image:
     docker compose up -d pgsql
     docker compose run --rm --no-deps laravel.test php artisan test --testsuite=SUITE_NAME
@@ -1487,6 +1491,16 @@ Protected decision, 2026-11-29 (backlog D): customer quick-create reuses
 AccountPartnerSchema::defaultCurrencyField. Invoice and quotation customer
 selection uses DocumentCurrency; an absent or unusable default preserves the
 chosen document currency. Do not add another currency precedence rule.
+Protected decision, 2026-11-29 (backlog E): the Company Admin Add user shortcut
+uses the active company and existing assignable role templates. More options
+keeps the full user form. SeatCapacityService, UserInvitationService and
+TenantRoleAssigner remain authoritative; never add a parallel capacity or role
+rule. A password set in this shortcut requires changing it on next sign-in.
+Protected decision, 2026-11-29 (backlog F): Paid now on a new vendor bill
+confirms the bill but leaves its linked payment DRAFT. Preparing its journal
+entry must not leave it IN_PROCESS. No posting, reconciliation or MovePaid
+until the normal payment workflow. Existing Record payment keeps its contract.
+QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
@@ -1514,6 +1528,16 @@ log named):
   "refuses a vendor payment it cannot reproduce before writing anything". The existing
   one-time load, cut-off and bounded-step rules still apply. Tests:
   `ZohoImportTest` vendor-bill and purchase-tax cases. See the dated review index.
+• Invoice reminders, 2026-11-29 (backlog C; owner delegated decisions): automatic
+  reminders are opt-in per company in `accounts_company_settings`, never in the
+  default-company fallback store. They start on activation and use the active,
+  still-authorized enabling user. The delivery ledger deduplicates automatic
+  reminders by invoice/due date and bulk reminders by invoice/day. Repeat every
+  guard in services; unregistered optional-module permissions mean denied.
+  Attach the shared invoice PDF in memory, use `Partner::recipientsForCompany`,
+  restore authentication and forced-company context, and never make a posted
+  invoice deletable because reminder selection enabled it. Tests:
+  `InvoiceRemindersTest` and `SendReminderTest`; details in `docs/change-log.md`.
 
 • Filament sidebar group override, 2026-11-27 (backlog A, v1.18.0): `resources/views/vendor/filament-panels/components/sidebar/group.blade.php` is Filament's view minus its exception when a group and its items both have icons (it stopped page renders). Re-diff it on every Filament upgrade, with the summary-row override.
 
@@ -1547,6 +1571,17 @@ log named):
     `Partner::recipientsForCompany()` and mail through `EmailService`.
   - “Create the next invoice now” uses the next scheduled period and advances
     it. Pausing or stopping a template does not modify existing drafts.
+
+• DEKA statement template, 2026-11-28 (plan #9 R-4, user-approved layout
+  2026-11-25): one template for cash, bank and Mobile Money. Headings stay
+  English on the way back in (`StatementTemplate`), so a download in another
+  language still imports. Opening plus money in minus money out must equal
+  the closing balance, or the import is refused with the difference. A
+  different currency is refused and never converted. Excel must be this
+  layout. A repeated reference on the same journal is skipped. A formula
+  cell is refused. Another company's journal is refused in
+  `BankReconciliation::bankJournal()`. Do not add per-bank presets. Test:
+  accounting `StatementTemplateTest`.
 
 • SaaS administration review, 2026-10-28
   (`docs/completed/saas-administration-billing-audit-plan.md`, review block):
@@ -1784,16 +1819,34 @@ log named):
     failed with "550-From header sender domain not verified" for every tenant
     address (Sentry 158147606). The author is still the From **name**.
   - Tests: `chatter/tests/Feature/MailSenderTest.php`.
-  - *Planned change (user decision D16, 2026-11-11; `docs/logistics-plan.md`
-    §6a; not built):* a Super Admin may give a company its own SMTP, and SMS
-    provider. Once set, all of that company's mail and SMS use it, chosen by
+  - *Protected decision (user decision D16, 2026-11-11; `docs/logistics-plan.md`
+    §6a):* a Super Admin may give a company its own SMTP and SMS provider.
+    Once set, all of that company's mail and SMS use it, chosen by
     the **record's** company. The From is then that company's configured
     address. Without one, nothing changes: the application SMTP and
-    `mail.from.address` are used. Build it as one resolver that every sender
-    calls. Do not change the From rule above until that resolver exists.
+    `mail.from.address` are used. Every sender resolves through the support
+    service using the record's company; do not select transport from the actor.
     If a company's own server or SMS provider fails, **never** fall back to
     the application's (user, 2026-11-11). Record the failure for the Super
     Admin, without secrets, and leave the message failed so it can be retried.
+    *Built for email 2026-11-30:* the resolver is
+    `Support\Services\CompanyMailer`. Every sender goes through
+    `CompanyMailer::deliver($companyId, ...)` and `fromAddress($companyId)`
+    with the record's company (EmailService `companyId:`, chatter, purchase
+    orders, invitations, email templates). Never call `Mail::to()` directly
+    in new sending code. A Super Admin sets it with "Email and SMS" on the
+    company page; a test message must pass before it is used, a failed test
+    changes nothing, and local or private hosts are refused (SSRF). The
+    password is encrypted and never shown. Test: support
+    `Workflows/CompanyMailServerTest`. For SMS, Twilio, Africa's Talking and
+    mNotify BMS are the company choices; MSG91 remains DEKA's default. The
+    options bag is encrypted, and a provider test must pass before it is saved
+    active. An active company provider failure never falls back to MSG91; store
+    only a safe failure code/time and report without credentials, message body
+    or provider response. `CompanySms::send()` resolves by the business
+    record's company. Tests: support `Workflows/CompanySmsTest`, sales
+    `Workflows/SmsPaymentTotalsTest` and
+    `Workflows/CrossCompanyParentReadTest`.
   - A tampered Livewire update is a client error, not a server fault:
     `CannotUpdateLockedPropertyException` is excluded from reporting and answers
     400 (`bootstrap/app.php`). Sentry 151536596 came from an unauthenticated
@@ -2547,6 +2600,16 @@ log named):
   still counts orders. Draft customer invoices appear in Needs attention
   (`InvoiceAttention`). Tests: support `CompactMoneyTest`, sales
   `InvoicedSalesCountTest`, invoices `DraftInvoiceAttentionTest`.
+
+• Monthly summary PDF, 2026-11-30 (backlog G): one PDF reads only the active
+  company and refuses All companies mode. Its service repeats money visibility,
+  the Accounting Overview Shield permission and current-company membership; a
+  global Company Admin role is never enough. Disabled modules are omitted.
+  Reuse `HasSaleDashboardFilters`, `RecordedPayments`, posted
+  `accounts_expenses` and `AgedBalanceReport`; do not add separate summary
+  formulas. Aging classifies current residuals against the selected month end
+  and does not reconstruct historical balances; the PDF must say so. Test:
+  accounting `MonthlySummaryTest`.
 
 • Reconciliation balance check, 2026-11-25 (plan #9 R-4, hotfix v1.17.2):
   statement balance is the latest statement's `balance_end_real` (import:

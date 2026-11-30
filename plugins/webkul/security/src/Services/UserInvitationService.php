@@ -256,7 +256,7 @@ class UserInvitationService
      * A forged Livewire action or direct service call must not let an actor
      * extend or release another company's reserved seat (D-SAAS-02/03).
      */
-    protected function assertMayManageInvitation(Invitation $invitation, User $actor): void
+    public function assertMayManageInvitation(Invitation $invitation, User $actor): void
     {
         $companyId = (int) $invitation->default_company_id;
 

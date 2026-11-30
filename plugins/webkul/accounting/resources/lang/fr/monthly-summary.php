@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'action'         => 'PDF du récapitulatif mensuel',
+    'month-picker'   => 'Mois',
+    'title'          => 'Récapitulatif mensuel',
+    'unavailable'    => 'Choisissez une seule entreprise et vérifiez votre autorisation à consulter ses chiffres financiers.',
+    'invalid-month'  => 'Choisissez un mois valide.',
+    'month'          => 'Mois : :month',
+    'item'           => 'Récapitulatif',
+    'count'          => 'Ventes',
+    'amount'         => 'Montant',
+    'no-sections'    => 'Aucun chiffre récapitulatif pour les modules activés de cette entreprise.',
+    'sales'          => 'Ventes',
+    'invoiced-sales' => 'Ventes facturées',
+    'previous-month' => 'Mois précédent',
+    'payments'       => 'Paiements reçus',
+    'received'       => 'Reçu',
+    'expenses'       => 'Dépenses payées par compte',
+    'other'          => 'Autres',
+    'receivables'    => 'Créances clients',
+    'payables'       => 'Dettes fournisseurs',
+    'total-owed'     => 'Total restant dû',
+    'overdue'        => 'En retard',
+    'balance-note'   => 'L’ancienneté utilise les soldes actuellement dus, classés selon leur âge à la fin du mois sélectionné.',
+];

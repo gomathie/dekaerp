@@ -5,6 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Bills',
+        'label' => 'Supplier bills (pay later)',
+        'hint'  => 'Invoices from suppliers that you pay later. Record the payment when you pay.',
     ],
 
     'form' => [

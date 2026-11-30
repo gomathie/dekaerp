@@ -5,6 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Gharama',
+        'label' => 'Gharama (zimelipwa)',
+        'hint'  => 'Pesa zilizokwisha lipwa, kama mafuta, muda wa maongezi au kodi kwa pesa taslimu. Huhifadhiwa na kurekodiwa mara moja.',
     ],
 
     'form' => [

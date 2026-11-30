@@ -5,6 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Gastos',
+        'label' => 'Gastos (pagados)',
+        'hint'  => 'Dinero ya pagado, como combustible, saldo telefónico o alquiler en efectivo. Se guarda y se contabiliza al instante.',
     ],
 
     'form' => [

@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'action'         => 'PDF ya muhtasari wa mwezi',
+    'month-picker'   => 'Mwezi',
+    'title'          => 'Muhtasari wa mwezi',
+    'unavailable'    => 'Chagua kampuni moja na uhakikishe una ruhusa ya kuona takwimu zake za fedha.',
+    'invalid-month'  => 'Chagua mwezi halali.',
+    'month'          => 'Mwezi: :month',
+    'item'           => 'Muhtasari',
+    'count'          => 'Mauzo',
+    'amount'         => 'Kiasi',
+    'no-sections'    => 'Hakuna takwimu za muhtasari kwa moduli zilizowashwa za kampuni hii.',
+    'sales'          => 'Mauzo',
+    'invoiced-sales' => 'Mauzo yenye ankara',
+    'previous-month' => 'Mwezi uliopita',
+    'payments'       => 'Malipo yaliyopokelewa',
+    'received'       => 'Yaliyopokelewa',
+    'expenses'       => 'Gharama zilizolipwa kwa akaunti',
+    'other'          => 'Nyingine',
+    'receivables'    => 'Fedha zinazodaiwa na wateja',
+    'payables'       => 'Madeni kwa wasambazaji',
+    'total-owed'     => 'Jumla ambayo haijalipwa',
+    'overdue'        => 'Iliyochelewa',
+    'balance-note'   => 'Umri wa deni hutumia salio linalodaiwa sasa na hulipanga kulingana na umri wake mwishoni mwa mwezi uliochaguliwa.',
+];

@@ -56,9 +56,14 @@ class ExpenseResource extends Resource
         return __(self::LANG.'.navigation.title');
     }
 
+    /**
+     * "Expenses (paid now)" beside "Supplier bills (pay later)" (user,
+     * 2026-11-30): the two screens sit in the same menu, and people could
+     * not tell which one records money already paid.
+     */
     public static function getNavigationLabel(): string
     {
-        return __(self::LANG.'.navigation.title');
+        return __(self::LANG.'.navigation.label');
     }
 
     public static function form(Schema $schema): Schema

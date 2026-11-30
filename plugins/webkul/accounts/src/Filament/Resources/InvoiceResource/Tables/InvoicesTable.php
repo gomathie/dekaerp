@@ -3,6 +3,7 @@
 namespace Webkul\Account\Filament\Resources\InvoiceResource\Tables;
 
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -25,12 +26,16 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\PaymentState;
 use Webkul\Account\Events\InvoicesDeletedFromScreen;
 use Webkul\Account\Filament\Exports\InvoiceExporter;
 use Webkul\Account\Filament\Resources\InvoiceResource;
+use Webkul\Account\Filament\Resources\InvoiceResource\Pages\ListInvoices;
 use Webkul\Account\Filament\Resources\InvoiceResource\Support\InvoiceSchemaRegistry;
+use Webkul\Account\Services\InvoiceReminders;
+use Webkul\Account\Services\MoveWorkflow;
 use Webkul\Chatter\Filament\Actions\ActivityTableAction;
 use Webkul\Support\Support\CompanyCurrencyEquivalent;
 
@@ -39,6 +44,8 @@ class InvoicesTable
     public static function configure(Table $table): Table
     {
         return $table
+            // Posted invoice history is now selectable; bound model loading before the service runs.
+            ->maxSelectableRecords(InvoiceReminders::MAX_BULK)
             ->reorderableColumns()
             ->columns(InvoiceResource::mergeCustomTableColumns([
                 // Number with its date under it, as on the reference lists TRACE365
@@ -377,7 +384,36 @@ class InvoicesTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('sendReminders')
+                        ->label(__(InvoiceReminders::LANG.'.title'))
+                        ->icon('heroicon-o-bell-alert')
+                        ->requiresConfirmation()
+                        ->modalDescription(__(InvoiceReminders::LANG.'.bulk-description'))
+                        ->visible(fn ($livewire): bool => $livewire instanceof ListInvoices && $livewire->recordsCustomerInvoices()
+                            && InvoiceReminders::maySend(auth()->user(), (int) current_company_id()))
+                        ->deselectRecordsAfterCompletion()
+                        ->action(function (BulkAction $action, Collection $records): void {
+                            try {
+                                $counts = app(InvoiceReminders::class)->queueBatch($records);
+                            } catch (ValidationException $exception) {
+                                // A bulk dialog has no records field on which to display this error.
+                                Notification::make()->danger()->title($exception->getMessage())->send();
+                                $action->halt();
+
+                                return;
+                            }
+                            $notification = Notification::make()->title(__(InvoiceReminders::LANG.'.bulk-result', $counts));
+                            $counts['queued'] ? $notification->success() : $notification->warning();
+                            $notification->send();
+                        }),
                     DeleteBulkAction::make()
+                        ->before(function (DeleteBulkAction $action, Collection $records): void {
+                            // Reminders make posted rows selectable; that must never make them deletable.
+                            if ($records->contains(fn (Model $record): bool => $record->state === MoveState::POSTED || ! InvoiceResource::can('delete', $record))) {
+                                Notification::make()->danger()->title(__(InvoiceReminders::LANG.'.delete-refused'))->send();
+                                $action->halt();
+                            }
+                        })
                         ->schema(fn (Collection $records): array => InvoiceSchemaRegistry::renderForm('delete', $records))
                         ->after(fn (Collection $records, array $data) => InvoicesDeletedFromScreen::dispatch($records->modelKeys(), $data))
                         ->successNotification(
@@ -393,7 +429,8 @@ class InvoicesTable
                     ->exporter(InvoiceExporter::class),
             ])
             ->checkIfRecordIsSelectableUsing(
-                fn (Model $record): bool => InvoiceResource::can('delete', $record) && $record->state !== MoveState::POSTED,
+                fn (Model $record): bool => (InvoiceResource::can('delete', $record) && $record->state !== MoveState::POSTED)
+                    || (InvoiceReminders::maySend(auth()->user(), (int) $record->company_id) && app(MoveWorkflow::class)->canSendReminder($record)),
             )
             ->modifyQueryUsing(function (Builder $query) {
                 $query->with('currency', 'company.currency', 'partner.parent');

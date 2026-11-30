@@ -9,10 +9,10 @@ and the untracked `.claude/` folder are outside this work.
 | --- | --- | --- |
 | A — DEKA bank/cash/Mobile Money statement template | `feature/r4-statement` | Verified; existing implementation retained |
 | B — Zoho receipts and bills | `feature/zoho-receipts-bills` | Implemented and verified within the documented unpaid-bill scope |
-| C — bulk/automatic reminders and PDF | `feature/invoice-reminders` | In progress in `.worktrees/invoice-reminders` |
-| D — quick-create customer currency | Not started | Pending |
-| E — simpler Company Admin user creation | Not started | Pending |
-| F — vendor bill Paid now | Not started | Pending |
+| C — bulk/automatic reminders and PDF | `feature/invoice-reminders` | Implemented and verified; uncommitted |
+| D — quick-create customer currency | `feature/quick-customer-currency` | Implemented and verified; uncommitted |
+| E — simpler Company Admin user creation | `feature/company-admin-add-user` | Implemented and verified; uncommitted |
+| F — vendor bill Paid now | `feature/vendor-bill-paid-now` | Implemented and verified; uncommitted |
 | G — monthly company summary PDF | Not started | Pending |
 | H — per-company SMTP/SMS | Not started | Pending |
 | I — CR-10 review | Not started | Pending |
@@ -109,12 +109,12 @@ Known send failures retry through the queue. A worker that stops while sending
 leaves an uncertain delivery for operator review instead of automatically
 repeating it; review the email log before a manual resend.
 
-Verification so far: `aureuserp_testing_invoice_reminders`. Initial affected
+Verification: `aureuserp_testing_invoice_reminders`. Initial affected
 run: 24 passed, 2 failed, 90 assertions. Fixed missing permission names so they
 deny rather than throw, and preserved API context across synchronous jobs.
 Rerun: **28 passed, 104 assertions**, exit 0, 61.83 seconds. All 19 PHP files
-passed syntax checks and explicit-file Pint. Accounts and Invoices suites are
-running with additional Company Admin and actual-module integration cases.
+passed syntax checks and explicit-file Pint. Broader suites included additional
+Company Admin and actual-module integration cases.
 Accounts suite: **716 passed, 2,252 assertions**, exit 0, 907.19 seconds.
 Invoices suite: **104 passed, 447 assertions**, exit 0, 220.78 seconds. Final reminder file: **23 passed, 97
 assertions**, exit 0, before the final native selection cap; bounded selection
@@ -135,3 +135,58 @@ It is local/ignored rather than an application dependency. Updated the shared
 Laravel/Filament workflow with source snapshots, empty test-only environment
 files, independent vendor temporary files, native-shell quoting and explicit
 Pint file lists for Windows worktrees. No production configuration changed.
+
+## D — implemented and verified, 2026-11-29
+
+Branch `feature/quick-customer-currency`, checkout
+`.worktrees/quick-customer-currency`, from develop. The invoice's short customer
+dialog reuses the full contact currency field. Quotations already show it
+through CustomerResource; selection now applies DocumentCurrency and the
+existing line conversion handler. Empty/unusable defaults preserve the current
+currency. All existing translated labels are reused; no dependency or schema
+change. Tests exercise the actual dialogs, including inactive and unpermitted
+currency refusal. Focused run: **8 passed, 61 assertions**, exit 0 (84.14 seconds),
+DB `aureuserp_testing_quick_customer_currency`. Syntax checks passed for all five
+PHP files. Required Pint dirty check and explicit-file formatting passed.
+Accounts and Sales suites passed against the formatted source. No browser
+pass or production operations. Implementation and tests remain uncommitted.
+Accounts currency suite: **697 passed, 2,191 assertions**, 979.97 seconds.
+Sales suite: **276 passed, 1,067 assertions**, 926.52 seconds, exit 0. Final diff review passed.
+
+## E — implemented and verified, 2026-11-29
+
+Branch `feature/company-admin-add-user`, checkout `.worktrees/company-admin-add-user`,
+from develop. One short Company Admin modal offers invitation by default when
+enabled, or a password set now with a required change at sign-in. Uses the
+active company and existing assignable role templates; More options retains
+the full form. Reuses the seat lock, invitation service, shared after-commit
+sender and tenant-role assigner. Client company/account flags are ignored.
+All seven locales are included. No schema or application dependency changes.
+
+Focused tests: **15 passed, 165 assertions**, exit 0, 19.96 seconds, DB
+`aureuserp_testing_company_admin_add_user`. Initial fixture failures are recorded
+in that branch's change log. All 13 PHP files passed syntax checks and Pint.
+Full Security suite passed: **218 tests, 918 assertions**, exit 0 (116.47 seconds). All six locale checks, Pint and final diff review passed. The earlier attempt
+was not executed because automatic approval review hit a usage limit. Review
+became available again and the checks resumed on the next continuation.
+No production operations, browser pass or live mail; work remains uncommitted.
+Testing skill corrected from installed Laravel 13 source and observed callback behavior: the test transaction manager can execute after-commit callbacks at application commit, even with a wrapping test transaction. Validator passed.
+
+## F — implemented and verified, 2026-11-29
+
+Branch `feature/vendor-bill-paid-now`, checkout `.worktrees/vendor-bill-paid-now`,
+from develop. Shared invoice/bill payment fields; vendor Paid now confirms the
+bill and prepares a linked draft payment. The bill remains unpaid until that
+payment is reviewed, posted and applied. No paid event or reconciliation is
+emitted for the draft. Existing Record payment keeps its current behavior.
+The existing payment register and payment permission remain
+in use; a locked fresh bill rejects replays. All seven locales explain the
+remaining review step. No schema or dependency changes.
+
+Initial affected run: 27 passed, 4 failed, 159 assertions. Fixed the generated
+payment's in-process default and form error mapping; corrected the negative
+tenant fixture to use an ordinary actor. Rerun passed on dedicated local DB
+`aureuserp_testing_vendor_bill_paid_now`. All 16 PHP files passed syntax checks
+and Pint. Full Accounts suite: **701 passed, 2,215 assertions**, exit 0 (887.85 seconds). All six locale checks, final Pint and diff review passed. No browser
+pass, production activity or live payments. Work remains uncommitted.
+F affected rerun: **31 passed, 173 assertions**, exit 0 (92.50 seconds). Full Accounts suite and locales passed on the same dedicated local database.

@@ -94,6 +94,10 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_11_09_000004_add_account_type_to_companies_table',
                 '2026_11_12_000001_add_whats_new_seen_version_to_users_table',
                 '2026_11_13_000001_create_company_currencies_table',
+                // A company's own outgoing mail server (D16, 2026-11-30).
+                '2026_11_30_000001_create_support_company_mail_servers_table',
+                // D16: encrypted provider settings per company; no vendor columns.
+                '2026_11_30_000002_create_support_company_sms_providers_table',
             ])
             ->runsMigrations()
             ->hasSettings([

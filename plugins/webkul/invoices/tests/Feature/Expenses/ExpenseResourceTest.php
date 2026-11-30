@@ -280,3 +280,15 @@ it('opens the receipt from the expenses list', function () {
     Livewire::test(ListExpenses::class)
         ->assertSee(CompanyStorage::url((int) $expense->company_id, $path), false);
 });
+
+it('names expenses and supplier bills apart in the menu and on their lists', function () {
+    // Both sit in the same vendor menu (user, 2026-11-30): one is money
+    // already paid, the other is owed and paid later.
+    expect(ExpenseResource::getNavigationLabel())->toBe('Expenses (paid now)')
+        ->and(Webkul\Invoice\Filament\Clusters\Vendors\Resources\BillResource::getNavigationLabel())->toBe('Supplier bills (pay later)')
+        ->and(ExpenseResource::getPluralModelLabel())->toBe('Expenses');
+
+    expect((new ListExpenses)->getSubheading())->toBe(__(ExpenseResource::LANG.'.navigation.hint'))
+        ->and((new Webkul\Invoice\Filament\Clusters\Vendors\Resources\BillResource\Pages\ListBills)->getSubheading())
+        ->toBe(__('invoices::filament/clusters/vendors/resources/bill.navigation.hint'));
+});

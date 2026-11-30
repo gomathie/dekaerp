@@ -7,6 +7,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Webkul\Support\Filament\Actions\CompanyMailServerAction;
 use Webkul\Support\Filament\Resources\CompanyResource;
 
 class EditCompany extends EditRecord
@@ -25,6 +26,7 @@ class EditCompany extends EditRecord
     {
         return [
             ViewAction::make(),
+            CompanyMailServerAction::make(),
             DeleteAction::make()
                 ->hidden(fn () => User::where('default_company_id', $this->record->id)->exists())
                 ->successNotification(

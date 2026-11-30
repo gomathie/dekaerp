@@ -2,34 +2,14 @@
 
 namespace Webkul\Sale\Services;
 
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
+use Webkul\Support\Services\CompanySms;
 
 class Msg91Service
 {
-    public function send(string $mobile, string $message): bool
+    public function __construct(private CompanySms $companySms) {}
+
+    public function send(string $mobile, string $message, ?int $companyId = null): bool
     {
-        if (empty($mobile) || empty(config('services.msg91.auth_key'))) {
-            return false;
-        }
-
-        $response = Http::get('https://api.msg91.com/api/sendhttp.php', [
-            'authkey' => config('services.msg91.auth_key'),
-            'mobiles' => $mobile,
-            'message' => $message,
-            'sender'  => config('services.msg91.sender_id'),
-            'route'   => config('services.msg91.route'),
-        ]);
-
-        if (! $response->successful()) {
-            Log::error('MSG91 SMS failed', [
-                'mobile'   => $mobile,
-                'response' => $response->body(),
-            ]);
-
-            return false;
-        }
-
-        return true;
+        return $this->companySms->send($companyId, $mobile, $message);
     }
 }

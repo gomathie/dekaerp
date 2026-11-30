@@ -21,6 +21,7 @@ use Webkul\Account\Models\MoveLine;
 use Webkul\Accounting\Filament\Clusters\Reporting;
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\ShowsCurrencyNotice;
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\AgedPayableExport;
+use Webkul\Accounting\Support\AgedBalanceReport;
 use Webkul\Accounting\Support\CompanyRateMap;
 use Webkul\Partner\Models\Partner;
 
@@ -338,108 +339,14 @@ class AgedPayable extends Page implements HasForms
     public function agedPayableData(): array
     {
         $state = $this->form->getState();
-        $asOfDate = Carbon::parse($state['as_of_date'] ?? now());
-        $basis = $state['basis'] ?? 'due_date';
-        $period = $state['period'] ?? 30;
-        $journalIds = $state['journals'] ?? [];
-        $partnerIds = $state['partners'] ?? [];
-        $postedOnly = ($state['posted_entries'] ?? 'posted') === 'posted';
-        $rateMap = CompanyRateMap::make(date: $asOfDate->toDateString());
-
-        $query = MoveLine::select(
-            'accounts_account_move_lines.*',
-            'accounts_account_moves.name as move_name',
-            'accounts_account_moves.invoice_date',
-            'accounts_account_moves.invoice_date_due',
-            'accounts_account_moves.reference',
-            'accounts_account_moves.state',
-            'accounts_journals.name as journal_name',
-            'partners_partners.name as partner_name',
-            'partners_partners.id as partner_id',
-            'accounts_account_moves.company_id as move_company_id'
-        )
-            ->join('accounts_account_moves', 'accounts_account_move_lines.move_id', '=', 'accounts_account_moves.id')
-            ->join('accounts_accounts', 'accounts_account_move_lines.account_id', '=', 'accounts_accounts.id')
-            ->leftJoin('accounts_journals', 'accounts_account_moves.journal_id', '=', 'accounts_journals.id')
-            ->leftJoin('partners_partners', 'accounts_account_move_lines.partner_id', '=', 'partners_partners.id')
-            ->where('accounts_accounts.account_type', AccountType::LIABILITY_PAYABLE)
-            ->whereIn('accounts_account_moves.company_id', $rateMap->companyIds())
-            ->where('accounts_account_move_lines.amount_residual', '!=', 0)
-            ->whereNotNull('accounts_account_move_lines.partner_id');
-
-        if ($postedOnly) {
-            $query->where('accounts_account_moves.state', MoveState::POSTED);
-        }
-
-        if (! empty($journalIds)) {
-            $query->whereIn('accounts_account_moves.journal_id', $journalIds);
-        }
-
-        if (! empty($partnerIds)) {
-            $query->whereIn('accounts_account_move_lines.partner_id', $partnerIds);
-        }
-
-        $moveLines = $query->orderBy('partners_partners.name')
-            ->orderBy('accounts_account_moves.invoice_date')
-            ->get();
-
-        $partnerData = [];
-
-        foreach ($moveLines as $line) {
-            $partnerId = $line->partner_id;
-
-            if (! isset($partnerData[$partnerId])) {
-                $partnerData[$partnerId] = [
-                    'id'           => $partnerId,
-                    'partner_name' => $line->partner_name,
-                    'at_date'      => 0,
-                    'period_1'     => 0,
-                    'period_2'     => 0,
-                    'period_3'     => 0,
-                    'period_4'     => 0,
-                    'older'        => 0,
-                    'total'        => 0,
-                ];
-            }
-
-            $referenceDate = $basis === 'due_date'
-                ? Carbon::parse($line->invoice_date_due)
-                : Carbon::parse($line->invoice_date);
-
-            $daysOverdue = $referenceDate->diffInDays($asOfDate, false);
-            $amount = -(float) $line->amount_residual * $rateMap->rateFor((int) $line->move_company_id);
-
-            if ($daysOverdue < 0) {
-                $partnerData[$partnerId]['at_date'] += $amount;
-            } elseif ($daysOverdue <= $period) {
-                $partnerData[$partnerId]['period_1'] += $amount;
-            } elseif ($daysOverdue <= $period * 2) {
-                $partnerData[$partnerId]['period_2'] += $amount;
-            } elseif ($daysOverdue <= $period * 3) {
-                $partnerData[$partnerId]['period_3'] += $amount;
-            } elseif ($daysOverdue <= $period * 4) {
-                $partnerData[$partnerId]['period_4'] += $amount;
-            } else {
-                $partnerData[$partnerId]['older'] += $amount;
-            }
-
-            $partnerData[$partnerId]['total'] += $amount;
-        }
-
-        $partnerData = array_filter($partnerData, fn ($partner) => abs($partner['total']) > 0.01);
-
-        $hasUnposted = MoveLine::join('accounts_account_moves', 'accounts_account_move_lines.move_id', '=', 'accounts_account_moves.id')
-            ->join('accounts_accounts', 'accounts_account_move_lines.account_id', '=', 'accounts_accounts.id')
-            ->where('accounts_accounts.account_type', AccountType::LIABILITY_PAYABLE)
-            ->whereIn('accounts_account_moves.company_id', $rateMap->companyIds())
-            ->where('accounts_account_moves.state', '!=', MoveState::POSTED)
-            ->exists();
-
-        return [
-            'partners'     => $partnerData,
-            'as_of_date'   => $asOfDate,
-            'period'       => $period,
-            'has_unposted' => $hasUnposted,
-        ];
+        return app(AgedBalanceReport::class)->data(
+            AccountType::LIABILITY_PAYABLE,
+            Carbon::parse($state['as_of_date'] ?? now()),
+            $state['basis'] ?? 'due_date',
+            (int) ($state['period'] ?? 30),
+            $state['journals'] ?? [],
+            $state['partners'] ?? [],
+            ($state['posted_entries'] ?? 'posted') === 'posted',
+        );
     }
 }

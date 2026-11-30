@@ -5,6 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Dépenses',
+        'label' => 'Dépenses (payées)',
+        'hint'  => 'Argent déjà payé : carburant, crédit téléphonique, loyer payé en espèces. Enregistré et comptabilisé aussitôt.',
     ],
 
     'form' => [

@@ -4,7 +4,6 @@ namespace Webkul\Support\Services;
 
 use Exception;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Webkul\Support\Mail\DynamicEmail;
 use Webkul\Support\Models\EmailLog;
 use Webkul\Support\Models\EmailTemplate;
@@ -48,8 +47,9 @@ class EmailTemplateService
         $template = $this->getTemplate($templateCode, $locale);
 
         try {
-            Mail::to($recipientEmail, $recipientName)
-                ->send((new DynamicEmail($emailData, Auth::user()))->withAttachments($attachments));
+            CompanyMailer::deliver(current_company_id(), fn ($mailer) => $mailer
+                ->to($recipientEmail, $recipientName)
+                ->send((new DynamicEmail($emailData, Auth::user()))->withAttachments($attachments)));
 
             $this->logEmail($template->id, $recipientEmail, $recipientName, $emailData['subject'], $variables, 'sent');
 

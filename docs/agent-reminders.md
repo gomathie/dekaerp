@@ -7,6 +7,21 @@ Owner authorized continuation and delegated decisions. Branch
 field in invoice quick-create; apply DocumentCurrency on quotation customer
 selection, preserving the current currency when no usable default exists.
 Verification and rollback: `docs/change-log.md`. No production operations.
+## 2026-11-29, backlog E: simpler Add user
+
+Branch `feature/company-admin-add-user`, from develop, isolated checkout
+`.worktrees/company-admin-add-user`. Owner delegated decisions and continued
+work. Company Admins get one short modal, default invitation when enabled;
+password mode requires a change at next sign-in. Existing seat, invitation,
+delivery and role services remain authoritative. Focused tests: 15 passed,
+165 assertions. Full Security suite: 218 passed, 918 assertions; all locale checks passed. Details in `docs/change-log.md`.
+## 2026-11-29, backlog F: vendor bill Paid now
+
+Branch `feature/vendor-bill-paid-now`, from develop. Owner's delegated choice:
+keep payments in draft. New bill creation confirms the bill and prepares a
+linked draft payment using QuickPayment; it does not mark the bill paid or emit
+MovePaid. Existing posted-bill Record payment remains unchanged. Shared form
+fields preserve customer Paid now. Verification: 31 affected tests / 173 assertions; full Accounts 701 / 2,215; all locale checks and Pint passed. Rollback: change log.
 
 Running log of questions asked, tasks requested, and work done by the AI
 coding agent on this project. Newest entries at the top.
@@ -31,6 +46,20 @@ localized focused runs 9 passed / 70 assertions; six translation checks,
 locale syntax, Pint and diff checks passed. Paid bills are deliberately refused
 until vendor payments are supported. Later items are pending. The review index states
 the actual status and limitations, rather than treating planned work as done.
+## 2026-11-29 — backlog C, invoice reminders
+
+**Requested:** Continue the delegated A–J backlog. C adds bulk reminders,
+optional automatic reminders and the invoice PDF to the existing manual flow.
+
+**Branch:** `feature/invoice-reminders`, worktree `.worktrees/invoice-reminders`,
+from develop. Default off, 7 overdue days, Company Admin and up configure it;
+no historical batch before activation. Recipient rules remain centralized.
+
+**Verified:** Accounts 716 tests / 2,252 assertions; Invoices 104 / 447;
+final reminder file 23 / 97, and final selection checks 6 / 37. Pint, syntax
+and all six translation checks passed. See `docs/change-log.md` for
+the actual results and operational risks. The parent checkout's
+`docs/backlog-review-2026-11-28.md` is the overall review index.
 
 ## 2026-11-27
 
@@ -79,6 +108,19 @@ bottom sheet checked on TRACE365 at 390 px; plan #10 moved to completed;
 docs brought up to date. **In progress:** four agents in worktrees
 `dekaerp-plan9-r5`, `-r2`, `-r4` and `dekaerp-api-help` (test databases
 `aureuserp_testing_r5`, `_r2`, `_r4`, `_api`, each with a `b` twin).
+
+## 2026-11-28
+
+**Requested:** Finish the DEKA bank, cash and Mobile Money statement template
+(plan #9 R-4) from `feature/plan9-r4`. The customer statement was a different
+item; the user chose the bank template.
+
+**Decision:** One template, English headings, no bank presets. An unbalanced
+file or another currency is refused. This branch stays based on
+`feature/plan9-r4`. *Superseded 2026-11-30:* rebuilt on `develop` as `feature/r4-statement-template` (one commit) by the reviewer.
+
+**Implementation and verification:** `docs/change-log.md` (2026-11-28) and
+plan #9. Database `aureuserp_testing_r4_statement`.
 
 ## 2026-11-23
 

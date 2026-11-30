@@ -5,6 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Bili',
+        'label' => 'Bili za wauzaji (lipa baadaye)',
+        'hint'  => 'Ankara za wauzaji unazolipa baadaye. Rekodi malipo unapolipa.',
     ],
 
     'form' => [

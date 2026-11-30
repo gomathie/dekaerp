@@ -40,9 +40,13 @@ class BillResource extends BaseBillResource
         return __('invoices::filament/clusters/vendors/resources/bill.title');
     }
 
+    /**
+     * "Supplier bills (pay later)" beside "Expenses (paid now)" (user,
+     * 2026-11-30): both screens sit in the same vendor menu.
+     */
     public static function getNavigationLabel(): string
     {
-        return __('invoices::filament/clusters/vendors/resources/bill.navigation.title');
+        return __('invoices::filament/clusters/vendors/resources/bill.navigation.label');
     }
 
     public static function getSummaryComponent()

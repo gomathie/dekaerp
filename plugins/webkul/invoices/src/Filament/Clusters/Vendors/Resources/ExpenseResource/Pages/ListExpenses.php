@@ -10,6 +10,11 @@ class ListExpenses extends ListRecords
 {
     protected static string $resource = ExpenseResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return __(ExpenseResource::LANG.'.navigation.hint');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

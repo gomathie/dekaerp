@@ -5,13 +5,20 @@ namespace Webkul\Account\Filament\Resources\InvoiceResource\Pages;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\ValidationException;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\PaymentState;
 use Webkul\Account\Filament\Resources\InvoiceResource;
 use Webkul\Account\Filament\Resources\InvoiceResource\Actions\RecordSeveralAction;
+use Webkul\Account\Models\CompanySetting;
+use Webkul\Account\Services\InvoiceReminders;
 use Webkul\Account\Services\QuickPayment;
+use Webkul\Support\Services\CompanyContext;
 use Webkul\TableViews\Filament\Components\PresetView;
 use Webkul\TableViews\Filament\Concerns\HasTableViews;
 
@@ -104,6 +111,34 @@ class ListInvoices extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('automaticReminders')
+                ->label(__(InvoiceReminders::LANG.'.automatic'))
+                ->icon('heroicon-o-clock')
+                ->color('gray')
+                ->visible(fn (): bool => $this->recordsCustomerInvoices()
+                    && count(app(CompanyContext::class)->activeIds()) === 1
+                    && InvoiceReminders::mayConfigure(auth()->user(), (int) current_company_id()))
+                ->fillForm(function (): array {
+                    $setting = CompanySetting::forCompany((int) current_company_id());
+
+                    return ['enabled' => $setting->invoice_reminders_enabled, 'days' => $setting->invoice_reminder_days];
+                })
+                ->schema([
+                    Toggle::make('enabled')->label(__(InvoiceReminders::LANG.'.enabled'))
+                        ->helperText(__(InvoiceReminders::LANG.'.automatic-help')),
+                    TextInput::make('days')->label(__(InvoiceReminders::LANG.'.days'))
+                        ->integer()->minValue(1)->maxValue(365)->required(),
+                ])
+                ->action(function (array $data): void {
+                    try {
+                        app(InvoiceReminders::class)->configure((int) current_company_id(), (bool) $data['enabled'], (int) $data['days']);
+                    } catch (ValidationException $exception) {
+                        // Authority can be revoked after opening the dialog; show that refusal too.
+                        Notification::make()->danger()->title($exception->getMessage())->send();
+                        throw $exception;
+                    }
+                    Notification::make()->success()->title(__(InvoiceReminders::LANG.'.settings-saved'))->send();
+                }),
             // Customer invoices only (U95). Bills replace this method, and
             // credit notes and refunds reuse the page but are not invoices.
             RecordSeveralAction::make()

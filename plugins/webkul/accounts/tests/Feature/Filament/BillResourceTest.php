@@ -7,16 +7,20 @@ use Livewire\Livewire;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Enums\PaymentState;
+use Webkul\Account\Enums\PaymentStatus;
 use Webkul\Account\Filament\Resources\BillResource\Pages\CreateBill;
 use Webkul\Account\Filament\Resources\BillResource\Pages\EditBill;
 use Webkul\Account\Filament\Resources\BillResource\Pages\ListBills;
+use Webkul\Account\Filament\Resources\InvoiceResource;
 use Webkul\Account\Filament\Resources\InvoiceResource\Actions\CancelAction;
 use Webkul\Account\Filament\Resources\InvoiceResource\Actions\ConfirmAction;
 use Webkul\Account\Filament\Resources\InvoiceResource\Actions\PayAction;
 use Webkul\Account\Filament\Resources\InvoiceResource\Actions\ResetToDraftAction;
 use Webkul\Account\Filament\Resources\InvoiceResource\Actions\ReverseAction;
 use Webkul\Account\Filament\Resources\InvoiceResource\Actions\SetAsCheckedAction;
+use Webkul\Account\Filament\Resources\RefundResource\Pages\CreateRefund;
 use Webkul\Account\Models\Move;
+use Webkul\Account\Models\Payment;
 use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
 
@@ -80,6 +84,57 @@ it('creates a draft bill with a number through the create form', function () {
 
     expect($bill)->not->toBeNull()
         ->and($bill->name)->not->toBeNull();
+});
+
+it('creates a paid now bill from the form with a linked draft payment and remembers its journal', function () {
+    FilamentHelper::actingAs(['view_any_account_bill', 'create_account_bill', 'create_invoice_payment']);
+    $partner = AccountHelper::partner();
+    $bank = AccountHelper::bankJournal();
+    $component = Livewire::test(CreateBill::class)->assertFormFieldVisible('paid_now')
+        ->fillForm(['partner_id' => $partner->id, 'invoice_date' => now(),
+            'journal_id'         => AccountHelper::purchaseJournal()->id, 'currency_id' => AccountHelper::currency()->id,
+            'paid_now'           => true, 'paid_journal_id' => $bank->id]);
+    $component->callFormComponentAction('products', 'add');
+    $key = (string) array_key_last($component->get('data.products'));
+    $component->set("data.products.{$key}.product_id", InvoiceResource::TYPED_LINE_PREFIX.'Office cleaning')
+        ->set("data.products.{$key}.quantity", 1)->set("data.products.{$key}.price_unit", 80)
+        ->call('create')->assertHasNoFormErrors();
+    $bill = Move::query()->where('partner_id', $partner->id)->where('move_type', MoveType::IN_INVOICE)->latest('id')->firstOrFail();
+    expect($bill->state)->toBe(MoveState::POSTED)->and($bill->payment_state)->toBe(PaymentState::NOT_PAID)
+        ->and($bill->matchedPayments()->firstOrFail()->state)->toBe(PaymentStatus::DRAFT);
+    Livewire::test(CreateBill::class)->assertFormSet(['paid_journal_id' => $bank->id]);
+});
+
+it('refuses forged paid now fields when the bill creator cannot record payments', function () {
+    FilamentHelper::actingAs(['view_any_account_bill', 'create_account_bill']);
+    $partner = AccountHelper::partner();
+    $bank = AccountHelper::bankJournal();
+    $before = Move::withoutGlobalScopes()->count();
+    Livewire::test(CreateBill::class)->assertFormFieldHidden('paid_now')
+        ->fillForm(['partner_id' => $partner->id, 'invoice_date' => now(),
+            'journal_id'         => AccountHelper::purchaseJournal()->id, 'currency_id' => AccountHelper::currency()->id])
+        ->set('data.paid_now', true)->set('data.paid_journal_id', $bank->id)
+        ->call('create')->assertHasFormErrors(['paid_journal_id']);
+    expect(Move::withoutGlobalScopes()->count())->toBe($before);
+});
+
+it('rolls back a paid now bill with no lines and shows the existing confirmation warning', function () {
+    FilamentHelper::actingAs(['view_any_account_bill', 'create_account_bill', 'create_invoice_payment']);
+    $partner = AccountHelper::partner();
+    $bank = AccountHelper::bankJournal();
+    $before = Move::withoutGlobalScopes()->count();
+    $payments = Payment::withoutGlobalScopes()->count();
+    Livewire::test(CreateBill::class)->fillForm(['partner_id' => $partner->id, 'invoice_date' => now(),
+        'journal_id'                                          => AccountHelper::purchaseJournal()->id, 'currency_id' => AccountHelper::currency()->id,
+        'paid_now'                                            => true, 'paid_journal_id' => $bank->id])->call('create')
+        ->assertNotified(__('accounts::filament/resources/invoice/actions/confirm-action.notification.error.title'));
+    expect(Move::withoutGlobalScopes()->count())->toBe($before)
+        ->and(Payment::withoutGlobalScopes()->count())->toBe($payments);
+});
+
+it('keeps paid now hidden on vendor refunds that reuse the bill schema', function () {
+    FilamentHelper::actingAs(['view_any_account_refund', 'create_account_refund', 'create_invoice_payment']);
+    Livewire::test(CreateRefund::class)->assertFormFieldHidden('paid_now');
 });
 
 it('posts a draft bill through the confirm action', function () {

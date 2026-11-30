@@ -7,6 +7,7 @@ use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Webkul\Security\Models\User;
+use Webkul\Support\Filament\Actions\CompanyMailServerAction;
 use Webkul\Support\Filament\Resources\CompanyResource;
 
 class ViewCompany extends ViewRecord
@@ -17,6 +18,7 @@ class ViewCompany extends ViewRecord
     {
         return [
             EditAction::make(),
+            CompanyMailServerAction::make(),
             DeleteAction::make()
                 ->hidden(fn () => User::where('default_company_id', $this->record->id)->exists())
                 ->successNotification(

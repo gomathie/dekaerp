@@ -17,6 +17,7 @@ use Webkul\Account\Events\MoveCancelled;
 use Webkul\Account\Events\MoveConfirmed;
 use Webkul\Account\Events\MoveDrafted;
 use Webkul\Account\Events\MoveReversed;
+use Webkul\Account\Filament\Resources\InvoiceResource\Actions\PreviewAction;
 use Webkul\Account\Mail\Invoice\Actions\InvoiceEmail;
 use Webkul\Account\Models\FullReconcile;
 use Webkul\Account\Models\Move as AccountMove;
@@ -25,9 +26,12 @@ use Webkul\Account\Models\PartialReconcile;
 use Webkul\Account\Models\Partner;
 use Webkul\Support\Services\CompanyContext;
 use Webkul\Support\Services\EmailService;
+use Webkul\Support\Traits\PDFHandler;
 
 class MoveWorkflow
 {
+    use PDFHandler;
+
     public function cancel(AccountMove $move, ?string $reason = null): AccountMove
     {
         $wasPosted = $move->state === MoveState::POSTED;
@@ -199,14 +203,14 @@ class MoveWorkflow
         return app(MoveCalculator::class)->recompute($reversal);
     }
 
-    public function sendByEmail(AccountMove $move, array $data): AccountMove
+    public function sendByEmail(AccountMove $move, array $data, array $attachments = []): AccountMove
     {
         // The invoice's company decides who may receive it, whoever is acting.
         $partners = Partner::recipientsForCompany((array) $data['partners'], $move->company_id);
 
         $view = 'accounts::mail/invoice/actions/invoice';
 
-        $attachments = array_map(fn ($file) => ['path' => $file, 'name' => basename($file)], $data['files']);
+        $attachments = array_merge(array_map(fn ($file) => ['path' => $file, 'name' => basename($file)], $data['files']), $attachments);
 
         $lastPartner = null;
 
@@ -222,6 +226,7 @@ class MoveWorkflow
                 view: $view,
                 payload: $this->buildEmailPayload($move, $partner, $data),
                 attachments: $attachments,
+                companyId: (int) $move->company_id,
             );
         }
 
@@ -287,19 +292,24 @@ class MoveWorkflow
     {
         $recipient = $this->assertReminder($move);
 
-        return $this->sendByEmail($move, [
-            'partners'           => [(int) $recipient->id],
-            'subject'            => __('accounts::filament/resources/invoice/actions/send-reminder.subject', [
-                'number' => $move->name,
-            ]),
-            'description'        => $this->reminderDescription($move, $recipient),
-            'files'              => [],
-            'notification_title' => __('accounts::filament/resources/invoice/actions/send-reminder.saved'),
-            'notification_body'  => __('accounts::filament/resources/invoice/actions/send-reminder.description'),
-        ]);
+        // The invoice's company owns the PDF and sender details, including in all-company views.
+        return app(CompanyContext::class)->runFor((int) $move->company_id, function () use ($move, $recipient): AccountMove {
+            $pdf = $this->generatePDF(view('accounts::invoice/actions/preview.index', ['record' => $move])->render())->output();
+
+            return $this->sendByEmail($move, [
+                'partners'           => [(int) $recipient->id],
+                'subject'            => __('accounts::filament/resources/invoice/actions/send-reminder.subject', [
+                    'number' => $move->name,
+                ]),
+                'description'        => $this->reminderDescription($move, $recipient),
+                'files'              => [],
+                'notification_title' => __('accounts::filament/resources/invoice/actions/send-reminder.saved'),
+                'notification_body'  => __('accounts::filament/resources/invoice/actions/send-reminder.description'),
+            ], [['data' => $pdf, 'name' => PreviewAction::fileName($move).'.pdf', 'mime' => 'application/pdf']]);
+        });
     }
 
-    private function assertReminder(AccountMove $move): Partner
+    public function assertReminder(AccountMove $move): Partner
     {
         if (! $this->canSendReminder($move)) {
             throw ValidationException::withMessages([
@@ -311,6 +321,11 @@ class MoveWorkflow
             throw ValidationException::withMessages([
                 'company' => __('accounts::filament/resources/invoice/actions/send-reminder.company'),
             ]);
+        }
+
+        // Showing a button is not authority to email a customer's financial document.
+        if (! InvoiceReminders::maySend(auth()->user(), (int) $move->company_id)) {
+            throw ValidationException::withMessages(['permission' => __(InvoiceReminders::LANG.'.permission')]);
         }
 
         $partnerId = (int) ($move->commercial_partner_id ?: $move->partner_id);

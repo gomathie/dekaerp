@@ -5,6 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Despesas',
+        'label' => 'Despesas (pagas)',
+        'hint'  => 'Dinheiro já pago, como combustível, crédito de celular ou aluguel em dinheiro. Salvo e lançado na hora.',
     ],
 
     'form' => [
