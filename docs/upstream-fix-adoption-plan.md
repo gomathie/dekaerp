@@ -6,7 +6,7 @@
 > **Local baseline:** `feature/logistics` at `e0ce9f6a8467`  
 > **Common v1.5 baseline:** `8409fde`  
 > **Upstream reviewed:** `aureus/master` at `36744b597` *(superseded: latest
-> review 2026-11-25, `master` at `34bf04cb4` plus open PRs; see the Upstream
+> review 2026-11-30, `master` at `d1d5cbf43`; see the Upstream
 > Review Log. No open finding: UF-029 fixed in v1.17.13, UF-030 fixed in v1.17.6, UF-031 in v1.17.9)*  
 > **Package A implemented:** 2026-09-20; focused local verification complete, first remote CI run pending
 > **Next review due:** 2026-10-27, or earlier when a trigger below occurs
@@ -1266,6 +1266,47 @@ refactor), issue #1684 (editing a work order crashes on a missing name),
 issue #1698 (task creation needs a stage), issue #1705 (employee form
 fields). Re-check when they are merged upstream.
 
+### UF-033 - Accounting setup reports the real result (upstream #1680)
+
+**Decision:** Partly adopted (2026-11-30)  
+**Local state:** our `AccountingSetupService::setUp()` already runs in one
+transaction and copies tax distribution lines (`accounts_tax_partition_lines`),
+but returns only true/false. A production check on 2026-11-30 found TRACE365
+(company 2) with two "15 %" taxes (ids 5, 6) from 2026-08-26, before the copy
+existed, with no distribution lines: an invoice using them would show the tax
+and book it to no account. Neither was on a posted document. Repaired on
+production with the user's approval: the standard four lines each, on
+TRACE365's own Tax Received (73) and Tax Paid (61) accounts, inserted only if
+none existed; afterwards every company has zero non-group taxes without lines
+(group taxes carry none by design; their children post). Remaining (P2):
+upstream's result enum and row lock, and a check command that lists such taxes.
+
+### UF-034 - Purchase and transfer workflows outside the panel (upstream #1653)
+
+**Decision:** Proposed P2 (2026-11-30)  
+**Local state:** same defect here. `ReceiptPlanner` (line ~148),
+`BackorderCreator` and `TransferWorkflow` build panel URLs for chatter with
+`Resource::getUrl()`. Without panel routes (console, import, queued job) the
+lookup throws and the confirmation, backorder or return fails. Adopt the
+fallback: link when the route exists, plain escaped name otherwise. Upstream
+also records the acting user on confirm/approve/receive/bill; check against
+our `GoodsReceiver` when adopting.
+
+### UF-035 - Reversal values per move, atomic payment reset (upstream #1644)
+
+**Decision:** Watch, review the fixes alone (2026-11-30)  
+**Local state:** not checked line by line. Upstream's new `JournalPoster`
+refactor does not fit this fork as is. Its separable fixes: reversal date and
+reference applied per move when reversing several (273e2580b); payment reset
+to draft and unreconcile in one transaction (09ff49204, 9c30a6ec8). The same
+commit's `computeAccountId()` change (keep an existing account on lines
+without a display type) overlaps the AGENTS.md MoveLine trap.
+
+### UF-036 - Panel customization hooks, optional migration registration (upstream #1666, #1691)
+
+**Decision:** Not adopted (2026-11-30): developer tooling with no user
+benefit here. #1697 merged the same day is UF-030, fixed in v1.17.6.
+
 ## Already Present Locally
 
 The following upstream runtime work does not need to be reimplemented:
@@ -1482,6 +1523,7 @@ They must not claim tests or production checks that were not executed.
 | 2026-11-19 | upstream through 2026-10-29 | `68c8a286d` | Review of recent upstream fixes: #1671 list sorting (UF-026) and the Replenishment 404 (UF-027) adopted in hotfix v1.12.5. No P0/P1 found. | No cadence (dropped 2026-10-21) |
 | 2026-11-22 | upstream through 2026-11-19 (`0ccc4bb93`) | develop `49e9c5465` | About 50 commits since 2026-10-29, mostly card layouts, CRM, branding preview and tests. One applies: UF-028 (partner Bills tab not scoped to bills). Not needed: partner Invoices tab (we have none), card/branding UI, CRM (another developer). No P0/P1. | No cadence |
 | 2026-11-25 | upstream `master` unchanged since 2026-11-19 (`34bf04cb4`); open PRs and issues read through the public GitHub API | develop `e22840288` | No new merged commits. Open upstream PRs fix three problems DEKA has too: UF-029 Sequence screen without a policy (security, P1), UF-030 posted journal item re-accounted when its product account changes (P1), UF-031 chatter followers crash on a deleted contact (P2). Others watched (UF-032). Also reviewed upstream's CRM for performance: plan #6 §6a. | No cadence |
+| 2026-11-30 | upstream `master` at `d1d5cbf43` (31 commits since `34bf04cb4`; six PRs merged 2026-11-30) | develop `cd0392260` | #1697 = UF-030 (done). New: UF-033 setup result (TRACE365 tax lines repaired in production), UF-034 workflows outside the panel (P2), UF-035 posting fixes (watch), UF-036 tooling (not adopted). Still open upstream: #1654 return guards (inventory is ours again: review with I3/I4), #1658, #1655. | No cadence |
 
 ## Completion Criteria for This Plan
 

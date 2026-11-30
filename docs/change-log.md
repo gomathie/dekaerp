@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, production data repair: TRACE365 tax distribution lines (UF-033)
+
+- **Why:** upstream review (#1680) led to a check: TRACE365's "15 %" sale and purchase taxes (ids 5, 6, created 2026-08-26) had no distribution lines, so using them would book tax to no account.
+- **How:** with the user's approval, one SQL transaction on Supabase inserted the standard base/tax lines for invoice and refund on TRACE365's own accounts 73 (Tax Received) and 61 (Tax Paid), guarded to insert nothing if any line existed or the taxes were not company 2's.
+- **Benefit:** the taxes now post correctly if TRACE365 uses them.
+- **Trade-off / risk:** none on posted data: neither tax was on a posted document.
+- **Verification actually run:** before: company 2 had 2 taxes without lines (company 5's 4 are group taxes, correct). After: zero non-group taxes without lines in every company; the 8 rows read back as intended.
+- **Rollback:** `delete from accounts_tax_partition_lines where tax_id in (5,6)` (only if still unused).
+
 ## 2026-11-30, v1.18.6: Goods received default per company, stock fields tested, invoice page reads (TRACE365, DEKAERP-2D)
 
 - **Why:** gaps left by v1.18.4. The user chose a per-company default for Goods received; the opening-stock save on a new product had no test; cost price was not shown with the stock. Sentry DEKAERP-2D: the new-invoice page re-read the company and its currencies about ten times per render.
