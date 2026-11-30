@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.9 — 2026-11-30
+
+### Fixes
+
+- Code no longer shows as text at the top of admin pages. The / search shortcut works as intended.
+
 # CHANGELOG — v1.18.8 — 2026-11-30
 
 ### Improvements
