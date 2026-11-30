@@ -1,5 +1,12 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, v1.18.8 to v1.18.10, and an outage (~19:34 to 20:05 UTC)
+
+- **Shipped:** Expenditure as its own sidebar module (Vendors cluster), tax computation shown only when a document carries tax (screen and print, incl. purchase prints), Print & Send confirms a draft customer invoice (`PrintAndSendAction::sendsDraft()`), "/" focuses search, settings read the default company once per request. Tests: sales PluginEntitlementTest 4, support ModuleSidebarSectionsTest 24, accounts PrintedDocumentTest 9, sales QuotationDocumentTest 2, accounts InvoiceEmailMessageTest 6, security SettingsListTest 4.
+- **Outage, root cause:** the topbar's JavaScript comment contained the word "@assets". Blade compiles directive words even inside comments and script, so it opened a second assets block. v1.18.8 printed the script as text on every admin page; v1.18.9 (meant to fix that) added another such comment, which broke the topbar's root tag: every admin page answered 500 (Sentry DEKAERP-2E). Rolled back to v1.18.7's tree at once (`f6ce71763`), fixed the comments, proved a full admin-page render locally (support `SequencePolicyTest` 8 passed, which had reproduced the 500 with the bad view), and shipped v1.18.10. Production checked: six admin pages 200, no script text, "/" focuses search, Expenditure visible, Sentry clean; DEKAERP-2E resolved.
+- **Lesson:** a topbar or layout view change ships only after a full-page render test, not only component tests. Never write a Blade directive word in a view's comments or scripts (AGENTS.md protected decision).
+- **Rollback:** production commit before v1.18.10 is `f6ce71763` (v1.18.7 tree).
+
 ## 2026-11-30, v1.18.7: one Settings list (TRACE365)
 
 - **Why:** clicking Settings opened a page with a second "Settings" in the top bar beside Roles, Companies, Users..., and ~30 "Manage ..." pages with "Manage Products" five times. TRACE365 found it confusing.
