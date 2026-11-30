@@ -11,5 +11,7 @@ return [
         'enable-lock-confirmed-orders-helper-text' => 'Bloquear automáticamente los pedidos confirmados para evitar su edición',
         'enable-purchase-agreements'               => 'Acuerdos de compra',
         'enable-purchase-agreements-helper-text'   => 'Gestionar pedidos abiertos y plantillas de compra',
+        'goods-received-on-confirm'              => 'Mercancía recibida marcada por defecto',
+        'goods-received-on-confirm-helper-text'  => 'Al confirmar un pedido de compra, Mercancía recibida viene marcada y el stock aumenta al instante. Solo para esta empresa.',
     ],
 ];

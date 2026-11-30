@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Webkul\Inventory\Enums\LocationType;
 use Webkul\Inventory\Enums\OrderPointTrigger;
+use Webkul\Inventory\Filament\Clusters\Products\Resources\ProductResource\Pages\CreateProduct;
 use Webkul\Inventory\Filament\Clusters\Products\Resources\ProductResource\Pages\EditProduct;
 use Webkul\Inventory\Models\Move;
 use Webkul\Inventory\Models\OrderPoint;
@@ -115,4 +116,40 @@ it('sets stock from Update quantity through the same rule', function () {
         ->callAction('updateQuantity', data: ['quantity' => 9]);
 
     expect(InventoryHelper::onHand($product, $this->stock))->toBe(9.0);
+});
+
+it('books opening stock when a new tracked product is created from the form', function () {
+    // The field is not a column: it is saved after the product exists. A
+    // test through the real create page proves that save path runs.
+    $company = InventoryHelper::company();
+    FilamentHelper::actingAsCompanyUser($company, [
+        'view_any_inventory_product', 'view_inventory_product', 'create_inventory_product', 'update_inventory_product',
+    ]);
+
+    $uom = InventoryHelper::unitsUom();
+    $category = \Webkul\Product\Models\Category::query()->withoutGlobalScopes()
+        ->where(fn ($query) => $query->where('company_id', $company->id)->orWhereNull('company_id'))
+        ->firstOrFail();
+
+    Livewire::test(CreateProduct::class)
+        ->fillForm([
+            'name'             => 'Opening stock widget',
+            'type'             => \Webkul\Product\Enums\ProductType::GOODS->value,
+            'category_id'      => $category->id,
+            'company_id'       => $company->id,
+            'uom_id'           => $uom->id,
+            'uom_po_id'        => $uom->id,
+            'price'            => 20,
+            'cost'             => 7,
+            'is_storable'      => true,
+            'opening_quantity' => 6,
+            'reorder_minimum'  => 2,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $product = \Webkul\Inventory\Models\Product::query()->where('name', 'Opening stock widget')->sole();
+
+    expect(InventoryHelper::onHand($product, $this->stock))->toBe(6.0)
+        ->and(app(ProductStock::class)->reorderMinimum($product))->toBe(2.0);
 });

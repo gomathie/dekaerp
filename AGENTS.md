@@ -1518,13 +1518,18 @@ log named):
     routable but is off the menu and global search. Do not put the state
     filter back on the list: a new draft and the confirmed orders were on
     two screens and the client could not find his orders.
-  - "Goods received" (tick on Confirm, default on; button on a confirmed
+  - "Goods received" (tick on Confirm; button on a confirmed
     order) is one service, `Purchase\Services\GoodsReceiver`. It repeats
     the module, state and update-permission checks (policy asked on
     `PurchaseOrder`, the class it is registered on), reads receipts past the
     scopes by the order's link, and completes each receipt in its own
     transaction. A receipt that cannot be completed (lot or serial still to
     enter) is left open and named, never forced.
+  - Whether the tick starts on is per company, in its own table
+    `purchases_company_settings` (`Purchase\Models\CompanySetting::forCompany()`,
+    default true), set on Purchase settings for the current company. Never
+    in `OrderSettings` or `CompanyAwareSettingsRepository`: both are shared,
+    and one company's choice would change every company's default.
   - Tests: purchases `Workflows/GoodsReceivedTest`, `PurchaseOrderResourceTest`
     "lists a new draft beside confirmed orders".
   - Product stock under "Track inventory" (same day, user): opening stock,

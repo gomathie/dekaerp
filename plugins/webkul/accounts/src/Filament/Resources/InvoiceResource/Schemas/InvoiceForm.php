@@ -248,13 +248,13 @@ class InvoiceForm
 
                                                 ToggleButtons::make('sale_currency_chip')
                                                     ->label(__('accounts::filament/resources/invoice.form.section.general.fields.currency'))
-                                                    ->options(fn (Get $get): array => app(SaleCurrencyQuestion::class)->options((int) ($get('company_id') ?: current_company_id())))
+                                                    ->options(fn (Get $get): array => static::saleCurrencyOptions((int) ($get('company_id') ?: current_company_id())))
                                                     ->inline()
                                                     ->live()
                                                     ->dehydrated(false)
                                                     ->helperText(fn (Get $get, $livewire, $record): ?string => app(SaleCurrencyQuestion::class)->keptRateText(
                                                         (int) $get('currency_id') ?: null,
-                                                        Company::withoutGlobalScopes()->with('currency')->find($get('company_id') ?: $record?->company_id ?: current_company_id()),
+                                                        static::documentCompany((int) ($get('company_id') ?: $record?->company_id ?: current_company_id())),
                                                         $record instanceof Move ? $record : null,
                                                         $livewire instanceof CreateInvoice ? [$livewire->saleCurrencyId, $livewire->saleCurrencyRate] : null,
                                                     ))
@@ -281,7 +281,7 @@ class InvoiceForm
                                                         }
 
                                                         $companyId = (int) ($get('company_id') ?: current_company_id());
-                                                        $baseId = (int) Company::withoutGlobalScopes()->whereKey($companyId)->value('currency_id');
+                                                        $baseId = (int) static::documentCompany($companyId)?->currency_id;
 
                                                         return (int) $get('currency_id') !== $baseId;
                                                     })
@@ -315,7 +315,7 @@ class InvoiceForm
                                                     // and a later currency change dropped it silently.
                                                     ->helperText(fn (Get $get, $livewire, $record): ?string => app(SaleCurrencyQuestion::class)->keptRateText(
                                                         (int) $get('currency_id') ?: null,
-                                                        Company::withoutGlobalScopes()->with('currency')->find($get('company_id') ?: $record?->company_id ?: current_company_id()),
+                                                        static::documentCompany((int) ($get('company_id') ?: $record?->company_id ?: current_company_id())),
                                                         $record instanceof Move ? $record : null,
                                                         $livewire instanceof CreateInvoice ? [$livewire->saleCurrencyId, $livewire->saleCurrencyRate] : null,
                                                     ))
@@ -508,9 +508,42 @@ class InvoiceForm
             return false;
         }
 
-        return app(SaleCurrencyQuestion::class)->shownAsChips(
+        return static::chipsShownFor(
             $get('partner_id') ? (int) $get('partner_id') : null,
             (int) ($get('company_id') ?: current_company_id()),
         );
+    }
+
+    /**
+     * Read once per request. Filament evaluates visibility several times per
+     * render, and each evaluation re-read the contact and the permitted
+     * currencies (Sentry DEKAERP-2D, 2026-11-30). A Livewire update is a new
+     * request, so a changed customer or company is read again.
+     */
+    protected static function chipsShownFor(?int $partnerId, int $companyId): bool
+    {
+        return once(fn (): bool => app(SaleCurrencyQuestion::class)->shownAsChips($partnerId, $companyId));
+    }
+
+    /**
+     * The currency chips, read once per request (Sentry DEKAERP-2D). Only
+     * the form caches it: SaleCurrencyQuestion::options() itself stays
+     * uncached, because choice() validates against a fresh list.
+     *
+     * @return array<int, string>
+     */
+    protected static function saleCurrencyOptions(int $companyId): array
+    {
+        return once(fn (): array => app(SaleCurrencyQuestion::class)->options($companyId));
+    }
+
+    /**
+     * The document's company with its currency, read once per request for the
+     * same reason: two helper texts and a visibility check each re-queried
+     * the company and its currency on every evaluation (Sentry DEKAERP-2D).
+     */
+    protected static function documentCompany(int $companyId): ?Company
+    {
+        return once(fn (): ?Company => $companyId ? Company::withoutGlobalScopes()->with('currency')->find($companyId) : null);
     }
 }

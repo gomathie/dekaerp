@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, v1.18.6: Goods received default per company, stock fields tested, invoice page reads (TRACE365, DEKAERP-2D)
+
+- **Why:** gaps left by v1.18.4. The user chose a per-company default for Goods received; the opening-stock save on a new product had no test; cost price was not shown with the stock. Sentry DEKAERP-2D: the new-invoice page re-read the company and its currencies about ten times per render.
+- **How:** `purchases_company_settings` (`Purchase\Models\CompanySetting`, default true) set from Purchase settings through the page's fill/save hooks, read by Confirm's tick box. Product stock line and opening-stock help show the cost. Invoice form memoizes per request (`once()`) its company read, chip options and chips check; `CreateInvoice::asksSaleCurrency()` likewise; `SaleCurrencyQuestion::baseCurrencyId()` is a static per-request memo. `options()` itself and `choice()` stay uncached so validation reads a fresh list.
+- **Benefit:** each company chooses whether stock rises on confirm; opening stock proven end to end; the invoice page reads the company four times or fewer instead of seven in the test setup.
+- **Trade-off / risk:** the Purchase settings page save itself has no Livewire test (storage and Confirm default are tested). Memos last one request only.
+- **Verification actually run:** `GoodsReceivedTest` 9 passed (39 assertions, `aureuserp_testing_claude`); `ProductStockFieldsTest` 5 passed (31, `aureuserp_testing_claude2`); accounts/sales currency regression set 47 passed (308, `aureuserp_testing_claude3`). The query-count test failed at 7 and then 6 reads before the last memo; it now passes at 4 or fewer.
+- **Rollback:** revert; drop `purchases_company_settings` (no other data depends on it).
+
 ## 2026-11-30, purchase orders in one list, Goods received, product stock fields (TRACE365)
 
 - **Why:** TRACE365 could not find his purchase orders: drafts sat under Request for Quotation and confirmed orders under Purchase Orders. Stock rose only when someone validated the receipt in Inventory. Ticking Track inventory showed no stock or cost.

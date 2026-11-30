@@ -102,7 +102,7 @@ class SaleCurrencyQuestion
      */
     public function options(int $companyId): array
     {
-        $baseId = (int) Company::withoutGlobalScopes()->whereKey($companyId)->value('currency_id');
+        $baseId = static::baseCurrencyId($companyId);
 
         return Currency::query()
             ->active()
@@ -358,5 +358,17 @@ class SaleCurrencyQuestion
         }
 
         return $baseFirst ? $amount : 1 / $amount;
+    }
+
+    /**
+     * The company's base currency, read once per request. The new-invoice
+     * page asks options() several times per render, and each call re-read
+     * the company (Sentry DEKAERP-2D, 2026-11-30). Static so the memo is
+     * shared by every app() instance; a base-currency change is its own
+     * request (BaseCurrencyChange), so nothing reads a stale value.
+     */
+    protected static function baseCurrencyId(int $companyId): int
+    {
+        return once(fn (): int => (int) Company::withoutGlobalScopes()->whereKey($companyId)->value('currency_id'));
     }
 }

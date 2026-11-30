@@ -87,7 +87,7 @@ class InventoryProductSchema
                         // ProductStock, which books an adjustment, never a raw write.
                         TextInput::make('opening_quantity')
                             ->label(__('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.opening-stock'))
-                            ->helperText(__('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.opening-stock-help'))
+                            ->helperText(fn (Get $get): string => __('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.opening-stock-help', ['cost' => number_format((float) $get('cost'), 2)]))
                             ->numeric()
                             ->minValue(0)
                             ->maxValue(99999999999)
@@ -111,6 +111,7 @@ class InventoryProductSchema
 
                                 return __('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.in-stock-value', [
                                     'quantity' => number_format($quantity, 2).($product->uom ? ' '.$product->uom->name : ''),
+                                    'cost'     => number_format((float) $product->cost, 2),
                                     'value'    => number_format($quantity * (float) $product->cost, 2),
                                 ]);
                             })

@@ -11,5 +11,7 @@ return [
         'enable-lock-confirmed-orders-helper-text' => 'Automatically lock confirmed orders to prevent editing',
         'enable-purchase-agreements'               => 'Purchase Agreements',
         'enable-purchase-agreements-helper-text'   => 'Manage blanket orders and purchase templates',
+        'goods-received-on-confirm'              => 'Goods received starts ticked',
+        'goods-received-on-confirm-helper-text'  => 'When confirming a purchase order, Goods received is ticked so stock rises at once. For this company only.',
     ],
 ];
