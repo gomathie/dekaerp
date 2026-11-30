@@ -244,3 +244,19 @@ it('refuses to open a purchase order owned by another company', function () {
     expect(fn () => Livewire::test(ViewPurchaseOrder::class, ['record' => $order->id]))
         ->toThrow(ModelNotFoundException::class);
 });
+
+it('lists a new draft beside confirmed orders in one purchase order list', function () {
+    // TRACE365 (user 2026-11-30): drafts sat under Request for Quotation and
+    // confirmed orders under Purchase Orders, so a new order and the old
+    // ones were never on the same screen.
+    $user = FilamentHelper::actingAs(['view_any_purchase_purchase::order']);
+
+    $confirmed = purchaseOrderRecord($user->id);
+    $draft = PurchaseHelper::order(['state' => OrderState::DRAFT, 'user_id' => $user->id])->refresh();
+
+    Livewire::test(ListPurchaseOrders::class)
+        ->assertCanSeeTableRecords([$confirmed, $draft]);
+
+    expect(\Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\QuotationResource::shouldRegisterNavigation())->toBeFalse()
+        ->and(\Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrderResource::shouldRegisterNavigation())->toBeTrue();
+});

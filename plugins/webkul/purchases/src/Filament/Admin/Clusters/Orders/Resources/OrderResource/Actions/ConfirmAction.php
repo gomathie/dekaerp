@@ -4,10 +4,12 @@ namespace Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\OrderResource
 
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Throwable;
+use Webkul\PluginManager\Package;
 use Webkul\Purchase\Enums\OrderState;
 use Webkul\Purchase\Facades\PurchaseOrder;
 use Webkul\Purchase\Models\Order;
@@ -30,9 +32,21 @@ class ConfirmAction extends Action
             // Plan 10 D4 (user 2026-11-27): keep "Are you sure?".
             ->requiresConfirmation()
             ->color(fn (): string => $this->getRecord()->state === OrderState::DRAFT ? 'gray' : 'primary')
-            ->action(function (Order $record, Component $livewire): void {
+            // "Goods received" (TRACE365, user 2026-11-30): ticked, confirming
+            // also validates the receipts so stock rises at once. Unticked,
+            // the receipt waits for the warehouse as before.
+            ->schema(fn (): array => Package::isPluginInstalled('inventories') ? [
+                Checkbox::make('goods_received')
+                    ->label(__('purchases::filament/admin/clusters/orders/resources/order/actions/goods-received.on-confirm'))
+                    ->default(true),
+            ] : [])
+            ->action(function (Order $record, Component $livewire, array $data): void {
                 try {
                     $record = PurchaseOrder::confirmPurchaseOrder($record);
+
+                    if (($data['goods_received'] ?? false) && in_array($record->state, [OrderState::PURCHASE, OrderState::DONE], true)) {
+                        GoodsReceivedAction::receiveAndReport($record);
+                    }
 
                     $livewire->updateForm();
 

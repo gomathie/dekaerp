@@ -6,10 +6,13 @@ return [
     ],
 
     'tabs' => [
+        'all'        => 'Все',
+        'draft'      => 'Черновики',
+        'confirmed'  => 'Подтверждённые',
+        'to-receive' => 'К получению',
+        'to-bill'    => 'К выставлению счёта',
         'my-orders'      => 'Мои заказы',
         'starred'        => 'Отмеченные',
-        'waiting-bills'  => 'Ожидаются счета',
-        'received-bills' => 'Счета получены',
     ],
 
     'header-actions' => [

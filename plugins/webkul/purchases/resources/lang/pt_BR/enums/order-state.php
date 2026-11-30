@@ -1,10 +1,10 @@
 <?php
 
 return [
-    'draft'      => 'Solicitação de cotação',
-    'sent'       => 'Solicitação de cotação enviada',
+    'draft'      => 'Rascunho',
+    'sent'       => 'Enviado ao fornecedor',
     'to_approve' => 'A aprovar',
-    'purchase'   => 'Pedido de compra',
+    'purchase'   => 'Confirmado',
     'done'       => 'Bloqueado',
     'canceled'   => 'Cancelado',
 ];

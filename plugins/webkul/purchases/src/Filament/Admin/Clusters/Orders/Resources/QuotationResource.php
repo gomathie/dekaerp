@@ -22,9 +22,16 @@ class QuotationResource extends OrderResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::DocumentText;
 
-    protected static bool $shouldRegisterNavigation = true;
+    /*
+     * One purchase-order list for everything (TRACE365, user 2026-11-30): a
+     * draft sat here while confirmed orders sat under Purchase Orders, so a
+     * new order and the old ones were never on the same screen. The pages
+     * stay, so existing links keep working; the menu item and the duplicate
+     * search results go.
+     */
+    protected static bool $shouldRegisterNavigation = false;
 
-    protected static bool $isGloballySearchable = true;
+    protected static bool $isGloballySearchable = false;
 
     protected static ?string $recordTitleAttribute = 'name';
 

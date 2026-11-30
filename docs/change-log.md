@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, purchase orders in one list, Goods received, product stock fields (TRACE365)
+
+- **Why:** TRACE365 could not find his purchase orders: drafts sat under Request for Quotation and confirmed orders under Purchase Orders. Stock rose only when someone validated the receipt in Inventory. Ticking Track inventory showed no stock or cost.
+- **How:** `PurchaseOrderResource` drops its state filter and gets tabs (All, Draft, Confirmed, To receive, To bill); `QuotationResource` leaves the menu and global search, its routes stay. Order statuses read Draft, Sent to vendor, Confirmed. `Purchase\Services\GoodsReceiver` completes an order's open receipts, each in its own transaction, repeating module, state and update-permission checks; a tick on Confirm (default on) and a Goods received button use it. `Inventory\Services\ProductStock` sets stock as an adjustment and keeps a manual reorder rule; the product form shows opening stock (create), stock and value (edit) and reorder minimum, and Update quantity uses the same service. Seven locales.
+- **Benefit:** one place to find every purchase order; stock rises from the purchase order; stock is visible and set where the product is.
+- **Trade-off / risk:** a receipt needing a lot or serial number is left open and named. Opening stock and Update quantity use the company's first warehouse, as before. Goods received is ticked by default.
+- **Verification actually run:** see the release entry; purchases GoodsReceivedTest 7 passed (32 assertions) on `aureuserp_testing_claude`; inventories ProductStockFieldsTest 4 passed (26 assertions) on `aureuserp_testing_claude2`. The first product run failed 3: a test company without a warehouse, the test assuming its own warehouse, and a real bug (a cleared reorder minimum came back through soft deletes), fixed.
+- **Rollback:** revert the commit. No schema change.
+
 ## 2026-11-30, D16 SMS piece: per-company SMS providers
 
 - **Why:** finish D16's app-wide provider rule so SMS can use the company that owns the business record, including queued payment notifications.

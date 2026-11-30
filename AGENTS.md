@@ -1505,6 +1505,30 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Purchase orders in one list, and Goods received, 2026-11-30 (TRACE365, user):
+  - `PurchaseOrderResource` lists every order, drafts included, with tabs
+    (All, Draft, Confirmed, To receive, To bill). `QuotationResource` stays
+    routable but is off the menu and global search. Do not put the state
+    filter back on the list: a new draft and the confirmed orders were on
+    two screens and the client could not find his orders.
+  - "Goods received" (tick on Confirm, default on; button on a confirmed
+    order) is one service, `Purchase\Services\GoodsReceiver`. It repeats
+    the module, state and update-permission checks (policy asked on
+    `PurchaseOrder`, the class it is registered on), reads receipts past the
+    scopes by the order's link, and completes each receipt in its own
+    transaction. A receipt that cannot be completed (lot or serial still to
+    enter) is left open and named, never forced.
+  - Tests: purchases `Workflows/GoodsReceivedTest`, `PurchaseOrderResourceTest`
+    "lists a new draft beside confirmed orders".
+  - Product stock under "Track inventory" (same day, user): opening stock,
+    stock with its value at cost, and a reorder minimum. One service,
+    `Inventory\Services\ProductStock`, also behind Update quantity. A
+    quantity is booked as an adjustment (quant `inventory_diff_quantity`),
+    never written bare. The reorder rule is MANUAL: it lists the product in
+    Replenishment and raises no order by itself. Its lookup filters
+    `deleted_at`: `withoutGlobalScopes()` lifts soft deletes, and a cleared
+    minimum came back. Test: inventories `Filament/ProductStockFieldsTest`.
+
 • Zoho vendor bills, 2026-11-28 (backlog B): purchase taxes have distinct
   `purchase:` mapping keys and must map to a purchase tax in the target company.
   Settled bills are refused before writes until their vendor payments can be

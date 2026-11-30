@@ -10,8 +10,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Webkul\Inventory\Enums\ProductTracking;
 use Webkul\Inventory\Filament\Clusters\Products\Resources\ProductResource;
 use Webkul\Inventory\Models\Product;
-use Webkul\Inventory\Models\ProductQuantity;
-use Webkul\Inventory\Models\Warehouse;
+use Webkul\Inventory\Services\ProductStock;
 use Webkul\Inventory\Settings\OperationSettings;
 use Webkul\Inventory\Settings\TraceabilitySettings;
 use Webkul\Inventory\Settings\WarehouseSettings;
@@ -78,36 +77,7 @@ class UpdateQuantityAction extends Action
                     ? Product::find($data['product_id'])
                     : Product::find($record->getKey());
 
-                $previousQuantity = $record->available_qty;
-
-                if ($previousQuantity == $data['quantity']) {
-                    return;
-                }
-
-                $warehouse = Warehouse::query()->when($record->company_id, fn ($query, $scopedCompanyId) => $query->where(owned_by_company($scopedCompanyId)))->first();
-
-                $productQuantity = ProductQuantity::where('product_id', $record->id)
-                    ->where('location_id', $data['location_id'] ?? $warehouse?->lot_stock_location_id)
-                    ->first();
-
-                if ($productQuantity) {
-                    $productQuantity->update([
-                        'quantity'                => $data['quantity'],
-                        'inventory_diff_quantity' => $data['quantity'] - $previousQuantity,
-                    ]);
-
-                    return;
-                }
-
-                ProductQuantity::create([
-                    'product_id'              => $record->id,
-                    'company_id'              => $record->company_id,
-                    'location_id'             => $data['location_id'] ?? $warehouse?->lot_stock_location_id,
-                    'package_id'              => $data['package_id'] ?? null,
-                    'lot_id'                  => $data['lot_id'] ?? null,
-                    'quantity'                => $data['quantity'],
-                    'inventory_diff_quantity' => $data['quantity'],
-                ]);
+                app(ProductStock::class)->setOnHand($record, (float) $data['quantity'], $data['location_id'] ?? null, $data);
             });
     }
 }

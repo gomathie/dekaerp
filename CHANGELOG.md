@@ -10,6 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.4 — 2026-11-30
+
+### Improvements
+
+- Purchase orders are in one list. Drafts and confirmed orders show together, with tabs for All, Draft, Confirmed, To receive and To bill. Statuses read Draft, Sent to vendor and Confirmed.
+- Ticking **Track inventory** on a product now shows its stock: opening stock on a new product (booked as a stock adjustment), the quantity in stock and its value at cost, and a reorder minimum that puts it on the Replenishment list.
+- Tick **Goods received** when confirming a purchase order, or press it on a confirmed order, and stock goes up at once. A receipt that still needs a lot or serial number stays open and is named.
+
 # CHANGELOG — v1.18.3 — 2026-11-30
 
 ### Features

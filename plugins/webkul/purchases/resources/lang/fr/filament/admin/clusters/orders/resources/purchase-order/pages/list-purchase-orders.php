@@ -6,10 +6,13 @@ return [
     ],
 
     'tabs' => [
+        'all'        => 'Toutes',
+        'draft'      => 'Brouillons',
+        'confirmed'  => 'Confirmées',
+        'to-receive' => 'À recevoir',
+        'to-bill'    => 'À facturer',
         'my-orders'      => 'Mes commandes',
         'starred'        => 'Favoris',
-        'waiting-bills'  => 'Factures en attente',
-        'received-bills' => 'Factures reçues',
     ],
 
     'header-actions' => [
