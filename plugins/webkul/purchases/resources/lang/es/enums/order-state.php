@@ -1,10 +1,10 @@
 <?php
 
 return [
-    'draft'      => 'Solicitud de presupuesto',
-    'sent'       => 'Solicitud de presupuesto enviada',
+    'draft'      => 'Borrador',
+    'sent'       => 'Enviado al proveedor',
     'to_approve' => 'Por aprobar',
-    'purchase'   => 'Pedido de compra',
+    'purchase'   => 'Confirmado',
     'done'       => 'Bloqueado',
     'canceled'   => 'Cancelado',
 ];

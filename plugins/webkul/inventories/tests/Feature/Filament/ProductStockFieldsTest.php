@@ -1,0 +1,118 @@
+<?php
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
+use Livewire\Livewire;
+use Webkul\Inventory\Enums\LocationType;
+use Webkul\Inventory\Enums\OrderPointTrigger;
+use Webkul\Inventory\Filament\Clusters\Products\Resources\ProductResource\Pages\EditProduct;
+use Webkul\Inventory\Models\Move;
+use Webkul\Inventory\Models\OrderPoint;
+use Webkul\Inventory\Models\Warehouse;
+use Webkul\Inventory\Services\ProductStock;
+use Webkul\PluginManager\Models\Plugin;
+use Webkul\PluginManager\Package;
+
+require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
+require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
+require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
+require_once __DIR__.'/../../Helpers/InventoryHelper.php';
+
+/**
+ * Stock fields under "Track inventory" (TRACE365, user 2026-11-30): opening
+ * stock, stock on hand with its value, and a reorder minimum.
+ */
+beforeEach(function () {
+    foreach (['products', 'inventories', 'accounts'] as $plugin) {
+        TestBootstrapHelper::ensurePluginInstalled($plugin);
+
+        DB::table('plugins')->updateOrInsert(
+            ['name' => $plugin],
+            ['is_installed' => true, 'is_active' => true, 'updated_at' => now()],
+        );
+    }
+
+    Package::$plugins = Plugin::all()->keyBy('name');
+
+    URL::resolveMissingNamedRoutesUsing(fn () => '#');
+
+    InventoryHelper::warehouse();
+
+    // Stock goes to the company's first warehouse, as Update quantity has
+    // always done; the test bootstrap may hold more than one.
+    $this->stock = Warehouse::query()->where(owned_by_company(InventoryHelper::company()->id))->firstOrFail()->lotStockLocation;
+});
+
+it('books opening stock as an inventory adjustment, never a bare quantity', function () {
+    InventoryHelper::actingAsAdmin();
+    $product = InventoryHelper::product(['cost' => 12]);
+
+    app(ProductStock::class)->setOnHand($product, 15);
+
+    $adjustment = Move::query()
+        ->where('product_id', $product->id)
+        ->whereHas('sourceLocation', fn ($query) => $query->where('type', LocationType::INVENTORY))
+        ->first();
+
+    expect(InventoryHelper::onHand($product, $this->stock))->toBe(15.0)
+        ->and($adjustment)->not->toBeNull()
+        ->and((float) $adjustment->product_uom_qty)->toBe(15.0);
+});
+
+it('creates, changes and removes the reorder minimum from one rule', function () {
+    InventoryHelper::actingAsAdmin();
+    $product = InventoryHelper::product();
+    $stock = app(ProductStock::class);
+
+    $stock->setReorderMinimum($product, 5);
+    $point = OrderPoint::withoutGlobalScopes()->where('product_id', $product->id)->sole();
+
+    expect((float) $point->product_min_qty)->toBe(5.0)
+        ->and($point->trigger)->toBe(OrderPointTrigger::MANUAL)
+        ->and($point->location_id)->toBe($this->stock->id)
+        ->and($stock->reorderMinimum($product))->toBe(5.0);
+
+    $stock->setReorderMinimum($product, 8);
+
+    expect(OrderPoint::withoutGlobalScopes()->whereNull('deleted_at')->where('product_id', $product->id)->count())->toBe(1)
+        ->and($stock->reorderMinimum($product))->toBe(8.0);
+
+    $stock->setReorderMinimum($product, null);
+
+    expect(OrderPoint::withoutGlobalScopes()->whereNull('deleted_at')->where('product_id', $product->id)->exists())->toBeFalse()
+        ->and($stock->reorderMinimum($product))->toBeNull();
+});
+
+it('shows stock with its value and saves the reorder minimum on the product form', function () {
+    $company = InventoryHelper::company();
+    FilamentHelper::actingAsCompanyUser($company, [
+        'view_any_inventory_product', 'view_inventory_product', 'update_inventory_product',
+    ]);
+
+    $product = InventoryHelper::product(['cost' => 10, 'company_id' => $company->id]);
+    app(ProductStock::class)->setOnHand($product, 4);
+
+    Livewire::test(EditProduct::class, ['record' => $product->getKey()])
+        ->assertFormFieldVisible('reorder_minimum')
+        ->assertFormFieldHidden('opening_quantity')
+        ->assertSee('40.00')
+        ->fillForm(['reorder_minimum' => 3])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(ProductStock::class)->reorderMinimum($product))->toBe(3.0);
+});
+
+it('sets stock from Update quantity through the same rule', function () {
+    $company = InventoryHelper::company();
+    FilamentHelper::actingAsCompanyUser($company, [
+        'view_any_inventory_product', 'view_inventory_product', 'update_inventory_product',
+    ]);
+
+    $product = InventoryHelper::product(['company_id' => $company->id]);
+
+    Livewire::test(EditProduct::class, ['record' => $product->getKey()])
+        ->callAction('updateQuantity', data: ['quantity' => 9]);
+
+    expect(InventoryHelper::onHand($product, $this->stock))->toBe(9.0);
+});

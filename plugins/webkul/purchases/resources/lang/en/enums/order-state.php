@@ -1,10 +1,10 @@
 <?php
 
 return [
-    'draft'      => 'RFQ',
-    'sent'       => 'RFQ Sent',
+    'draft'      => 'Draft',
+    'sent'       => 'Sent to vendor',
     'to_approve' => 'To Approve',
-    'purchase'   => 'Purchase Order',
+    'purchase'   => 'Confirmed',
     'done'       => 'Locked',
     'canceled'   => 'Canceled',
 ];

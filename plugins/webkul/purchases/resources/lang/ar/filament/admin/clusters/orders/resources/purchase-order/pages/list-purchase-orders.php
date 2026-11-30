@@ -6,10 +6,13 @@ return [
     ],
 
     'tabs' => [
+        'all'        => 'الكل',
+        'draft'      => 'مسودات',
+        'confirmed'  => 'مؤكدة',
+        'to-receive' => 'بانتظار الاستلام',
+        'to-bill'    => 'بانتظار الفوترة',
         'my-orders'      => 'طلباتي',
         'starred'        => 'المميزة',
-        'waiting-bills'  => 'فواتير قيد الانتظار',
-        'received-bills' => 'فواتير مستلمة',
     ],
 
     'header-actions' => [

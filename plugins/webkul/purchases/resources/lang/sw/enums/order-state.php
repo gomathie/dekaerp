@@ -1,10 +1,10 @@
 <?php
 
 return [
-    'draft'      => 'Ombi la nukuu',
-    'sent'       => 'Ombi la nukuu limetumwa',
+    'draft'      => 'Rasimu',
+    'sent'       => 'Imetumwa kwa msambazaji',
     'to_approve' => 'Inasubiri idhini',
-    'purchase'   => 'Oda ya ununuzi',
+    'purchase'   => 'Imethibitishwa',
     'done'       => 'Imefungwa',
     'canceled'   => 'Imeghairiwa',
 ];

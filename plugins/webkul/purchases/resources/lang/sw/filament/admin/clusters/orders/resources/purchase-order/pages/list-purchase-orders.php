@@ -6,10 +6,13 @@ return [
     ],
 
     'tabs' => [
+        'all'        => 'Zote',
+        'draft'      => 'Rasimu',
+        'confirmed'  => 'Zilizothibitishwa',
+        'to-receive' => 'Za kupokea',
+        'to-bill'    => 'Za kutoza',
         'my-orders'      => 'Oda zangu',
         'starred'        => 'Zenye nyota',
-        'waiting-bills'  => 'Bili zinasubiriwa',
-        'received-bills' => 'Bili zimepokelewa',
     ],
 
     'header-actions' => [

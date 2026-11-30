@@ -5,9 +5,6 @@ namespace Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources;
 use BackedEnum;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Webkul\Purchase\Enums\OrderState;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrderResource\Pages\CreatePurchaseOrder;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrderResource\Pages\EditPurchaseOrder;
@@ -51,12 +48,6 @@ class PurchaseOrderResource extends OrderResource
             ManageBills::class,
             ManageReceipts::class,
         ]);
-    }
-
-    public static function table(Table $table): Table
-    {
-        return parent::table($table)
-            ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('state', [OrderState::PURCHASE, OrderState::DONE]));
     }
 
     public static function getPages(): array

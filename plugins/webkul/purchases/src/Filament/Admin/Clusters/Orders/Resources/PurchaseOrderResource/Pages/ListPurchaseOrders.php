@@ -4,6 +4,8 @@ namespace Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrder
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Webkul\Purchase\Enums\OrderInvoiceStatus;
+use Webkul\Purchase\Enums\OrderReceiptStatus;
 use Webkul\Purchase\Enums\OrderState;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\OrderResource\Pages\ListOrders;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrderResource;
@@ -39,36 +41,51 @@ class ListPurchaseOrders extends ListOrders
         ];
     }
 
+    /**
+     * Every order is in this one list, drafts included (TRACE365, user
+     * 2026-11-30); the tabs split it by where the order stands. "All" opens
+     * first, so a new draft and last month's confirmed orders are both in
+     * front of the person who made them.
+     */
     public function getPresetTableViews(): array
     {
         return [
+            'all' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.all'))
+                ->icon('heroicon-o-queue-list')
+                ->favorite()
+                ->setAsDefault(),
+
+            'draft' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.draft'))
+                ->icon('heroicon-o-pencil-square')
+                ->favorite()
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('state', [OrderState::DRAFT, OrderState::SENT, OrderState::TO_APPROVE])),
+
+            'confirmed' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.confirmed'))
+                ->icon('heroicon-o-document-check')
+                ->favorite()
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('state', [OrderState::PURCHASE, OrderState::DONE])),
+
+            'to-receive' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.to-receive'))
+                ->icon('heroicon-o-truck')
+                ->favorite()
+                ->modifyQueryUsing(fn (Builder $query) => $query
+                    ->whereIn('state', [OrderState::PURCHASE, OrderState::DONE])
+                    ->whereIn('receipt_status', [OrderReceiptStatus::PENDING, OrderReceiptStatus::PARTIAL])),
+
+            'to-bill' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.to-bill'))
+                ->icon('heroicon-o-banknotes')
+                ->favorite()
+                ->modifyQueryUsing(fn (Builder $query) => $query
+                    ->whereIn('state', [OrderState::PURCHASE, OrderState::DONE])
+                    ->where('invoice_status', OrderInvoiceStatus::TO_INVOICED)),
+
             'my_orders' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.my-orders'))
                 ->icon('heroicon-o-shopping-cart')
-                ->favorite()
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('user_id', Auth::id())),
 
             'starred_orders' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.starred'))
                 ->icon('heroicon-s-star')
-                ->favorite()
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('priority', true)),
-
-            'waiting-bills' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.waiting-bills'))
-                ->icon('heroicon-o-clock')
-                ->favorite()
-                ->modifyQueryUsing(function (Builder $query) {
-                    return $query
-                        ->where('state', OrderState::SENT)
-                        ->where('ordered_at', '<', now());
-                }),
-
-            'received-bills' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.received-bills'))
-                ->icon('heroicon-o-document-check')
-                ->favorite()
-                ->modifyQueryUsing(function (Builder $query) {
-                    return $query
-                        ->whereIn('state', [OrderState::PURCHASE, OrderState::DONE])
-                        ->where('invoice_status', 'invoiced');
-                }),
         ];
     }
 }

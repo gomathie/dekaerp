@@ -17,6 +17,8 @@ use Filament\Tables\Columns\TextColumn;
 use Illuminate\Database\Eloquent\Model;
 use Webkul\Inventory\Enums\ProductTracking;
 use Webkul\Inventory\Filament\Clusters\Products\Resources\ProductResource\Support\QuantityResolver;
+use Webkul\Inventory\Models\Product as InventoryProduct;
+use Webkul\Inventory\Services\ProductStock;
 use Webkul\Inventory\Settings\TraceabilitySettings;
 use Webkul\Product\Enums\ProductType;
 
@@ -77,6 +79,60 @@ class InventoryProductSchema
                             ->afterStateUpdated(function (Set $set, Get $get) {
                                 if ($get('tracking') == ProductTracking::QTY->value) {
                                     $set('use_expiration_date', false);
+                                }
+                            }),
+                        // Stock opens with Track inventory (TRACE365, user 2026-11-30):
+                        // opening stock on a new product, stock and its value on an
+                        // existing one, and a reorder minimum. Quantities go through
+                        // ProductStock, which books an adjustment, never a raw write.
+                        TextInput::make('opening_quantity')
+                            ->label(__('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.opening-stock'))
+                            ->helperText(__('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.opening-stock-help'))
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(99999999999)
+                            ->dehydrated(false)
+                            ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && (bool) $get('is_storable'))
+                            ->saveRelationshipsUsing(function (Model $record, $state): void {
+                                if ((float) $state > 0 && $record->is_storable && ($product = InventoryProduct::find($record->getKey()))) {
+                                    app(ProductStock::class)->setOnHand($product, (float) $state);
+                                }
+                            }),
+                        TextEntry::make('in_stock')
+                            ->label(__('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.in-stock'))
+                            ->state(function (?Model $record): ?string {
+                                $product = $record ? InventoryProduct::find($record->getKey()) : null;
+
+                                if (! $product) {
+                                    return null;
+                                }
+
+                                $quantity = (float) $product->available_qty;
+
+                                return __('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.in-stock-value', [
+                                    'quantity' => number_format($quantity, 2).($product->uom ? ' '.$product->uom->name : ''),
+                                    'value'    => number_format($quantity * (float) $product->cost, 2),
+                                ]);
+                            })
+                            ->visible(fn (Get $get, string $operation): bool => $operation !== 'create' && (bool) $get('is_storable')),
+                        TextInput::make('reorder_minimum')
+                            ->label(__('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.reorder-minimum'))
+                            ->helperText(__('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.reorder-minimum-help'))
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(99999999999)
+                            ->dehydrated(false)
+                            ->visible(fn (Get $get): bool => (bool) $get('is_storable'))
+                            ->afterStateHydrated(function (TextInput $component, ?Model $record): void {
+                                $product = $record ? InventoryProduct::find($record->getKey()) : null;
+
+                                if ($product) {
+                                    $component->state(app(ProductStock::class)->reorderMinimum($product));
+                                }
+                            })
+                            ->saveRelationshipsUsing(function (Model $record, $state): void {
+                                if ($record->is_storable && ($product = InventoryProduct::find($record->getKey()))) {
+                                    app(ProductStock::class)->setReorderMinimum($product, $state === null || $state === '' ? null : (float) $state);
                                 }
                             }),
                     ])

@@ -64,6 +64,7 @@ class EditOrder extends EditRecord
             OrderActions\PrintPOAction::make(),
             OrderActions\DraftAction::make(),
             OrderActions\ConfirmAction::make(),
+            OrderActions\GoodsReceivedAction::make(),
             OrderActions\ConfirmReceiptDateAction::make(),
             OrderActions\CreateBillAction::make(),
             OrderActions\LockAction::make(),

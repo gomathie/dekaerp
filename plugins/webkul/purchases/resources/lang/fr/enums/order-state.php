@@ -1,10 +1,10 @@
 <?php
 
 return [
-    'draft'      => 'Demande de prix',
-    'sent'       => 'Demande de prix envoyée',
+    'draft'      => 'Brouillon',
+    'sent'       => 'Envoyée au fournisseur',
     'to_approve' => 'À approuver',
-    'purchase'   => 'Bon de commande',
+    'purchase'   => 'Confirmée',
     'done'       => 'Verrouillé',
     'canceled'   => 'Annulé',
 ];
