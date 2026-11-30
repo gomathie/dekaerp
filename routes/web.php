@@ -33,3 +33,15 @@ Route::middleware('auth')
     ->get('/secure-storage/{path}', SecureStorageController::class)
     ->where('path', '.*')
     ->name('secure-storage');
+
+// Company and user pages moved into the one Settings list (TRACE365, user
+// 2026-11-30): /admin/users is now /admin/settings/users, and so on. Old links
+// and bookmarks keep working. The path is limited to plain segments, so this
+// can only ever send someone to another page under /admin/settings.
+foreach (['companies', 'users', 'shield/roles', 'teams', 'fields', 'sequences', 'company-account', 'zoho-import', 'zoho-comparisons'] as $movedSlug) {
+    Route::get('/admin/'.$movedSlug.'/{path?}', function (?string $path = null) use ($movedSlug) {
+        $query = request()->getQueryString();
+
+        return redirect('/admin/settings/'.$movedSlug.($path ? '/'.$path : '').($query ? '?'.$query : ''), 301);
+    })->where('path', '[A-Za-z0-9/_-]*');
+}

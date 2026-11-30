@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.7 — 2026-11-30
+
+### Improvements
+
+- Settings is one list. Companies, Users, Roles, Teams, Custom fields, Sequences and the Zoho import now sit at the top of it under **Company and users**, and the second "Settings" in the top bar is gone. Page names lose "Manage" (Products, Taxes, Orders...). Old links still work.
+
 # CHANGELOG — v1.18.6 — 2026-11-30
 
 ### Improvements

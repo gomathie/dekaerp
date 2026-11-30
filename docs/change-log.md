@@ -1,5 +1,13 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, v1.18.7: one Settings list (TRACE365)
+
+- **Why:** clicking Settings opened a page with a second "Settings" in the top bar beside Roles, Companies, Users..., and ~30 "Manage ..." pages with "Manage Products" five times. TRACE365 found it confusing.
+- **How:** Companies, Users, Roles, Teams, Custom fields, Sequences, company billing account and the Zoho pages moved into the Settings cluster under "Company and users" (negative sorts, first); Shield's RoleResource overrides getCluster()/getNavigationSort(). Topbar skips a tab whose label equals the group heading. Old /admin/<slug> URLs redirect 301 to /admin/settings/<slug> (plain segments only). "Manage" dropped from settings page names in 7 locales (Russian by hand); General "Manage Users" became "User settings". SequencePolicy treats a missing permission as a refusal instead of throwing.
+- **Also found:** the structure-snapshot fixtures were stale on develop (features shipped since 2026-11-23 never re-recorded); re-recorded with all structure plugins installed, every difference reviewed as shipped behaviour. CurrencyPickerScopeTest flagged ExpenseForm as unscoped; it is scoped through ExpenseRecorder::currenciesQuery(), now listed as a reviewed exception.
+- **Verification actually run:** SecurityFeature 222 passed (960 assertions, `aureuserp_testing_claude`); PlatformBillingFeature 126 passed; Zoho page + fields tests 14 passed; ResourceStructureSnapshotTest 26 passed after re-record; Support Tenancy/WhatsNew/Workflows 95 passed + CurrencyPickerScopeTest 1 passed; SettingsListTest/CompanyRouteTest/ActivityLogTest 13 passed. First Security run failed 1 (PermissionDoesNotExist under the sanctum guard), fixed.
+- **Rollback:** revert; old URLs then work again natively and the redirects are dropped with the commit.
+
 ## 2026-11-30, production data repair: TRACE365 tax distribution lines (UF-033)
 
 - **Why:** upstream review (#1680) led to a check: TRACE365's "15 %" sale and purchase taxes (ids 5, 6, created 2026-08-26) had no distribution lines, so using them would book tax to no account.

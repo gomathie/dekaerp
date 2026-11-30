@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gerenciar logística',
+    'title' => 'Logística',
 
     'form' => [
         'enable-dropshipping'             => 'Dropshipping',

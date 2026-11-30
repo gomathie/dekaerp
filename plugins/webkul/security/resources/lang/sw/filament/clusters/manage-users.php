@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'breadcrumb' => 'Dhibiti watumiaji',
-    'title'      => 'Dhibiti watumiaji',
+    'breadcrumb' => 'Mipangilio ya watumiaji',
+    'title'      => 'Mipangilio ya watumiaji',
     'group'      => 'Jumla',
 
     'navigation' => [

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia lojistiki',
+    'title' => 'Lojistiki',
 
     'form' => [
         'enable-dropshipping'             => 'Usafirishaji wa moja kwa moja',

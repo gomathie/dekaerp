@@ -2,6 +2,7 @@
 
 namespace Webkul\Field\Filament\Resources;
 
+use Webkul\Support\Filament\Clusters\Settings;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -27,9 +28,17 @@ use Webkul\Support\Enums\NavigationGroup;
 
 class FieldResource extends Resource
 {
+    /**
+     * One Settings list (TRACE365, user 2026-11-30): company and user pages
+     * sit in the Settings cluster under "Company and users", so clicking
+     * Settings opens one list instead of a second Settings menu on top.
+     */
+    protected static ?string $cluster = Settings::class;
+
     protected static ?string $model = Field::class;
 
-    protected static ?int $navigationSort = 5;
+    // Negative: "Company and users" leads the Settings list.
+    protected static ?int $navigationSort = -86;
 
     public static function getModelLabel(): string
     {
@@ -43,7 +52,7 @@ class FieldResource extends Resource
 
     public static function getNavigationGroup(): string|\UnitEnum
     {
-        return NavigationGroup::Setting;
+        return __('support::filament/clusters/settings/pages/settings.groups.company-and-users');
     }
 
     public static function form(\Filament\Schemas\Schema $schema): \Filament\Schemas\Schema

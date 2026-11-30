@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'title' => 'Gérer les devis et commandes',
+    'title' => 'Devis et commandes',
 
-    'breadcrumb' => 'Gérer les devis et commandes',
+    'breadcrumb' => 'Devis et commandes',
 
     'navigation' => [
-        'title' => 'Gérer les devis et commandes',
+        'title' => 'Devis et commandes',
     ],
 
     'form' => [

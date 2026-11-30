@@ -445,6 +445,14 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "paid_now"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Select",
+                                        "name": "paid_journal_id"
                                     }
                                 ]
                             },
@@ -510,8 +518,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -867,7 +893,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "invoice_date",
                     "visibleFrom": "md",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -881,7 +909,8 @@
                     "visibleFrom": "lg",
                     "sortable": true,
                     "searchable": true,
-                    "toggleable": true
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -889,13 +918,20 @@
                     "visibleFrom": "lg",
                     "sortable": true,
                     "searchable": true,
-                    "toggleable": true
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "amount_total_in_currency_signed",
                     "sortable": true,
                     "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "amount_paid",
+                    "visibleFrom": "lg",
                     "toggleable": true
                 },
                 {
@@ -1238,6 +1274,14 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Forms\\Components\\ToggleButtons",
+                                                "name": "sale_currency_chip"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "sale_currency_rate_display"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "currency_id"
                                             }
@@ -1260,8 +1304,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -1675,7 +1737,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "invoice_date",
                     "visibleFrom": "md",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -1704,6 +1768,12 @@
                     "name": "amount_total_in_currency_signed",
                     "sortable": true,
                     "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "amount_paid",
+                    "visibleFrom": "lg",
                     "toggleable": true
                 },
                 {
@@ -1816,6 +1886,10 @@
                 {
                     "type": "Filament\\Actions\\BulkActionGroup",
                     "children": [
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "sendReminders"
+                        },
                         {
                             "type": "Filament\\Actions\\DeleteBulkAction",
                             "name": "delete"
@@ -1958,6 +2032,10 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "property_inbound_payment_method_line_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "default_currency_id"
                                             }
                                         ]
                                     }
@@ -2216,6 +2294,10 @@
                                             {
                                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                                 "name": "propertyInboundPaymentMethodLine.name"
+                                            },
+                                            {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "defaultCurrency.name"
                                             }
                                         ]
                                     }
@@ -2896,6 +2978,14 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Forms\\Components\\ToggleButtons",
+                                                "name": "sale_currency_chip"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "sale_currency_rate_display"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "currency_id"
                                             }
@@ -2918,8 +3008,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -3333,7 +3441,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "invoice_date",
                     "visibleFrom": "md",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -3362,6 +3472,12 @@
                     "name": "amount_total_in_currency_signed",
                     "sortable": true,
                     "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "amount_paid",
+                    "visibleFrom": "lg",
                     "toggleable": true
                 },
                 {
@@ -3474,6 +3590,10 @@
                 {
                     "type": "Filament\\Actions\\BulkActionGroup",
                     "children": [
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "sendReminders"
+                        },
                         {
                             "type": "Filament\\Actions\\DeleteBulkAction",
                             "name": "delete"
@@ -4044,6 +4164,10 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "property_inbound_payment_method_line_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "default_currency_id"
                                             }
                                         ]
                                     }
@@ -4302,6 +4426,10 @@
                                             {
                                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                                 "name": "propertyInboundPaymentMethodLine.name"
+                                            },
+                                            {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "defaultCurrency.name"
                                             }
                                         ]
                                     }
@@ -4576,6 +4704,36 @@
                                         "name": "partner_id"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "no_invoices"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Repeater",
+                                        "name": "allocations",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Hidden",
+                                                "name": "invoice_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Hidden",
+                                                "name": "open"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Hidden",
+                                                "name": "name"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Placeholder",
+                                                "name": "invoice_label"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "amount"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Schemas\\Components\\Group",
                                         "children": [
                                             {
@@ -4684,7 +4842,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "date",
                     "visibleFrom": "sm",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -4711,14 +4871,31 @@
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "invoices.name",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "memo",
+                    "visibleFrom": "md",
+                    "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "amount_company_currency_signed",
-                    "visibleFrom": "lg",
                     "sortable": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "amount",
+                    "visibleFrom": "lg",
                     "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "unused_amount",
+                    "visibleFrom": "md"
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -4734,6 +4911,10 @@
                 }
             ],
             "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\Filter",
+                    "name": "period"
+                },
                 {
                     "type": "Filament\\Tables\\Filters\\QueryBuilder",
                     "name": "queryBuilder"
@@ -5274,6 +5455,18 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "tracking"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "opening_quantity"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "in_stock"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "reorder_minimum"
                                     }
                                 ]
                             },
@@ -5814,6 +6007,14 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "paid_now"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Select",
+                                        "name": "paid_journal_id"
                                     }
                                 ]
                             },
@@ -5879,8 +6080,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -6236,7 +6455,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "invoice_date",
                     "visibleFrom": "md",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -6250,7 +6471,8 @@
                     "visibleFrom": "lg",
                     "sortable": true,
                     "searchable": true,
-                    "toggleable": true
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -6258,13 +6480,20 @@
                     "visibleFrom": "lg",
                     "sortable": true,
                     "searchable": true,
-                    "toggleable": true
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "amount_total_in_currency_signed",
                     "sortable": true,
                     "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "amount_paid",
+                    "visibleFrom": "lg",
                     "toggleable": true
                 },
                 {
@@ -7036,6 +7265,10 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "property_inbound_payment_method_line_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "default_currency_id"
                                             }
                                         ]
                                     }
@@ -7294,6 +7527,10 @@
                                             {
                                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                                 "name": "propertyInboundPaymentMethodLine.name"
+                                            },
+                                            {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "defaultCurrency.name"
                                             }
                                         ]
                                     }
@@ -10698,6 +10935,14 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Forms\\Components\\ToggleButtons",
+                                                "name": "sale_currency_chip"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "sale_currency_rate_display"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "currency_id"
                                             }
@@ -10720,8 +10965,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -11135,7 +11398,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "invoice_date",
                     "visibleFrom": "md",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -11164,6 +11429,12 @@
                     "name": "amount_total_in_currency_signed",
                     "sortable": true,
                     "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "amount_paid",
+                    "visibleFrom": "lg",
                     "toggleable": true
                 },
                 {
@@ -11276,6 +11547,10 @@
                 {
                     "type": "Filament\\Actions\\BulkActionGroup",
                     "children": [
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "sendReminders"
+                        },
                         {
                             "type": "Filament\\Actions\\DeleteBulkAction",
                             "name": "delete"
@@ -11418,6 +11693,10 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "property_inbound_payment_method_line_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "default_currency_id"
                                             }
                                         ]
                                     }
@@ -11676,6 +11955,10 @@
                                             {
                                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                                 "name": "propertyInboundPaymentMethodLine.name"
+                                            },
+                                            {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "defaultCurrency.name"
                                             }
                                         ]
                                     }
@@ -11999,6 +12282,14 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Forms\\Components\\ToggleButtons",
+                                                "name": "sale_currency_chip"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "sale_currency_rate_display"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "currency_id"
                                             }
@@ -12021,8 +12312,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -12436,7 +12745,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "invoice_date",
                     "visibleFrom": "md",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -12465,6 +12776,12 @@
                     "name": "amount_total_in_currency_signed",
                     "sortable": true,
                     "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "amount_paid",
+                    "visibleFrom": "lg",
                     "toggleable": true
                 },
                 {
@@ -12578,6 +12895,10 @@
                     "type": "Filament\\Actions\\BulkActionGroup",
                     "children": [
                         {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "sendReminders"
+                        },
+                        {
                             "type": "Filament\\Actions\\DeleteBulkAction",
                             "name": "delete"
                         }
@@ -12619,6 +12940,36 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "partner_id"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "no_invoices"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Repeater",
+                                        "name": "allocations",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Hidden",
+                                                "name": "invoice_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Hidden",
+                                                "name": "open"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Hidden",
+                                                "name": "name"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Placeholder",
+                                                "name": "invoice_label"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "amount"
+                                            }
+                                        ]
                                     },
                                     {
                                         "type": "Filament\\Schemas\\Components\\Group",
@@ -12729,7 +13080,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "date",
                     "visibleFrom": "sm",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -12756,14 +13109,31 @@
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "invoices.name",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "memo",
+                    "visibleFrom": "md",
+                    "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "amount_company_currency_signed",
-                    "visibleFrom": "lg",
                     "sortable": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "amount",
+                    "visibleFrom": "lg",
                     "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "unused_amount",
+                    "visibleFrom": "md"
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -12779,6 +13149,10 @@
                 }
             ],
             "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\Filter",
+                    "name": "period"
+                },
                 {
                     "type": "Filament\\Tables\\Filters\\QueryBuilder",
                     "name": "queryBuilder"
@@ -12877,6 +13251,18 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "tracking"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "opening_quantity"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "in_stock"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "reorder_minimum"
                                     }
                                 ]
                             },
@@ -13417,6 +13803,14 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "paid_now"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Select",
+                                        "name": "paid_journal_id"
                                     }
                                 ]
                             },
@@ -13482,8 +13876,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -13839,7 +14251,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "invoice_date",
                     "visibleFrom": "md",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -13853,7 +14267,8 @@
                     "visibleFrom": "lg",
                     "sortable": true,
                     "searchable": true,
-                    "toggleable": true
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -13861,13 +14276,20 @@
                     "visibleFrom": "lg",
                     "sortable": true,
                     "searchable": true,
-                    "toggleable": true
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "amount_total_in_currency_signed",
                     "sortable": true,
                     "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "amount_paid",
+                    "visibleFrom": "lg",
                     "toggleable": true
                 },
                 {
@@ -14024,6 +14446,36 @@
                                         "name": "partner_id"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "no_invoices"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Repeater",
+                                        "name": "allocations",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Hidden",
+                                                "name": "invoice_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Hidden",
+                                                "name": "open"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Hidden",
+                                                "name": "name"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Placeholder",
+                                                "name": "invoice_label"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "amount"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Schemas\\Components\\Group",
                                         "children": [
                                             {
@@ -14132,7 +14584,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "date",
                     "visibleFrom": "sm",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -14159,14 +14613,31 @@
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "invoices.name",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "memo",
+                    "visibleFrom": "md",
+                    "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "amount_company_currency_signed",
-                    "visibleFrom": "lg",
                     "sortable": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "amount",
+                    "visibleFrom": "lg",
                     "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "unused_amount",
+                    "visibleFrom": "md"
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -14182,6 +14653,10 @@
                 }
             ],
             "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\Filter",
+                    "name": "period"
+                },
                 {
                     "type": "Filament\\Tables\\Filters\\QueryBuilder",
                     "name": "queryBuilder"
@@ -14280,6 +14755,18 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "tracking"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "opening_quantity"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "in_stock"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "reorder_minimum"
                                     }
                                 ]
                             },
@@ -14820,6 +15307,14 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "paid_now"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Select",
+                                        "name": "paid_journal_id"
                                     }
                                 ]
                             },
@@ -14885,8 +15380,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -15242,7 +15755,9 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "invoice_date",
                     "visibleFrom": "md",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -15256,7 +15771,8 @@
                     "visibleFrom": "lg",
                     "sortable": true,
                     "searchable": true,
-                    "toggleable": true
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -15264,13 +15780,20 @@
                     "visibleFrom": "lg",
                     "sortable": true,
                     "searchable": true,
-                    "toggleable": true
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "amount_total_in_currency_signed",
                     "sortable": true,
                     "searchable": true,
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "amount_paid",
+                    "visibleFrom": "lg",
                     "toggleable": true
                 },
                 {
@@ -15525,6 +16048,10 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "property_inbound_payment_method_line_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "default_currency_id"
                                             }
                                         ]
                                     }
@@ -15783,6 +16310,10 @@
                                             {
                                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                                 "name": "propertyInboundPaymentMethodLine.name"
+                                            },
+                                            {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "defaultCurrency.name"
                                             }
                                         ]
                                     }

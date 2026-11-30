@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia maghala',
+    'title' => 'Maghala',
 
     'form' => [
         'enable-locations'                      => 'Maeneo',

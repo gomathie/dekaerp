@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia ankara za wateja',
+    'title' => 'Ankara za wateja',
 
     'form' => [
         'cash-rounding' => [

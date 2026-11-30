@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'إدارة اللوجستيات',
+    'title' => 'اللوجستيات',
 
     'form' => [
         'enable-dropshipping'             => 'الشحن المباشر',

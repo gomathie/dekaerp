@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'title' => 'إدارة الفواتير',
+    'title' => 'الفواتير',
 
-    'breadcrumb' => 'إدارة الفواتير',
+    'breadcrumb' => 'الفواتير',
 
     'navigation' => [
-        'title' => 'إدارة الفواتير',
+        'title' => 'الفواتير',
     ],
 
     'form' => [

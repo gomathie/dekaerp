@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Manage Orders',
+    'title' => 'Orders',
 
     'form' => [
         'enable-order-approval'                    => 'Purchase Order Approval',

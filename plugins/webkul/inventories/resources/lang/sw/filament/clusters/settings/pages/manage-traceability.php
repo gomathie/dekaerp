@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia ufuatiliaji wa asili',
+    'title' => 'Ufuatiliaji wa asili',
 
     'form' => [
         'enable-lots-serial-numbers'                             => 'Makundi na nambari za mfululizo',

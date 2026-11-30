@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia bidhaa',
+    'title' => 'Bidhaa',
 
     'form' => [
         'enable-variants'               => 'Aina mbalimbali',

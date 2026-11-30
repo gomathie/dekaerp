@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gestionar trazabilidad',
+    'title' => 'Trazabilidad',
 
     'form' => [
         'enable-lots-serial-numbers'                             => 'Lotes y Números de Serie',

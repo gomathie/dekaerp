@@ -157,6 +157,13 @@
 
                                 @foreach ($group->getItems() as $item)
                                     @php
+                                        // A tab that repeats the heading ("Settings" under "Settings")
+                                        // is the page the heading already opens. TRACE365 read it as a
+                                        // second Settings menu (user, 2026-11-30); the heading is enough.
+                                        if ($item->getLabel() === $groupLabel) {
+                                            continue;
+                                        }
+
                                         $isItemActive = $item->isActive();
                                         $itemActiveIcon = $item->getActiveIcon();
                                         $itemBadge = $item->getBadge();

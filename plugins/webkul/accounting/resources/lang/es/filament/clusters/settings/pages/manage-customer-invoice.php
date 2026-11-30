@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gestionar factura de cliente',
+    'title' => 'Factura de cliente',
 
     'form' => [
         'cash-rounding' => [

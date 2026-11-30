@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'إدارة الطلبات',
+    'title' => 'الطلبات',
 
     'form' => [
         'enable-order-approval'                    => 'اعتماد أمر الشراء',

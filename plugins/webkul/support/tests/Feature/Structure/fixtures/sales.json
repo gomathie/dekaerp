@@ -1752,6 +1752,10 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "property_inbound_payment_method_line_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "default_currency_id"
                                             }
                                         ]
                                     }
@@ -2010,6 +2014,10 @@
                                             {
                                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                                 "name": "propertyInboundPaymentMethodLine.name"
+                                            },
+                                            {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "defaultCurrency.name"
                                             }
                                         ]
                                     }
@@ -2588,6 +2596,14 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Forms\\Components\\ToggleButtons",
+                                                "name": "sale_currency_chip"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "sale_currency_rate_display"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "currency_id"
                                             }
@@ -2610,8 +2626,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -3172,6 +3206,10 @@
             {
                 "type": "Webkul\\Field\\Filament\\Infolists\\Components\\ProgressStepper",
                 "name": "state"
+            },
+            {
+                "type": "Filament\\Infolists\\Components\\TextEntry",
+                "name": "outcome"
             },
             {
                 "type": "Filament\\Schemas\\Components\\Section",
@@ -3915,6 +3953,14 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Forms\\Components\\ToggleButtons",
+                                                "name": "sale_currency_chip"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "sale_currency_rate_display"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "currency_id"
                                             }
@@ -3937,8 +3983,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -4501,6 +4565,10 @@
                 "name": "state"
             },
             {
+                "type": "Filament\\Infolists\\Components\\TextEntry",
+                "name": "outcome"
+            },
+            {
                 "type": "Filament\\Schemas\\Components\\Section",
                 "children": [
                     {
@@ -4953,6 +5021,18 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "tracking"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "opening_quantity"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "in_stock"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "reorder_minimum"
                                     }
                                 ]
                             },
@@ -5640,6 +5720,10 @@
                 "name": "state"
             },
             {
+                "type": "Filament\\Infolists\\Components\\TextEntry",
+                "name": "outcome"
+            },
+            {
                 "type": "Filament\\Schemas\\Components\\Section",
                 "children": [
                     {
@@ -6224,6 +6308,10 @@
             {
                 "type": "Webkul\\Field\\Filament\\Infolists\\Components\\ProgressStepper",
                 "name": "state"
+            },
+            {
+                "type": "Filament\\Infolists\\Components\\TextEntry",
+                "name": "outcome"
             },
             {
                 "type": "Filament\\Schemas\\Components\\Section",

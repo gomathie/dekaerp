@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'breadcrumb' => 'Dhibiti shughuli',
-    'title'      => 'Dhibiti shughuli',
+    'breadcrumb' => 'Shughuli',
+    'title'      => 'Shughuli',
     'group'      => 'Jumla',
 
     'navigation' => [

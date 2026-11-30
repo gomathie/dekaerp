@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Управление временем',
+    'title' => 'Время',
 
     'form' => [
         'enable-timesheets'             => 'Включить табели',

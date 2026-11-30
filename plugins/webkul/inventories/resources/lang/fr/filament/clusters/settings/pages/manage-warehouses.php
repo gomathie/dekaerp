@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gérer les entrepôts',
+    'title' => 'Entrepôts',
 
     'form' => [
         'enable-locations'                      => 'Emplacements',

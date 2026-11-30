@@ -1888,6 +1888,14 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "paid_now"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Select",
+                                        "name": "paid_journal_id"
                                     }
                                 ]
                             },
@@ -1953,8 +1961,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -2893,7 +2919,8 @@
                     "name": "ordered_at",
                     "visibleFrom": "md",
                     "sortable": true,
-                    "toggleable": true
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -3015,6 +3042,14 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "paid_now"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Select",
+                                        "name": "paid_journal_id"
                                     }
                                 ]
                             },
@@ -3080,8 +3115,26 @@
                                 "name": "products",
                                 "children": [
                                     {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "without_product"
+                                    },
+                                    {
+                                        "type": "Webkul\\Support\\Filament\\Forms\\Components\\Repeater\\TableCellGroup",
+                                        "name": "product_id",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "product_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\TextInput",
+                                                "name": "name"
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
-                                        "name": "product_id"
+                                        "name": "account_id"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -4020,7 +4073,8 @@
                     "name": "ordered_at",
                     "visibleFrom": "md",
                     "sortable": true,
-                    "toggleable": true
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -4238,6 +4292,10 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "property_inbound_payment_method_line_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Forms\\Components\\Select",
+                                                "name": "default_currency_id"
                                             }
                                         ]
                                     }
@@ -4496,6 +4554,10 @@
                                             {
                                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                                 "name": "propertyInboundPaymentMethodLine.name"
+                                            },
+                                            {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "defaultCurrency.name"
                                             }
                                         ]
                                     }
@@ -4785,6 +4847,18 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "tracking"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "opening_quantity"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "in_stock"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\TextInput",
+                                        "name": "reorder_minimum"
                                     }
                                 ]
                             },

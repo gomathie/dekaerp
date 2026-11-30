@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Gérer les comptes par défaut',
+    'title' => 'Comptes par défaut',
 
     'setup' => [
         'action'       => 'Configurer la comptabilité pour cette société',

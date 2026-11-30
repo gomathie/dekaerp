@@ -1512,6 +1512,18 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• One Settings list, 2026-11-30 (TRACE365, user): Companies, Users, Roles,
+  Teams, Custom fields, Sequences, the company billing account and the Zoho
+  pages are in the `Support\Filament\Clusters\Settings` cluster under
+  "Company and users" (negative navigation sorts keep that group first).
+  The topbar skips a tab whose label equals its group heading, so Settings is
+  not shown twice. Shield's `RoleResource` answers `getCluster()` from its
+  config, so ours overrides it. Old `/admin/<slug>` addresses redirect (301)
+  to `/admin/settings/<slug>` in `routes/web.php`, plain path segments only.
+  Settings page names drop "Manage". Do not move these back to the
+  `NavigationGroup::Setting` top bar. Tests: security
+  `Authorization/SettingsListTest`, `CompanyRouteTest`.
+
 • Purchase orders in one list, and Goods received, 2026-11-30 (TRACE365, user):
   - `PurchaseOrderResource` lists every order, drafts included, with tabs
     (All, Draft, Confirmed, To receive, To bill). `QuotationResource` stays

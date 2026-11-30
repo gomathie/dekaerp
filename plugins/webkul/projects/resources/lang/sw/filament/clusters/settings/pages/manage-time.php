@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Simamia muda',
+    'title' => 'Muda',
 
     'form' => [
         'enable-timesheets'             => 'Washa rejista za muda',

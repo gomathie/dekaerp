@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'title' => 'Gérer la facturation',
+    'title' => 'Facturation',
 
-    'breadcrumb' => 'Gérer la facturation',
+    'breadcrumb' => 'Facturation',
 
     'navigation' => [
-        'title' => 'Gérer la facturation',
+        'title' => 'Facturation',
     ],
 
     'form' => [

@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'title' => 'Gérer les produits',
+    'title' => 'Produits',
 
-    'breadcrumb' => 'Gérer les produits',
+    'breadcrumb' => 'Produits',
 
     'navigation' => [
-        'title' => 'Gérer les produits',
+        'title' => 'Produits',
     ],
 
     'form' => [

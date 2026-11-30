@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Manage Default Accounts',
+    'title' => 'Default Accounts',
 
     'setup' => [
         'action'       => 'Set up accounting for this company',

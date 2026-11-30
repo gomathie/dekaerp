@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'breadcrumb' => 'إدارة العملة',
-    'title'      => 'إدارة العملة',
+    'breadcrumb' => 'العملة',
+    'title'      => 'العملة',
     'group'      => 'عام',
 
     'navigation' => [
