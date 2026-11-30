@@ -3,6 +3,7 @@
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Webkul\Security\Http\Middleware\RequirePasswordChange;
+use Webkul\Website\Http\Middleware\EnsureCustomerPortalIsEntitled;
 
 require_once __DIR__.'/../../Helpers/TestBootstrapHelper.php';
 require_once __DIR__.'/../../Helpers/FilamentHelper.php';
@@ -81,5 +82,16 @@ it('registers the password-change middleware by its real class name', function (
         ->and($authMiddleware)->toContain(Authenticate::class);
 
     expect(array_search(RequirePasswordChange::class, $authMiddleware, true))
+        ->toBeGreaterThan(array_search(Authenticate::class, $authMiddleware, true));
+});
+
+it('checks Website entitlement after authenticating customer-panel requests', function () {
+    FilamentHelper::bootAdminPanel();
+
+    $authMiddleware = Filament::getPanel('customer')->getAuthMiddleware();
+
+    expect($authMiddleware)->toContain(Authenticate::class)
+        ->and($authMiddleware)->toContain(EnsureCustomerPortalIsEntitled::class)
+        ->and(array_search(EnsureCustomerPortalIsEntitled::class, $authMiddleware, true))
         ->toBeGreaterThan(array_search(Authenticate::class, $authMiddleware, true));
 });

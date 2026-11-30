@@ -8,6 +8,39 @@
 - **Trade-off / risk:** a receipt needing a lot or serial number is left open and named. Opening stock and Update quantity use the company's first warehouse, as before. Goods received is ticked by default.
 - **Verification actually run:** see the release entry; purchases GoodsReceivedTest 7 passed (32 assertions) on `aureuserp_testing_claude`; inventories ProductStockFieldsTest 4 passed (26 assertions) on `aureuserp_testing_claude2`. The first product run failed 3: a test company without a warehouse, the test assuming its own warehouse, and a real bug (a cleared reorder minimum came back through soft deletes), fixed.
 - **Rollback:** revert the commit. No schema change.
+## 2026-11-30, CR-10: enforce customer portal entitlement
+
+- **Why:** the Website entitlement middleware existed and its company check
+  was tested, but the customer panel never registered it. A customer whose
+  company's Website grant had been removed could continue opening the portal.
+- **How:** register `Authenticate` followed by
+  `EnsureCustomerPortalIsEntitled` in the customer panel's persistent
+  `authMiddleware`, so authenticated page and Livewire requests use the same
+  entitlement check. Shared contacts without a company keep the existing
+  access rule. A SupportFeature test pins the middleware registration and its
+  order. A SecurityFeature test mock now targets `Mail::mailer()->to()` used by
+  `CompanyMailer`; the previous facade-level `Mail::to()` expectation no longer
+  intercepted that sender.
+- **Benefit:** revoking Website access takes effect on the customer's next
+  authenticated portal request while company-less shared contacts remain
+  usable.
+- **Trade-off / risk:** authenticated customers without their company's Website
+  grant now receive the existing 403 refusal, including already-open Livewire
+  sessions. Login and password-reset routes remain outside the auth middleware.
+- **Verification actually run:** `PanelMiddlewareTest.php` passed, 3 tests / 10
+  assertions, on `aureuserp_testing_cr10` (104.26s). Corrected
+  `CompanyOnboardingTest` mail-failure case passed, 1 test / 5 assertions, on
+  `aureuserp_testing_cr10_security_retry` (94.44s). The full SecurityFeature
+  run before the test-only mock correction was 217 passed / 1 failed / 919
+  assertions (2,464.45s). The isolated `CompanyOnboardingTest.php` first
+  reproduced that one mock failure (6 passed / 1 failed / 22 assertions,
+  208.31s); the corrected specific case then passed. PlatformBillingFeature
+  passed, 126 tests / 656 assertions, on `aureuserp_testing_cr10`
+  (1,926.76s). SupportFeature is running; its result and the full Security
+  rerun remain pending.
+- **Rollback:** remove the customer panel's entitlement middleware registration
+  and its SupportFeature test; restore the prior mailer mock only if reverting
+  the D16 mailer is also intended.
 
 ## 2026-11-30, D16 SMS piece: per-company SMS providers
 

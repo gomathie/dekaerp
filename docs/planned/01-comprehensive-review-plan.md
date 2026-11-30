@@ -318,8 +318,38 @@ Decided 2026-11-12 (D-CR-7). Every SAAS package is built but in "review".
 4. *Done 2026-11-13:* operator guide `docs/saas-operations.md`; the stale
    `accepted_at` note in `AGENTS.md` was already marked superseded.
    SAAS-14 documentation, including the stale `AGENTS.md` note it owns.
-5. Browser smoke (done inside CR-3); mark each SAAS package "done" as it
-   passes.
+5. Local browser smoke (still required for this CR-10 pass). The 2026-11-14
+   production journey is historical evidence only; it does not replace the
+   requested local Sail/Mailpit run. Production was not accessed for this pass.
+   Mark each SAAS package "done" only when its local smoke is evidenced and
+   its gaps are closed or recorded.
+
+#### CR-10 progress — 2026-11-30 (in progress)
+
+Working branch: `chore/cr-10-finish`, from `develop`. The owner authorized
+continuation and decisions while away. No push, merge or production access.
+
+| Gap or check | Source | Current disposition | Severity |
+|---|---|---|---|
+| Website entitlement middleware was defined and directly tested but not registered on the customer panel; a company customer could keep using the portal after the grant was revoked. | SAAS-05 review finding; `CustomerPanelProvider`; `EnsureCustomerPortalIsEntitled` | **Fixed in this branch:** customer auth middleware now runs `Authenticate` then the entitlement guard persistently; shared customers with no company remain eligible. `PanelMiddlewareTest` pins the registration/order; Plugin Manager's direct guard test covers shared and company customers. Full SupportFeature is running. | CRITICAL, closed in code; full suite pending |
+| Invitation mail failure test mocked `Mail::to()`, while D16's `CompanyMailer` sends through `Mail::mailer()->to()`. | SAAS-07 onboarding/mail; `CompanyOnboardingTest` | **Fixed in test:** mock the mailer returned by `Mail::mailer()`. The single failing case passes on `aureuserp_testing_cr10_security_retry` (1 test, 5 assertions). | RELATED, closed |
+| Seat last-seat race has no two-connection regression test. The existing service takes a company row lock and counts active memberships plus pending reservations. | SAAS-06 handoff; `SeatCapacityService`; `SeatCapacityTest` | **Open verification gap:** no concurrent last-seat test was found in the current suite. No capacity rule was duplicated or changed. | RELATED |
+| Read-only enforcement is registered on Eloquent create/save/delete events plus the company-settings event. Direct query-builder/bulk updates and quiet writes do not pass those model events. | SAAS-09/14 read-only assessment; `CompanyReadOnlyWriteGuard`; `PlatformBillingServiceProvider` | **Open:** a broad write-path inventory is needed before claiming every tenant write is covered. A single safe guard over arbitrary query-builder and queued-job writes has not been identified; no partial enforcement was added. | CRITICAL |
+| SAAS-09A handoff's five old gaps are stale. | SAAS-09A handoff; D-SAAS-08 addendum; `DiscountCodeTest`, recurring invoice tests, migration `2026_11_11_000001` | **Closed by later code/user decision:** next N invoices are free (confirmed again by the user 2026-11-30); code terms lock after redemption; company-list codes require a company; the DB cap check and row lock protect redemption count. | RELATED, closed |
+| Browser acceptance for company onboarding, seats, entitlements, billing screens, grace/extensions, trial expiry, impersonation and role assignment lacks local evidence. | CR-3 and SAAS-12/13/15 handoffs | **Open:** local Playwright/Mailpit run has not started. Existing feature tests may substitute for individual steps only when they directly prove that step; no screenshot is claimed. | RELATED |
+| Earlier CR-3 production run left currency setup and plan creation pending, and its old test company is past its stated trial end. | CR-3 run table, 2026-11-14 | **Open / not inspected:** no production read or write was performed in this pass. Local browser evidence and any necessary operator follow-up will be recorded separately. | RELATED |
+
+**Verification so far (local only):** `aureuserp_testing_cr10` —
+PlatformBillingFeature passed, 126 tests / 656 assertions, 1,926.76s.
+`plugins/webkul/support/tests/Feature/Plugins/PanelMiddlewareTest.php` passed,
+3 tests / 10 assertions, 104.26s. `aureuserp_testing_cr10_security_retry` —
+the corrected CompanyOnboarding mail-failure case passed, 1 test / 5
+assertions, 94.44s. The earlier full SecurityFeature run on
+`aureuserp_testing_cr10` reported 217 passed / 1 failed / 919 assertions in
+2,464.45s; its sole failure was the test mock described above. A complete
+SecurityFeature rerun is still required. SupportFeature is currently running;
+its exact totals and failure details are pending. PluginManagerFeature has not
+started. Browser smoke, Pint, final gap review and commit remain pending.
 
 ### CR-11 — Company activity log (P1)
 

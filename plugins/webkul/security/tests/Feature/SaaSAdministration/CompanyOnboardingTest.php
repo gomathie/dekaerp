@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -99,7 +100,9 @@ it('refuses an unassigned actor copying a pending invitation link', function () 
 it('audits a mail failure after commit while keeping the invitation link recoverable', function () {
     $actor = User::query()->where('email', 'admin@example.com')->firstOrFail();
     $company = Company::factory()->create(['email' => 'failed-mail@tenant.test']);
-    Mail::shouldReceive('to')->once()->andThrow(new RuntimeException('smtp down'));
+    $mailer = Mockery::mock(Mailer::class);
+    $mailer->shouldReceive('to')->once()->andThrow(new RuntimeException('smtp down'));
+    Mail::shouldReceive('mailer')->once()->andReturn($mailer);
     Log::spy();
 
     expect(DB::transaction(fn () => app(CompanyAdministratorInviter::class)->invite($company, $actor)))

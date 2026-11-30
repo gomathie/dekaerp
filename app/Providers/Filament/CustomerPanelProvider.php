@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Http\Middleware\ApplyBrandSettings;
 use App\Http\Middleware\SetLocale;
+use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
@@ -19,6 +20,7 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Webkul\Support\Filament\AvatarProviders\DefaultAvatarProvider;
+use Webkul\Website\Http\Middleware\EnsureCustomerPortalIsEntitled;
 
 class CustomerPanelProvider extends PanelProvider
 {
@@ -59,6 +61,12 @@ class CustomerPanelProvider extends PanelProvider
                 SetLocale::class,
                 ApplyBrandSettings::class,
             ])
-            ->authGuard('customer');
+            ->authGuard('customer')
+            ->authMiddleware([
+                Authenticate::class,
+                // Check entitlement after resolving the customer and again on
+                // Livewire requests so a revoked Website grant takes effect.
+                EnsureCustomerPortalIsEntitled::class,
+            ], isPersistent: true);
     }
 }
