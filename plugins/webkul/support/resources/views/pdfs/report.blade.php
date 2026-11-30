@@ -24,7 +24,7 @@
         .deka-report, .deka-report table, .deka-report td, .deka-report th, .deka-report div, .deka-report span, .deka-report p {
             font-family: 'DejaVu Sans', 'Helvetica', 'Arial', sans-serif;
         }
-        .deka-report { font-size: 9px; color: #1f2937; line-height: 1.4; }
+        .deka-report { font-size: 9px; color: #1f2937; line-height: 1.4; word-wrap: break-word; }
         .deka-report table { border-collapse: collapse; width: 100%; }
         .deka-report td, .deka-report th { vertical-align: top; padding: 0; }
         .deka-report .muted { color: #6b7280; }

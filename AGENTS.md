@@ -2586,6 +2586,16 @@ log named):
   (`InvoiceAttention`). Tests: support `CompactMoneyTest`, sales
   `InvoicedSalesCountTest`, invoices `DraftInvoiceAttentionTest`.
 
+• Monthly summary PDF, 2026-11-30 (backlog G): one PDF reads only the active
+  company and refuses All companies mode. Its service repeats money visibility,
+  the Accounting Overview Shield permission and current-company membership; a
+  global Company Admin role is never enough. Disabled modules are omitted.
+  Reuse `HasSaleDashboardFilters`, `RecordedPayments`, posted
+  `accounts_expenses` and `AgedBalanceReport`; do not add separate summary
+  formulas. Aging classifies current residuals against the selected month end
+  and does not reconstruct historical balances; the PDF must say so. Test:
+  accounting `MonthlySummaryTest`.
+
 • Reconciliation balance check, 2026-11-25 (plan #9 R-4, hotfix v1.17.2):
   statement balance is the latest statement's `balance_end_real` (import:
   typed closing balance, else the balance column on the statement's last

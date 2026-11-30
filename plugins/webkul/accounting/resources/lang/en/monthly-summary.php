@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'action'         => 'Monthly summary PDF',
+    'month-picker'   => 'Month',
+    'title'          => 'Monthly summary',
+    'unavailable'    => 'Choose one company and make sure you have permission to view its money figures.',
+    'invalid-month'  => 'Choose a valid month.',
+    'month'          => 'Month: :month',
+    'item'           => 'Summary',
+    'count'          => 'Sales',
+    'amount'         => 'Amount',
+    'no-sections'    => 'No enabled modules have summary figures for this company.',
+    'sales'          => 'Sales',
+    'invoiced-sales' => 'Invoiced sales',
+    'previous-month' => 'Previous month',
+    'payments'       => 'Payments received',
+    'received'       => 'Received',
+    'expenses'       => 'Expenses paid by account',
+    'other'          => 'Other',
+    'receivables'    => 'Receivables',
+    'payables'       => 'Payables',
+    'total-owed'     => 'Total outstanding',
+    'overdue'        => 'Overdue',
+    'balance-note'   => 'Aging uses current outstanding balances grouped by their age at the selected month end.',
+];

@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, backlog G: monthly company summary PDF
+
+- **Why:** an owner needs a concise, one-page monthly financial summary for an accountant, with figures that agree with the dashboards and accounting reports.
+- **How:** Accounting Overview has a month date action that downloads through `ReportPdf` and the existing `PDFHandler`. `MonthlySummary` requires one selected company, active membership, the page permission and money visibility; it explicitly scopes reads by company and omits modules without entitlement. Sales reuses `HasSaleDashboardFilters`, payments use `RecordedPayments`, expenses use posted `accounts_expenses` grouped by account (top five plus Other), and aged receivable/payable pages and the PDF share `AgedBalanceReport`. The shared report layout wraps long text. All new text is in seven locales.
+- **Benefit:** owners can share one company's sales, receipts, expenses and balances without combining tenants or reconciling a second set of formulas.
+- **Trade-off / risk:** the existing aged reports classify current open residuals against the selected month-end date; they do not recreate historical residuals. The PDF states this. The date picker displays a month but accepts a calendar date; any day selected is normalized to that whole month. Expense accounts beyond five are grouped as Other.
+- **Verification actually run:** on local `aureuserp_testing_monthly_summary`, the final focused run of `MonthlySummaryTest.php` exited 0: 7 passed, 190 assertions, 952.37s. The accounting regression batch (`AgedReceivableTest.php`, `AgedPayableTest.php`, `ReportCompanyIsolationTest.php`, `AccountingOverviewTest.php`, `MultiCurrencyPdfTest.php`) exited 0: 30 passed, 81 assertions, 794.87s. Two earlier focused runs exposed test-fixture defects (5 passed/2 failed, then 6 passed/1 failed); the invalid global-account company field and the invalid cancelled-invoice fixture were corrected before the passing run. `vendor/bin/pint --dirty --format agent` and explicit Pint formatting of the new PHP files/locales both exited 0. `git diff --check` passed.
+- **Rollback:** revert the feature commit. The shared report CSS change only affects wrapping of long text; no schema or stored-data change.
+
 ## 2026-11-30, D16 email piece: a company's own mail server
 
 - **Why:** D16 (user 2026-11-11), started 2026-11-30 with the user's choices: a button on the company page, email first, then SMS (Twilio, Africa's Talking, mNotify BMS).
