@@ -2,6 +2,7 @@
 
 return [
     'title' => 'Print & Send',
+    'confirms-draft' => 'Sending confirms this invoice: it leaves draft and gets its number.',
 
     'modal' => [
         'title' => 'Preview Invoice',

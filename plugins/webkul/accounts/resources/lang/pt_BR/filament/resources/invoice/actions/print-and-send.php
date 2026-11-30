@@ -2,6 +2,7 @@
 
 return [
     'title' => 'Imprimir e enviar',
+    'confirms-draft' => 'Enviar confirma esta fatura: ela deixa de ser rascunho e recebe seu número.',
 
     'modal' => [
         'title' => 'Visualizar fatura',

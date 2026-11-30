@@ -56,12 +56,16 @@
 
     <div class="flex justify-end">
         <div class="invoice-container">
-            <div class="invoice-item">
-                <span>{{ __('sales::filament/clusters/orders/resources/quotation.table.columns.untaxed-amount') }}</span>
-                <span>{{ money($subtotal, $currency?->name) }}</span>
-            </div>
+            {{-- Tax is shown per document (TRACE365, user 2026-11-30): with tax on
+                 the lines, the computation shows; without, only the total. --}}
+            @if ($totalTax != 0)
+                <div class="invoice-item">
+                    <span>{{ __('sales::filament/clusters/orders/resources/quotation.table.columns.untaxed-amount') }}</span>
+                    <span>{{ money($subtotal, $currency?->name) }}</span>
+                </div>
+            @endif
 
-            @if ($totalTax > 0)
+            @if ($totalTax != 0)
                 <div class="invoice-item">
                     <span>{{ __('sales::filament/clusters/orders/resources/quotation.table.columns.amount-tax') }}</span>
                     <span>{{ money($totalTax, $currency?->name) }}</span>

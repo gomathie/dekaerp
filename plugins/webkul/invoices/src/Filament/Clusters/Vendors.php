@@ -11,32 +11,25 @@ class Vendors extends Cluster
 {
     protected static ?string $slug = 'invoices/vendors';
 
+    /**
+     * Its own sidebar module, "Expenditure" (TRACE365, user 2026-11-30:
+     * money spent is not purchasing; bills and expenses leave the Purchase
+     * menu). *Superseded:* under Purchase as "Bills" when the company had
+     * Purchases (v1.16.1, 2026-11-22), else in the Invoices group.
+     */
     public static function getNavigationLabel(): string
     {
-        return static::shownUnderPurchases()
-            ? __('invoices::filament/clusters/vendors.navigation.in-purchases')
-            : __('invoices::filament/clusters/vendors.navigation.title');
+        return __('invoices::filament/clusters/vendors.navigation.in-purchases');
     }
 
-    /**
-     * Under Purchase as a "Bills" tab when the company has Purchases (user,
-     * 2026-11-22, with invoices moving under Sales). Without Purchases it
-     * stays in the Invoices group. Menu placement only; read per request.
-     */
     public static function getNavigationGroup(): string|\UnitEnum
     {
-        return static::shownUnderPurchases() ? NavigationGroup::Purchase : NavigationGroup::Invoice;
+        return NavigationGroup::Expenditure;
     }
 
-    /**
-     * After Orders and Products under Purchase (v1.16.2, 2026-11-22), so the
-     * sidebar "Purchase" link still opens Orders, not Bills. In the Invoices
-     * group, after the customer invoices (v1.16.6): with no position it came
-     * first, and the sidebar "Invoices" link would open bills.
-     */
     public static function getNavigationSort(): ?int
     {
-        return static::shownUnderPurchases() ? 3 : 2;
+        return 2;
     }
 
     public static function canAccess(): bool

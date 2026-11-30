@@ -196,7 +196,17 @@ class CompanyAwareSettingsRepository extends DatabaseSettingsRepository
         return $id ? (int) $id : $this->defaultCompanyId();
     }
 
+    /**
+     * Read once per request (Supabase egress, 2026-11-30): every settings
+     * group read asked the database for the default company again. once()
+     * lasts one request, so a changed default is seen on the next one.
+     */
     protected function defaultCompanyId(): ?int
+    {
+        return once(fn (): ?int => $this->readDefaultCompanyId());
+    }
+
+    protected function readDefaultCompanyId(): ?int
     {
         $payload = $this->getBuilder()
             ->where('group', 'general')
