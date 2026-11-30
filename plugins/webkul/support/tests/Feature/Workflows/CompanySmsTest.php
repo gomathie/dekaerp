@@ -173,14 +173,28 @@ it('leaves existing SMS settings unchanged when a provider test fails', function
         ->and(CompanySmsProvider::query()->count())->toBe(1);
 });
 
-it('refuses non-E.164 numbers with a clear validation message and sends nothing', function () {
+it('refuses non-E.164 numbers on a company provider with a clear message and sends nothing', function () {
     Http::fake();
+    makeActiveCompanySmsProvider($this->company, CompanySmsProviderType::MnotifyBms, ['api_key' => 'Synthetic-key', 'sender_id' => 'CLIENT']);
 
     expect(fn () => CompanySms::normalizePhoneNumber('0970000000'))
         ->toThrow(ValidationException::class, __(CompanySms::LANG.'.sms.phone-invalid'))
         ->and(app(CompanySms::class)->send($this->company->id, '0970000000', 'test'))->toBeFalse();
 
     Http::assertNothingSent();
+});
+
+it('keeps sending numbers without a country code through MSG91, as before', function () {
+    // Customer numbers are often stored as "0244 123 456"; MSG91 took them
+    // before D16 and must keep taking them (review 2026-11-30).
+    config(['services.msg91.auth_key' => 'Synthetic-msg91-key', 'services.msg91.sender_id' => 'AUREUS', 'services.msg91.route' => '4']);
+    Http::fake(['https://api.msg91.com/*' => Http::response('accepted', 200)]);
+
+    expect(app(CompanySms::class)->send($this->company->id, '0244 123 456', 'Payment received'))->toBeTrue()
+        ->and(app(CompanySms::class)->send($this->company->id, 'not a number', 'Payment received'))->toBeFalse();
+
+    Http::assertSent(fn ($request): bool => str_contains($request->url(), 'mobiles=0244123456'));
+    Http::assertSentCount(1);
 });
 
 it('limits SMS provider test messages per Super Admin and company', function () {

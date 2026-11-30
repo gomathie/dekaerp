@@ -61,7 +61,10 @@ class SendSMSNotificationListener
         $adminMobile = config('services.msg91.admin_mobile');
 
         if ($adminMobile) {
-            $this->sms->send((int) $order->company_id, $adminMobile, $adminMessage);
+            // DEKA's own admin number (application config): DEKA's provider
+            // sends it, never the client's, which would spend the client's
+            // SMS credit on DEKA's notice (review 2026-11-30).
+            $this->sms->send(null, $adminMobile, $adminMessage);
         }
     }
 

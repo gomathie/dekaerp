@@ -44,17 +44,29 @@ class CompanySms
     public function send(?int $companyId, string $to, string $message): bool
     {
         try {
-            $number = static::normalizePhoneNumber($to);
-        } catch (ValidationException) {
-            return false;
-        }
-
-        try {
             $provider = static::provider($companyId);
         } catch (Throwable) {
             report(new RuntimeException('Company SMS settings could not be loaded.'));
 
             return false;
+        }
+
+        // A company's own provider needs E.164. DEKA's MSG91 keeps taking the
+        // numbers as stored (e.g. "0244 123 456"), as it did before D16:
+        // requiring "+" there silently stopped payment SMS to every customer
+        // whose number has no country code (review 2026-11-30).
+        if ($provider) {
+            try {
+                $number = static::normalizePhoneNumber($to);
+            } catch (ValidationException) {
+                return false;
+            }
+        } else {
+            $number = (string) preg_replace('/[\s().-]/', '', trim($to));
+
+            if (! preg_match('/^\+?\d{6,15}$/', $number)) {
+                return false;
+            }
         }
 
         $providerType = $provider ? CompanySmsProviderType::tryFrom($provider->provider) : null;
