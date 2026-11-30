@@ -12,6 +12,7 @@ use Throwable;
 use Webkul\PluginManager\Package;
 use Webkul\Purchase\Enums\OrderState;
 use Webkul\Purchase\Facades\PurchaseOrder;
+use Webkul\Purchase\Models\CompanySetting;
 use Webkul\Purchase\Models\Order;
 
 class ConfirmAction extends Action
@@ -38,7 +39,8 @@ class ConfirmAction extends Action
             ->schema(fn (): array => Package::isPluginInstalled('inventories') ? [
                 Checkbox::make('goods_received')
                     ->label(__('purchases::filament/admin/clusters/orders/resources/order/actions/goods-received.on-confirm'))
-                    ->default(true),
+                    // The company's choice (Purchase settings), on by default.
+                    ->default(fn (): bool => CompanySetting::forCompany((int) ($this->getRecord()->company_id ?: current_company_id()))->goods_received_on_confirm),
             ] : [])
             ->action(function (Order $record, Component $livewire, array $data): void {
                 try {

@@ -11,5 +11,7 @@ return [
         'enable-lock-confirmed-orders-helper-text' => 'Verrouiller automatiquement les commandes confirmées pour empêcher leur modification',
         'enable-purchase-agreements'               => 'Accords d\'achat',
         'enable-purchase-agreements-helper-text'   => 'Gérer les commandes ouvertes et les modèles d\'achat',
+        'goods-received-on-confirm'              => 'Marchandises reçues coché par défaut',
+        'goods-received-on-confirm-helper-text'  => 'À la confirmation, Marchandises reçues est coché et le stock augmente aussitôt. Pour cette société seulement.',
     ],
 ];

@@ -11,6 +11,7 @@ use Webkul\PluginManager\Package;
 use Webkul\Purchase\Enums\OrderReceiptStatus;
 use Webkul\Purchase\Enums\OrderState;
 use Webkul\Purchase\Facades\PurchaseOrder as PurchaseOrderFacade;
+use Webkul\Purchase\Models\CompanySetting;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\OrderResource\Actions\ConfirmAction;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\OrderResource\Actions\GoodsReceivedAction;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrderResource\Pages\ViewPurchaseOrder;
@@ -143,4 +144,31 @@ it('refuses a user who may not change the purchase order', function () {
 
     expect(fn () => app(GoodsReceiver::class)->receive($order))
         ->toThrow(ValidationException::class, 'You may not change this purchase order.');
+});
+
+it('starts Goods received unticked for a company that switched it off', function () {
+    $user = FilamentHelper::actingAs(['view_any_purchase_quotation', 'update_purchase_quotation', 'update_purchase_purchase::order']);
+    $product = PurchaseHelper::product();
+    $order = goodsReceivedDraft($this->warehouse, $product, 5, $user->id);
+
+    CompanySetting::forCompany((int) $order->company_id)->fill(['goods_received_on_confirm' => false])->save();
+
+    Livewire::test(EditQuotation::class, ['record' => $order->id])
+        // No data passed: the tick box keeps its default, the company's choice.
+        ->callAction(ConfirmAction::class);
+
+    expect($order->refresh()->state)->toBe(OrderState::PURCHASE)
+        ->and(InventoryHelper::onHand($product, $this->stock))->toBe(0.0);
+});
+
+it('keeps the Goods received default per company, on unless a company turns it off', function () {
+    $company = PurchaseHelper::company();
+    $other = \Webkul\Support\Models\Company::factory()->create();
+
+    expect(CompanySetting::forCompany($company->id)->goods_received_on_confirm)->toBeTrue();
+
+    CompanySetting::forCompany($company->id)->fill(['goods_received_on_confirm' => false])->save();
+
+    expect(CompanySetting::forCompany($company->id)->goods_received_on_confirm)->toBeFalse()
+        ->and(CompanySetting::forCompany($other->id)->goods_received_on_confirm)->toBeTrue();
 });

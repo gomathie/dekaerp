@@ -11,6 +11,7 @@ use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Webkul\Purchase\Models\CompanySetting;
 use Webkul\Purchase\Settings\OrderSettings;
 use Webkul\Purchase\Support\PurchasesAccess;
 use Webkul\Support\Filament\Clusters\Settings;
@@ -87,6 +88,41 @@ class ManageOrders extends SettingsPage
                 Toggle::make('enable_purchase_agreements')
                     ->label(__('purchases::filament/admin/clusters/settings/pages/manage-orders.form.enable-purchase-agreements'))
                     ->helperText(__('purchases::filament/admin/clusters/settings/pages/manage-orders.form.enable-purchase-agreements-helper-text')),
+
+                Toggle::make('goods_received_on_confirm')
+                    ->label(__('purchases::filament/admin/clusters/settings/pages/manage-orders.form.goods-received-on-confirm'))
+                    ->helperText(__('purchases::filament/admin/clusters/settings/pages/manage-orders.form.goods-received-on-confirm-helper-text')),
             ]);
+    }
+
+    /**
+     * "Goods received" starts ticked or not, per company (TRACE365, user
+     * 2026-11-30). It is not an OrderSettings field: those are shared by
+     * every company. It lives in purchases_company_settings and is read and
+     * written for the current company only.
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $companyId = current_company_id();
+
+        $data['goods_received_on_confirm'] = $companyId
+            ? CompanySetting::forCompany($companyId)->goods_received_on_confirm
+            : true;
+
+        return $data;
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $value = (bool) ($data['goods_received_on_confirm'] ?? true);
+        unset($data['goods_received_on_confirm']);
+
+        if ($companyId = current_company_id()) {
+            $setting = CompanySetting::forCompany($companyId);
+            $setting->goods_received_on_confirm = $value;
+            $setting->save();
+        }
+
+        return $data;
     }
 }

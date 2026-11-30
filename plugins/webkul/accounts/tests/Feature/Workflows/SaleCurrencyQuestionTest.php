@@ -250,3 +250,25 @@ it('leaves the feed rate unpinned and asks nothing when the switch is off', func
 
     expect(Livewire::test(CreateInvoice::class)->get('defaultAction'))->toBeNull();
 });
+
+it('reads the company and its currency once when the new invoice form opens', function () {
+    // Sentry DEKAERP-2D (2026-11-30): the currency helper texts and the rate
+    // field's visibility re-read the company and its currency on every
+    // evaluation, about ten times per page. Seven before this fix in this
+    // setup; what remains is one read each for the form, the page's question
+    // and the chips.
+    $company = Company::query()->findOrFail(current_company_id());
+    $foreign = AccountHelper::otherCurrency();
+    allowSaleCurrencies($company, $foreign);
+
+    $companyReads = 0;
+    DB::listen(function ($query) use (&$companyReads): void {
+        if (str_contains($query->sql, 'from "companies" where "companies"."id" = ?')) {
+            $companyReads++;
+        }
+    });
+
+    Livewire::test(CreateInvoice::class)->assertFormFieldVisible('sale_currency_chip');
+
+    expect($companyReads)->toBeLessThanOrEqual(4);
+});

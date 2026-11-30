@@ -1,6 +1,8 @@
 # Inventory — Improvement Plan (Odoo / ERPNext comparison)
 
-Status: **decisions accepted (user, 2026-11-11); not started.** The user asked what Inventory
+Status: **in progress (2026-11-30).** *Superseded:* "decisions accepted (user,
+2026-11-11); not started", and owned by another developer from 2026-11-13.
+Inventory came back to this branch on 2026-11-30 (user). The user asked what Inventory
 can adapt from Odoo or Frappe/ERPNext. Most customers come from another ERP
 (see `docs/logistics-plan.md` §6a), so gaps they notice first come first.
 
@@ -23,6 +25,20 @@ Inventory is modelled on Odoo and is already broad:
 | Reporting | Moves analysis and stock quantities (Reporting cluster) |
 | API | v1 API for products, lots, quantities, operations |
 | Barcode | Separate barcode app |
+
+## 1a. Progress (2026-11-30)
+
+| Item | State |
+| --- | --- |
+| TRACE365: Goods received from the purchase order | Shipped v1.18.4; per-company default v1.18.6 |
+| TRACE365: stock, cost and reorder minimum under Track inventory | Shipped v1.18.4; cost shown and create path tested v1.18.6 |
+| TRACE365: purchase orders in one list | Shipped v1.18.4 |
+| I3 dashboard | Mostly present already: headline (to receive, to deliver, low stock, stock value), operation-type cards, Overview section and card. Missing: late and backorder figures. Next. |
+| I4 stock reports | Next: stock ageing, balance per warehouse, forecast, slow movers in the Reporting cluster, with filters and export |
+| I7, I1, I2, I5, I8, I6, I9 to I12 | Not started; order per INV-D1 |
+
+The product form's "value at cost" is quantity times the product's cost
+field. It is not a valuation: no layers and no journal entries until I1.
 
 ## 2. Gaps against Odoo Inventory and ERPNext Stock
 

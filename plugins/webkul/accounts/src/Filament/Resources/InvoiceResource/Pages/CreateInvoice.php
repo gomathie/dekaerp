@@ -114,11 +114,15 @@ class CreateInvoice extends CreateRecord
         return 'invoice_currency_rate';
     }
 
-    /** The question is for sales: a customer invoice only, never a credit note. */
+    /**
+     * The question is for sales: a customer invoice only, never a credit note.
+     * The company check is read once per request: the page asked it on every
+     * evaluation (Sentry DEKAERP-2D, 2026-11-30).
+     */
     protected function asksSaleCurrency(): bool
     {
         return ($this->data['move_type'] ?? null) === MoveType::OUT_INVOICE->value
-            && app(SaleCurrencyQuestion::class)->isAsked(current_company_id());
+            && once(fn (): bool => app(SaleCurrencyQuestion::class)->isAsked(current_company_id()));
     }
 
     protected function getHeaderActions(): array

@@ -1,5 +1,28 @@
 # UX findings
 
+## Purchases and product stock, TRACE365 (2026-11-30, production checks v1.18.3 to v1.18.5)
+
+- Production read-only checks (test admin, scripted): the purchase-order list,
+  new purchase order, new product and new invoice pages all open; What's New
+  shows each version. No click-through of Goods received or opening stock in
+  the browser yet; the behaviour is covered by tests only.
+- Root cause of the client complaint was navigation, not data: a draft sat
+  under "Request for Quotation" and confirmed orders under "Purchase Orders".
+  Now one list with tabs. Worth watching: the list opens on All; if clients
+  mostly want open work, Draft or To receive may be a better first tab.
+- Statuses read Draft / Sent to vendor / Confirmed instead of RFQ wording.
+  The record's sub-navigation and form titles may still say "Request for
+  Quotation" in places that were not reviewed; check in the browser.
+- Goods received is a tick box inside Confirm's "Are you sure?" dialog. It is
+  easy to miss; a short line under it saying stock rises at once is there, but
+  a visible stock change notice after confirming would reassure more.
+- Product form: cost price is entered under Pricing and repeated in the stock
+  line under Track inventory. Two places for one figure can confuse; moving
+  the cost input itself into the stock area for goods is a possible follow-up.
+- The customer portal is not published in production (the site root sends to
+  the admin sign-in), so the new portal entitlement check was not exercised
+  in the browser.
+
 ## CR-10 SaaS administration (2026-11-30, in progress)
 
 - Local browser/Mailpit smoke has not started; no screenshots or click-through

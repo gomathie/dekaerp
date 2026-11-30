@@ -10,6 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.6 — 2026-11-30
+
+### Improvements
+
+- A new customer invoice opens faster: the form no longer re-reads the company and its currencies over and over.
+- Purchase settings has **Goods received starts ticked**, set per company. Turn it off and confirming a purchase order leaves the receipt for the warehouse.
+- Under **Track inventory**, a product shows its cost price beside the stock: opening stock says what it will be valued at, and an existing product shows its quantity, the cost of each and the total value.
+
 # CHANGELOG — v1.18.5 — 2026-11-30
 
 ### Fixes
