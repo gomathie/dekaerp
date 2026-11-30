@@ -1,5 +1,29 @@
 # Agent Reminders
 
+## 2026-11-30 — CR-10 continuation status
+
+Branch `chore/cr-10-finish` from `develop`; owner authorized continued work and
+decisions while away. Never push, merge, or access production. Full progress and
+the current gap table are in `docs/planned/01-comprehensive-review-plan.md`,
+under CR-10 progress.
+
+- Fixed the customer Website entitlement route gap by registering the guard
+  after customer `Authenticate`, persistently. Focused
+  `PanelMiddlewareTest.php`: 3 passed / 10 assertions.
+- Corrected the invitation-mail failure test to mock the `Mailer` used by
+  D16's `CompanyMailer`. Isolated corrected test: 1 passed / 5 assertions.
+- PlatformBillingFeature: 126 passed / 656 assertions on
+  `aureuserp_testing_cr10`.
+- SecurityFeature initial run: 217 passed / 1 failed / 919 assertions. The
+  only failure was the stale mailer mock; the full suite must be rerun.
+- SupportFeature is running on `aureuserp_testing_cr10`; exact counts and
+  failure details are pending. Run PluginManagerFeature next, then rerun
+  SecurityFeature, serially on that same DB.
+- Still open: local browser/Mailpit smoke, broad read-only query-builder write
+  coverage assessment, seat-race test assessment, final docs, Pint, final diff
+  review and commit. Do not call CR-10 complete until these are resolved or
+  explicitly handed off.
+
 ## 2026-11-29, backlog D: quick-create customer currency
 
 Owner authorized continuation and delegated decisions. Branch

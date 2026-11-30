@@ -2,7 +2,12 @@
 
 **For:** the developer building `dekaerp.com`
 **Deliverable:** a marketing landing page
-**Status:** not started
+**Status:** *Superseded 2026-11-30 (user):* built and maintained in its own
+repository, `gomathie/deka-landing`, checked out beside this one at
+`DEV PROJECTS/DEKA ERP/deka-landing` (Vite). All landing-page work happens
+there, not in `dekaerp`; that folder keeps its own copy of this brief
+(`landing-page-brief.md`). This file stays as the original scope. Was: "not
+started".
 
 ---
 

@@ -61,5 +61,6 @@ your id. Never a Super Admin, Multi-Company Admin or yourself as the target.
 | `php artisan partners:company-report` | Before changing contact sharing | Which contacts more than one company uses |
 | `php artisan erp:sync-permissions` | Every deploy (already in the deploy commands) | Creates missing permissions and role templates |
 
-The health check is **not scheduled yet**. To be alerted, add it to the
-scheduler with a failure notification, or run it from Laravel Cloud's cron.
+The health check is scheduled daily at 06:00, after the invoice run. The
+scheduler reports failures to Sentry and uses a Sentry cron check-in; verify
+the Laravel Cloud scheduler is running if the check-in is missed.

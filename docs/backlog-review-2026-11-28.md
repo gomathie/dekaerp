@@ -16,7 +16,7 @@ and the untracked `.claude/` folder are outside this work.
 | G — monthly company summary PDF | Not started | Pending |
 | H — per-company SMTP/SMS | Not started | Pending |
 | I — CR-10 review | Not started | Pending |
-| J — landing page | Not started | Pending |
+| J — landing page | `gomathie/deka-landing` (separate repo, folder `../deka-landing`) | Lives outside this repo (user, 2026-11-30) |
 
 ## Decisions for review
 
