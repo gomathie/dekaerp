@@ -113,8 +113,9 @@ return [
 
     'vendor-payments' => [
         'currency' => ':payment si kwa :currency; malipo kwa :currency pekee yanaweza kuingizwa.',
-        'unapplied' => ':payment haijatumika kikamilifu kwenye bili. Malipo ya mapema bado hayawezi kuingizwa.',
+        'amounts-do-not-add-up' => 'Mgao na salio lisilotumika la :payment havilingani na jumla ya malipo.',
         'missing-bill' => ':payment inalipa bili :bill, ambayo haipo kwenye faili la uhamishaji.',
+        'vendor-mismatch' => ':payment imegawiwa kwa bili ya msambazaji mwingine.',
     ],
 
     'errors' => [

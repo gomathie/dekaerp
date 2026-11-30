@@ -27,6 +27,9 @@ browser review was not performed.
   invoice/payment model, but optional receipts were absent from the export
   counts. Counts now include receipts and bills. Settled bills have an explicit
   preflight refusal so an operator cannot mistake them for unpaid liabilities.
+- Vendor advances and overpayments use the existing posted supplier-payment
+  record and its open payable balance; later bill applications come from the
+  export and reconcile that same payment. No separate advance screen is needed.
 ## Invoice reminders (2026-11-29, backlog C)
 
 - Review and Livewire tests, no browser pass: overdue posted invoices were

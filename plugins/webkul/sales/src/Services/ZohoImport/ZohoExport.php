@@ -294,10 +294,11 @@ class ZohoExport
             return [];
         }
 
-        return array_map(fn (array $payment): array => $payment + [
-            'paid_through_account_id' => $payment['account_id'] ?? null,
-            'bills'                   => [],
-        ], $this->chronological('vendorpayments'));
+        return array_map(fn (array $payment): array => array_replace($payment, [
+            'paid_through_account_id' => $payment['paid_through_account_id'] ?? $payment['account_id'] ?? null,
+            'unused_amount'           => (float) ($payment['unused_amount'] ?? $payment['balance'] ?? 0),
+            'bills'                   => $payment['bills'] ?? [],
+        ]), $this->chronological('vendorpayments'));
     }
 
     /**
@@ -515,8 +516,7 @@ class ZohoExport
 
         foreach ($this->bills() as $bill) {
             if (! in_array($bill['status'], ['draft', 'void'], true)) {
-                $payable = collect($this->accounts())->first(fn (array $account): bool => ($account['account_type'] ?? '') === 'accounts_payable');
-                $count($payable['account_id'] ?? null);
+                $count($this->payableAccountId());
             }
         }
 
@@ -530,6 +530,7 @@ class ZohoExport
 
         foreach ($this->vendorPayments() as $payment) {
             $count($payment['paid_through_account_id']);
+            $count($this->payableAccountId());
         }
 
         foreach ($this->expenses() as $expense) {
@@ -569,6 +570,21 @@ class ZohoExport
     {
         foreach ($this->accounts() as $id => $account) {
             if (($account['account_type'] ?? '') === 'accounts_receivable') {
+                return (string) $id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Zoho's vendor payables account; vendor payments debit this account,
+     * including the unused credit that remains open for later bills.
+     */
+    public function payableAccountId(): ?string
+    {
+        foreach ($this->accounts() as $id => $account) {
+            if (($account['account_type'] ?? '') === 'accounts_payable') {
                 return (string) $id;
             }
         }

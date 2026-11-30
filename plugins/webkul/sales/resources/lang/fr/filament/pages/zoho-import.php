@@ -113,8 +113,9 @@ return [
 
     'vendor-payments' => [
         'currency' => ':payment n’est pas en :currency ; seuls les paiements en :currency peuvent être importés.',
-        'unapplied' => ':payment n’est pas entièrement affecté à des factures. Les avances ne peuvent pas encore être importées.',
+        'amounts-do-not-add-up' => 'Les affectations et le crédit inutilisé de :payment ne correspondent pas au montant total.',
         'missing-bill' => ':payment règle la facture :bill, qui ne figure pas dans l’export.',
+        'vendor-mismatch' => ':payment est affecté à une facture d’un autre fournisseur.',
     ],
 
     'errors' => [

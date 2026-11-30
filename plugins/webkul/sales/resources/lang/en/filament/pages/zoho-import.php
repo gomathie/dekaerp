@@ -113,8 +113,9 @@ return [
 
     'vendor-payments' => [
         'currency' => ':payment is not in :currency; only :currency payments can be imported.',
-        'unapplied' => ':payment is not fully applied to bills. Money paid in advance cannot be imported yet.',
+        'amounts-do-not-add-up' => ':payment applications and unused credit do not add up to its total.',
         'missing-bill' => ':payment pays bill :bill, which is not in the export.',
+        'vendor-mismatch' => ':payment is allocated to a bill for a different vendor.',
     ],
 
     'errors' => [

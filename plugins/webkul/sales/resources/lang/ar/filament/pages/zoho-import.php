@@ -113,8 +113,9 @@ return [
 
     'vendor-payments' => [
         'currency' => ':payment ليست بعملة :currency؛ يمكن استيراد المدفوعات بعملة :currency فقط.',
-        'unapplied' => ':payment غير مخصصة بالكامل للفواتير. لا يمكن استيراد الدفعات المقدمة بعد.',
+        'amounts-do-not-add-up' => 'مبالغ تطبيقات :payment والرصيد غير المستخدم لا تساوي إجمالي الدفعة.',
         'missing-bill' => ':payment تسدد الفاتورة :bill، وهي غير موجودة في ملف التصدير.',
+        'vendor-mismatch' => ':payment مخصصة لفاتورة تخص مورّدًا آخر.',
     ],
 
     'errors' => [

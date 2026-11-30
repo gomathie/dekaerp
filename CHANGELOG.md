@@ -12,6 +12,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 - Companies can send SMS through their own Twilio, Africa's Talking or mNotify BMS account; otherwise DEKA continues to use MSG91.
 - Download a one-page monthly financial summary PDF from Accounting Overview, with figures limited to the selected company and its enabled modules.
+- Zoho Books imports now include vendor advances and overpayments; the unused amount stays as vendor credit and appears in comparisons.
 - A company can send all its email through its own mail server. A Super Admin sets it with **Email and SMS** on the company page; a test message must go through first.
 - The vendor menu now says **Expenses (paid now)** and **Supplier bills (pay later)**, with a one-line hint on each list, so it is clear where money already paid is recorded.
 - Zoho import brings in vendor bills, paid or not, with the vendor payments that settle them, and compares them month by month and in the bank balances.
