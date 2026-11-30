@@ -10,6 +10,15 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.8 — 2026-11-30
+
+### Improvements
+
+- **Print & Send** works on a draft customer invoice and confirms it on the way, as "Mark as sent" does in Zoho. If confirming needs an answer first (unused customer credit, another currency), confirm it first as before.
+- Press **/** to jump to search: the list's own search on a list page, otherwise the global search.
+- **Expenditure** has its own place in the sidebar: supplier bills, expenses paid now and payments to suppliers sit there, apart from purchase orders.
+- Invoices, quotations and purchase orders show the tax computation only when tax is chosen on the lines. Without tax, only the total shows, on screen and when printed.
+
 # CHANGELOG — v1.18.7 — 2026-11-30
 
 ### Improvements

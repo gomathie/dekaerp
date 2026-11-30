@@ -1466,6 +1466,45 @@
                     }, { passive: true });
                 })();
             </script>
+
+            <script>
+                /* "/" goes to search, as in Zoho Books (TRACE365, user
+                   2026-11-30): the list's own search on a list page ("Search
+                   in Invoices"), otherwise the global search. Ignored while
+                   typing in a field. Registered once: @assets runs once per
+                   page, and the flag guards against a second copy. */
+                (function () {
+                    if (window.__dekaSlashSearch) {
+                        return;
+                    }
+
+                    window.__dekaSlashSearch = true;
+
+                    document.addEventListener('keydown', function (event) {
+                        if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
+                            return;
+                        }
+
+                        var target = event.target;
+                        var tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+
+                        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) {
+                            return;
+                        }
+
+                        var field = document.querySelector('.fi-ta-search-field input')
+                            || document.querySelector('.fi-global-search-field input');
+
+                        if (! field) {
+                            return;
+                        }
+
+                        event.preventDefault();
+                        field.focus();
+                        field.select();
+                    });
+                })();
+            </script>
         @endassets
 @endif
 </div>

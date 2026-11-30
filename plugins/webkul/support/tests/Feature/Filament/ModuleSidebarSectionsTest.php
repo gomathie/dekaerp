@@ -46,6 +46,7 @@ it('places each module under the section the user approved', function (Navigatio
     [NavigationGroup::Sale, 'sales-purchases'],
     [NavigationGroup::Purchase, 'sales-purchases'],
     [NavigationGroup::Invoice, 'sales-purchases'],
+    [NavigationGroup::Expenditure, 'sales-purchases'],
     [NavigationGroup::Accounting, 'finance'],
     [NavigationGroup::Inventory, 'operations'],
     [NavigationGroup::Logistics, 'operations'],

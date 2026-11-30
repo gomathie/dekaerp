@@ -17,6 +17,9 @@ enum NavigationGroup: string implements HasIcon, HasLabel
 
     case Invoice = 'invoice';
 
+    // Bills and expenses, apart from purchasing (TRACE365, 2026-11-30).
+    case Expenditure = 'expenditure';
+
     case Accounting = 'accounting';
 
     case Maintenance = 'maintenance';
@@ -66,7 +69,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             // Contacts under its own heading (user, 2026-11-11), where a CRM
             // module will join it (docs/planned/06-crm-plan.md).
             self::Contact                                                                           => 'contacts-crm',
-            self::Sale, self::Purchase, self::Invoice                                               => 'sales-purchases',
+            self::Sale, self::Purchase, self::Invoice, self::Expenditure => 'sales-purchases',
             self::Accounting                                                                        => 'finance',
             self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Barcode => 'operations',
             self::Project                                                                           => 'projects',
@@ -94,6 +97,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Inventory     => 'icon-inventories',
             self::Logistics     => 'icon-logistics',
             self::Invoice       => 'icon-invoices',
+            self::Expenditure   => 'heroicon-o-banknotes',
             self::Accounting    => 'icon-accounting',
             self::Project       => 'icon-projects',
             self::Employee      => 'icon-employees',

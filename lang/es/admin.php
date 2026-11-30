@@ -7,6 +7,7 @@ return [
         'sale'          => 'Ventas',
         'purchase'      => 'Compras',
         'invoice'       => 'Facturas',
+        'expenditure'   => 'Gastos',
         'accounting'    => 'Contabilidad',
         'inventory'     => 'Inventario',
         'logistics'     => 'Logística',
