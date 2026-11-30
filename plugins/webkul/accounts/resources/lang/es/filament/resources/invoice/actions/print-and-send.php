@@ -2,6 +2,7 @@
 
 return [
     'title' => 'Imprimir y enviar',
+    'confirms-draft' => 'Al enviarla, esta factura se confirma: deja de ser borrador y recibe su número.',
 
     'modal' => [
         'title' => 'Vista previa de la factura',

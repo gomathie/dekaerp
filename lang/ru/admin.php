@@ -7,6 +7,7 @@ return [
         'sale'          => 'Продажи',
         'purchase'      => 'Закупки',
         'invoice'       => 'Счета',
+        'expenditure'   => 'Расходы',
         'accounting'    => 'Бухгалтерия',
         'inventory'     => 'Запасы',
         'logistics'     => 'Логистика',

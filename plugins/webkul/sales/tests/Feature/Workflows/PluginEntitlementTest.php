@@ -83,6 +83,21 @@ it('keeps customer invoices first in the invoices menu, with or without sales', 
     expect($invoicesMenu())->toBe($expected);
 });
 
+/**
+ * Bills and expenses are their own sidebar module, "Expenditure" (TRACE365,
+ * user 2026-11-30): money spent is not purchasing. Supersedes "Bills under
+ * Purchase while the company has Purchases" (v1.16.1).
+ */
+it('shows bills and expenses as Expenditure, apart from purchasing', function (): void {
+    $company = Company::factory()->create();
+    FilamentHelper::actingAsCompanyUser([$company], []);
+    CompanyHelper::setActive([$company->getKey()]);
+
+    expect(Vendors::getNavigationGroup())->toBe(NavigationGroup::Expenditure)
+        ->and(NavigationGroup::Expenditure->section())->toBe('sales-purchases')
+        ->and(NavigationGroup::Expenditure->getLabel())->toBe('Expenditure');
+});
+
 it('enforces the sales entitlement across UI API policies and services', function (): void {
     $companyA = Company::factory()->create();
     $companyB = Company::factory()->create();
