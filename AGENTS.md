@@ -1512,6 +1512,15 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Never write a Blade directive word inside a Blade view's comments or
+  script, 2026-11-30 (outage): the topbar's JavaScript comment said
+  "@assets runs once per page"; Blade compiled it as a second @assets
+  block. v1.18.8 printed the script as text; v1.18.9 broke the top bar's
+  root tag and every admin page answered 500 (DEKAERP-2E, ~30 min, rolled
+  back to v1.18.7). One script block in the topbar's assets. Before
+  shipping a topbar change, run a full-page render test (support
+  `SequencePolicyTest` renders a whole admin page).
+
 • Sending a draft customer invoice confirms it, 2026-11-30 (TRACE365, user;
   Zoho "Mark as sent"): `PrintAndSendAction::sendsDraft()` shows Send on a
   draft only when Confirm would post with one click (no unused-credit or

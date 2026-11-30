@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.10 — 2026-11-30
+
+### Fixes
+
+- Admin pages load again after the short outage this evening. Expenditure, tax per document, Send on a draft and the / search shortcut are back.
+- Settings are read with fewer database queries.
+
 # CHANGELOG — v1.18.9 — 2026-11-30
 
 ### Fixes

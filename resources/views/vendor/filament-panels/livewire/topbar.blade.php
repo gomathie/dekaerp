@@ -1469,9 +1469,9 @@
                 /* "/" goes to search, as in Zoho Books (TRACE365, user
                    2026-11-30): the list's own search on a list page ("Search
                    in Invoices"), otherwise the global search. Ignored while
-                   typing in a field. Registered once: @assets runs once per
+                   typing in a field. Registered once: the assets block runs once per
                    page, and the flag guards against a second copy. It lives
-                   in this script block: a second script tag inside @assets
+                   in this script block: a second script tag in the assets block
                    was printed as text on every page (v1.18.8). */
                 (function () {
                     if (window.__dekaSlashSearch) {
