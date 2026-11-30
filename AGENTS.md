@@ -1483,8 +1483,37 @@ therefore carries its reasoning, and nobody undoes reasoning they have not read.
   agent may have changed it since you last looked), stay inside the files your
   package owns, and record any edit outside them in your handoff.
 
+Protected decision, 2026-11-29 (backlog D): customer quick-create reuses
+AccountPartnerSchema::defaultCurrencyField. Invoice and quotation customer
+selection uses DocumentCurrency; an absent or unusable default preserves the
+chosen document currency. Do not add another currency precedence rule.
+
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
+
+• Zoho vendor bills, 2026-11-28 (backlog B): purchase taxes have distinct
+  `purchase:` mapping keys and must map to a purchase tax in the target company.
+  Settled bills are refused before writes until their vendor payments can be
+  reproduced; importing them as unpaid would invent payables. *Superseded
+  2026-11-30 (user: build vendor payments):* a paid or part-paid bill imports
+  when the export's `vendorpayments` applications equal its `payment_made`;
+  each Zoho payment creates one posted outbound DEKA payment for its full
+  amount, directly on the paid-from bank or cash account. Applications have
+  their own import records and reconcile that same payment with each bill;
+  `unused_amount` (or the export's `balance` field) remains as an open debit
+  on the vendor's payable account, so advances and overpayments stay as vendor
+  credit and can be applied when a later export lists the bill. The comparison
+  books the full payment once on both bank and payables and matches one payment
+  by Zoho id. Refuse another currency, a bill missing from the export, another
+  vendor's bill, negative amounts, or when applications plus unused amount do
+  not equal the Zoho total. Never import a paid bill without its payments.
+  Tests: `ZohoImportTest` "imports a pure vendor advance as one posted payment
+  with open payable credit and a clean comparison", "imports a vendor
+  overpayment in full and reconciles only the bill application", "applies
+  vendor advance credit when a later export lists its bill application", and
+  "refuses a vendor payment it cannot reproduce before writing anything". The existing
+  one-time load, cut-off and bounded-step rules still apply. Tests:
+  `ZohoImportTest` vendor-bill and purchase-tax cases. See the dated review index.
 
 • Filament sidebar group override, 2026-11-27 (backlog A, v1.18.0): `resources/views/vendor/filament-panels/components/sidebar/group.blade.php` is Filament's view minus its exception when a group and its items both have icons (it stopped page renders). Re-diff it on every Filament upgrade, with the summary-row override.
 

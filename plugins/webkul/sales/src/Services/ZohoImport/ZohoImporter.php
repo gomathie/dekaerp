@@ -24,6 +24,7 @@ use Webkul\Account\Facades\Account as AccountFacade;
 use Webkul\Account\Models\Account;
 use Webkul\Account\Models\Journal;
 use Webkul\Account\Models\Move;
+use Webkul\Account\Models\MoveLine;
 use Webkul\Account\Models\Partner;
 use Webkul\Account\Models\Payment;
 use Webkul\Account\Models\PaymentRegister;
@@ -326,6 +327,28 @@ class ZohoImporter
             }
         }
 
+        foreach ($this->export->bills() as $bill) {
+            $this->document('bill', (string) $bill['bill_id'], 'Bill '.$bill['bill_number'], fn () => $this->withZohoRounding($bill, fn () => $this->importInvoice($bill, purchase: true)));
+        }
+
+        foreach ($this->export->vendorPayments() as $payment) {
+            $this->document(
+                'vendor_payment',
+                (string) $payment['payment_id'],
+                'Vendor payment '.$payment['payment_number'],
+                fn () => $this->importVendorPayment($payment),
+            );
+
+            foreach ($payment['bills'] as $application) {
+                $this->document(
+                    'vendor_payment_application',
+                    $payment['payment_id'].':'.$application['bill_id'],
+                    'Application of vendor payment '.$payment['payment_number'],
+                    fn () => $this->applyVendorPayment($payment, $application),
+                );
+            }
+        }
+
         foreach ($this->export->expenses() as $expense) {
             $this->document('expense', $expense['expense_id'], 'Expense of '.$expense['date'].' ('.$expense['account_name'].', '.$expense['total'].')', fn () => $this->importExpense($expense));
         }
@@ -409,6 +432,7 @@ class ZohoImporter
         $dates = array_filter([
             $this->export->estimates()[0]['date'] ?? null,
             $this->export->invoices()[0]['date'] ?? null,
+            $this->export->bills()[0]['date'] ?? null,
             $this->export->payments()[0]['date'] ?? null,
             $this->export->expenses()[0]['date'] ?? null,
             $this->export->bankTransactions()[0]['date'] ?? null,
@@ -455,8 +479,8 @@ class ZohoImporter
     {
         $invoiceIds = array_column($this->export->invoices(), 'invoice_id');
 
-        foreach ([...$this->export->invoices(), ...$this->export->estimates()] as $document) {
-            $label = isset($document['invoice_number']) ? 'Invoice '.$document['invoice_number'] : 'Estimate '.$document['estimate_number'];
+        foreach ([...$this->export->invoices(), ...$this->export->estimates(), ...$this->export->bills()] as $document) {
+            $label = isset($document['bill_id']) ? 'Bill '.$document['bill_number'] : (isset($document['invoice_number']) ? 'Invoice '.$document['invoice_number'] : 'Estimate '.$document['estimate_number']);
 
             if (($document['currency_code'] ?? $currency) !== $currency) {
                 throw new ZohoImportException("{$label} is in {$document['currency_code']}; only {$currency} documents can be imported.");
@@ -478,6 +502,71 @@ class ZohoImporter
         foreach ($this->export->invoices() as $invoice) {
             if (! in_array($invoice['status'], ['draft', 'void', 'sent', 'paid', 'overdue', 'partially_paid', 'unpaid'], true)) {
                 throw new ZohoImportException("Invoice {$invoice['invoice_number']} has status \"{$invoice['status']}\", which this import does not know.");
+            }
+        }
+
+        $billsById = array_column($this->export->bills(), null, 'bill_id');
+        $billIds = array_map('strval', array_keys($billsById));
+        $appliedToBills = [];
+
+        foreach ($this->export->vendorPayments() as $payment) {
+            $label = 'Vendor payment '.$payment['payment_number'];
+
+            if (($payment['currency_code'] ?? $currency) !== $currency) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.currency', ['payment' => $label, 'currency' => $currency]));
+            }
+
+            $applied = array_sum(array_map(fn (array $application): float => (float) $application['amount_applied'], $payment['bills']));
+            $unused = (float) $payment['unused_amount'];
+
+            // A payment is one bank movement: its bill applications plus open vendor credit must equal the Zoho total.
+            if (
+                (float) $payment['amount'] <= 0
+                || $unused < 0
+                || $applied < 0
+                || abs($applied + $unused - (float) $payment['amount']) > self::TOLERANCE
+            ) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.amounts-do-not-add-up', ['payment' => $label]));
+            }
+
+            foreach ($payment['bills'] as $application) {
+                if (! in_array((string) $application['bill_id'], $billIds, true)) {
+                    throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.missing-bill', ['payment' => $label, 'bill' => $application['bill_number']]));
+                }
+
+                // A vendor credit cannot settle another vendor's bill even if both records are in this export.
+                if (blank($payment['vendor_id'] ?? null) || (string) $payment['vendor_id'] !== (string) ($billsById[(string) $application['bill_id']]['vendor_id'] ?? '')) {
+                    throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.vendor-mismatch', ['payment' => $label]));
+                }
+
+                if ((float) $application['amount_applied'] <= self::TOLERANCE) {
+                    throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.amounts-do-not-add-up', ['payment' => $label]));
+                }
+
+                $appliedToBills[(string) $application['bill_id']] = ($appliedToBills[(string) $application['bill_id']] ?? 0.0) + (float) $application['amount_applied'];
+            }
+        }
+
+        foreach ($this->export->bills() as $bill) {
+            // Unknown states must not turn into posted liabilities by default.
+            if (! in_array($bill['status'] ?? '', ['draft', 'void', 'open', 'overdue', 'unpaid', 'paid', 'partially_paid'], true)) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.status'));
+            }
+
+            // A paid bill imports only with the vendor payments that settle it
+            // (user, 2026-11-30): without them it would show a payable that was
+            // already paid. What the export's payments apply must equal what
+            // Zoho says was paid, and what is left must be the rest.
+            $draft = in_array($bill['status'], ['draft', 'void'], true);
+            $paid = (float) ($bill['payment_made'] ?? 0);
+            $applied = $appliedToBills[(string) $bill['bill_id']] ?? 0.0;
+            $settled = $draft
+                ? $applied <= self::TOLERANCE
+                : abs($paid - $applied) <= self::TOLERANCE
+                    && (! isset($bill['balance']) || abs((float) $bill['balance'] - ((float) $bill['total'] - $paid)) <= self::TOLERANCE);
+
+            if (! $settled) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.paid', ['bill' => $bill['bill_number']]));
             }
         }
 
@@ -555,7 +644,10 @@ class ZohoImporter
                 throw new ZohoImportException("Zoho tax \"{$tax['zoho_name']}\" is used but the mapping does not map or create it.");
             }
 
-            if ($entry['action'] === 'map' && ! Tax::withoutGlobalScopes()->where('company_id', $this->company->id)->whereKey($entry['deka_tax_id'] ?? 0)->exists()) {
+            // A purchase line must never reuse an output VAT mapping.
+            if ($entry['action'] === 'map' && ! Tax::withoutGlobalScopes()->where('company_id', $this->company->id)
+                ->where('type_tax_use', ($tax['purchase'] ?? false) ? TypeTaxUse::PURCHASE : TypeTaxUse::SALE)
+                ->whereKey($entry['deka_tax_id'] ?? 0)->exists()) {
                 throw new ZohoImportException("The mapping maps Zoho tax \"{$tax['zoho_name']}\" to a tax this company does not have.");
             }
         }
@@ -593,6 +685,7 @@ class ZohoImporter
         $ids = [
             ...array_column($this->export->payments(), 'account_id'),
             ...array_column($this->export->expenses(), 'paid_through_account_id'),
+            ...array_column($this->export->vendorPayments(), 'paid_through_account_id'),
         ];
 
         // A bank transaction's bank or cash side (a transfer has two).
@@ -706,10 +799,10 @@ class ZohoImporter
 
     protected function createTaxes(): void
     {
-        $template = $this->templateTax();
         $children = [];
 
         foreach ($this->export->lineTaxes() as $key => $tax) {
+            $template = $this->templateTax(($tax['purchase'] ?? false) ? TypeTaxUse::PURCHASE : TypeTaxUse::SALE);
             $entry = $this->mapping['taxes'][$key];
 
             if ($entry['action'] === 'map') {
@@ -740,7 +833,7 @@ class ZohoImporter
                 $childIds = [];
 
                 foreach ($tax['components'] as $component) {
-                    $childKey = $component['zoho_tax_id'].':'.$include->value;
+                    $childKey = $template?->type_tax_use->value.':'.$component['zoho_tax_id'].':'.$include->value;
 
                     $children[$childKey] ??= $this->createPercentTax(
                         $template,
@@ -761,15 +854,15 @@ class ZohoImporter
     }
 
     /**
-     * The company's own sale VAT: its tax group, country and distribution
+     * The company's own sale or purchase VAT: its tax group, country and distribution
      * lines (which account the tax is posted to) are what every created tax
      * copies, so imported tax lands where the company's VAT already does.
      */
-    protected function templateTax(): ?Tax
+    protected function templateTax(TypeTaxUse $use = TypeTaxUse::SALE): ?Tax
     {
         return Tax::withoutGlobalScopes()
             ->where('company_id', $this->company->id)
-            ->where('type_tax_use', TypeTaxUse::SALE)
+            ->where('type_tax_use', $use)
             ->where('amount_type', AmountType::PERCENT)
             ->where('amount', '>', 0)
             ->whereHas('invoiceRepartitionLines', fn ($query) => $query->where('repartition_type', RepartitionType::TAX)->whereNotNull('account_id'))
@@ -780,7 +873,7 @@ class ZohoImporter
     protected function createPercentTax(?Tax $template, string $name, float $rate, TaxIncludeOverride $include): Tax
     {
         if (! $template) {
-            throw new ZohoImportException('The company has no sale tax with an account to copy; set up its VAT first.');
+            throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.tax-template'));
         }
 
         $tax = $this->newTax($template, [
@@ -822,7 +915,7 @@ class ZohoImporter
             'company_id'    => $this->company->id,
             'tax_group_id'  => $template?->tax_group_id,
             'country_id'    => $template?->country_id,
-            'type_tax_use'  => TypeTaxUse::SALE,
+            'type_tax_use'  => $template?->type_tax_use ?? TypeTaxUse::SALE,
             'tax_scope'     => $template?->tax_scope,
             'invoice_label' => $attributes['name'],
             'is_active'     => true,
@@ -1140,13 +1233,13 @@ class ZohoImporter
      * @param  array<string, mixed>  $line
      * @return list<int>
      */
-    protected function lineTaxIds(array $line, bool $inclusive): array
+    protected function lineTaxIds(array $line, bool $inclusive, bool $purchase = false): array
     {
         if (blank($line['tax_id'] ?? null)) {
             return [];
         }
 
-        return [$this->taxIds[ZohoExport::taxKey((string) $line['tax_id'], $inclusive)]];
+        return [$this->taxIds[ZohoExport::taxKey((string) $line['tax_id'], $inclusive, $purchase)]];
     }
 
     /**
@@ -1288,21 +1381,31 @@ class ZohoImporter
     /**
      * @param  array<string, mixed>  $invoice
      */
-    protected function importInvoice(array $invoice): Move
+    protected function importInvoice(array $invoice, bool $purchase = false): Move
     {
+        // Bills share the normal move builder so locks, totals and posting stay identical.
+        if ($purchase) {
+            $invoice = array_replace($invoice, [
+                'invoice_number'   => $invoice['bill_number'],
+                'customer_id'      => $invoice['vendor_id'],
+                'due_date'         => $invoice['due_date'] ?? $invoice['date'],
+                'is_inclusive_tax' => $invoice['is_inclusive_tax'] ?? false,
+            ]);
+        }
+
         $inclusive = (bool) $invoice['is_inclusive_tax'];
         $journal = Journal::withoutGlobalScopes()
             ->where('company_id', $this->company->id)
-            ->where('type', JournalType::SALE)
+            ->where('type', $purchase ? JournalType::PURCHASE : JournalType::SALE)
             ->orderBy('id')
             ->first();
 
         if (! $journal) {
-            throw new ZohoImportException('the company has no customer invoice journal.');
+            throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.journal'));
         }
 
         $move = Move::create([
-            'move_type'         => MoveType::OUT_INVOICE,
+            'move_type'         => $purchase ? MoveType::IN_INVOICE : MoveType::OUT_INVOICE,
             'state'             => MoveState::DRAFT,
             'company_id'        => $this->company->id,
             'journal_id'        => $journal->id,
@@ -1350,7 +1453,7 @@ class ZohoImporter
                 'account_id'   => $accountId,
             ]);
 
-            if ($taxes = $this->lineTaxIds($line, $inclusive)) {
+            if ($taxes = $this->lineTaxIds($line, $inclusive, $purchase)) {
                 $moveLine->taxes()->sync($taxes);
             }
 
@@ -1465,16 +1568,25 @@ class ZohoImporter
     protected function importPayment(array $payment, array $application): Payment
     {
         $invoiceId = $this->recorded('invoice', (string) $application['invoice_id']);
-        $invoice = $invoiceId ? Move::withoutGlobalScopes()->find($invoiceId) : null;
+        $invoice = $invoiceId ? Move::withoutGlobalScopes()->where('company_id', $this->company->id)->find($invoiceId) : null;
 
         if (! $invoice || $invoice->state !== MoveState::POSTED) {
-            throw new ZohoImportException("invoice {$application['invoice_number']} is not imported as a confirmed invoice.");
+            throw new ZohoImportException("invoice {$application['invoice_number']} is not imported as a confirmed document.");
         }
 
-        $journal = Journal::withoutGlobalScopes()->findOrFail($this->journalIds[(string) $payment['account_id']]);
+        $journalId = $this->journalIds[(string) $payment['account_id']] ?? null;
+        $journal = $journalId
+            ? Journal::withoutGlobalScopes()->where('company_id', $this->company->id)->find($journalId)
+            : null;
+
+        if (! $journal) {
+            throw new ZohoImportException('its paid-through journal is not available in this company.');
+        }
+
         $withheld = (float) ($application['tax_amount_withheld'] ?? 0);
+        $paymentType = PaymentType::RECEIVE;
         $amount = (float) $application['amount_applied'];
-        $residualBefore = (float) $invoice->amount_residual;
+        $residualBefore = abs((float) $invoice->amount_residual);
 
         $lines = $invoice->paymentTermLines->filter(fn ($line) => ! $line->reconciled);
 
@@ -1485,7 +1597,7 @@ class ZohoImporter
         // The way to pay is chosen before the register is saved: reading a
         // register back computes its bank-account flags from it, and a bank
         // journal's register without one fails there.
-        $methodLineId = $journal->getAvailablePaymentMethodLines(PaymentType::RECEIVE)->first()?->id;
+        $methodLineId = $journal->getAvailablePaymentMethodLines($paymentType)->first()?->id;
 
         if (! $methodLineId) {
             throw new ZohoImportException("journal {$journal->code} has no way to receive a payment.");
@@ -1497,7 +1609,7 @@ class ZohoImporter
             'currency_id'                 => $invoice->currency_id,
             'company_id'                  => $this->company->id,
             'partner_id'                  => $invoice->partner_id,
-            'payment_type'                => PaymentType::RECEIVE,
+            'payment_type'                => $paymentType,
             'payment_date'                => $payment['date'],
             'amount'                      => $amount,
             'installments_mode'           => 'full',
@@ -1530,11 +1642,177 @@ class ZohoImporter
         $invoice->refresh();
         $expected = $residualBefore - $amount - $withheld;
 
-        if (abs((float) $invoice->amount_residual - $expected) > self::TOLERANCE) {
+        if (abs(abs((float) $invoice->amount_residual) - $expected) > self::TOLERANCE) {
             throw new ZohoImportException('the invoice was left with '.$invoice->amount_residual.' to pay instead of '.round($expected, 2).'.');
         }
 
         return $jobs[0]['payment']->refresh();
+    }
+
+    /**
+     * Record the whole bank movement once; its open payable line is the vendor credit
+     * until an export lists applications against bills.
+     *
+     * @param  array<string, mixed>  $payment
+     */
+    protected function importVendorPayment(array $payment): Payment
+    {
+        $paidThroughId = (string) ($payment['paid_through_account_id'] ?? '');
+        $journalId = $this->journalIds[$paidThroughId] ?? null;
+        $journal = $journalId
+            ? Journal::withoutGlobalScopes()->where('company_id', $this->company->id)->whereKey($journalId)->first()
+            : null;
+
+        if (! $journal || ! $journal->default_account_id) {
+            throw new ZohoImportException('its paid-through bank or cash journal is not mapped.');
+        }
+
+        // Resolve the vendor through the approved company mapping; the imported parent payment is the sole DEKA record for this Zoho payment.
+        $vendorId = $this->partnerId((string) ($payment['vendor_id'] ?? ''));
+        $vendor = Partner::withoutGlobalScopes()->whereKey($vendorId)->first();
+
+        // Do not post a payment against a missing or cross-company supplier, even when a mapping was previously approved.
+        if (! $vendor || ($vendor->company_id && (int) $vendor->company_id !== (int) $this->company->id)) {
+            throw new ZohoImportException('its mapped vendor is no longer available.');
+        }
+
+        $payableZohoAccountId = $this->export->payableAccountId();
+        $destinationAccountId = (int) ($vendor->companyPropertyValue('property_account_payable_id', (int) $this->company->id)
+            ?: $this->companyAccount('211000')?->id
+            ?: ($payableZohoAccountId ? ($this->accountIds[$payableZohoAccountId] ?? null) : null));
+        $destinationAccount = $destinationAccountId > 0
+            ? Account::withoutGlobalScopes()->whereKey($destinationAccountId)
+                ->whereHas('companies', fn ($query) => $query->where('companies.id', $this->company->id))
+                ->first()
+            : null;
+
+        // Vendor credit must remain on this company's payable account so later bill applications reconcile safely.
+        if (! $destinationAccount) {
+            throw new ZohoImportException('the vendor payable account is not mapped.');
+        }
+
+        $paymentMethodLine = $journal->getAvailablePaymentMethodLines(PaymentType::SEND)->first();
+
+        // An outbound vendor payment needs a send method on its mapped company journal.
+        if (! $paymentMethodLine) {
+            throw new ZohoImportException("journal {$journal->code} has no way to send a payment.");
+        }
+
+        $record = Payment::create([
+            'journal_id'             => $journal->id,
+            'payment_method_line_id' => $paymentMethodLine->id,
+            'company_id'             => $this->company->id,
+            'partner_id'             => $vendor->id,
+            'partner_type'           => 'supplier',
+            'currency_id'            => $this->company->currency_id,
+            'payment_type'           => PaymentType::SEND,
+            'date'                   => $payment['date'],
+            'amount'                 => (float) $payment['amount'],
+            'outstanding_account_id' => $journal->default_account_id,
+            'destination_account_id' => $destinationAccount->id,
+            'memo'                   => trim(implode(' - ', array_filter([
+                'Zoho vendor payment '.$payment['payment_number'],
+                $payment['payment_mode'] ?? null,
+                $payment['reference_number'] ?? null,
+            ]))),
+        ]);
+
+        $record = AccountFacade::postPayment($record);
+
+        if (! $record->move_id) {
+            $record->generateJournalEntry();
+            $record->refresh();
+        }
+
+        // Never report success unless the full bank movement has a ledger entry.
+        if (! $record->move_id) {
+            throw new ZohoImportException('the vendor payment did not produce a journal entry.');
+        }
+
+        $this->workflow->post($record->move);
+
+        return $record->refresh();
+    }
+
+    /**
+     * Apply one Zoho allocation to its already imported bill. The payment's remaining payable debit stays open as vendor credit.
+     *
+     * @param  array<string, mixed>  $payment
+     * @param  array<string, mixed>  $application
+     */
+    protected function applyVendorPayment(array $payment, array $application): Payment
+    {
+        $paymentId = $this->recorded('vendor_payment', (string) $payment['payment_id']);
+        $billId = $this->recorded('bill', (string) $application['bill_id']);
+        $record = $paymentId
+            ? Payment::withoutGlobalScopes()->where('company_id', $this->company->id)->find($paymentId)
+            : null;
+        $bill = $billId
+            ? Move::withoutGlobalScopes()->where('company_id', $this->company->id)->find($billId)
+            : null;
+
+        // Applications may only touch the posted payment and bill imported for this company.
+        if (! $record || ! $bill || $bill->state !== MoveState::POSTED) {
+            throw new ZohoImportException('its payment or posted bill is not available in this company.');
+        }
+
+        if (
+            $record->partner_type !== 'supplier'
+            || (int) $record->partner_id !== (int) $bill->partner_id
+            || (int) $record->currency_id !== (int) $bill->currency_id
+        ) {
+            throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.vendor-mismatch', ['payment' => 'Vendor payment '.$payment['payment_number']]));
+        }
+
+        $amount = (float) $application['amount_applied'];
+        $paymentLines = MoveLine::withoutGlobalScopes()
+            ->where('company_id', $this->company->id)
+            ->where('move_id', $record->move_id)
+            ->where('account_id', $record->destination_account_id)
+            ->where('reconciled', false)
+            ->orderBy('id')
+            ->get();
+        $billLines = MoveLine::withoutGlobalScopes()
+            ->where('company_id', $this->company->id)
+            ->where('move_id', $bill->id)
+            ->where('account_id', $record->destination_account_id)
+            ->where('reconciled', false)
+            ->orderBy('date_maturity')
+            ->orderBy('id')
+            ->get();
+        $paymentOpen = $paymentLines->sum(fn (MoveLine $line): float => abs((float) $line->amount_residual_currency));
+        $billOpen = $billLines->sum(fn (MoveLine $line): float => abs((float) $line->amount_residual_currency));
+
+        // Keep the requested allocation within both open balances; excess vendor credit must remain unapplied.
+        if ($amount <= 0 || $amount - $paymentOpen > self::TOLERANCE || $amount - $billOpen > self::TOLERANCE || $paymentLines->isEmpty() || $billLines->isEmpty()) {
+            throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.amounts-do-not-add-up', ['payment' => 'Vendor payment '.$payment['payment_number']]));
+        }
+
+        // Cap every selected line so only the amount Zoho applied is reconciled, including when a bill has multiple payment terms.
+        $caps = [(int) $paymentLines->first()->id => $amount];
+        $left = $amount;
+
+        foreach ($billLines as $line) {
+            if ($left <= self::TOLERANCE) {
+                break;
+            }
+
+            $take = min(abs((float) $line->amount_residual_currency), $left);
+            $caps[(int) $line->id] = $take;
+            $left -= $take;
+        }
+
+        if ($left > self::TOLERANCE) {
+            throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-payments.amounts-do-not-add-up', ['payment' => 'Vendor payment '.$payment['payment_number']]));
+        }
+
+        $this->registrar->reconcilePayments([[
+            'payment'         => $record,
+            'to_reconcile'    => $billLines,
+            'allocation_caps' => $caps,
+        ]]);
+
+        return $record->refresh();
     }
 
     /**
@@ -1546,7 +1824,7 @@ class ZohoImporter
         return implode(' - ', array_filter([
             $application['invoice_number'],
             'Zoho payment '.$payment['payment_number'],
-            $payment['payment_mode'] ?: null,
+            ($payment['payment_mode'] ?? null) ?: null,
             filled($payment['reference_number'] ?? null) ? $payment['reference_number'] : null,
         ]));
     }

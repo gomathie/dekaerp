@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -11,12 +12,14 @@ use Webkul\Account\Enums\JournalType;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Enums\PaymentState;
+use Webkul\Account\Enums\TypeTaxUse;
 use Webkul\Account\Models\Journal;
 use Webkul\Account\Models\LockDate;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Models\Partner;
 use Webkul\Account\Models\Payment;
 use Webkul\Account\Models\Product;
+use Webkul\Account\Models\Tax;
 use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
 use Webkul\PluginManager\Support\PluginAccess;
@@ -64,6 +67,328 @@ beforeEach(function () {
     // The importer runs as the console: nobody signed in.
     Auth::guard('web')->logout();
     app()->forgetInstance(CompanyContext::class);
+});
+
+it('imports an unpaid vendor bill once and includes it in both comparisons', function () {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $data['chartofaccounts'][] = ['account_id' => 'A-AP', 'account_name' => 'Accounts Payable', 'account_type' => 'accounts_payable', 'account_code' => ''];
+    $data['bills'] = [[
+        'bill_id'       => 'BILL-1', 'bill_number' => 'VENDOR-001', 'vendor_id' => 'V-1',
+        'date'          => '2025-04-15', 'due_date' => '2025-05-15', 'status' => 'open',
+        'currency_code' => 'GHS', 'is_inclusive_tax' => false,
+        'sub_total'     => 25, 'tax_total' => 0, 'total' => 25, 'balance' => 25,
+        'line_items'    => [['name' => 'Synthetic vendor service', 'description' => '', 'account_id' => 'A-TRAVEL', 'quantity' => 1, 'rate' => 25, 'item_total' => 25]],
+    ]];
+    $export = ZohoExport::fromJson(json_encode($data));
+    $mapping = zohoApprovedMapping($this->company, $export);
+    zohoImport($this->company, $export, $mapping);
+    zohoImport($this->company, $export, $mapping);
+
+    $bills = Move::withoutGlobalScopes()->where('company_id', $this->company->id)->where('move_type', MoveType::IN_INVOICE)->get();
+    expect($bills)->toHaveCount(1)
+        ->and($bills->first()->state)->toBe(MoveState::POSTED)
+        ->and((float) $bills->first()->amount_residual)->toBe(25.0);
+    $comparison = app(ZohoComparison::class);
+    expect(collect($comparison->compare($this->company, $export, $mapping))->where('status', 'DIFF')->values()->all())->toBe([])
+        ->and($comparison->unmatched($this->company, $export, $mapping))->toBe([])
+        ->and($export->before(new DateTimeImmutable('2025-04-15'))->bills())->toBe([]);
+});
+
+it('refuses a settled or unsupported vendor bill before writing any document', function (string $status, string $message) {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $data['bills'] = [[
+        'bill_id'    => 'BILL-PAID', 'bill_number' => 'VENDOR-PAID', 'vendor_id' => 'V-1',
+        'date'       => '2025-04-15', 'status' => $status, 'total' => 25, 'balance' => 0,
+        'line_items' => [],
+    ]];
+    $export = new ZohoExport($data);
+    expect(fn () => zohoImport($this->company, $export))->toThrow(ZohoImportException::class, $message)
+        ->and(Move::withoutGlobalScopes()->where('company_id', $this->company->id)->count())->toBe(0);
+})->with([
+    ['paid', 'does not hold the vendor payments'],
+    ['partially_paid', 'does not hold the vendor payments'],
+    ['unexpected', 'unsupported status'],
+]);
+
+/**
+ * A paid bill comes in with the vendor payments that settle it (user,
+ * 2026-11-30), so DEKA shows no payable that Zoho has already paid.
+ *
+ * @return array<string, mixed>
+ */
+function zohoPaidBillData(float $paid): array
+{
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $data['chartofaccounts'][] = ['account_id' => 'A-AP', 'account_name' => 'Accounts Payable', 'account_type' => 'accounts_payable', 'account_code' => ''];
+    $data['bills'] = [[
+        'bill_id'       => 'BILL-P', 'bill_number' => 'VENDOR-P', 'vendor_id' => 'V-1',
+        'date'          => '2025-04-15', 'due_date' => '2025-05-15', 'status' => $paid >= 25 ? 'paid' : 'partially_paid',
+        'currency_code' => 'GHS', 'is_inclusive_tax' => false,
+        'sub_total'     => 25, 'tax_total' => 0, 'total' => 25, 'payment_made' => $paid, 'balance' => 25 - $paid,
+        'line_items'    => [['name' => 'Synthetic vendor service', 'description' => '', 'account_id' => 'A-TRAVEL', 'quantity' => 1, 'rate' => 25, 'item_total' => 25]],
+    ]];
+    $data['vendorpayments'] = [[
+        'payment_id' => 'VP-1', 'payment_number' => '1', 'vendor_id' => 'V-1', 'date' => '2025-04-20',
+        'amount'     => $paid, 'paid_through_account_id' => 'B-BANK', 'currency_code' => 'GHS', 'payment_mode' => 'Bank Transfer',
+        'unused_amount' => 0, 'bills' => [['bill_id' => 'BILL-P', 'bill_number' => 'VENDOR-P', 'amount_applied' => $paid]],
+    ]];
+
+    // Zoho's own bank balance already has the payment taken off.
+    foreach ($data['bankaccounts'] as &$bank) {
+        if ($bank['account_id'] === 'B-BANK') {
+            $bank['balance'] -= $paid;
+        }
+    }
+    unset($bank);
+
+    return $data;
+}
+
+it('imports a paid or part-paid vendor bill with its vendor payment, once', function (float $paid, PaymentState $state) {
+    $export = ZohoExport::fromJson(json_encode(zohoPaidBillData($paid)));
+    $mapping = zohoApprovedMapping($this->company, $export);
+    zohoImport($this->company, $export, $mapping);
+    zohoImport($this->company, $export, $mapping);
+
+    $bill = Move::withoutGlobalScopes()->where('company_id', $this->company->id)->where('move_type', MoveType::IN_INVOICE)->sole();
+    $payments = Payment::withoutGlobalScopes()->where('company_id', $this->company->id)->where('payment_type', 'outbound')->get();
+
+    expect($bill->state)->toBe(MoveState::POSTED)
+        ->and($bill->payment_state)->toBe($state)
+        ->and(round(abs((float) $bill->amount_residual), 2))->toBe(round(25 - $paid, 2))
+        ->and($payments)->toHaveCount(1)
+        ->and(round((float) $payments->first()->amount, 2))->toBe($paid);
+
+    $comparison = app(ZohoComparison::class);
+    expect(collect($comparison->compare($this->company, $export, $mapping))->where('status', 'DIFF')->values()->all())->toBe([])
+        ->and($comparison->unmatched($this->company, $export, $mapping))->toBe([]);
+})->with([
+    'paid in full' => [25.0, PaymentState::PAID],
+    'part paid'    => [10.0, PaymentState::PARTIAL],
+]);
+
+it('imports a pure vendor advance as one posted payment with open payable credit and a clean comparison', function () {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $data['chartofaccounts'][] = ['account_id' => 'A-AP', 'account_name' => 'Accounts Payable', 'account_type' => 'accounts_payable', 'account_code' => ''];
+    $data['vendorpayments'] = [[
+        'payment_id' => 'VP-ADVANCE', 'payment_number' => 'ADV-1', 'vendor_id' => 'V-1', 'date' => '2025-04-20',
+        'amount' => 30, 'unused_amount' => 30, 'paid_through_account_id' => 'B-BANK', 'currency_code' => 'GHS',
+        'payment_mode' => 'Bank Transfer', 'bills' => [],
+    ]];
+
+    foreach ($data['bankaccounts'] as &$bank) {
+        if ($bank['account_id'] === 'B-BANK') {
+            $bank['balance'] -= 30;
+        }
+    }
+    unset($bank);
+
+    $export = ZohoExport::fromJson(json_encode($data));
+    $mapping = zohoApprovedMapping($this->company, $export);
+    zohoImport($this->company, $export, $mapping);
+    zohoImport($this->company, $export, $mapping);
+
+    $payment = Payment::withoutGlobalScopes()->where('company_id', $this->company->id)->where('payment_type', 'outbound')->sole();
+    $openPayable = (float) DB::table('accounts_account_move_lines')
+        ->where('company_id', $this->company->id)
+        ->where('move_id', $payment->move_id)
+        ->where('account_id', $payment->destination_account_id)
+        ->sum('amount_residual');
+    $comparison = app(ZohoComparison::class);
+
+    expect((float) $payment->amount)->toBe(30.0)
+        ->and($payment->move->state)->toBe(MoveState::POSTED)
+        ->and(round($openPayable, 2))->toBe(30.0)
+        ->and(DB::table('sales_zoho_import_records')->where('company_id', $this->company->id)->where('zoho_type', 'vendor_payment')->count())->toBe(1)
+        ->and(DB::table('sales_zoho_import_records')->where('company_id', $this->company->id)->where('zoho_type', 'vendor_payment_application')->count())->toBe(0)
+        ->and(collect($comparison->compare($this->company, $export, $mapping))->where('status', 'DIFF')->values()->all())->toBe([])
+        ->and($comparison->unmatched($this->company, $export, $mapping))->toBe([]);
+});
+
+it('imports a vendor overpayment in full and reconciles only the bill application', function () {
+    $data = zohoPaidBillData(25);
+    $data['vendorpayments'][0]['amount'] = 30;
+    $data['vendorpayments'][0]['unused_amount'] = 5;
+
+    foreach ($data['bankaccounts'] as &$bank) {
+        if ($bank['account_id'] === 'B-BANK') {
+            $bank['balance'] -= 5;
+        }
+    }
+    unset($bank);
+
+    $export = ZohoExport::fromJson(json_encode($data));
+    $mapping = zohoApprovedMapping($this->company, $export);
+    zohoImport($this->company, $export, $mapping);
+    zohoImport($this->company, $export, $mapping);
+
+    $bill = Move::withoutGlobalScopes()->where('company_id', $this->company->id)->where('move_type', MoveType::IN_INVOICE)->sole();
+    $payment = Payment::withoutGlobalScopes()->where('company_id', $this->company->id)->where('payment_type', 'outbound')->sole();
+    $openPayable = (float) DB::table('accounts_account_move_lines')
+        ->where('company_id', $this->company->id)
+        ->where('move_id', $payment->move_id)
+        ->where('account_id', $payment->destination_account_id)
+        ->sum('amount_residual');
+    $comparison = app(ZohoComparison::class);
+
+    expect((float) $payment->amount)->toBe(30.0)
+        ->and($bill->payment_state)->toBe(PaymentState::PAID)
+        ->and(round(abs((float) $bill->amount_residual), 2))->toBe(0.0)
+        ->and(round($openPayable, 2))->toBe(5.0)
+        ->and(DB::table('sales_zoho_import_records')->where('company_id', $this->company->id)->where('zoho_type', 'vendor_payment')->count())->toBe(1)
+        ->and(DB::table('sales_zoho_import_records')->where('company_id', $this->company->id)->where('zoho_type', 'vendor_payment_application')->count())->toBe(1)
+        ->and(collect($comparison->compare($this->company, $export, $mapping))->where('status', 'DIFF')->values()->all())->toBe([])
+        ->and($comparison->unmatched($this->company, $export, $mapping))->toBe([]);
+});
+
+it('applies vendor advance credit when a later export lists its bill application', function () {
+    $advance = json_decode(json_encode(zohoPaidBillData(0)), true);
+    $advance['bills'] = [];
+    $advance['vendorpayments'][0]['amount'] = 30;
+    $advance['vendorpayments'][0]['unused_amount'] = 30;
+    $advance['vendorpayments'][0]['bills'] = [];
+    $firstExport = ZohoExport::fromJson(json_encode($advance));
+    zohoImport($this->company, $firstExport, zohoApprovedMapping($this->company, $firstExport));
+
+    $later = zohoPaidBillData(5);
+    $later['vendorpayments'][0]['amount'] = 30;
+    $later['vendorpayments'][0]['unused_amount'] = 25;
+    $later['vendorpayments'][0]['bills'][0]['amount_applied'] = 5;
+    $later['vendorpayments'][0]['balance'] = 25;
+    foreach ($later['bankaccounts'] as &$bank) {
+        if ($bank['account_id'] === 'B-BANK') {
+            $bank['balance'] -= 25;
+        }
+    }
+    unset($bank);
+
+    $laterExport = ZohoExport::fromJson(json_encode($later));
+    $mapping = zohoApprovedMapping($this->company, $laterExport);
+    zohoImport($this->company, $laterExport, $mapping);
+
+    $payment = Payment::withoutGlobalScopes()->where('company_id', $this->company->id)->where('payment_type', 'outbound')->sole();
+    $bill = Move::withoutGlobalScopes()->where('company_id', $this->company->id)->where('move_type', MoveType::IN_INVOICE)->sole();
+    $openPayable = (float) DB::table('accounts_account_move_lines')
+        ->where('company_id', $this->company->id)
+        ->where('move_id', $payment->move_id)
+        ->where('account_id', $payment->destination_account_id)
+        ->sum('amount_residual');
+    $comparison = app(ZohoComparison::class);
+
+    expect((float) $payment->amount)->toBe(30.0)
+        ->and($bill->payment_state)->toBe(PaymentState::PARTIAL)
+        ->and(round(abs((float) $bill->amount_residual), 2))->toBe(20.0)
+        ->and(round($openPayable, 2))->toBe(25.0)
+        ->and(DB::table('sales_zoho_import_records')->where('company_id', $this->company->id)->where('zoho_type', 'vendor_payment')->count())->toBe(1)
+        ->and(DB::table('sales_zoho_import_records')->where('company_id', $this->company->id)->where('zoho_type', 'vendor_payment_application')->count())->toBe(1)
+        ->and(collect($comparison->compare($this->company, $laterExport, $mapping))->where('status', 'DIFF')->values()->all())->toBe([])
+        ->and($comparison->unmatched($this->company, $laterExport, $mapping))->toBe([]);
+});
+
+it('refuses a vendor payment it cannot reproduce before writing anything', function (Closure $change, string $message) {
+    $data = zohoPaidBillData(25);
+    $change($data);
+
+    expect(fn () => zohoImport($this->company, new ZohoExport($data)))->toThrow(ZohoImportException::class, $message)
+        ->and(Move::withoutGlobalScopes()->where('company_id', $this->company->id)->count())->toBe(0);
+})->with([
+    'a bill not in the export' => [function (array &$data): void {
+        $data['vendorpayments'][0]['bills'][0]['bill_id'] = 'BILL-ELSEWHERE';
+    }, 'which is not in the export'],
+    'another currency' => [function (array &$data): void {
+        $data['vendorpayments'][0]['currency_code'] = 'USD';
+    }, 'only GHS payments can be imported'],
+    'payments short of what Zoho says was paid' => [function (array &$data): void {
+        $data['vendorpayments'][0]['amount'] = 20;
+        $data['vendorpayments'][0]['bills'][0]['amount_applied'] = 20;
+    }, 'does not hold the vendor payments'],
+    'the payment total does not equal applications plus unused credit' => [function (array &$data): void {
+        $data['vendorpayments'][0]['amount'] = 31;
+        $data['vendorpayments'][0]['unused_amount'] = 5;
+    }, 'applications and unused credit do not add up'],
+    'the application belongs to another vendor' => [function (array &$data): void {
+        $data['vendorpayments'][0]['vendor_id'] = 'V-OTHER';
+    }, 'is allocated to a bill for a different vendor'],
+]);
+
+it('names vendor payment import messages in every plugin locale', function () {
+    foreach (['ar', 'en', 'es', 'fr', 'pt_BR', 'ru', 'sw'] as $locale) {
+        foreach (['currency', 'amounts-do-not-add-up', 'missing-bill', 'vendor-mismatch'] as $name) {
+            expect(Lang::hasForLocale('sales::filament/pages/zoho-import.vendor-payments.'.$name, $locale))->toBeTrue();
+        }
+    }
+});
+
+it('keeps purchase tax mappings separate from sales tax on vendor bills', function () {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $invoice = $data['invoices'][0];
+    $data['bills'] = [array_replace($invoice, ['bill_id' => 'TAX-BILL', 'bill_number' => 'TAX-001', 'vendor_id' => 'V-1', 'status' => 'draft'])];
+    $export = new ZohoExport($data);
+    $mapping = zohoApprovedMapping($this->company, $export);
+    $taxes = $export->lineTaxes();
+    $purchase = array_filter($taxes, fn (array $tax): bool => $tax['purchase']);
+
+    expect($purchase)->not->toBeEmpty();
+
+    foreach ($purchase as $key => $tax) {
+        expect($key)->toStartWith('purchase:');
+        if ($mapping['taxes'][$key]['action'] === 'map') {
+            expect(Tax::withoutGlobalScopes()->findOrFail($mapping['taxes'][$key]['deka_tax_id'])->type_tax_use)
+                ->toBe(TypeTaxUse::PURCHASE);
+        }
+    }
+
+    $key = array_key_first($purchase);
+    $mapping['taxes'][$key]['action'] = 'map';
+    $mapping['taxes'][$key]['deka_tax_id'] = Tax::withoutGlobalScopes()
+        ->where('company_id', $this->company->id)
+        ->where('type_tax_use', TypeTaxUse::SALE)->firstOrFail()->id;
+
+    expect(fn () => zohoImport($this->company, $export, $mapping))
+        ->toThrow(ZohoImportException::class, 'to a tax this company does not have')
+        ->and(Move::withoutGlobalScopes()->where('company_id', $this->company->id)->count())->toBe(0);
+});
+
+it('refuses malformed optional document sections instead of dropping them', function (string $section) {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $data[$section] = 'invalid';
+
+    expect(fn () => ZohoExport::fromJson(json_encode($data)))
+        ->toThrow(ZohoImportException::class, 'invalid "'.$section.'" section');
+})->with(['bills', 'salesreceipts', 'vendorpayments']);
+
+it('computes a taxable vendor bill through the purchase tax builder', function () {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $bill = array_replace($data['invoices'][0], [
+        'bill_id' => 'BILL-TAXED', 'bill_number' => 'VENDOR-TAXED', 'vendor_id' => 'V-1', 'status' => 'draft',
+    ]);
+    foreach ($bill['line_items'] as &$line) {
+        $line['item_id'] = null;
+        $line['account_id'] = 'A-TRAVEL';
+    }
+    unset($line);
+    $data['bills'] = [$bill];
+    $export = new ZohoExport($data);
+    zohoImport($this->company, $export);
+    $move = Move::withoutGlobalScopes()->where('company_id', $this->company->id)->where('move_type', MoveType::IN_INVOICE)->firstOrFail();
+
+    expect($move->state)->toBe(MoveState::DRAFT)
+        ->and((float) $move->amount_total)->toBe((float) $bill['total'])
+        ->and((float) $move->amount_tax)->toBe((float) $bill['tax_total']);
+    foreach ($move->lines()->with('taxes')->get() as $moveLine) {
+        foreach ($moveLine->taxes as $tax) {
+            expect($tax->type_tax_use)->toBe(TypeTaxUse::PURCHASE);
+        }
+    }
+});
+
+it('names vendor bill import messages in every plugin locale', function () {
+    foreach (['ar', 'en', 'es', 'fr', 'pt_BR', 'ru', 'sw'] as $locale) {
+        foreach (['paid', 'status', 'journal', 'tax-template', 'invalid-section', 'monthly'] as $name) {
+            $key = 'sales::filament/pages/zoho-import.vendor-bills.'.$name;
+            expect(Lang::hasForLocale($key, $locale))->toBeTrue();
+        }
+    }
 });
 
 it('proposes a mapping of accounts, taxes, banks, items, contacts and numbering', function () {

@@ -1,5 +1,49 @@
 # UX findings
 
+## Zoho import (2026-11-28, backlog B)
+
+- Review observation, no browser pass: sales receipts already enter through the
+  invoice/payment model, but optional receipts were absent from the export
+  counts. Counts now include receipts and bills. Settled bills have an explicit
+  preflight refusal so an operator cannot mistake them for unpaid liabilities.
+- Vendor advances and overpayments use the existing posted supplier-payment
+  record and its open payable balance; later bill applications come from the
+  export and reconcile that same payment. No separate advance screen is needed.
+## Invoice reminders (2026-11-29, backlog C)
+
+- Review and Livewire tests, no browser pass: overdue posted invoices were
+  unselectable because selection served only draft deletion. They can now be
+  selected for reminders, with a separate refusal preventing posted deletion.
+  The native selection cap is 200 for invoice-list bulk operations, including
+  draft deletion, so select-all cannot load an unbounded posted history.
+- Bulk confirmation states the 200-row bound, skipped ineligible rows and daily
+  deduplication. Automatic controls explain activation without a historical
+  batch and the responsible account. PDFs attach in memory rather than leaving
+  a temporary public file.
+## Customer quick-create currency (2026-11-29, backlog D)
+
+The invoice's short customer dialog now uses the full contact form's optional
+currency field and helper. Quotation quick-create already includes that field
+through CustomerResource; selection now applies the same DocumentCurrency rule.
+No extra required field or modal was added. Reviewed in source; browser pass
+not performed. Regression coverage mounts the actual dialogs.
+## Company Admin Add user (2026-11-29, backlog E)
+
+One modal offers invitation or password setup for the active company. The
+invitation asks for email and one assignable role template; the person supplies
+name and password when accepting. More options keeps the full form for custom
+roles. Seat refusals show a notification because the short form has no seat
+field. Native Filament layout; actual action tests passed, browser review not
+performed. No new CSS or JavaScript.
+## Vendor bill Paid now (2026-11-29, backlog F)
+
+The new bill form shares the invoice's Paid now and journal controls. Its helper
+states that the payment stays draft and must be reviewed, posted and applied.
+The existing Payments tab exposes the draft without pretending the bill is
+paid. A no-lines confirmation shows the existing warning and rolls back the
+create. Service validation appears on the form and in a notification if a
+permission change hid the field. Native Filament controls; browser pass not run.
+
 ## Recurring invoices (2026-11-26, plan #10 Z4)
 
 | # | Seen | Proposal | Effort | Status |

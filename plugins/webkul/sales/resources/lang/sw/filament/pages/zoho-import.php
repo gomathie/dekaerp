@@ -102,6 +102,22 @@ return [
         'differences' => 'Safu :count zinatofautiana.',
     ],
 
+    'vendor-bills' => [
+        'paid' => 'Bili :bill imelipwa katika Zoho, lakini faili la uhamishaji halina malipo ya wauzaji yanayoilipa. Hamisha pia malipo ya wauzaji.',
+        'status' => 'Bili ya muuzaji ina hali isiyotumika.',
+        'journal' => 'Kampuni haina jarida linalolingana la ankara au bili.',
+        'tax-template' => 'Kampuni haina kodi inayolingana yenye akaunti ya kunakili; sanidi VAT kwanza.',
+        'invalid-section' => 'Faili la uhamishaji lina sehemu ":section" isiyo sahihi.',
+        'monthly' => 'Bili za wauzaji kwa mwezi',
+    ],
+
+    'vendor-payments' => [
+        'currency' => ':payment si kwa :currency; malipo kwa :currency pekee yanaweza kuingizwa.',
+        'amounts-do-not-add-up' => 'Mgao na salio lisilotumika la :payment havilingani na jumla ya malipo.',
+        'missing-bill' => ':payment inalipa bili :bill, ambayo haipo kwenye faili la uhamishaji.',
+        'vendor-mismatch' => ':payment imegawiwa kwa bili ya msambazaji mwingine.',
+    ],
+
     'errors' => [
         'empty-file' => 'Faili lililopakiwa halikuweza kusomwa.',
         'no-run'     => 'Pakia faili kwanza.',

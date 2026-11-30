@@ -18,6 +18,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Webkul\Account\Models\PaymentTerm;
 use Webkul\Account\Services\SaleCurrencyQuestion;
+use Webkul\Account\Support\DocumentCurrency;
 use Webkul\Field\Filament\Forms\Components\ProgressStepper as FormProgressStepper;
 use Webkul\Sale\Enums\OrderState;
 use Webkul\Sale\Filament\Clusters\Orders\Resources\CustomerResource;
@@ -79,11 +80,18 @@ class QuotationForm
                                             ->required()
                                             ->createOptionForm(fn (Schema $schema) => CustomerResource::form($schema))
                                             ->live()
-                                            ->afterStateUpdated(function (Set $set, $state) {
+                                            ->afterStateUpdated(function (Set $set, Get $get, $state, $livewire): void {
                                                 $partner = $state ? Partner::find($state) : null;
 
                                                 $set('user_id', $partner?->user?->id);
                                                 $set('payment_term_id', $partner?->propertyPaymentTerm?->id);
+                                                // A newly created customer's usable currency follows the same rule as invoices.
+                                                $currencyId = DocumentCurrency::ofContact($partner?->getKey(), (int) ($get('company_id') ?: current_company_id()));
+                                                $current = $get('currency_id');
+                                                if ($currencyId && (int) $current !== $currencyId) {
+                                                    $set('currency_id', $currencyId);
+                                                    QuotationResource::afterCurrencyUpdated($set, $get, $currencyId, $current, $livewire);
+                                                }
                                             })
                                             ->disabled(fn ($record): bool => $record?->locked || in_array($record?->state, [OrderState::SALE, OrderState::CANCEL]))
                                             ->columnSpan(1)

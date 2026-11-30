@@ -54,6 +54,13 @@ class ZohoExport
             }
         }
 
+        foreach (['salesreceipts', 'bills', 'vendorpayments'] as $section) {
+            // A malformed optional section must never silently omit documents.
+            if (array_key_exists($section, $data) && ! is_array($data[$section])) {
+                throw new ZohoImportException(__('sales::filament/pages/zoho-import.vendor-bills.invalid-section', ['section' => $section]));
+            }
+        }
+
         return new self($data);
     }
 
@@ -67,7 +74,7 @@ class ZohoExport
         $day = $cutoff->format('Y-m-d');
         $data = $this->data;
 
-        foreach (['estimates', 'invoices', 'customerpayments', 'expenses', 'banktransactions', 'salesreceipts', 'journals'] as $section) {
+        foreach (['estimates', 'invoices', 'bills', 'customerpayments', 'vendorpayments', 'expenses', 'banktransactions', 'salesreceipts', 'journals'] as $section) {
             if (! is_array($data[$section] ?? null)) {
                 continue;
             }
@@ -267,6 +274,33 @@ class ZohoExport
         return $this->chronological('expenses');
     }
 
+    /** @return list<array<string, mixed>> */
+    public function bills(): array
+    {
+        return is_array($this->data['bills'] ?? null) ? $this->chronological('bills') : [];
+    }
+
+    /**
+     * Money paid to vendors against bills, oldest first. Optional: an export
+     * without the section has none. Each row names the bank or cash account
+     * it was paid from as `paid_through_account_id` (Zoho's field; an older
+     * export's `account_id` is read the same way).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function vendorPayments(): array
+    {
+        if (! is_array($this->data['vendorpayments'] ?? null)) {
+            return [];
+        }
+
+        return array_map(fn (array $payment): array => array_replace($payment, [
+            'paid_through_account_id' => $payment['paid_through_account_id'] ?? $payment['account_id'] ?? null,
+            'unused_amount'           => (float) ($payment['unused_amount'] ?? $payment['balance'] ?? 0),
+            'bills'                   => $payment['bills'] ?? [],
+        ]), $this->chronological('vendorpayments'));
+    }
+
     /**
      * Zoho bank transaction types that are the bank side of a document the
      * import already records (a customer payment, an expense...). Recording
@@ -308,6 +342,7 @@ class ZohoExport
         $documentIds = array_flip(array_map('strval', [
             ...array_column($this->payments(), 'payment_id'),
             ...array_column($this->expenses(), 'expense_id'),
+            ...array_column($this->vendorPayments(), 'payment_id'),
             ...array_map(fn (array $receipt): string => (string) ($receipt['sales_receipt_id'] ?? $receipt['receipt_id'] ?? ''), $this->salesReceipts()),
         ]));
 
@@ -387,7 +422,7 @@ class ZohoExport
         $known = $this->taxes();
         $found = [];
 
-        foreach ([...$this->invoices(), ...$this->estimates()] as $document) {
+        foreach ([...$this->invoices(), ...$this->estimates(), ...$this->bills()] as $document) {
             $inclusive = (bool) ($document['is_inclusive_tax'] ?? false);
 
             foreach ($document['line_items'] ?? [] as $line) {
@@ -397,7 +432,7 @@ class ZohoExport
                     continue;
                 }
 
-                $key = static::taxKey($taxId, $inclusive);
+                $key = static::taxKey($taxId, $inclusive, isset($document['bill_id']));
 
                 if (isset($found[$key])) {
                     $found[$key]['used']++;
@@ -428,6 +463,7 @@ class ZohoExport
                 }
 
                 $found[$key] = [
+                    'purchase'    => isset($document['bill_id']),
                     'key'         => $key,
                     'zoho_tax_id' => $taxId,
                     'zoho_name'   => (string) ($line['tax_name'] ?? ($known[$taxId]['tax_name'] ?? $taxId)),
@@ -444,9 +480,9 @@ class ZohoExport
         return $found;
     }
 
-    public static function taxKey(string $zohoTaxId, bool $inclusive): string
+    public static function taxKey(string $zohoTaxId, bool $inclusive, bool $purchase = false): string
     {
-        return $zohoTaxId.($inclusive ? ':inclusive' : ':exclusive');
+        return ($purchase ? 'purchase:' : '').$zohoTaxId.($inclusive ? ':inclusive' : ':exclusive');
     }
 
     /**
@@ -466,7 +502,7 @@ class ZohoExport
             $usage[$accountId] = ($usage[$accountId] ?? 0) + 1;
         };
 
-        foreach ([...$this->invoices(), ...$this->estimates()] as $document) {
+        foreach ([...$this->invoices(), ...$this->estimates(), ...$this->bills()] as $document) {
             foreach ($document['line_items'] ?? [] as $line) {
                 $count($line['account_id'] ?? null);
             }
@@ -478,12 +514,23 @@ class ZohoExport
             }
         }
 
+        foreach ($this->bills() as $bill) {
+            if (! in_array($bill['status'], ['draft', 'void'], true)) {
+                $count($this->payableAccountId());
+            }
+        }
+
         foreach ($this->payments() as $payment) {
             $count($payment['account_id'] ?? null);
 
             if ((float) ($payment['tax_amount_withheld'] ?? 0) !== 0.0) {
                 $count($payment['tax_account_id'] ?? null);
             }
+        }
+
+        foreach ($this->vendorPayments() as $payment) {
+            $count($payment['paid_through_account_id']);
+            $count($this->payableAccountId());
         }
 
         foreach ($this->expenses() as $expense) {
@@ -531,20 +578,38 @@ class ZohoExport
     }
 
     /**
+     * Zoho's vendor payables account; vendor payments debit this account,
+     * including the unused credit that remains open for later bills.
+     */
+    public function payableAccountId(): ?string
+    {
+        foreach ($this->accounts() as $id => $account) {
+            if (($account['account_type'] ?? '') === 'accounts_payable') {
+                return (string) $id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @return array<string, int>
      */
     public function counts(): array
     {
         return [
-            'accounts'   => count($this->data['chartofaccounts']),
-            'taxes'      => count($this->data['taxes']),
-            'banks'      => count($this->data['bankaccounts']),
-            'items'      => count($this->data['items']),
-            'contacts'   => count($this->data['contacts']),
-            'estimates'  => count($this->data['estimates']),
-            'invoices'   => count($this->data['invoices']),
-            'payments'   => count($this->data['customerpayments']),
-            'expenses'   => count($this->data['expenses']),
+            'accounts'        => count($this->data['chartofaccounts']),
+            'taxes'           => count($this->data['taxes']),
+            'banks'           => count($this->data['bankaccounts']),
+            'items'           => count($this->data['items']),
+            'contacts'        => count($this->data['contacts']),
+            'estimates'       => count($this->data['estimates']),
+            'invoices'        => count($this->data['invoices']),
+            'payments'        => count($this->data['customerpayments']),
+            'expenses'        => count($this->data['expenses']),
+            'receipts'        => count($this->salesReceipts()),
+            'bills'           => count($this->bills()),
+            'vendor_payments' => count($this->vendorPayments()),
         ];
     }
 

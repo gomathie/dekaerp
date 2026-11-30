@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.2 — 2026-11-30
+
+### Improvements
+
+- Zoho import brings in vendor bills, paid or not, with the vendor payments that settle them, and money paid to a vendor in advance, which stays as credit with that vendor. The comparison checks them month by month and in the bank balances.
+- Choose a default currency when adding a customer from an invoice. Invoices and quotations follow the customer's usable currency.
+
 # CHANGELOG — v1.18.1 — 2026-11-27
 
 ### Fixes

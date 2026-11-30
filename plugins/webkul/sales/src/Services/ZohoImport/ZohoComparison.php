@@ -54,6 +54,7 @@ class ZohoComparison
             ...$this->invoicesByStatus(),
             ...$this->salesByMonth(),
             ...$this->expensesByMonth(),
+            ...$this->billsByMonth(),
             ...$this->trialBalance(),
         ];
     }
@@ -91,6 +92,11 @@ class ZohoComparison
             $zoho[] = ['kind' => 'invoice', 'zoho_type' => 'invoice', 'zoho_id' => (string) $invoice['invoice_id'], 'number' => (string) $invoice['invoice_number'], 'date' => (string) $invoice['date'], 'partner_id' => $partners[(string) $invoice['customer_id']] ?? null, 'partner' => $names[(string) $invoice['customer_id']] ?? '', 'amount' => (float) $invoice['total']];
         }
 
+        foreach ($export->vendorPayments() as $payment) {
+            // One Zoho payment is one bank movement; applied and unused portions share its full amount.
+            $zoho[] = ['kind' => 'payment', 'zoho_type' => 'vendor_payment', 'zoho_id' => (string) $payment['payment_id'], 'number' => 'vendor payment '.$payment['payment_number'], 'date' => (string) $payment['date'], 'partner_id' => $partners[(string) ($payment['vendor_id'] ?? '')] ?? null, 'partner' => $names[(string) ($payment['vendor_id'] ?? '')] ?? '', 'amount' => (float) $payment['amount']];
+        }
+
         foreach ($export->payments() as $payment) {
             foreach ($payment['invoices'] as $application) {
                 $zoho[] = ['kind' => 'payment', 'zoho_type' => 'payment', 'zoho_id' => $payment['payment_id'].':'.$application['invoice_id'], 'number' => 'payment '.$payment['payment_number'], 'date' => (string) $payment['date'], 'partner_id' => $partners[(string) ($payment['customer_id'] ?? '')] ?? null, 'partner' => $names[(string) ($payment['customer_id'] ?? '')] ?? '', 'amount' => (float) $application['amount_applied']];
@@ -99,6 +105,14 @@ class ZohoComparison
 
         foreach ($export->expenses() as $expense) {
             $zoho[] = ['kind' => 'expense', 'zoho_type' => 'expense', 'zoho_id' => (string) $expense['expense_id'], 'number' => (string) ($expense['account_name'] ?? 'expense'), 'date' => (string) $expense['date'], 'partner_id' => $partners[(string) ($expense['vendor_id'] ?? '')] ?? null, 'partner' => $names[(string) ($expense['vendor_id'] ?? '')] ?? '', 'amount' => (float) $expense['total']];
+        }
+
+        foreach ($export->bills() as $bill) {
+            if (in_array($bill['status'], ['draft', 'void'], true)) {
+                continue;
+            }
+
+            $zoho[] = ['kind' => 'expense', 'zoho_type' => 'bill', 'zoho_id' => (string) $bill['bill_id'], 'number' => (string) $bill['bill_number'], 'date' => (string) $bill['date'], 'partner_id' => $partners[(string) $bill['vendor_id']] ?? null, 'partner' => $names[(string) $bill['vendor_id']] ?? '', 'amount' => (float) $bill['total']];
         }
 
         $records = DB::table('sales_zoho_import_records')
@@ -177,7 +191,7 @@ class ZohoComparison
 
         $payments = DB::table('accounts_account_payments')
             ->where('company_id', $this->company->id)
-            ->where('payment_type', 'inbound')
+            ->whereIn('payment_type', ['inbound', 'outbound'])
             ->whereNotNull('move_id')
             ->whereIn('move_id', DB::table('accounts_account_moves')->where('state', MoveState::POSTED->value)->select('id'))
             ->get(['id', 'name', 'date', 'partner_id', 'amount']);
@@ -557,6 +571,30 @@ class ZohoComparison
         return array_map(fn (string $key) => $this->row('Expenses by account and month', $key, (float) ($zoho[$key] ?? 0), (float) ($deka[$key] ?? 0)), $keys);
     }
 
+    /** @return list<array<string, mixed>> */
+    protected function billsByMonth(): array
+    {
+        $zoho = collect($this->export->bills())
+            ->reject(fn (array $bill): bool => in_array($bill['status'], ['draft', 'void'], true))
+            ->groupBy(fn (array $bill): string => substr($bill['date'], 0, 7))
+            ->map(fn ($bills): float => (float) $bills->sum('total'))->all();
+        $moves = DB::table('accounts_account_moves')
+            ->where('company_id', $this->company->id)
+            ->where('state', MoveState::POSTED->value)
+            ->where('move_type', MoveType::IN_INVOICE->value)
+            ->get(['invoice_date', 'amount_total']);
+        $deka = [];
+
+        foreach ($moves as $move) {
+            $month = substr((string) $move->invoice_date, 0, 7);
+            $deka[$month] = ($deka[$month] ?? 0) + (float) $move->amount_total;
+        }
+        $months = array_unique([...array_keys($zoho), ...array_keys($deka)]);
+        sort($months);
+
+        return array_map(fn (string $month): array => $this->row(__('sales::filament/pages/zoho-import.vendor-bills.monthly'), $month, (float) ($zoho[$month] ?? 0), (float) ($deka[$month] ?? 0)), $months);
+    }
+
     /**
      * Zoho's ledger rebuilt from its documents, per DEKA account code,
      * against DEKA's posted ledger.
@@ -611,12 +649,41 @@ class ZohoComparison
             }
         }
 
+        $payableAccount = $this->export->accounts()[$this->export->payableAccountId() ?? ''] ?? null;
+
+        foreach ($this->export->vendorPayments() as $payment) {
+            // The bank paid the full amount; unapplied value remains a debit credit on payables.
+            $add($payment['paid_through_account_id'], -(float) $payment['amount']);
+            $add($payableAccount['account_id'] ?? null, (float) $payment['amount']);
+        }
+
         foreach ($this->export->expenses() as $expense) {
             foreach ($expense['line_items'] as $line) {
                 $add($line['account_id'], (float) $line['amount']);
             }
 
             $add($expense['paid_through_account_id'], -(float) $expense['total']);
+        }
+
+        foreach ($this->export->bills() as $bill) {
+            if (in_array($bill['status'], ['draft', 'void'], true)) {
+                continue;
+            }
+
+            $add($payableAccount['account_id'] ?? null, -(float) $bill['total']);
+            $lines = 0.0;
+
+            foreach ($bill['line_items'] as $index => $line) {
+                $amount = $index === array_key_last($bill['line_items']) ? (float) $bill['sub_total'] - $lines : (float) $line['item_total'];
+                $lines += $amount;
+                $add($line['account_id'], $amount);
+            }
+
+            $component = $bill['line_items'][0]['line_item_taxes'][0]['tax_id'] ?? null;
+
+            if ((float) ($bill['tax_total'] ?? 0) !== 0.0) {
+                $add($taxAccounts[$component] ?? null, (float) $bill['tax_total']);
+            }
         }
 
         foreach ($this->export->bankTransactions() as $transaction) {

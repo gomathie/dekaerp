@@ -658,8 +658,8 @@ name, e-mail, and an access level per app.
    Built 2026-11-27 for customer invoices (D1). New bills were not changed.
 6. **Skip the currency question when the customer has a default
    currency**, and add Currency to the customer "+". (S, after D2)
-   The invoice chips are built (D2). Currency on the customer "+" is not
-   on this branch.
+   The invoice chips are built (D2). Currency on the customer "+" is now built
+   on `feature/quick-customer-currency` (2026-11-29); verification in its change log.
 7. **Invoice and bill form: Journal, Payment Term/Due Date, Accounting Date,
    Recipient Bank and Payment Reference under "More options"**; Bill Date
    defaults to today; one empty line open. (S)

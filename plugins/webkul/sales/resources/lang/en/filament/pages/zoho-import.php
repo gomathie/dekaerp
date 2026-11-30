@@ -102,6 +102,22 @@ return [
         'differences' => ':count rows differ.',
     ],
 
+    'vendor-bills' => [
+        'paid' => 'Bill :bill is paid in Zoho, but the export does not hold the vendor payments that settle it. Export the vendor payments too.',
+        'status' => 'The vendor bill has an unsupported status.',
+        'journal' => 'The company has no matching invoice or bill journal.',
+        'tax-template' => 'The company has no matching tax with an account to copy; set up its VAT first.',
+        'invalid-section' => 'The export file has an invalid ":section" section.',
+        'monthly' => 'Vendor bills by month',
+    ],
+
+    'vendor-payments' => [
+        'currency' => ':payment is not in :currency; only :currency payments can be imported.',
+        'amounts-do-not-add-up' => ':payment applications and unused credit do not add up to its total.',
+        'missing-bill' => ':payment pays bill :bill, which is not in the export.',
+        'vendor-mismatch' => ':payment is allocated to a bill for a different vendor.',
+    ],
+
     'errors' => [
         'empty-file' => 'The uploaded file could not be read.',
         'no-run'     => 'Upload an export first.',

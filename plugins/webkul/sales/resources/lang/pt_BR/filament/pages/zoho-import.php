@@ -102,6 +102,22 @@ return [
         'differences' => ':count linhas diferem.',
     ],
 
+    'vendor-bills' => [
+        'paid' => 'A fatura :bill está paga no Zoho, mas a exportação não contém os pagamentos a fornecedores que a quitam. Exporte também os pagamentos a fornecedores.',
+        'status' => 'A fatura de fornecedor tem um status não suportado.',
+        'journal' => 'A empresa não tem um diário de faturas correspondente.',
+        'tax-template' => 'A empresa não tem um imposto correspondente com uma conta para copiar; configure primeiro o IVA.',
+        'invalid-section' => 'O arquivo exportado tem uma seção ":section" inválida.',
+        'monthly' => 'Faturas de fornecedores por mês',
+    ],
+
+    'vendor-payments' => [
+        'currency' => ':payment não está em :currency; só pagamentos em :currency podem ser importados.',
+        'amounts-do-not-add-up' => 'As aplicações e o crédito não utilizado de :payment não correspondem ao valor total.',
+        'missing-bill' => ':payment paga a fatura :bill, que não está na exportação.',
+        'vendor-mismatch' => ':payment está aplicado a uma fatura de outro fornecedor.',
+    ],
+
     'errors' => [
         'empty-file' => 'Não foi possível ler o arquivo enviado.',
         'no-run'     => 'Envie uma exportação primeiro.',
