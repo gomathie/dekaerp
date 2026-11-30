@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, D16 SMS piece: per-company SMS providers
+
+- **Why:** finish D16's app-wide provider rule so SMS can use the company that owns the business record, including queued payment notifications.
+- **How:** support owns `CompanySms` and the `SmsDriver` contract. A company can configure Twilio, Africa's Talking or mNotify BMS with encrypted options, through the existing company Email and SMS action; MSG91 stays the application default. The provider is tested before saving. Drivers use documented HTTPS APIs: [Twilio Messages](https://www.twilio.com/docs/messaging/api/message-resource), [Africa's Talking Messaging](https://developers.africastalking.com/docs/sms/overview) and [mNotify BMS](https://developer.bms.africa/). `Msg91Service` now delegates to the resolver. Sales payment SMS selects by `order.company_id`, never the actor's current company.
+- **Benefit:** tenant SMS uses the tenant's selected sender, while unconfigured companies retain MSG91.
+- **Trade-off / risk:** failed company SMS never falls back to MSG91; only a safe failure code and time are stored and Sentry receives no secret, body or raw provider response. mNotify BMS's quick endpoint can report internationally dropped recipients; those sends are treated as failed. Its delivery/approval and destination coverage remains subject to the provider account. All provider requests were faked; live credentials and delivery were not tested.
+- **Verification actually run:** DB `aureuserp_testing_d16_sms`. `CompanySmsTest` 11 passed, 266 assertions; isolated corrected E.164-message test 1 passed, 4 assertions; `SmsPaymentTotalsTest` 2 passed, 6 assertions; `CrossCompanyParentReadTest` 2 passed, 3 assertions; `CompanyMailServerTest` 13 passed, 95 assertions. Pint passed. PHP syntax passed for all seven locale files. The initial `CompanySmsTest` run had 10 passed and 1 failed because the invalid-number message used the wrong translation key; corrected and verified in the full rerun.
+- **Rollback:** revert the D16 SMS commit and the follow-up translation-key correction. The migration only adds `support_company_sms_providers`; remove it only after disabling this feature and confirming no company settings need retaining.
+
 ## 2026-11-30, D16 email piece: a company's own mail server
 
 - **Why:** D16 (user 2026-11-11), started 2026-11-30 with the user's choices: a button on the company page, email first, then SMS (Twilio, Africa's Talking, mNotify BMS).

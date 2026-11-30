@@ -6,14 +6,14 @@ use Illuminate\Support\Collection;
 use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Events\MovePaid;
 use Webkul\Account\Models\Move;
-use Webkul\PluginManager\Package;
 use Webkul\Partner\Models\Partner;
+use Webkul\PluginManager\Package;
 use Webkul\Sale\Models\Order;
-use Webkul\Sale\Services\Msg91Service;
+use Webkul\Support\Services\CompanySms;
 
 class SendSMSNotificationListener
 {
-    public function __construct(private Msg91Service $sms) {}
+    public function __construct(private CompanySms $sms) {}
 
     public function handle(MovePaid $event): void
     {
@@ -55,13 +55,16 @@ class SendSMSNotificationListener
         $customerMobile = $customer?->mobile ?? $customer?->phone;
 
         if ($customerMobile) {
-            $this->sms->send($customerMobile, $customerMessage);
+            $this->sms->send((int) $order->company_id, $customerMobile, $customerMessage);
         }
 
         $adminMobile = config('services.msg91.admin_mobile');
 
         if ($adminMobile) {
-            $this->sms->send($adminMobile, $adminMessage);
+            // DEKA's own admin number (application config): DEKA's provider
+            // sends it, never the client's, which would spend the client's
+            // SMS credit on DEKA's notice (review 2026-11-30).
+            $this->sms->send(null, $adminMobile, $adminMessage);
         }
     }
 

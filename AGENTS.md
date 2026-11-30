@@ -1811,13 +1811,13 @@ log named):
     failed with "550-From header sender domain not verified" for every tenant
     address (Sentry 158147606). The author is still the From **name**.
   - Tests: `chatter/tests/Feature/MailSenderTest.php`.
-  - *Planned change (user decision D16, 2026-11-11; `docs/logistics-plan.md`
-    §6a; not built):* a Super Admin may give a company its own SMTP, and SMS
-    provider. Once set, all of that company's mail and SMS use it, chosen by
+  - *Protected decision (user decision D16, 2026-11-11; `docs/logistics-plan.md`
+    §6a):* a Super Admin may give a company its own SMTP and SMS provider.
+    Once set, all of that company's mail and SMS use it, chosen by
     the **record's** company. The From is then that company's configured
     address. Without one, nothing changes: the application SMTP and
-    `mail.from.address` are used. Build it as one resolver that every sender
-    calls. Do not change the From rule above until that resolver exists.
+    `mail.from.address` are used. Every sender resolves through the support
+    service using the record's company; do not select transport from the actor.
     If a company's own server or SMS provider fails, **never** fall back to
     the application's (user, 2026-11-11). Record the failure for the Super
     Admin, without secrets, and leave the message failed so it can be retried.
@@ -1830,8 +1830,15 @@ log named):
     company page; a test message must pass before it is used, a failed test
     changes nothing, and local or private hosts are refused (SSRF). The
     password is encrypted and never shown. Test: support
-    `Workflows/CompanyMailServerTest`. SMS (Twilio, Africa's Talking, mNotify
-    BMS) is the next piece.
+    `Workflows/CompanyMailServerTest`. For SMS, Twilio, Africa's Talking and
+    mNotify BMS are the company choices; MSG91 remains DEKA's default. The
+    options bag is encrypted, and a provider test must pass before it is saved
+    active. An active company provider failure never falls back to MSG91; store
+    only a safe failure code/time and report without credentials, message body
+    or provider response. `CompanySms::send()` resolves by the business
+    record's company. Tests: support `Workflows/CompanySmsTest`, sales
+    `Workflows/SmsPaymentTotalsTest` and
+    `Workflows/CrossCompanyParentReadTest`.
   - A tampered Livewire update is a client error, not a server fault:
     `CannotUpdateLockedPropertyException` is excluded from reporting and answers
     400 (`bootstrap/app.php`). Sentry 151536596 came from an unauthenticated

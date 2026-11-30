@@ -1,5 +1,15 @@
 # UX findings
 
+## Company Email and SMS settings (2026-11-30, D16)
+
+- Review only, no browser pass: one company action handles email and SMS. Its
+  email section starts selected to preserve the existing mail-server flow, so
+  an admin setting up SMS alone must turn off the email toggle. Separate
+  section actions or a clearer initial choice could make single-channel
+  changes more obvious. If email saves successfully before the SMS test fails,
+  the action has partial success; make that state explicit in the dialog. Verify
+  both cases in a browser before redesigning it.
+
 ## Zoho import (2026-11-28, backlog B)
 
 - Review observation, no browser pass: sales receipts already enter through the
