@@ -1,5 +1,34 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-11-30, CR-10: enforce customer portal entitlement
+
+- **Why:** the Website entitlement middleware existed and its company check
+  was tested, but the customer panel never registered it. A customer whose
+  company's Website grant had been removed could continue opening the portal.
+- **How:** register `Authenticate` followed by
+  `EnsureCustomerPortalIsEntitled` in the customer panel's persistent
+  `authMiddleware`, so authenticated page and Livewire requests use the same
+  entitlement check. Shared contacts without a company keep the existing
+  access rule. A SupportFeature test pins the middleware registration and its
+  order. A SecurityFeature test mock now targets `Mail::mailer()->to()` used by
+  `CompanyMailer`; the previous facade-level `Mail::to()` expectation no longer
+  intercepted that sender.
+- **Benefit:** revoking Website access takes effect on the customer's next
+  authenticated portal request while company-less shared contacts remain
+  usable.
+- **Trade-off / risk:** authenticated customers without their company's Website
+  grant now receive the existing 403 refusal, including already-open Livewire
+  sessions. Login and password-reset routes remain outside the auth middleware.
+- **Verification actually run:** `PanelMiddlewareTest.php` passed, 3 tests / 10
+  assertions, on `aureuserp_testing_cr10` (104.26s). Corrected
+  `CompanyOnboardingTest` mail-failure case passed, 1 test / 5 assertions, on
+  `aureuserp_testing_cr10_security_retry` (94.44s). The full SecurityFeature
+  run before the test-only mock correction was 217 passed / 1 failed / 919
+  assertions; full required-suite runs are pending.
+- **Rollback:** remove the customer panel's entitlement middleware registration
+  and its SupportFeature test; restore the prior mailer mock only if reverting
+  the D16 mailer is also intended.
+
 ## 2026-11-30, D16 SMS piece: per-company SMS providers
 
 - **Why:** finish D16's app-wide provider rule so SMS can use the company that owns the business record, including queued payment notifications.

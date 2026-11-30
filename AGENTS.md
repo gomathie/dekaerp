@@ -1045,6 +1045,13 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
   portal entitlement from the authenticated Partner's own `company_id`, not
   internal `CompanyContext`. Plugin API routes already receive the shared
   `plugin.entitlement:<plugin>` middleware.
+- The customer panel enforces Website entitlement in `authMiddleware`, after
+  `Filament\\Http\\Middleware\\Authenticate`, with persistent middleware so
+  Livewire requests recheck it. Keep shared Partners (`company_id = null`)
+  eligible, and never move this check into `WebsitePlugin::register()`; a
+  company with a revoked Website grant must lose portal access on its next
+  authenticated request. Test: Support `PanelMiddlewareTest` and Plugin Manager
+  `PluginEntitlementGuardTest`.
 - Product root-category provisioning is infrastructure. The products plugin's
   `Company::created` observer must create it before or after the Products grant
   is synchronized; never gate the provisioner on that grant. ProductFeature
@@ -2845,6 +2852,9 @@ REFERENCES
   packages, handoff log.
 • docs/completed/unified-product-resource-plan.md — cross-plugin product-resource plan.
 • docs/planned/07-landing-page-brief.md — public landing-page scope and constraints.
+  The landing page itself is a separate repository, `gomathie/deka-landing`,
+  in the sibling folder `DEV PROJECTS/DEKA ERP/deka-landing` (user,
+  2026-11-30). Make landing-page changes there; never add it to `dekaerp`.
 • docs/running-tests.md — how to run tests.
 • docs/completed/harness2-integration.md — assessment of Google's Harness² framework: why
   it cannot integrate with this repo or agent, plus the repo-owned evaluation
