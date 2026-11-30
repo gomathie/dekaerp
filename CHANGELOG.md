@@ -10,7 +10,11 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
-- A customer whose company has lost Website access is now blocked from the portal on the next request; shared contacts without a company remain able to sign in.
+# CHANGELOG — v1.18.5 — 2026-11-30
+
+### Fixes
+
+- [Security] A customer whose company has lost Website access is now blocked from the portal on the next request; shared contacts without a company remain able to sign in.
 
 # CHANGELOG — v1.18.4 — 2026-11-30
 
