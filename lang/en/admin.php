@@ -7,7 +7,6 @@ return [
         'sale'          => 'Sales',
         'purchase'      => 'Purchase',
         'invoice'       => 'Invoices',
-        'expenditure'   => 'Expenditure',
         'accounting'    => 'Accounting',
         'inventory'     => 'Inventory',
         'logistics'     => 'Logistics',

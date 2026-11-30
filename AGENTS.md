@@ -1512,20 +1512,6 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
-• Sending a draft customer invoice confirms it, 2026-11-30 (TRACE365, user;
-  Zoho "Mark as sent"): `PrintAndSendAction::sendsDraft()` shows Send on a
-  draft only when Confirm would post with one click (no unused-credit or
-  currency question); the send confirms through `AccountFacade::confirmMove()`
-  and rebuilds the PDF before mailing. A refused confirm sends nothing. Test:
-  accounts `InvoiceEmailMessageTest` "confirms a draft customer invoice".
-
-• Tax shown per document, 2026-11-30 (TRACE365, user): the subtotal and
-  tax rows (and the purchase prints' Taxes column) show only when the
-  document carries tax; otherwise the total stands alone. On screen the rule
-  is `$totalTax != 0`; printed documents use their tax rows
-  (`MoveDocument`, `OrderDocument`) and purchase prints a line with taxes.
-  Tests: accounts `PrintedDocumentTest`, sales `QuotationDocumentTest`.
-
 • One Settings list, 2026-11-30 (TRACE365, user): Companies, Users, Roles,
   Teams, Custom fields, Sequences, the company billing account and the Zoho
   pages are in the `Support\Filament\Clusters\Settings` cluster under
@@ -2289,11 +2275,6 @@ log named):
     permissions and module switches are unchanged.
   - Test: sales `PluginEntitlementTest` "shows invoices under sales only
     while the company has sales".
-  - *Superseded for bills 2026-11-30 (TRACE365, user):* the Vendors cluster
-    (supplier bills, expenses, vendor payments) is its own sidebar module,
-    `NavigationGroup::Expenditure`, whether or not the company has
-    Purchases. Purchase keeps purchase orders. Test: sales
-    `PluginEntitlementTest` "shows bills and expenses as Expenditure".
   - *Superseded for invoices 2026-11-23 (user, hotfix v1.16.6):* customer
     invoices (the Customers cluster) stay in the Invoices group, first, with
     or without Sales. Moved under Sales, they left only Configuration in the

@@ -7,7 +7,6 @@ return [
         'sale'          => 'المبيعات',
         'purchase'      => 'المشتريات',
         'invoice'       => 'الفواتير',
-        'expenditure'   => 'المصروفات',
         'accounting'    => 'المحاسبة',
         'inventory'     => 'المخزون',
         'logistics'     => 'اللوجستيات',

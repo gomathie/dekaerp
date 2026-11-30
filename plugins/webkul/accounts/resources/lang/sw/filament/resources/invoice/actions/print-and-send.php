@@ -2,7 +2,6 @@
 
 return [
     'title' => 'Chapisha na tuma',
-    'confirms-draft' => 'Kutuma kunathibitisha ankara hii: inaacha kuwa rasimu na kupata namba yake.',
 
     'modal' => [
         'title' => 'Hakiki ankara',

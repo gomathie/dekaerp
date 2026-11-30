@@ -262,12 +262,6 @@
             </table>
 
             <!-- Items Table -->
-            @php
-                // Tax per document (TRACE365, user 2026-11-30): the Taxes column
-                // and the computation only when a line carries a tax.
-                $hasTax = $record->lines->contains(fn ($line) => $line->taxes->isNotEmpty());
-            @endphp
-
             @if (! $record->lines->isEmpty())
                 <table class="items-table">
                     <thead>
@@ -276,9 +270,7 @@
                             <th>{{ __('purchases::app.documents.quantity') }}</th>
                             <th>{{ __('purchases::app.documents.unit-price') }}</th>
                             <th>{{ __('purchases::app.documents.discount') }}</th>
-                            @if ($hasTax)
-                                <th>{{ __('purchases::app.documents.taxes') }}</th>
-                            @endif
+                            <th>{{ __('purchases::app.documents.taxes') }}</th>
                             <th>{{ __('purchases::app.documents.amount') }}</th>
                         </tr>
                     </thead>
@@ -290,9 +282,7 @@
                                 <td>{{ $item->product_qty.' '.$item->uom->name }}</td>
                                 <td>{{ money($item->price_unit, $record->currency->name) }}</td>
                                 <td>{{ round($item->discount, 2) }}%</td>
-                                @if ($hasTax)
-                                    <td>{{ $item->taxes->pluck('name')->implode(', ') }}</td>
-                                @endif
+                                <td>{{ $item->taxes->pluck('name')->implode(', ') }}</td>
                                 <td>{{ money($item->price_subtotal, $record->currency->name) }}</td>
                             </tr>
                         @endforeach
@@ -301,7 +291,6 @@
 
                 <!-- Summary Table -->
                 <table class="summary-table">
-                    @if ($hasTax)
                     <tr>
                         <td>{{ __('purchases::app.documents.untaxed-amount') }}</td>
                         <td style="text-align: right;">{{ money($record->untaxed_amount, $record->currency->name) }}</td>
@@ -311,7 +300,6 @@
                         <td>{{ __('purchases::app.documents.tax') }}</td>
                         <td style="text-align: right;">{{ money($record->tax_amount, $record->currency->name) }}</td>
                     </tr>
-                    @endif
 
                     <tr class="total-row">
                         <td>{{ __('purchases::app.documents.total') }}</td>

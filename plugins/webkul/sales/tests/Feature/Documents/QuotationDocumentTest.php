@@ -50,14 +50,3 @@ it('prints a quotation with each tax on its own line and a real PDF', function (
     expect($html)->toContain($order->name)
         ->and(Pdf::loadHTML($html)->output())->toStartWith('%PDF');
 });
-
-it('prints a quotation without tax as the total alone', function (): void {
-    // Tax per document (TRACE365, user 2026-11-30).
-    $order = SaleHelper::order();
-    SaleHelper::line($order, AccountHelper::product(), qty: 1, priceUnit: 500);
-    $order = SaleHelper::compute($order)->refresh();
-
-    $labels = collect(OrderDocument::data($order)['totals'])->pluck('label')->all();
-
-    expect($labels)->toBe([__('support::documents.total')]);
-});

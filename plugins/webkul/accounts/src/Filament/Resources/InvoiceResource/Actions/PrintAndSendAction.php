@@ -9,14 +9,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
-use Filament\Notifications\Notification;
-use Illuminate\Support\Facades\DB;
-use Throwable;
-use Webkul\Account\Enums\AutoPost;
 use Webkul\Account\Enums\MoveState;
-use Webkul\Account\Enums\MoveType;
-use Webkul\Account\Services\QuickPayment;
-use Webkul\Account\Services\SaleCurrencyQuestion;
 use Webkul\Account\Facades\Account as AccountFacade;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Models\Partner;
@@ -38,12 +31,11 @@ class PrintAndSendAction extends Action
         $this
             ->label(__('accounts::filament/resources/invoice/actions/print-and-send.title'))
             ->color('gray')
-            ->visible(fn (Move $record): bool => $record->state == MoveState::CANCEL
-                || $record->state == MoveState::POSTED
-                || static::sendsDraft($record))
-            ->modalDescription(fn (Move $record): ?string => $record->state === MoveState::DRAFT
-                ? __('accounts::filament/resources/invoice/actions/print-and-send.confirms-draft')
-                : null);
+            ->visible(function (Move $record) {
+                return
+                    $record->state == MoveState::CANCEL
+                    || $record->state == MoveState::POSTED;
+            });
 
         $this->beforeFormFilled(function (Move $record, Action $action) {
             $action->fillForm([
@@ -90,17 +82,7 @@ class PrintAndSendAction extends Action
         $this->modalSubmitActionLabel(__('accounts::filament/resources/invoice/actions/print-and-send.modal.action.submit.title'));
         $this->modalIcon('heroicon-m-paper-airplane');
         $this->icon('heroicon-o-envelope');
-        $this->action(function (Move $record, array $data): void {
-            if ($record->state === MoveState::DRAFT) {
-                $record = $this->confirmBeforeSending($record);
-
-                // The PDF attached when the form opened was the draft
-                // ("Draft", no number); send the confirmed one instead.
-                $data['files'] = array_values(array_filter([$this->prepareInvoice($record)]));
-            }
-
-            AccountFacade::printAndSendMove($record, $data);
-        });
+        $this->action(fn (Move $record, array $data) => AccountFacade::printAndSendMove($record, $data));
         $this->modalSubmitAction(function ($action) {
             $action->label(__('accounts::filament/resources/invoice/actions/print-and-send.modal.action.submit.title'));
             $action->icon('heroicon-m-paper-airplane');
@@ -143,45 +125,6 @@ class PrintAndSendAction extends Action
         $paragraphs[] = '<strong>'.__($lang.'.regards').'</strong>'.($signature !== '' ? '<br>'.$signature : '');
 
         return collect($paragraphs)->map(fn (string $paragraph): string => '<p>'.$paragraph.'</p>')->join('');
-    }
-
-    /**
-     * Sending a draft confirms it (TRACE365, user 2026-11-30: in Zoho, "Mark
-     * as sent" takes an invoice out of draft). Only a customer invoice that
-     * Confirm would post with one click: when Confirm has a question to ask
-     * first (unused customer credit, a foreign-currency posting summary),
-     * Send waits for that answer instead of skipping it.
-     */
-    public static function sendsDraft(Move $record): bool
-    {
-        return $record->state === MoveState::DRAFT
-            && $record->move_type === MoveType::OUT_INVOICE
-            && ($record->auto_post === AutoPost::NO || $record->date <= now())
-            && QuickPayment::unusedCreditQuestion($record) === null
-            && app(SaleCurrencyQuestion::class)->postingSummary($record) === null;
-    }
-
-    /**
-     * The same confirmation Confirm runs (AccountFacade::confirmMove), with
-     * its business checks. A refusal stops the send: nothing is emailed.
-     */
-    protected function confirmBeforeSending(Move $record): Move
-    {
-        try {
-            return DB::transaction(function () use ($record): Move {
-                $record->checked = $record->journal->auto_check_on_post;
-
-                return AccountFacade::confirmMove($record);
-            });
-        } catch (Throwable $exception) {
-            Notification::make()
-                ->warning()
-                ->title(__('accounts::filament/resources/invoice/actions/confirm-action.notification.error.title'))
-                ->body($exception->getMessage())
-                ->send();
-
-            $this->halt();
-        }
     }
 
     private function prepareInvoice(Move $record): ?string

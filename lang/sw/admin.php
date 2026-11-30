@@ -7,7 +7,6 @@ return [
         'sale'          => 'Mauzo',
         'purchase'      => 'Ununuzi',
         'invoice'       => 'Ankara',
-        'expenditure'   => 'Matumizi',
         'accounting'    => 'Uhasibu',
         'inventory'     => 'Hisa',
         'logistics'     => 'Lojistiki',

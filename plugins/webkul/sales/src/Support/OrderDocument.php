@@ -45,17 +45,10 @@ class OrderDocument
             ];
         })->values()->all();
 
-        // Tax per document (TRACE365, user 2026-11-30): with tax on the lines
-        // the subtotal and each tax show; without, the total stands alone.
-        $taxRows = static::taxRows($order, $productLines);
-        $totals = [];
+        $totals = [['label' => __('support::documents.subtotal'), 'value' => $money($order->amount_untaxed)]];
 
-        if ($taxRows !== []) {
-            $totals[] = ['label' => __('support::documents.subtotal'), 'value' => $money($order->amount_untaxed)];
-
-            foreach ($taxRows as $name => $amount) {
-                $totals[] = ['label' => $name, 'value' => $money($amount)];
-            }
+        foreach (static::taxRows($order, $productLines) as $name => $amount) {
+            $totals[] = ['label' => $name, 'value' => $money($amount)];
         }
 
         $totals[] = ['label' => __('support::documents.total'), 'value' => $money($order->amount_total), 'class' => 'total'];

@@ -2,7 +2,6 @@
 
 return [
     'title' => 'Imprimer et envoyer',
-    'confirms-draft' => 'L’envoi confirme cette facture : elle quitte le brouillon et reçoit son numéro.',
 
     'modal' => [
         'title' => 'Aperçu de la facture',

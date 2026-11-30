@@ -154,21 +154,3 @@ it('only prints a branding colour that is a plain hex colour', function () {
     $company->forceFill(['color' => '#d4d4d4']);
     expect(PrintedDocument::accent($company))->toBe('#1f2937');
 });
-
-it('shows the tax computation only when the invoice carries tax', function () {
-    // Tax per document (TRACE365, user 2026-11-30): with tax, subtotal and
-    // each tax; without, the total alone.
-    $taxed = collect(MoveDocument::data(printedInvoice())['totals'])->pluck('label')->all();
-
-    $plain = AccountHelper::invoice(MoveType::OUT_INVOICE);
-    AccountHelper::productLine($plain, AccountHelper::account('income'), qty: 1, priceUnit: 500);
-    AccountHelper::compute($plain);
-    $plain = AccountHelper::post($plain)->refresh();
-
-    $untaxed = collect(MoveDocument::data($plain)['totals'])->pluck('label')->all();
-
-    expect($taxed)->toContain(__('support::documents.subtotal'))
-        ->and($untaxed)->not->toContain(__('support::documents.subtotal'))
-        ->and($untaxed)->toContain(__('support::documents.total'))
-        ->and(count($untaxed))->toBe(2); // Total and Balance due only.
-});
