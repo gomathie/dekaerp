@@ -357,6 +357,14 @@ it('refuses malformed optional document sections instead of dropping them', func
         ->toThrow(ZohoImportException::class, 'invalid "'.$section.'" section');
 })->with(['bills', 'salesreceipts', 'vendorpayments']);
 
+it('refuses an export with empty document entries, naming the section', function () {
+    $data = json_decode(file_get_contents(zohoFixturePath()), true);
+    $data['salesreceipts'] = [null, null];
+
+    expect(fn () => ZohoExport::fromJson(json_encode($data)))
+        ->toThrow(ZohoImportException::class, 'The export\'s "salesreceipts" section has 2 empty entries (first at position 1). Export it again.');
+});
+
 it('computes a taxable vendor bill through the purchase tax builder', function () {
     $data = json_decode(file_get_contents(zohoFixturePath()), true);
     $bill = array_replace($data['invoices'][0], [

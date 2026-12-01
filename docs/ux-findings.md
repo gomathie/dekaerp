@@ -1,5 +1,16 @@
 # UX findings
 
+## Chatter on an invoice, HiTrace (2026-12-01, production note on INV-2026-00001)
+
+- The chatter opens from an icon-only button with a count badge beside the
+  page title; nothing says "Notes" or "History". A first-time user looking
+  for "add a note" does not find it. A label (or "Notes" beside the icon)
+  would help.
+- The panel shows "Loading Chatter..." for a few seconds on every open. A
+  note added a moment ago is not visible until it finishes, which looks like
+  it was lost. Worth loading the latest messages with the panel.
+- The Log Note dialog is clear: one editor, files, Log. Good.
+
 ## Purchases and product stock, TRACE365 (2026-11-30, production checks v1.18.3 to v1.18.5)
 
 - Production read-only checks (test admin, scripted): the purchase-order list,

@@ -10,6 +10,17 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.11 — 2026-12-01
+
+### Fixes
+
+- Confirming a purchase order, a backorder or a return no longer fails when it runs from an import or in the background.
+- Reversing a journal entry or a bill keeps the date, journal and reference you chose. Before, the reversal kept the original document's date.
+- Recording a payment and resetting a payment to draft now happen completely or not at all, so a failed step no longer leaves a half-recorded payment.
+- [Security] Reversing an invoice or bill through the API accepts only a journal of the document's own company.
+- A Zoho export with empty entries is refused with the name of the section to export again, instead of failing halfway.
+- The product edit page asks the database for your companies once instead of many times.
+
 # CHANGELOG — v1.18.10 — 2026-11-30
 
 ### Fixes

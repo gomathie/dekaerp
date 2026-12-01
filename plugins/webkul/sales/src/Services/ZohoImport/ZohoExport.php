@@ -61,6 +61,24 @@ class ZohoExport
             }
         }
 
+        // An export whose detail fetch failed writes null in place of a
+        // document (2026-11-30: every sales receipt was null). Reading on hit
+        // a TypeError deep in the import; refuse the file up front instead,
+        // naming the section, so the export is re-run rather than half used.
+        foreach ($data as $section => $rows) {
+            if ($section === 'organization' || ! is_array($rows) || ! array_is_list($rows)) {
+                continue;
+            }
+
+            foreach ($rows as $position => $row) {
+                if (! is_array($row)) {
+                    $count = count(array_filter($rows, fn ($entry): bool => ! is_array($entry)));
+
+                    throw new ZohoImportException("The export's \"{$section}\" section has {$count} empty entr".($count === 1 ? 'y' : 'ies').' (first at position '.($position + 1).'). Export it again.');
+                }
+            }
+        }
+
         return new self($data);
     }
 

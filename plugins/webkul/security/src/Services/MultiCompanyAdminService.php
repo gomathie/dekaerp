@@ -383,11 +383,7 @@ class MultiCompanyAdminService
 
     public function assignedCompanyIds(User $user): array
     {
-        return DB::table('user_allowed_companies')
-            ->where('user_id', $user->getKey())
-            ->pluck('company_id')
-            ->map(fn ($id): int => (int) $id)
-            ->unique()
+        return collect(app(TenantRoleResolver::class)->membershipIds($user))
             ->sort()
             ->values()
             ->all();

@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 use Knuckles\Scribe\Attributes\Authenticated;
 use Knuckles\Scribe\Attributes\Endpoint;
@@ -404,7 +405,9 @@ class BillController extends Controller
 
         $data = $request->validate([
             'reason'     => ['required', 'string', 'max:245'],
-            'journal_id' => ['required', 'integer', 'exists:accounts_journals,id'],
+            // The document's own company only: once the reversal really takes
+            // this journal (UF-035), any id would file it in another client's books.
+            'journal_id' => ['required', 'integer', Rule::exists('accounts_journals', 'id')->where('company_id', $invoice->company_id)],
             'date'       => ['required', 'date'],
         ]);
 
@@ -431,7 +434,10 @@ class BillController extends Controller
 
             $reversedMoves = AccountFacade::reverseMoves(
                 collect([$invoice]),
-                $defaultValues,
+                // One entry per move (UF-035, upstream 273e2580b): a bare array was read
+                // as values for move 0 => nothing, so the chosen date, journal and
+                // reference were dropped and the reversal kept the original's.
+                [$defaultValues],
                 $isCancelNeeded
             )->each(function ($move) use ($moveReversal) {
                 $moveReversal->newMoves()->attach($move->id);
