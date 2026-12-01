@@ -20,6 +20,7 @@ use Webkul\Inventory\Enums\ProcureMethod;
 use Webkul\Inventory\Enums\ProductTracking;
 use Webkul\Inventory\Enums\RuleAction;
 use Webkul\Inventory\Facades\Inventory as InventoryFacade;
+use Webkul\Inventory\Services\StockValuation;
 use Webkul\Inventory\Support\ProcurementOptions;
 use Webkul\Inventory\Support\StockScope;
 use Webkul\Partner\Models\Partner;
@@ -406,6 +407,16 @@ class Move extends Model
             }
 
             $move->operation?->confirmAdditionalMoves();
+        });
+
+        // Perpetual valuation (I1, 2026-12-01): a move is valued when it
+        // becomes done, however it got there: a validated transfer
+        // (MoveCompleter), a stock count (ProductQuantity) or a scrap, which
+        // create done moves directly. Periodic companies return at once.
+        static::saved(function (Move $move) {
+            if ($move->state === MoveState::DONE && ($move->wasRecentlyCreated || $move->wasChanged('state'))) {
+                app(StockValuation::class)->recordMove($move);
+            }
         });
 
         static::saving(function (Move $move) {

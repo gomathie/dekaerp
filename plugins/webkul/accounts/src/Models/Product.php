@@ -2,6 +2,7 @@
 
 namespace Webkul\Account\Models;
 
+use Closure;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Webkul\Account\Casts\CompanyProperty;
@@ -116,11 +117,31 @@ class Product extends BaseProduct
             ? (static::goodsCostAccountId($companyId) ?? $settings->expense_account_id)
             : $settings->expense_account_id;
 
+        // Perpetual valuation (I1, 2026-12-01): in a company that records stock
+        // value as goods move, a bill for stocked goods clears Stock Interim
+        // (Received), which the receipt credited. Booking it to an expense too
+        // would count the cost twice, once on the bill and again as cost of
+        // goods sold on delivery. Inventory supplies the rule (Accounts does
+        // not depend on Inventory); it answers null for everything else.
+        $stockInputId = static::$stockInputAccountUsing
+            ? (static::$stockInputAccountUsing)($this, $companyId ?: current_company_id())
+            : null;
+
         return [
             'income'  => $this->resolveAccount('property_account_income_id', $settings->income_account_id, $companyId),
-            'expense' => $this->resolveAccount('property_account_expense_id', $expenseFallback, $companyId),
+            'expense' => $stockInputId
+                ? Account::withoutGlobalScopes()->find($stockInputId)
+                : $this->resolveAccount('property_account_expense_id', $expenseFallback, $companyId),
         ];
     }
+
+    /**
+     * Set by Inventory: the Stock Interim (Received) account id for a stocked
+     * product in a perpetual company, else null.
+     *
+     * @var (Closure(self, ?int): ?int)|null
+     */
+    public static ?Closure $stockInputAccountUsing = null;
 
     public function isGoods(): bool
     {
