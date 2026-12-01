@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, U13 next step on an empty chart
+
+- **Why:** U13. Dashboard tables got "Create a quotation" / "Create an RFQ" when empty on 2026-11-22 (`HasDashboardEmptyState`); charts still said only "No data for this period", drawn on the canvas.
+- **How:** `DashboardChartWidget::getDescription()` passes through `withEmptyChartAction()`. A widget declares `emptyChartAction()` (`action`: a key under `support::filament/dashboard.empty-actions`, the tables' list; `resource`). When every dataset value is zero and `resource::canCreate()`, the description gets a `<x-filament::link>` to the create page after any caption. Wired: Sales `MonthlySalesChart`, `QuotationOutcomeChart`, `RevenueByCategoryChart`, `SalesPersonPerformanceChart` (quotation); Purchases `PurchaseTrendWidget`, `VendorSpendChart` (RFQ). Projects and Recruitments charts are not wired: no label yet.
+- **Benefit:** a new company's empty dashboard says what to do first, as its tables already did.
+- **Trade-off / risk:** the description is rendered HTML for an empty chart; the caption is escaped with `e()` and the link through Blade. U45 re-estimated M (Filament keeps the typed search in the browser).
+- **Verification actually run:** sales dashboard folder 32 passed + new `EmptyChartActionTest` 2 passed (first run failed on the test's own setup: quotations use `create_sale_quotation` and a company user, as `SalesDashboardTest` does); purchases `PurchaseDashboardTest` + `PurchaseDashboardAgreementTest` + support `DashboardChartThemeTest` 13 passed, 58 assertions (`aureuserp_testing_claude2` and `claude5`). Pint passed.
+- **Rollback:** revert. No schema change.
+
 ## 2026-12-01, U58 one-step stock update, and UX findings re-checked
 
 - **Why:** U58 (production check): recording stock took Add Quantity, then Apply per row, and asked for a Scheduled At date that Add Quantity then discarded (its `mutateDataUsing()` replaced it with the annual inventory date).

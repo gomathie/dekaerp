@@ -9,6 +9,7 @@ use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Webkul\Sale\Models\Order;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 
 /**
  * What became of the quotations made in the period (DB-4 mockup, approved
@@ -47,7 +48,7 @@ class QuotationOutcomeChart extends DashboardChartWidget
 
     public function getDescription(): string|Htmlable|null
     {
-        return __('sales::filament/widgets/sales-dashboard.quotation-outcome.description');
+        return $this->withEmptyChartAction(__('sales::filament/widgets/sales-dashboard.quotation-outcome.description'));
     }
 
     /**
@@ -104,5 +105,13 @@ class QuotationOutcomeChart extends DashboardChartWidget
     protected function getType(): string
     {
         return 'bar';
+    }
+
+    /**
+     * U13: with no data, offer the next step (DashboardChartWidget).
+     */
+    protected function emptyChartAction(): ?array
+    {
+        return ['action' => 'quotation', 'resource' => QuotationResource::class];
     }
 }

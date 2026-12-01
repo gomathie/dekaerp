@@ -10,6 +10,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Improvements
+
+- **Sales and Purchases charts** with nothing to show for the period now offer the next step, **Create a quotation** or **Create an RFQ**, under their heading, as the dashboard lists already did.
+
 # CHANGELOG — v1.18.15 — 2026-12-01
 
 ### Improvements
