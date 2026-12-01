@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, UF-009 installer country and currency; four decisions recorded
+
+- **Why:** user decisions 2026-12-01 (asked with recommended and industry options): U41 fee field on Record payment, U46 per-invoice "Prices include tax" switch, UF-010 plan then build, UF-009 add installer options. All four recorded in `docs/ux-findings.md` and the upstream register.
+- **How (UF-009):** `erp:install --country= --currency=`. `InstallERP::resolveLocalisation()`: `--currency` wins, else the country's currency; an unknown code returns an error and the command exits 1 before the admin user is created. `configureLocalisation()` runs after the seeders: activates the currency, sets the first company's `country_id`/`currency_id`, and `syncDefaultSettings()` writes it as `default_currency_id`. With neither option nothing changes. It asks for a country only when `isInteractive()` and STDIN is a TTY (`Artisan::call` reports interactive, so the TTY check is what keeps test bootstrap, CI and the image from waiting).
+- **Benefit:** a new installation starts in its real accounting currency; changing it later is refused once journal items exist.
+- **Trade-off / risk:** installer only; production is not reinstalled, so nothing changes there.
+- **Verification actually run:** plugin-manager `InstallLocalisationTest` 4 passed on a fresh database (its bootstrap ran `erp:install` without options, non-interactively, unchanged). Real runs on that test database: `--country=GH` → company GH/GHS, GHS active, `default_currency_id` = GHS; `--country=ZZ` → "Unknown country code: ZZ", exit 1. Pint passed.
+- **Rollback:** revert.
+
 ## 2026-12-01, v1.18.18: UF-003 migration registered
 
 - **Why:** v1.18.17 shipped `2026_12_01_000001_normalize_employee_distance_unit` without naming it in `EmployeeServiceProvider::hasMigrations([...])`. Plugin migrations run only when listed, so the deploy's `migrate` skipped it: the read-only check after release still showed `km` (10 rows) and the `km` default. `support` `MigrationRegistrationTest` catches exactly this and was not run before release.
