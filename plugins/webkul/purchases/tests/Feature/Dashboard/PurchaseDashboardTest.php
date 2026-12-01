@@ -162,7 +162,10 @@ it('computes the overview purchase spend from confirmed orders in company curren
         // Production 2026-11-22: the spend tile read "No sales"; it counts orders.
         // Read as text: since DB-9 the description is HTML with a trend pill.
         ->and(strip_tags((string) $stats[0]->getDescription()))->toStartWith('1 order')
-        ->and(strip_tags((string) $stats[0]->getDescription()))->not->toContain('sale');
+        ->and(strip_tags((string) $stats[0]->getDescription()))->not->toContain('sale')
+        // U70: the compared dates, as on the Purchases dashboard, not "vs previous period".
+        ->and(strip_tags((string) $stats[0]->getDescription()))->toMatch('/vs \d{1,2} \w{3}.* – \d{1,2} \w{3}/u')
+        ->and(strip_tags((string) $stats[0]->getDescription()))->not->toContain('previous period');
 });
 
 /**

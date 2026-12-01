@@ -13,4 +13,5 @@ return [
     'backorders'       => '{1} 1 pedido pendiente|[2,*] :count pedidos pendientes',
     'late-receipts'    => '{1} 1 recepción atrasada|[2,*] :count recepciones atrasadas',
     'late-deliveries'  => '{1} 1 entrega atrasada|[2,*] :count entregas atrasadas',
+    'no-warehouse'     => 'Aún no hay almacén: cree uno para registrar existencias',
 ];

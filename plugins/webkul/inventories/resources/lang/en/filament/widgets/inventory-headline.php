@@ -13,4 +13,5 @@ return [
     'backorders'       => '{1} 1 backorder|[2,*] :count backorders',
     'late-receipts'    => '{1} 1 receipt late|[2,*] :count receipts late',
     'late-deliveries'  => '{1} 1 delivery late|[2,*] :count deliveries late',
+    'no-warehouse'     => 'No warehouse yet: create one to record stock',
 ];

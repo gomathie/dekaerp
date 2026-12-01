@@ -8,12 +8,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Webkul\Inventory\Enums\LocationType;
 use Webkul\Inventory\Enums\OperationState;
 use Webkul\Inventory\Enums\OperationType as OperationTypeEnum;
+use Webkul\Inventory\Filament\Clusters\Configurations\Resources\WarehouseResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\DeliveryResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\ReceiptResource;
 use Webkul\Inventory\Filament\Pages\Overview;
 use Webkul\Inventory\Models\Operation;
 use Webkul\Inventory\Models\OrderPoint;
 use Webkul\Inventory\Models\ProductQuantity;
+use Webkul\Inventory\Models\Warehouse;
 
 /**
  * The Inventory figures on the combined Overview's "At a glance" row (user,
@@ -56,7 +58,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
     public static function attention(): array
     {
         if (! DeliveryResource::canViewAny()) {
-            return static::lateAttention();
+            return [...static::warehouseAttention(), ...static::lateAttention()];
         }
 
         $ready = Operation::query()
@@ -71,7 +73,33 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
             'tone'  => 'warning',
         ]];
 
-        return [...$items, ...static::lateAttention()];
+        return [...static::warehouseAttention(), ...$items, ...static::lateAttention()];
+    }
+
+    /**
+     * "No warehouse yet" in Needs attention (U57, TRACE365, 2026-11-22): a
+     * company with Inventory on but no warehouse cannot record stock, and its
+     * deliveries have nowhere to come from, while nothing said so. Counted for
+     * the current company only (read past CompanyScope by its id), because in
+     * "All companies" mode the scope would find another company's warehouse.
+     * Only for someone who may create one, since the line opens that form.
+     *
+     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     */
+    protected static function warehouseAttention(): array
+    {
+        $companyId = current_company_id();
+
+        if (! $companyId || ! WarehouseResource::canCreate()) {
+            return [];
+        }
+
+        return [[
+            'label' => __('inventories::filament/widgets/inventory-headline.no-warehouse'),
+            'count' => Warehouse::countForCompany($companyId) === 0 ? 1 : 0,
+            'url'   => WarehouseResource::getUrl('create'),
+            'tone'  => 'danger',
+        ]];
     }
 
     /**

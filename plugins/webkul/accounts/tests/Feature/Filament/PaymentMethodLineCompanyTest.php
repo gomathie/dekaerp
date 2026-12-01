@@ -78,3 +78,31 @@ it('offers only the company\'s own payment methods on the invoice form, loaded i
         // finds nothing: the journal's own company scope applies too.
         ->and(PaymentMethodLine::query()->forCompany($other->getKey())->pluck('id')->all())->toBe([]);
 });
+
+/**
+ * U71 (production check, 2026-11-23): the invoice and bill picker read
+ * "Manual Payment (Cash)", technical method first, while the payments list
+ * shows "Cash". An untouched manual line now reads as its journal; a renamed
+ * line keeps its full name so two lines of one journal stay apart.
+ */
+it('labels an untouched manual payment method by its journal in the picker', function () {
+    $company = AccountHelper::company();
+
+    $line = CompanyHelper::asNobody(function () use ($company): PaymentMethodLine {
+        $method = PaymentMethodFactory::new()->create(['code' => 'manual', 'name' => 'Manual Payment']);
+        $journal = Journal::factory()->create(['company_id' => $company->getKey(), 'name' => 'Mobile Money']);
+
+        return PaymentMethodLine::query()->create([
+            'journal_id'        => $journal->getKey(),
+            'payment_method_id' => $method->getKey(),
+            'name'              => 'Manual Payment',
+        ]);
+    });
+
+    expect($line->pickerLabel())->toBe('Mobile Money')
+        ->and($line->display_name)->toBe('Manual Payment (Mobile Money)');
+
+    $line->name = 'MTN MoMo';
+
+    expect($line->pickerLabel())->toBe('MTN MoMo (Mobile Money)');
+});

@@ -19,6 +19,8 @@ return [
                     'company'                 => 'Société',
                     'multi-warehouse-warning' => "La création d'un nouvel entrepôt activera automatiquement le paramètre Emplacements de stockage.",
                     'address'                 => 'Adresse',
+                    'address-new'             => 'Nouvelle adresse',
+                    'address-save'            => 'Ajouter l\'adresse',
                 ],
             ],
 

@@ -19,6 +19,8 @@ return [
                     'company'                 => 'Kampuni',
                     'multi-warehouse-warning' => 'Kuunda ghala jipya kutawasha kiotomatiki mpangilio wa «Maeneo ya uhifadhi».',
                     'address'                 => 'Anwani',
+                    'address-new'             => 'Anwani mpya',
+                    'address-save'            => 'Ongeza anwani',
                 ],
             ],
 

@@ -1,5 +1,18 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, UX findings U57, U60, U70, U71
+
+- **Why:** open findings in `docs/ux-findings.md`. U57 came from TRACE365 (2026-11-22): a company with Inventory on and no warehouse cannot record stock, and nothing said so. U60, U70, U71 are production-check findings.
+- **How:**
+  - U57: `InventoryHeadlineWidget::warehouseAttention()` adds "No warehouse yet" to Needs attention when the current company has none (`Warehouse::countForCompany(current_company_id())`, past CompanyScope so "All companies" mode does not hide it), only for someone `WarehouseResource::canCreate()` admits, linking to the create form. No one-click default warehouse: the form already sets name, code and address, and a silent warehouse would need its own code and address rules.
+  - U60: `WarehouseForm` address `createOptionAction()` sets the heading "New address" and the button "Add address".
+  - U70: `PurchaseHeadlineWidget` and `SaleHeadlineWidget` caption with `support::support.trend.vs` and `baselineLabel()`, the dashboards' own rule.
+  - U71: `PaymentMethodLine::pickerLabel()`: an untouched manual line reads as its journal; a renamed line or another method keeps `display_name`. Used by the invoice and bill pickers only; `display_name` (API, infolists) is unchanged.
+- **Benefit:** a new client sees why stock cannot be recorded; captions and pickers read as people talk.
+- **Trade-off / risk:** the warehouse line appears for any Inventory company without a warehouse, including one that uses Inventory only for products. Two untouched manual lines on two journals read as the two journal names, which is the intent.
+- **Verification actually run:** inventories `InventoryHeadlineTest` + new `WarehouseFormTest` 11 passed and 1 passed after fixes (`aureuserp_testing_claude4`); accounts `PaymentMethodLineCompanyTest` passed in the first combined run; purchases `PurchaseDashboardTest` + sales `InvoicedSalesCountTest` 11 passed, 40 assertions (`aureuserp_testing_claude5`). First run failures were the test, not the code: a company switch inside one test, and the dialog footer not rendered in test HTML. Shipped as hotfix v1.18.13 (U57 is TRACE365's).
+- **Rollback:** revert. No schema change.
+
 ## 2026-12-01, invoice list quick look (Zoho study, item: split view)
 
 - **Why:** the Zoho invoice list study (user, 2026-11-30): Zoho shows the selected invoice beside the list. A full split view would replace the list layout; a slide-over preview gives the same "look without leaving" with the existing printed layout.
