@@ -61,7 +61,7 @@ class InstallInBackground extends Command
                 $this->notify($user, Notification::make()
                     ->success()
                     ->title(__('plugin-manager::filament/resources/plugin.notifications.installed.title'))
-                    ->body(__('plugin-manager::filament/resources/plugin.notifications.installed.body', ['name' => $name])));
+                    ->body(PluginInstallRunner::installedMessage($name)));
 
                 return self::SUCCESS;
             }

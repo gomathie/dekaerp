@@ -54,8 +54,9 @@ return [
 
     'notifications' => [
         'installed' => [
-            'title' => 'Plugin instalado correctamente',
-            'body'  => "El plugin ':name' se ha instalado.",
+            'title'     => 'Plugin instalado correctamente',
+            'body'      => "El plugin ':name' se ha instalado.",
+            'switch-on' => "Siguiente paso: active ':name' para cada empresa que lo usará, en su página de configuración.",
         ],
         'installing' => [
             'title' => 'Instalando :name',

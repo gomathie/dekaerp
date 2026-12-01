@@ -25,7 +25,8 @@ return [
             'payment-method-line'    => 'Njia ya malipo',
             'payment-date'           => 'Tarehe ya malipo',
             'recipient-bank-account' => 'Akaunti ya benki ya mpokeaji',
-            'communication'          => 'Kumbukumbu',
+            'communication'          => 'Kumbukumbu namba',
+            'communication-help'     => 'Namba ya muamala, hundi au Mobile Money. Huanza na namba ya ankara.',
         ],
     ],
 

@@ -12,8 +12,9 @@ return [
         'rules'  => 'Règles',
     ],
     'status' => [
-        'enabled'  => 'Activée pour cette société',
-        'disabled' => 'Désactivée pour cette société',
+        'enabled'         => 'Activée pour cette société',
+        'disabled'        => 'Désactivée pour cette société',
+        'off-explanation' => 'La liste des présences et le pointage restent masqués tant que les présences ne sont pas activées. Utilisez « Activer » en haut de cette page.',
     ],
     'fields' => [
         'auto-checkout'         => 'Départ automatique après',

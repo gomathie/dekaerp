@@ -36,6 +36,9 @@ it('renders one labelled menu button and the current module pages as a strip und
         ->assertSee('aria-current="page"', false)
         ->assertDontSee('module-sidebar-current', false)
         ->assertSee('class="company-switcher-name"', false)
+        // U53 (2026-12-01): the name is cut short on phones; the title
+        // attribute carries the full name.
+        ->assertSee('class="company-switcher-name" title="'.e($admin->defaultCompany?->name ?? ''), false)
         // The phone CSS finds the switcher's panel by this class, to keep it
         // on screen (2026-11-11: its Reset button was cut off at 390px).
         ->assertSee('class="company-switcher-form"', false);

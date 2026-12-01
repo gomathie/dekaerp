@@ -23,6 +23,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Plugins each company must still switch on after install
+    |--------------------------------------------------------------------------
+    |
+    | These plugins keep their own per-company switch, off by default, on
+    | their settings page. U8 (2026-12-01): "installed" alone left people
+    | looking for a module that was not yet on anywhere, so the install
+    | notice names this next step for them (PluginInstallRunner::installedMessage).
+    |
+    */
+
+    'switched_on_per_company' => [
+        'attendances',
+        'logistics',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Plugins that are never an entitlement
     |--------------------------------------------------------------------------
     |

@@ -86,8 +86,14 @@ class ManageSettings extends Page
             ->statePath('data')
             ->disabled($this->company() === null)
             ->components([
+                // U10 (2026-12-01): while off, the HR menu shows only this page,
+                // and first-time users could not tell why the attendance list
+                // was missing. Say so, and point to the Switch on button.
                 Section::make(__(static::$lang.'.sections.status'))
                     ->compact()
+                    ->description(fn (): ?string => $this->company() !== null && ! $this->setting()?->is_enabled
+                        ? __(static::$lang.'.status.off-explanation')
+                        : null)
                     ->schema([
                         TextEntry::make('status')
                             ->hiddenLabel()

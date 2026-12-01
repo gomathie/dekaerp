@@ -12,8 +12,9 @@ return [
         'rules'  => 'Rules',
     ],
     'status' => [
-        'enabled'  => 'On for this company',
-        'disabled' => 'Off for this company',
+        'enabled'         => 'On for this company',
+        'disabled'        => 'Off for this company',
+        'off-explanation' => 'The attendance list and clock-in stay hidden until attendance is switched on. Use Switch on at the top of this page.',
     ],
     'fields' => [
         'auto-checkout'         => 'Automatic check-out after',

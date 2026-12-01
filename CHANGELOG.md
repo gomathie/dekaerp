@@ -10,6 +10,15 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.14 — 2026-12-01
+
+### Improvements
+
+- **Record payment** shows **Reference** beside the payment date, for a bank, cheque or Mobile Money transaction number. It was under More options as "Memo".
+- **Attendance settings** explain, while attendance is off, why the attendance list is missing and where to switch it on.
+- **Installing Attendance or Logistics** now says the next step: switch it on for each company that will use it.
+- **Company switcher** shows the full company name when you point at a name cut short on a phone.
+
 # CHANGELOG — v1.18.13 — 2026-12-01
 
 ### Improvements

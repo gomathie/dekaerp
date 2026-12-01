@@ -25,7 +25,8 @@ return [
             'payment-method-line'    => 'Línea de método de pago',
             'payment-date'           => 'Fecha de pago',
             'recipient-bank-account' => 'Cuenta bancaria del destinatario',
-            'communication'          => 'Nota',
+            'communication'          => 'Referencia',
+            'communication-help'     => 'Número de transacción, de cheque o de Mobile Money. Empieza con el número de la factura.',
         ],
     ],
 

@@ -186,3 +186,25 @@ it('gives the administrators business role the payment permission', function () 
 
     expect(QuickPayment::mayRecordPayment())->toBeTrue();
 });
+
+/**
+ * U40 (2026-12-01): the reference (a bank or Mobile Money transaction id)
+ * sits beside the payment date, labelled Reference, instead of under More
+ * options as "Memo". What is typed there is still the payment's memo.
+ */
+it('keeps the reference typed beside the payment date on the payment', function () {
+    FilamentHelper::actingAs(['view_any_account_invoice', 'update_account_invoice', QuickPayment::PERMISSION]);
+
+    $invoice = recordPaymentInvoice();
+
+    expect(__('accounts::filament/resources/invoice/actions/pay-action.form.fields.communication'))->toBe('Reference');
+
+    Livewire::test(EditInvoice::class, ['record' => $invoice->id])
+        ->mountAction(PayAction::class)
+        ->assertSchemaStateSet(['communication' => $invoice->name], 'mountedActionSchema0')
+        ->setActionData(['communication' => 'MOMO-778812'])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect(Payment::query()->withoutGlobalScopes()->latest('id')->value('memo'))->toBe('MOMO-778812');
+});

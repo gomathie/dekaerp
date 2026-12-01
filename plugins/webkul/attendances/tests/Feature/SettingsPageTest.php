@@ -70,3 +70,24 @@ it('switches attendance on and off for the current company and saves its rules',
     AttendanceAccess::flush();
     expect(AttendanceAccess::enabledFor($company->id))->toBeFalse();
 });
+
+/**
+ * U10 (2026-12-01): while attendance is off, the HR menu shows only this
+ * settings page. The Status section says why the list is missing and where
+ * to switch it on; once on, the explanation is gone.
+ */
+it('explains why the attendance list is missing while attendance is off', function (): void {
+    $company = AttendanceHelper::company();
+    CompanyHelper::actingAsCompanyUser($company, ['page_attendance_manage_settings']);
+
+    $explanation = __('attendances::filament/pages/manage-settings.status.off-explanation');
+
+    Livewire::test(ManageSettings::class)
+        ->assertSee($explanation)
+        ->callAction('enable');
+
+    AttendanceAccess::flush();
+
+    Livewire::test(ManageSettings::class)
+        ->assertDontSee($explanation);
+});

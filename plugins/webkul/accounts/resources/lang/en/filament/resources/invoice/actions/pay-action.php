@@ -25,7 +25,8 @@ return [
             'payment-method-line'    => 'Payment Method Line',
             'payment-date'           => 'Payment Date',
             'recipient-bank-account' => 'Recipient Bank Account',
-            'communication'          => 'Memo',
+            'communication'          => 'Reference',
+            'communication-help'     => 'Transaction ID, cheque or Mobile Money number. Starts as the invoice number.',
         ],
     ],
 
