@@ -13,6 +13,8 @@ return [
         'invoice'   => 'Ankara mpya',
         'bill'      => 'Rekodi bili',
         'rfq'       => 'Unda ombi la nukuu ya bei',
+        'task'      => 'Kazi mpya',
+        'applicant' => 'Ongeza mwombaji',
     ],
 
     'period' => [

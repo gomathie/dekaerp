@@ -3,6 +3,7 @@
 namespace Webkul\Employee\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Webkul\Employee\Enums\DistanceUnit;
 use Webkul\Employee\Models\Department;
 use Webkul\Employee\Models\DepartureReason;
 use Webkul\Employee\Models\Employee;
@@ -57,7 +58,7 @@ class EmployeeFactory extends Factory
             'children'                       => fake()->numberBetween(0, 5),
             'distance_home_work'             => fake()->numberBetween(5, 100),
             'km_home_work'                   => fake()->numberBetween(5, 100),
-            'distance_home_work_unit'        => fake()->randomElement(['km', 'miles']),
+            'distance_home_work_unit'        => fake()->randomElement(array_column(DistanceUnit::cases(), 'value')),
             'private_street1'                => fake()->streetAddress,
             'private_street2'                => fake()->secondaryAddress,
             'private_city'                   => fake()->city,

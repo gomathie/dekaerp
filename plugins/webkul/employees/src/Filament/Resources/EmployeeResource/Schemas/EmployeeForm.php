@@ -425,8 +425,8 @@ class EmployeeForm
                                                                     ->numeric()
                                                                     ->default(0)
                                                                     ->minValue(0)
-                                                                    ->maxValue(99999999999)
-                                                                    ->suffix('km'),
+                                                                    // UF-003: no fixed "km": the unit is chosen beside it.
+                                                                    ->maxValue(99999999999),
                                                                 Select::make('distance_home_work_unit')
                                                                     ->options(DistanceUnit::options())
                                                                     ->label(__('employees::filament/resources/employee.form.tabs.private-information.fields.distance-unit')),

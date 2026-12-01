@@ -55,3 +55,23 @@ it('guards each recruitment widget by permission and by the Recruitments module'
     'applicants by stage' => ApplicantsByStageChart::class,
     'job position stats'  => JobPositionStatsWidget::class,
 ]);
+
+/**
+ * U13 (2026-12-01): with no applicants, the chart offers "Add an applicant"
+ * under its heading, only to someone who may create one.
+ */
+it('offers add an applicant on an empty chart only to someone who may create applicants', function (): void {
+    Illuminate\Support\Facades\URL::resolveMissingNamedRoutesUsing(fn () => '#');
+
+    $company = Company::factory()->create();
+    $label = __('support::filament/dashboard.empty-actions.applicant');
+
+    CompanyHelper::actingAsCompanyUser($company, ['create_recruitment_applicant']);
+    $allowed = (string) (new ApplicantsByStageChart)->getDescription()?->toHtml();
+
+    CompanyHelper::actingAsCompanyUser($company, []);
+    $refused = (new ApplicantsByStageChart)->getDescription();
+
+    expect($allowed)->toContain($label)
+        ->and($refused)->toBeNull();
+});

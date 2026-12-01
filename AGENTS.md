@@ -1439,8 +1439,8 @@ DOCUMENTATION AND UPSTREAM REVIEW (ALL AGENTS)
   Local state).** UF-017, the P0 Chatter XSS, is *not applicable* - this fork was
   never exposed, and `ChatterEscapingTest` now pins that. UF-018/020/021/022/023
   are fixed, UF-019/024 were already handled, UF-011/012/013/014/015 were
-  rejected or deferred. What remains: UF-003 (open, and not fixed upstream
-  either), UF-009 (investigated, needs an install-flow decision), UF-010
+  rejected or deferred. UF-003 was fixed locally on 2026-12-01 (production
+  held only "km"; still not fixed upstream). What remains: UF-009 (investigated, needs an install-flow decision), UF-010
   (partial - Sales order price lists), UF-001 (awaiting a first remote CI run)
   and UF-007 (awaiting browser execution). Do not re-hunt the closed ones; the
   earlier "eight still open" wording predated the 2026-10-22 work. Consult the
@@ -2928,8 +2928,8 @@ REFERENCES
   rule (2026-11-12): every test session or browser check records what could
   look better or be easier, judged by modern design standards, there.
 • docs/upstream-fix-adoption-plan.md — register of upstream findings UF-001..024
-  and the decision on each. No P0/P1 open as of 2026-10-23; UF-003, UF-009 and
-  UF-010 are the live ones. No review cadence.
+  and the decision on each. No P0/P1 open as of 2026-10-23; UF-009 and UF-010
+  are the live ones (UF-003 fixed 2026-12-01). No review cadence.
 • docs/planned/ — plans decided or drafted but not started (index in its
   README.md, 2026-11-11): CRM, Inventory improvements, payroll, POS,
   landing page, restructure backlog, rebrand. *Updated 2026-11-15:*

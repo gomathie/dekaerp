@@ -12,6 +12,7 @@ use Webkul\Project\Enums\TaskState;
 use Webkul\Project\Models\Task;
 use Webkul\Support\Filament\DashboardPeriod;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Project\Filament\Resources\TaskResource;
 
 class TaskByStateChart extends DashboardChartWidget
 {
@@ -125,5 +126,13 @@ class TaskByStateChart extends DashboardChartWidget
     protected function getType(): string
     {
         return 'doughnut';
+    }
+
+    /**
+     * U13: with no data, offer the next step (DashboardChartWidget).
+     */
+    protected function emptyChartAction(): ?array
+    {
+        return ['action' => 'task', 'resource' => TaskResource::class];
     }
 }

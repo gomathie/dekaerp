@@ -10,6 +10,16 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.17 — 2026-12-01
+
+### Improvements
+
+- **Projects and Recruitment charts** with nothing to show now offer **New task** or **Add an applicant** under their heading.
+
+### Fixes
+
+- **Employees:** the home-to-work distance unit is now always one the form offers (Kilometer or Meter). The distance field no longer shows a fixed "km" next to it.
+
 # CHANGELOG — v1.18.16 — 2026-12-01
 
 ### Improvements

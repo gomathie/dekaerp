@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 use Webkul\Project\Models\Task;
 use Webkul\Project\Models\TaskStage;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Project\Filament\Resources\TaskResource;
 
 class TaskByStageChart extends DashboardChartWidget
 {
@@ -111,5 +112,13 @@ class TaskByStageChart extends DashboardChartWidget
     protected function getType(): string
     {
         return 'bar';
+    }
+
+    /**
+     * U13: with no data, offer the next step (DashboardChartWidget).
+     */
+    protected function emptyChartAction(): ?array
+    {
+        return ['action' => 'task', 'resource' => TaskResource::class];
     }
 }

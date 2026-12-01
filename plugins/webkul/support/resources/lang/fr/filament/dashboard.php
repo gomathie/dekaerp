@@ -13,6 +13,8 @@ return [
         'invoice'   => 'Nouvelle facture',
         'bill'      => 'Enregistrer une facture fournisseur',
         'rfq'       => 'Créer une demande de prix',
+        'task'      => 'Nouvelle tâche',
+        'applicant' => 'Ajouter un candidat',
     ],
 
     'period' => [
