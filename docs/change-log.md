@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, P2 batch: UF-034, UF-035, tax line check, Zoho empty entries, DEKAERP-1Q
+
+- **Why:** the P2 items left open by the 2026-11-30 upstream review, plus Sentry DEKAERP-1Q.
+- **How:**
+  - UF-034: upstream 7817d3c83 and 3f77955df. `ReceiptPlanner`, `BackorderCreator` and `TransferWorkflow` link through the models' `getChatterResourceUrl()` and name the document unlinked when no panel route exists; names are escaped with `e()` (local addition). `OperationResource::getUrl()` passes a Panel to `getRouteBaseName()`: with the id it threw and every transfer link in notifications was empty.
+  - UF-035: reversal values passed as one entry per move (upstream 273e2580b) in `ReverseAction` and the invoice and bill reverse endpoints. The chosen date, journal and reference were dropped. Security, found here: those endpoints validated `journal_id` with a bare `exists`, so once the journal is applied any company's journal would have been taken; now `Rule::exists(...)->where('company_id', document company)`. `PaymentRegistrar::register()` runs in one transaction; payment reset to draft uses `databaseTransaction()` and rolls back on refusal (upstream 9c30a6ec8, adapted: our action already resets the entry first). Not adopted: upstream's `computeAccountId()` default-branch change (overlaps the AGENTS.md MoveLine trap; separate decision).
+  - UF-033 remainder: `php artisan accounts:check-tax-lines [--company=]` lists non-group taxes missing invoice or refund distribution lines; exits 1 when any. Read-only.
+  - Zoho: `ZohoExport::fromJson()` refuses a list section containing non-object entries, naming the section and count.
+  - DEKAERP-1Q: `TenantRoleResolver::membershipIds()` is the one per-request reader of `user_allowed_companies` for a user; `AllowedCompanyScope` and `MultiCompanyAdminService::assignedCompanyIds()` use it. Cleared by the existing QueryExecuted listener on any membership write, and (new) on any transaction rollback, so a membership attached in a refused onboarding is not remembered.
+- **Benefit:** imports and jobs can confirm purchases; reversals carry the chosen date; no half-recorded payments; a broken export or tax is caught before use; fewer queries per page.
+- **Trade-off / risk:** API clients that reversed into another company's journal now get 422 (that never worked as intended: the value was ignored). An outer transaction now also wraps MovePaid dispatch inside registration.
+- **Verification actually run:** purchases `PurchaseWithoutPanelTest` + inventories `OperationChatterUrlTest` 5 passed (21 assertions, `aureuserp_testing_claude3`); accounts `TaxDistributionLinesCheckTest` 2 passed (9, `claude4`); sales Zoho export tests 4 passed (8, `claude4`); security `PermissionCheckQueryBudgetTest` 5 passed (22, `claude2`, with the rollback test). Investigated: 9 then 8 security failures (`accounts_company_settings` missing on the company page) came from leftover state in `aureuserp_testing_claude2`; the same five files pass together on a clean database with and without this change (68 passed each). Wider runs: see the release entry.
+- **Rollback:** revert the commit. No schema change.
+
 ## 2026-11-30, v1.18.8 to v1.18.10, and an outage (~19:34 to 20:05 UTC)
 
 - **Shipped:** Expenditure as its own sidebar module (Vendors cluster), tax computation shown only when a document carries tax (screen and print, incl. purchase prints), Print & Send confirms a draft customer invoice (`PrintAndSendAction::sendsDraft()`), "/" focuses search, settings read the default company once per request. Tests: sales PluginEntitlementTest 4, support ModuleSidebarSectionsTest 24, accounts PrintedDocumentTest 9, sales QuotationDocumentTest 2, accounts InvoiceEmailMessageTest 6, security SettingsListTest 4.

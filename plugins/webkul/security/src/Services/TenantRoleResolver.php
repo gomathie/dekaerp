@@ -231,6 +231,26 @@ class TenantRoleResolver
     }
 
     /**
+     * The user's company memberships, read once per request. Every reader of
+     * `user_allowed_companies` for one user goes through here: the product
+     * edit page asked the same question dozens of times (Sentry DEKAERP-1Q).
+     * The provider's QueryExecuted listener calls forget() on any write to
+     * the table, so a membership added in this request is seen at once.
+     *
+     * @return array<int, int>
+     */
+    public function membershipIds(User $user): array
+    {
+        return $this->membershipIds[(int) $user->getKey()] ??= DB::table('user_allowed_companies')
+            ->where('user_id', $user->getKey())
+            ->pluck('company_id')
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
      * The companies a bare `hasPermissionTo()` should consider: the session's
      * active companies when there are any, otherwise every membership (console
      * commands and queued jobs have no session, and there *only* the console and
@@ -240,13 +260,7 @@ class TenantRoleResolver
      */
     public function resolvableCompanyIds(User $user): array
     {
-        $membershipIds = $this->membershipIds[(int) $user->getKey()] ??= DB::table('user_allowed_companies')
-            ->where('user_id', $user->getKey())
-            ->pluck('company_id')
-            ->map(fn ($id): int => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
+        $membershipIds = $this->membershipIds($user);
 
         if ($membershipIds === []) {
             return [];

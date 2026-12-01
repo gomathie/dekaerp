@@ -2,6 +2,7 @@
 
 namespace Webkul\Account\Services;
 
+use Illuminate\Support\Facades\DB;
 use Exception;
 use Illuminate\Support\Arr;
 use Webkul\Account\Enums\AccountType;
@@ -17,7 +18,18 @@ use Webkul\PluginManager\Support\PluginEntitlement;
 
 class PaymentRegistrar
 {
+    /**
+     * One transaction for create, post and reconcile (UF-035, upstream
+     * 9c30a6ec8): a refusal half way left a posted payment that settled
+     * nothing, or a payment row with no entry. Inside an outer transaction
+     * this is a savepoint, so callers that already wrap it are unchanged.
+     */
     public function register(PaymentRegister $register, bool $post = true): void
+    {
+        DB::transaction(fn () => $this->registerWithinTransaction($register, $post));
+    }
+
+    protected function registerWithinTransaction(PaymentRegister $register, bool $post): void
     {
         PluginEntitlement::assertForCompany('accounts', (int) $register->company_id);
 

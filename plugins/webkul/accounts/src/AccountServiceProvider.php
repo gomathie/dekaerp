@@ -10,6 +10,7 @@ use Illuminate\Foundation\AliasLoader;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use Webkul\Account\Casts\CompanyProperty;
+use Webkul\Account\Console\Commands\CheckTaxDistributionLines;
 use Webkul\Account\Console\Commands\SendInvoiceReminders;
 use Webkul\Account\Enums\AccountType;
 use Webkul\Account\Facades\Account as AccountFacade;
@@ -147,7 +148,7 @@ class AccountServiceProvider extends PackageServiceProvider
                 '2026_11_28_211147_add_invoice_reminders',
             ])
             ->runsMigrations()
-            ->hasCommands([SendInvoiceReminders::class])
+            ->hasCommands([SendInvoiceReminders::class, CheckTaxDistributionLines::class])
             ->hasSettings([
                 '2025_12_02_094021_create_accounts_default_accounts_settings',
                 '2025_12_02_094021_create_accounts_taxes_settings',

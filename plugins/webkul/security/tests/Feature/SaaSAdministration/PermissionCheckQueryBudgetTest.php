@@ -9,6 +9,7 @@ use Webkul\Security\Models\Role;
 use Webkul\Security\Models\User;
 use Webkul\Security\Services\TenantRoleAssigner;
 use Webkul\Security\Services\TenantRoleResolver;
+use Webkul\Support\Models\Company;
 use Webkul\Support\Services\CompanyContext;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
@@ -225,4 +226,85 @@ it('reuses a permission answer within a request and drops it when a role changes
     [, $afterRevoke] = permissionCheckCost($user, $granted->name);
 
     expect($afterRevoke)->toBeFalse();
+});
+
+it('reads a user\'s company memberships once per request and sees one added in it', function () {
+    $first = CompanyHelper::company(['name' => 'Membership Memo A', 'is_active' => true]);
+    $second = CompanyHelper::company(['name' => 'Membership Memo B', 'is_active' => true]);
+
+    $user = User::withoutEvents(fn (): User => User::factory()->create([
+        'default_company_id'  => $first->getKey(),
+        'resource_permission' => PermissionType::GLOBAL,
+        'is_active'           => true,
+        'is_default'          => false,
+    ]));
+
+    $user->allowedCompanies()->sync([$first->getKey()]);
+
+    Auth::shouldUse('web');
+    Auth::guard('web')->login($user);
+    CompanyHelper::setActive([$first->getKey()]);
+
+    $visible = fn (): array => Company::query()
+        ->whereIn('id', [$first->getKey(), $second->getKey()])
+        ->pluck('id')
+        ->map(fn ($id): int => (int) $id)
+        ->sort()
+        ->values()
+        ->all();
+
+    expect($visible())->toBe([(int) $first->getKey()]);
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+
+    try {
+        for ($index = 0; $index < 10; $index++) {
+            $visible();
+        }
+
+        $membershipReads = collect(DB::getQueryLog())
+            ->filter(fn (array $query): bool => str_contains($query['query'], 'from "user_allowed_companies"'))
+            ->count();
+    } finally {
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+    }
+
+    // DEKAERP-1Q: ten company lookups used to read the table ten times.
+    expect($membershipReads)->toBe(0);
+
+    // A membership written in the same request is seen at once.
+    $user->allowedCompanies()->attach($second->getKey());
+
+    expect($visible())->toBe(collect([(int) $first->getKey(), (int) $second->getKey()])->sort()->values()->all());
+});
+
+it('forgets a membership written in a transaction that was rolled back', function () {
+    $first = CompanyHelper::company(['name' => 'Membership Rollback A', 'is_active' => true]);
+    $second = CompanyHelper::company(['name' => 'Membership Rollback B', 'is_active' => true]);
+
+    $user = User::withoutEvents(fn (): User => User::factory()->create([
+        'default_company_id'  => $first->getKey(),
+        'resource_permission' => PermissionType::GLOBAL,
+        'is_active'           => true,
+        'is_default'          => false,
+    ]));
+
+    $user->allowedCompanies()->sync([$first->getKey()]);
+
+    $resolver = app(TenantRoleResolver::class);
+
+    try {
+        DB::transaction(function () use ($user, $second, $resolver): void {
+            $user->allowedCompanies()->attach($second->getKey());
+
+            expect($resolver->membershipIds($user))->toContain((int) $second->getKey());
+
+            throw new RuntimeException('refused');
+        });
+    } catch (RuntimeException) {
+    }
+
+    expect($resolver->membershipIds($user))->toBe([(int) $first->getKey()]);
 });

@@ -2255,6 +2255,21 @@ log named):
     allow.
   - Test: support `Http/RefusedPageRedirectTest`.
 
+• Reversal values and the reverse journal, 2026-12-01 (UF-035): reversal
+  values go to `reverseMoves()` as one entry per move (`[$defaultValues]`);
+  a bare array dropped the chosen date, journal and reference. The invoice
+  and bill reverse endpoints accept only a journal of the document's company
+  (`Rule::exists(...)->where('company_id', ...)`). Do not go back to a bare
+  `exists:accounts_journals,id`: with the values applied, it files a credit
+  note in another client's books. Test: accounts API `InvoiceTest` "refuses
+  to reverse into another company's journal".
+
+• One reader of a user's memberships, 2026-12-01 (Sentry DEKAERP-1Q):
+  `TenantRoleResolver::membershipIds()` reads `user_allowed_companies` once
+  per request; `AllowedCompanyScope` and `assignedCompanyIds()` use it. Do
+  not query the table directly for one user's memberships. Test: security
+  `PermissionCheckQueryBudgetTest` "reads a user's company memberships once".
+
 • Permission answers remembered per request, 2026-11-22 (v1.16.1, Sentry
   DEKAERP-1Q to 1W):
   - `TenantRoleResolver` (scoped) remembers each user's memberships and each

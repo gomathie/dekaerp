@@ -36,6 +36,10 @@ class ResetToDraftAction extends Action
                     ->maxLength(500)
                     ->rows(3),
             ] : [])
+            // Entry and payment change together or not at all (UF-035): a
+            // failure after the entry reset no longer leaves a paid payment
+            // over a draft entry.
+            ->databaseTransaction()
             ->action(function (Payment $record, Component $livewire, array $data): void {
                 // The entry first: if it refuses (no reason, locked period),
                 // the payment must not be left in draft over a posted entry.
@@ -53,7 +57,7 @@ class ResetToDraftAction extends Action
                     } catch (Throwable $e) {
                         Notification::make()->warning()->body($e->getMessage())->send();
 
-                        $this->halt();
+                        $this->halt(shouldRollBackDatabaseTransaction: true);
                     }
                 }
 

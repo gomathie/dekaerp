@@ -1279,12 +1279,13 @@ production with the user's approval: the standard four lines each, on
 TRACE365's own Tax Received (73) and Tax Paid (61) accounts, inserted only if
 none existed; afterwards every company has zero non-group taxes without lines
 (group taxes carry none by design; their children post). Remaining (P2):
-upstream's result enum and row lock, and a check command that lists such taxes.
+upstream's result enum and row lock. The check command exists since 2026-12-01:
+`php artisan accounts:check-tax-lines`.
 
 ### UF-034 - Purchase and transfer workflows outside the panel (upstream #1653)
 
-**Decision:** Proposed P2 (2026-11-30)  
-**Local state:** same defect here. `ReceiptPlanner` (line ~148),
+**Decision:** Adopted (2026-12-01): 7817d3c83 and 3f77955df, names escaped.  
+**Superseded local state (2026-11-30):** same defect here. `ReceiptPlanner` (line ~148),
 `BackorderCreator` and `TransferWorkflow` build panel URLs for chatter with
 `Resource::getUrl()`. Without panel routes (console, import, queued job) the
 lookup throws and the confirmation, backorder or return fails. Adopt the
@@ -1294,8 +1295,11 @@ our `GoodsReceiver` when adopting.
 
 ### UF-035 - Reversal values per move, atomic payment reset (upstream #1644)
 
-**Decision:** Watch, review the fixes alone (2026-11-30)  
-**Local state:** not checked line by line. Upstream's new `JournalPoster`
+**Decision:** Partly adopted (2026-12-01): reversal values per move (with a
+company check on the API journal, which the fix would otherwise have opened),
+atomic payment registration and reset. Not adopted: the `computeAccountId()`
+default-branch change and the `JournalPoster` refactor.  
+**Superseded local state (2026-11-30):** not checked line by line. Upstream's new `JournalPoster`
 refactor does not fit this fork as is. Its separable fixes: reversal date and
 reference applied per move when reversing several (273e2580b); payment reset
 to draft and unreconcile in one transaction (09ff49204, 9c30a6ec8). The same

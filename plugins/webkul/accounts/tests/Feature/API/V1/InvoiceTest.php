@@ -411,9 +411,55 @@ it('reverses a posted invoice into a linked draft credit note', function () {
 
     $this->postJson(invoiceRoute('reverse', $invoiceId), [
         'reason'     => 'Reversal reason',
-        'journal_id' => Journal::factory()->create()->id,
+        'journal_id' => Move::find($invoiceId)->journal_id,
         'date'       => now()->format('Y-m-d'),
     ])->assertCreated()
         ->assertJsonPath('data.state', MoveState::DRAFT->value)
         ->assertJsonPath('data.reversed_entry_id', $invoiceId);
+});
+
+it('dates and references the credit note with the values chosen for the reversal', function () {
+    actingAsInvoiceApiUser(['create_account_invoice', 'update_account_invoice']);
+
+    $invoiceId = $this->postJson(invoiceRoute('store'), invoicePayload())
+        ->assertCreated()
+        ->json('data.id');
+
+    $this->postJson(invoiceRoute('confirm', $invoiceId))->assertOk();
+
+    $reversalId = $this->postJson(invoiceRoute('reverse', $invoiceId), [
+        'reason'     => 'Damaged goods',
+        'journal_id' => Move::find($invoiceId)->journal_id,
+        'date'       => '2026-01-15',
+    ])->assertCreated()
+        ->json('data.id');
+
+    $reversal = Move::find($reversalId);
+
+    // UF-035: these values were dropped and the credit note kept the invoice's.
+    expect($reversal->date->toDateString())->toBe('2026-01-15')
+        ->and($reversal->invoice_date->toDateString())->toBe('2026-01-15')
+        ->and($reversal->reference)->toContain('Damaged goods');
+});
+
+it('refuses to reverse into another company\'s journal', function () {
+    actingAsInvoiceApiUser(['create_account_invoice', 'update_account_invoice']);
+
+    $invoiceId = $this->postJson(invoiceRoute('store'), invoicePayload())
+        ->assertCreated()
+        ->json('data.id');
+
+    $this->postJson(invoiceRoute('confirm', $invoiceId))->assertOk();
+
+    $otherCompany = Company::factory()->create();
+    $foreignJournal = Journal::withoutEvents(fn () => Journal::factory()->create(['company_id' => $otherCompany->id]));
+
+    $this->postJson(invoiceRoute('reverse', $invoiceId), [
+        'reason'     => 'Wrong books',
+        'journal_id' => $foreignJournal->id,
+        'date'       => now()->format('Y-m-d'),
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('journal_id');
+
+    expect(Move::query()->withoutGlobalScopes()->where('reversed_entry_id', $invoiceId)->exists())->toBeFalse();
 });

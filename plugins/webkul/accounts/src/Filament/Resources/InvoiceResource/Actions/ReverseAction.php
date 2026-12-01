@@ -116,7 +116,10 @@ class ReverseAction extends Action
 
                 $reversedMoves = AccountFacade::reverseMoves(
                     collect([$record]),
-                    $defaultValues,
+                    // One entry per move (UF-035, upstream 273e2580b): a bare array was read
+                    // as values for move 0 => nothing, so the chosen date, journal and
+                    // reference were dropped and the reversal kept the original's.
+                    [$defaultValues],
                     $isCancelNeeded
                 )->each(function (Move $move) use ($moveReversal) {
                     $moveReversal->newMoves()->attach($move->id);

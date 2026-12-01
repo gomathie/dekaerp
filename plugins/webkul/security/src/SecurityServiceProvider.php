@@ -9,6 +9,7 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
@@ -235,6 +236,15 @@ class SecurityServiceProvider extends PackageServiceProvider
             }
 
             $this->app->make(TenantRoleResolver::class)->forget();
+        });
+
+        // A rolled-back write leaves nothing in the tables, but an answer read
+        // between the write and the rollback would still remember it (refused
+        // company onboarding attaches, then rolls back). Forget on rollback too.
+        Event::listen(TransactionRolledBack::class, function (): void {
+            if ($this->app->resolved(TenantRoleResolver::class)) {
+                $this->app->make(TenantRoleResolver::class)->forget();
+            }
         });
 
         $loader = AliasLoader::getInstance();

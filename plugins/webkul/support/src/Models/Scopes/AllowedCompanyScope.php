@@ -5,7 +5,7 @@ namespace Webkul\Support\Models\Scopes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
-use Illuminate\Support\Facades\DB;
+use Webkul\Security\Services\TenantRoleResolver;
 use Webkul\Support\Services\CompanyContext;
 
 class AllowedCompanyScope implements Scope
@@ -28,10 +28,9 @@ class AllowedCompanyScope implements Scope
             return;
         }
 
-        $ids = DB::table('user_allowed_companies')
-            ->where('user_id', $user->getKey())
-            ->pluck('company_id')
-            ->all();
+        // Read once per request (Sentry DEKAERP-1Q: one query per company
+        // lookup on a form). Cleared on any membership write.
+        $ids = app(TenantRoleResolver::class)->membershipIds($user);
 
         $builder->whereIn($model->getTable().'.id', $ids);
     }
