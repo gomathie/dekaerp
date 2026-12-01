@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.24 — 2026-12-02
+
+### Improvements
+
+- **Companies that record stock value as goods move:** an invoice for stocked goods now always creates its sales order and delivery, so the cost of the goods is recorded when they leave. The "Create sales order" box is ticked and locked, with a note saying why.
+
 # CHANGELOG — v1.18.23 — 2026-12-02
 
 ### Improvements
