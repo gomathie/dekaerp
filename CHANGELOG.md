@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.19 — 2026-12-01
+
 ### Improvements
 
 - **Goods you buy to resell** are now booked to **Cost of Goods Sold** by default, apart from office expenses, so your gross margin is clear. Products and categories with their own account keep it.
