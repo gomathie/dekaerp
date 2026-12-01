@@ -11,6 +11,7 @@ use Webkul\Account\Settings\DefaultAccountSettings;
 use Webkul\Chatter\Traits\HasChatter;
 use Webkul\Chatter\Traits\HasLogActivity;
 use Webkul\Field\Traits\HasCustomFields;
+use Webkul\Product\Enums\ProductType;
 use Webkul\Product\Models\Product as BaseProduct;
 use Webkul\Support\Models\Scopes\CompaniesScope;
 
@@ -105,10 +106,45 @@ class Product extends BaseProduct
     {
         $settings = settings(DefaultAccountSettings::class);
 
+        // Goods bought to resell are a cost of sales, not an office expense
+        // (user, 2026-12-01). With no account on the product or its category,
+        // they fell back to the general "Expenses" account with rent and fuel,
+        // so gross margin could not be read. A company without a direct-cost
+        // account keeps the old fallback. Posted lines keep their account
+        // (UF-030), so this changes only lines not yet posted.
+        $expenseFallback = $this->isGoods()
+            ? (static::goodsCostAccountId($companyId) ?? $settings->expense_account_id)
+            : $settings->expense_account_id;
+
         return [
             'income'  => $this->resolveAccount('property_account_income_id', $settings->income_account_id, $companyId),
-            'expense' => $this->resolveAccount('property_account_expense_id', $settings->expense_account_id, $companyId),
+            'expense' => $this->resolveAccount('property_account_expense_id', $expenseFallback, $companyId),
         ];
+    }
+
+    public function isGoods(): bool
+    {
+        return $this->type === ProductType::GOODS;
+    }
+
+    /**
+     * The company's cost-of-goods-sold account: its first active direct-cost
+     * account by code.
+     */
+    public static function goodsCostAccountId(?int $companyId = null): ?int
+    {
+        $companyId = $companyId ?: current_company_id();
+
+        if (! $companyId) {
+            return null;
+        }
+
+        return Account::withoutGlobalScopes()
+            ->where('account_type', AccountType::EXPENSE_DIRECT_COST)
+            ->where('deprecated', false)
+            ->where(owned_by_company($companyId))
+            ->orderBy('code')
+            ->value('id');
     }
 
     protected function resolveAccount(string $field, mixed $fallbackId, ?int $companyId): ?Account

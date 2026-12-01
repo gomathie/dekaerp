@@ -31,7 +31,7 @@ return [
 
         'hints' => [
             'currency'            => 'Sarafu nyingine inatumia kiwango cha siku, kama kwenye ankara.',
-            'expense-account'     => 'Akaunti za gharama za kampuni hii pekee. Iliyotumika mwisho inapendekezwa kwanza.',
+            'expense-account'     => 'Akaunti za gharama za kampuni hii pekee. Iliyotumika mwisho inapendekezwa kwanza. Unanunua bidhaa za kuuza tena? Tumia bili za wasambazaji, ili ziingie kwenye hisa.',
             'paid-from'           => 'Akaunti zote za benki na fedha taslimu za kampuni.',
             'vendor'              => 'Si lazima. Andika jina jipya kuongeza msambazaji.',
             'tax'                 => 'Si lazima. Tupu: hakuna mstari wa kodi.',

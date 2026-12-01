@@ -31,7 +31,7 @@ return [
 
         'hints' => [
             'currency'            => 'Outra moeda usa a taxa do dia, como nas faturas.',
-            'expense-account'     => 'Somente as contas de despesa desta empresa. A última usada é sugerida primeiro.',
+            'expense-account'     => 'Somente as contas de despesa desta empresa. A última usada é sugerida primeiro. Comprando mercadorias para revender? Use as faturas de fornecedor, para que entrem no estoque.',
             'paid-from'           => 'Todas as contas bancárias e de caixa da empresa.',
             'vendor'              => 'Opcional. Digite um nome novo para adicionar o fornecedor.',
             'tax'                 => 'Opcional. Em branco: sem linha de imposto.',

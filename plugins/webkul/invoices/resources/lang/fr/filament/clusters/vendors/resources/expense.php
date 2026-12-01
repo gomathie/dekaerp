@@ -31,7 +31,7 @@ return [
 
         'hints' => [
             'currency'            => 'Une autre devise utilise le taux du jour, comme sur les factures.',
-            'expense-account'     => 'Uniquement les comptes de charges de cette société. Le dernier utilisé est proposé en premier.',
+            'expense-account'     => 'Uniquement les comptes de charges de cette société. Le dernier utilisé est proposé en premier. Achat de marchandises à revendre ? Utilisez les factures fournisseurs, pour qu’elles entrent en stock.',
             'paid-from'           => 'Tous les comptes bancaires et de caisse de la société.',
             'vendor'              => 'Facultatif. Saisissez un nouveau nom pour ajouter le fournisseur.',
             'tax'                 => 'Facultatif. Vide : pas de ligne de taxe.',

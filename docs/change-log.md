@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, goods default to cost of goods sold (guard rails, part 1)
+
+- **Why:** user question on expenses vs bills (2026-12-01). Goods bought to resell are expensed when billed (no valuation layer), and with no account on the product or category they fell back to the general "Expenses 600000" with office costs, so gross margin could not be read. User decisions: perpetual valuation, designed first (`docs/planned/04-inventory-plan.md` §6); guard rails now.
+- **How:** `Account\Models\Product::getAccounts()`: for a product of type Goods with no own or category expense account, the fallback is `Product::goodsCostAccountId()` (the company's first active `expense_direct_cost` account by code) instead of the default expense setting; a company without one keeps the old fallback. Services unchanged. Expenses form account hint: "Buying goods to resell? Use Supplier bills, so they reach stock." (7 locales).
+- **Benefit:** goods purchases and office costs are on separate accounts; gross margin is readable.
+- **Trade-off / risk:** changes the account on new bill lines for goods (posted lines keep theirs, UF-030). Production (read-only, 2026-12-01): 24 goods products, all 7 companies have a direct-cost account. Profit timing is still periodic until §6 is built.
+- **Verification actually run:** accounts `GoodsCostAccountTest` 3 passed; accounts `Feature/Workflows` + `BillResourceTest` 277 passed, 885 assertions (`aureuserp_testing_claude8`); purchases `Feature/Workflows` + invoices `Feature/Expenses` 129 passed, 432 assertions (`aureuserp_testing_claude2`). Pint passed; `php -l` on 7 locale files.
+- **Rollback:** revert.
+
 ## 2026-12-01, UF-009 installer country and currency; four decisions recorded
 
 - **Why:** user decisions 2026-12-01 (asked with recommended and industry options): U41 fee field on Record payment, U46 per-invoice "Prices include tax" switch, UF-010 plan then build, UF-009 add installer options. All four recorded in `docs/ux-findings.md` and the upstream register.
