@@ -40,6 +40,8 @@ class EmployeeServiceProvider extends PackageServiceProvider
                 '2025_08_20_082638_add_unique_user_id_to_employees_employees_table',
                 // Shared employees follow their contact's company (user, 2026-11-10).
                 '2026_11_10_000003_assign_shared_employees_to_their_contact_company',
+                // UF-003: "km" becomes "kilometer", the unit the form offers (2026-12-01).
+                '2026_12_01_000001_normalize_employee_distance_unit',
             ])
             ->runsMigrations()
             ->hasSeeder('Webkul\\Employee\\Database\Seeders\\DatabaseSeeder')

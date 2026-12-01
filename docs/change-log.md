@@ -1,5 +1,15 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, v1.18.18: UF-003 migration registered
+
+- **Why:** v1.18.17 shipped `2026_12_01_000001_normalize_employee_distance_unit` without naming it in `EmployeeServiceProvider::hasMigrations([...])`. Plugin migrations run only when listed, so the deploy's `migrate` skipped it: the read-only check after release still showed `km` (10 rows) and the `km` default. `support` `MigrationRegistrationTest` catches exactly this and was not run before release.
+- **How:** the migration is listed, with its reason. `MigrationRegistrationTest` 2 passed; `migrate --pretend` on a database that lacked it now lists it.
+- **Benefit:** the UF-003 rename and default reach production on deploy.
+- **Trade-off / risk:** none beyond v1.18.17's (10 rows renamed to the same unit).
+- **Verification actually run:** `MigrationRegistrationTest` 2 passed (`aureuserp_testing_claude8`); `artisan migrate --pretend` on `aureuserp_testing_claude2`; production read-only query after deploy (see release report).
+- **Rollback:** revert; the migration's `down()` restores `km`.
+- **Lesson:** run `MigrationRegistrationTest` whenever a migration file is added.
+
 ## 2026-12-01, UF-003 employee distance unit, and U13 for Projects and Recruitments
 
 - **Why:** UF-003 (upstream register, P0 investigation): `employees_employees.distance_home_work_unit` defaulted to `km`, while `DistanceUnit`, the form and the API know only `kilometer` and `meter`. Read-only production audit (2026-12-01): `km` only, 10 rows, none with a distance; `varchar`, no check constraint. U13 follow-up: the Projects and Recruitments charts had no label.
