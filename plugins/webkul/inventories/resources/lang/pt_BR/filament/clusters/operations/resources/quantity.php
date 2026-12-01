@@ -13,6 +13,8 @@ return [
             'package'          => 'Embalagem',
             'lot'              => 'Números de lote / série',
             'counted-qty'      => 'Quantidade contada',
+            'apply-now'        => 'Aplicar agora',
+            'apply-now-help'   => "O estoque disponível passa a ser esta quantidade na hora. Desative para registrar uma contagem e aplicá-la depois pela lista.",
             'scheduled-at'     => 'Agendado em',
             'storage-category' => 'Categoria de armazenamento',
         ],

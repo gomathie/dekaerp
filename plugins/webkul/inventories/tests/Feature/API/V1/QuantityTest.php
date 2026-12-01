@@ -265,3 +265,40 @@ it('rejects counted_quantity greater than one for serial tracked products', func
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['counted_quantity']);
 });
+
+/**
+ * U58 (2026-12-01): the API's apply goes through ProductQuantity::applyCount(),
+ * the rule the list's Apply and Add Quantity's "Apply now" share.
+ */
+it('applies a pending count through the api', function () {
+    actingAsInventoryQuantityApiUser(['create_inventory_quantity']);
+
+    $adjustment = Location::query()
+        ->where('type', LocationType::INVENTORY)
+        ->where('is_scrap', false)
+        ->whereNotNull('company_id')
+        ->firstOrFail();
+
+    $location = Location::factory()->create(['type' => LocationType::INTERNAL, 'company_id' => $adjustment->company_id]);
+    $product = Product::factory()->create(['is_storable' => true, 'is_configurable' => false]);
+
+    $quantity = ProductQuantity::query()->create([
+        'product_id'              => $product->id,
+        'location_id'             => $location->id,
+        'quantity'                => 0,
+        'counted_quantity'        => 8,
+        'inventory_diff_quantity' => 8,
+        'inventory_quantity_set'  => true,
+        'company_id'              => $adjustment->company_id,
+    ]);
+
+    $this->postJson(inventoryQuantityRoute('apply', $quantity->id))
+        ->assertOk()
+        ->assertJsonPath('message', 'Quantity applied successfully.');
+
+    $quantity->refresh();
+
+    expect((float) $quantity->quantity)->toBe(8.0)
+        ->and((float) $quantity->counted_quantity)->toBe(0.0)
+        ->and((bool) $quantity->inventory_quantity_set)->toBeFalse();
+});

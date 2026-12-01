@@ -13,6 +13,8 @@ return [
             'package'          => 'Colis',
             'lot'              => 'Numéros de lot / série',
             'counted-qty'      => 'Quantité comptée',
+            'apply-now'        => 'Appliquer maintenant',
+            'apply-now-help'   => "Le stock disponible devient aussitôt cette quantité. Désactivez pour enregistrer un comptage et l'appliquer plus tard depuis la liste.",
             'scheduled-at'     => 'Planifié le',
             'storage-category' => 'Catégorie de stockage',
         ],

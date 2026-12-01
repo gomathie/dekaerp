@@ -6,6 +6,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -95,8 +96,18 @@ class QuantityForm
                     ->maxValue(99999999999)
                     ->default(0)
                     ->required(),
+                // U58 (2026-12-01): one step for a simple stock update. On by
+                // default; off keeps the old two-step count (Apply per row).
+                Toggle::make('apply_now')
+                    ->label(__('inventories::filament/clusters/operations/resources/quantity.form.fields.apply-now'))
+                    ->helperText(__('inventories::filament/clusters/operations/resources/quantity.form.fields.apply-now-help'))
+                    ->default(true)
+                    ->visible(fn (string $operation): bool => $operation === 'create'),
+                // Hidden on create: Add Quantity replaced it with the annual
+                // inventory date before saving, so what was typed was dropped.
                 DatePicker::make('scheduled_at')
                     ->label(__('inventories::filament/clusters/operations/resources/quantity.form.fields.scheduled-at'))
+                    ->hidden(fn (string $operation): bool => $operation === 'create')
                     ->native(false)
                     ->default(now()->setDay(QuantityResource::getOperationSettings()->annual_inventory_day)->setMonth(QuantityResource::getOperationSettings()->annual_inventory_month)),
             ])

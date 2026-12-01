@@ -13,6 +13,8 @@ return [
             'package'          => 'Paquete',
             'lot'              => 'Lote / Números de serie',
             'counted-qty'      => 'Cantidad contada',
+            'apply-now'        => 'Aplicar ahora',
+            'apply-now-help'   => "El stock disponible pasa a ser esta cantidad de inmediato. Desactívelo para registrar un recuento y aplicarlo más tarde desde la lista.",
             'scheduled-at'     => 'Programado el',
             'storage-category' => 'Categoría de almacenamiento',
         ],

@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.15 — 2026-12-01
+
+### Improvements
+
+- **Add Quantity** in Inventory updates stock in one step: **Apply now** is on by default. Switch it off to record a count and apply it later. The dialog no longer asks for a Scheduled At date it did not use.
+
 # CHANGELOG — v1.18.14 — 2026-12-01
 
 ### Improvements

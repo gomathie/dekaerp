@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\QuantityResource\Pages\ManageQuantities;
+use Webkul\Inventory\Models\Move;
 use Webkul\Inventory\Models\ProductQuantity;
 use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
@@ -144,4 +145,56 @@ it('keeps other pending counts when one count is applied', function () {
         ->and($second->fresh())->not->toBeNull()
         ->and((bool) $second->fresh()->inventory_quantity_set)->toBeTrue()
         ->and((float) $second->fresh()->counted_quantity)->toBe(3.0);
+});
+
+/**
+ * U58 (2026-12-01): Add Quantity applies the count at once by default, through
+ * the same rule as the list's Apply (ProductQuantity::applyCount), so the
+ * inventory adjustment move is recorded. Off keeps the two-step count.
+ */
+it('applies a new quantity at once and records the adjustment move', function () {
+    FilamentHelper::actingAs(['view_any_inventory_quantity', 'create_inventory_quantity', 'update_inventory_quantity']);
+
+    Livewire::test(ManageQuantities::class)
+        ->callTableAction('create', data: [
+            'location_id'      => $this->stock->id,
+            'product_id'       => $this->product->id,
+            'counted_quantity' => 12,
+        ])
+        ->assertHasNoTableActionErrors();
+
+    $quant = ProductQuantity::query()
+        ->where('product_id', $this->product->id)
+        ->where('location_id', $this->stock->id)
+        ->firstOrFail();
+
+    expect((float) $quant->quantity)->toBe(12.0)
+        ->and((bool) $quant->inventory_quantity_set)->toBeFalse()
+        ->and(Move::query()
+            ->where('product_id', $this->product->id)
+            ->where('source_location_id', InventoryHelper::inventoryAdjustmentLocation()->id)
+            ->where('destination_location_id', $this->stock->id)
+            ->exists())->toBeTrue();
+});
+
+it('keeps a new quantity as a pending count when apply now is off', function () {
+    FilamentHelper::actingAs(['view_any_inventory_quantity', 'create_inventory_quantity', 'update_inventory_quantity']);
+
+    Livewire::test(ManageQuantities::class)
+        ->callTableAction('create', data: [
+            'location_id'      => $this->stock->id,
+            'product_id'       => $this->product->id,
+            'counted_quantity' => 5,
+            'apply_now'        => false,
+        ])
+        ->assertHasNoTableActionErrors();
+
+    $quant = ProductQuantity::query()
+        ->where('product_id', $this->product->id)
+        ->where('location_id', $this->stock->id)
+        ->firstOrFail();
+
+    expect((float) $quant->quantity)->toBe(0.0)
+        ->and((bool) $quant->inventory_quantity_set)->toBeTrue()
+        ->and((float) $quant->counted_quantity)->toBe(5.0);
 });

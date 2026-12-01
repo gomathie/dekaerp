@@ -13,6 +13,8 @@ return [
             'package'          => 'Package',
             'lot'              => 'Lot / Serial Numbers',
             'counted-qty'      => 'Counted Quantity',
+            'apply-now'        => 'Apply now',
+            'apply-now-help'   => "Stock on hand becomes this quantity at once. Switch off to record a count and apply it later from the list.",
             'scheduled-at'     => 'Scheduled At',
             'storage-category' => 'Storage Category',
         ],

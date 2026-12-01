@@ -131,11 +131,11 @@ by modern design standards). Each entry: flow, what was seen, proposal, effort
 
 | # | Seen | Proposal | Effort | Status |
 |---|---|---|---|---|
-| U1 | New Company form: 8 sections, 22 fields, all open at once; only 3 required | One short card with the essentials (name, country, plan, admin name, admin email); everything else in a collapsed "More details" section | M | Proposed (CR-4) |
-| U2 | No plan on the create form; subscription is a second trip to another screen | Plan select on the form (Pilot puts the price plan on account creation) | M | Proposed (CR-4) |
-| U3 | No administrator name; the account is named from the e-mail | "Administrator name" field next to the e-mail | S | Proposed (CR-4) |
+| U1 | New Company form: 8 sections, 22 fields, all open at once; only 3 required | One short card with the essentials (name, country, plan, admin name, admin email); everything else in a collapsed "More details" section | M | Built in part (checked 2026-12-01): on create, Address, Branding and Contact sections start collapsed (`CompanyForm`); Additional information is still open |
+| U2 | No plan on the create form; subscription is a second trip to another screen | Plan select on the form (Pilot puts the price plan on account creation) | M | Already built (checked 2026-12-01): CR-4, the plan is chosen on the create form and started by `StartPlanAtOnboarding` inside the onboarding transaction |
+| U3 | No administrator name; the account is named from the e-mail | "Administrator name" field next to the e-mail | S | Already built (checked 2026-12-01): `administrator_name` on the create form (`CompanyAdminContributions`), passed to `CompanyOnboarding` |
 | U4 | Currency did not follow country | Country fills currency on create | S | **Done** 2026-11-12 (`6d59d0cf6`) |
-| U5 | After saving, nothing says what happens next (invitation sent? login ready?) | Success screen: "Invitation sent to …", copy-link button, "Open company" | S | Proposed |
+| U5 | After saving, nothing says what happens next (invitation sent? login ready?) | Success screen: "Invitation sent to …", copy-link button, "Open company" | S | Already built (checked 2026-12-01): create says "Invitation sent to …" or "Password set for …" (`CreateCompany::afterCreate()`), then opens the company, whose AdministratorPanel lists pending invitations with Copy link and Resend (2026-11-22) |
 
 ## Plugins page
 
@@ -187,7 +187,7 @@ and a second user signing in with set passwords (no e-mail).
 | # | Seen | Proposal | Effort | Status |
 |---|---|---|---|---|
 | U21 | Choosing Ghana as country left the currency on USD: the form presets USD, so "country fills currency" (U4) only works on an empty field | Fill currency from the country whenever the currency was not touched by hand | S | Not a bug: works, the server round trip took about 5 s |
-| U22 | Country sits inside the collapsed "Address Information" section | Country next to the company name in the first card | S | Proposed (U1) |
+| U22 | Country sits inside the collapsed "Address Information" section | Country next to the company name in the first card | S | Already built (checked 2026-12-01): Country sits next to the name in the first card (`CompanyForm`, U22 comment) |
 | U23 | "Administrator name" and "must change password" appear only after a password is typed | Show the name field always; it is needed for invitations too | S | By design: invited people choose their own name |
 | U24 | Module checkboxes show internal keys (`inventories`, `time-off`, `accounts`) | Show the plugin's display name and icon | S | **Done** 2026-11-14 |
 | U25 | Plan list is empty with no hint why (no plans exist in production) | Empty state: "No plans yet - create one under Billing → Plans" with a link | S | **Done** 2026-11-14 |
@@ -219,7 +219,7 @@ payment for invoice" and "Multi payment".
 | U35 | Our Pay window showed seven fields at once (journal, payment method, bank account, amount, currency, date, memo) though all are prefilled | One question first: "How was it paid?", amount, date; the rest under a collapsed "More options" | S | Built (v1.13.0) |
 | U36 | Ways to pay were named "Cash Transactions" / "Bank Transactions"; no Mobile Money | "Cash", "Bank transfer", "Mobile Money" (own account), and "+" to add one (Wave, Card) | M | Built (v1.13.0) |
 | U37 | A walk-in sale needed create, confirm, then Pay: three steps | "Paid now" on a new invoice confirms and pays in one save | M | Built (v1.13.0) |
-| U38 | No way to pay several invoices of one customer at once (Zoho has it) | Bulk "Record payment" from the invoice list | M | Proposed |
+| U38 | No way to pay several invoices of one customer at once (Zoho has it) | Bulk "Record payment" from the invoice list | M | Built in part (checked 2026-12-01): one received payment covers chosen amounts on a customer's open invoices (`QuickPayment::payCustomerInvoices()`); no bulk action from the list yet |
 
 Seen live in Zoho Books on 2026-11-20 (a client's account, read only,
 nothing saved). Invoice → "Record Payment" (menu: Record Payment, Write Off)
@@ -253,11 +253,11 @@ year, income and expense, top expenses.
 
 | # | Seen | Proposal | Effort | Status |
 |---|---|---|---|---|
-| U43 | Ours requires a saved product on every invoice line; no "+" there | "+" on the line's product to add one (name, price, tax), like the customer "+" | S | Proposed (v1.13.0 candidate) |
-| U44 | Zoho accepts a free-text line (no product) | Allow a line with only a description and price, posted to the journal's income account with `display_type` PRODUCT set explicitly (see AGENTS.md MoveLine note) | M | Proposed, needs a decision |
+| U43 | Ours requires a saved product on every invoice line; no "+" there | "+" on the line's product to add one (name, price, tax), like the customer "+" | S | Superseded (checked 2026-12-01): one item box per line, typed text becomes a line without a product (v1.17.18, `HasLinesWithoutProduct::itemSearchResults()`) |
+| U44 | Zoho accepts a free-text line (no product) | Allow a line with only a description and price, posted to the journal's income account with `display_type` PRODUCT set explicitly (see AGENTS.md MoveLine note) | M | Already built (checked 2026-12-01): lines without a product, `display_type` set explicitly (R-5, v1.17.8) |
 | U45 | Zoho prefills the new customer's name from what was typed | Our customer "+" should prefill the typed search text | S | Proposed |
 | U46 | Zoho switches the whole invoice between tax inclusive and exclusive | Ours decides per tax (price included or not); a per-invoice switch would be clearer for Ghana VAT/levies | M | Proposed |
-| U47 | Zoho's dashboard leads with "Total receivables: current / overdue" | Matches our Needs attention; add the current/overdue split to the Invoices card | S | Proposed (dashboard plan #4) |
+| U47 | Zoho's dashboard leads with "Total receivables: current / overdue" | Matches our Needs attention; add the current/overdue split to the Invoices card | S | Already built in substance (checked 2026-12-01): the Overview receivables card shows the overdue count (`InvoiceHeadlineWidget`); an overdue amount split is not shown |
 
 ## Phone audit of production (390 x 844, test admin, 2026-11-20)
 
@@ -277,7 +277,7 @@ session scratchpad `pw/mobile-audit.js`.
 | U55 | Opening a module page the company is not entitled to (or a link that only answers POST) showed a bare 403 / 405 error page (user, 2026-11-20) | Signed-in GET under `/admin` lands on the dashboard with a notice; API, JSON and form posts keep their 403 | S | Fixed (hotfix v1.13.1) |
 | U56 | Paid invoices made without a sales order showed nowhere in Sales: not per product, category, customer or month (user, 2026-11-20) | Sales dashboard and Sales by product count them once (plan #11 R-6, dashboard DB-8) | M | Fixed (hotfix v1.13.1) |
 | U57 | A company with stocked products but no warehouse gets no warning: stock cannot be recorded, and deliveries have nowhere to come from (TRACE365, 2026-11-22) | Show a setup notice on Inventory and on the product page ("Create your warehouse"), with a one-click default warehouse | S | Built 2026-12-01: "No warehouse yet" in Needs attention, linking to the warehouse form, for people who may create one. No one-click warehouse: the form sets name, code and address |
-| U58 | Recording stock takes two steps (Add Quantity, then Apply per row) and asks for a "Scheduled At" date that means nothing for a simple stock update | One "Set stock" dialog: product, quantity, apply now (default on); hide Scheduled At unless cycle counts are used | M | Proposed |
+| U58 | Recording stock takes two steps (Add Quantity, then Apply per row) and asks for a "Scheduled At" date that means nothing for a simple stock update | One "Set stock" dialog: product, quantity, apply now (default on); hide Scheduled At unless cycle counts are used | M | Built 2026-12-01: Add Quantity has "Apply now" (on by default) through `ProductQuantity::applyCount()`, the list Apply rule; Scheduled At is hidden on create (it was overwritten with the annual inventory date anyway). Off keeps the two-step count |
 | U59 | Applying one stock count deleted every other pending count, in every company (purgeEmpty) | Pending counts are kept until applied or cleared | S | Fixed (hotfix, 2026-11-22) |
 | U60 | The warehouse form has two buttons labelled "Create" (the address "+" and the form submit) | Label the address action "New address" | S | Built 2026-12-01: the address dialog is "New address" with "Add address" |
 | U61 | Company form Administrator section: loose email/password fields that both invite and reset, and names listed as plain text (user, 2026-11-22) | A: administrators table with status and row actions; B: "Add administrator" dialog (invite or set password); C: invitation status chips with Resend / Copy link. Kept in place | M | Built (develop, unreleased, 2026-11-22) |

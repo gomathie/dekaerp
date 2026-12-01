@@ -194,6 +194,21 @@ class ProductQuantity extends Model
         $package->save();
     }
 
+    /**
+     * Apply the counted quantity: it becomes the row's quantity, and the
+     * updated hook records the inventory adjustment move. One rule for the
+     * list's Apply, Add Quantity's "Apply now" (U58, 2026-12-01) and the API,
+     * which each wrote these three fields by hand.
+     */
+    public function applyCount(): void
+    {
+        $this->update([
+            'quantity'               => $this->counted_quantity,
+            'counted_quantity'       => 0,
+            'inventory_quantity_set' => false,
+        ]);
+    }
+
     public function applyCountedDifference(): void
     {
         $difference = $this->inventory_diff_quantity;
