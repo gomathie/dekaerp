@@ -6,6 +6,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\GuardsPurchaseDashboardWidget;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\HasPurchaseDashboardFilters;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\QuotationResource;
 
 class VendorSpendChart extends DashboardChartWidget
 {
@@ -87,5 +88,13 @@ class VendorSpendChart extends DashboardChartWidget
     protected function getType(): string
     {
         return 'doughnut';
+    }
+
+    /**
+     * U13: with no data, offer the next step (DashboardChartWidget).
+     */
+    protected function emptyChartAction(): ?array
+    {
+        return ['action' => 'rfq', 'resource' => QuotationResource::class];
     }
 }

@@ -8,6 +8,7 @@ use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Webkul\Sale\Support\DirectInvoices;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 
 class SalesPersonPerformanceChart extends DashboardChartWidget
 {
@@ -28,7 +29,7 @@ class SalesPersonPerformanceChart extends DashboardChartWidget
      */
     public function getDescription(): string|Htmlable|null
     {
-        return __('sales::filament/widgets/sales-dashboard.sales-value');
+        return $this->withEmptyChartAction(__('sales::filament/widgets/sales-dashboard.sales-value'));
     }
 
     protected function getData(): array
@@ -108,5 +109,13 @@ class SalesPersonPerformanceChart extends DashboardChartWidget
     protected function getType(): string
     {
         return 'bar';
+    }
+
+    /**
+     * U13: with no data, offer the next step (DashboardChartWidget).
+     */
+    protected function emptyChartAction(): ?array
+    {
+        return ['action' => 'quotation', 'resource' => QuotationResource::class];
     }
 }

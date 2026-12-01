@@ -2,7 +2,11 @@
 
 namespace Webkul\Support\Filament\Widgets;
 
+use Filament\Resources\Resource;
 use Filament\Widgets\ChartWidget;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\HtmlString;
 use Webkul\Support\Filament\Concerns\HasChartTheme;
 
 abstract class DashboardChartWidget extends ChartWidget
@@ -17,11 +21,62 @@ abstract class DashboardChartWidget extends ChartWidget
 
     protected ?string $maxHeight = '240px';
 
+    public function getDescription(): string|Htmlable|null
+    {
+        return $this->withEmptyChartAction(parent::getDescription());
+    }
+
     /**
-     * Themed options for a vertical bar chart: staggered rise-in, axis baselines, no grid, themed tooltip.
+     * The next step a chart with no data offers (U13): a key under
+     * support::filament/dashboard.empty-actions, the one list the dashboard
+     * tables use (HasDashboardEmptyState), and the resource it creates.
+     * Null: the chart shows only "No data for this period".
      *
-     * @return array<string, mixed>
+     * @return array{action: string, resource: class-string<Resource>}|null
      */
+    protected function emptyChartAction(): ?array
+    {
+        return null;
+    }
+
+    /**
+     * U13 (2026-12-01): an empty chart said "No data for this period" and
+     * nothing else; the tables already offered the next step (2026-11-22).
+     * The chart text is drawn on the canvas, so the link goes in the
+     * description under the heading, only for someone the resource lets
+     * create. Widgets with their own description pass it through here.
+     */
+    protected function withEmptyChartAction(string|Htmlable|null $description): string|Htmlable|null
+    {
+        $next = $this->emptyChartAction();
+
+        if ($next === null || ! $next['resource']::canCreate() || ! $this->chartHasNoData()) {
+            return $description;
+        }
+
+        $link = Blade::render('<x-filament::link :href="$url" size="sm">{{ $label }}</x-filament::link>', [
+            'url'   => $next['resource']::getUrl('create'),
+            'label' => __('support::filament/dashboard.empty-actions.'.$next['action']),
+        ]);
+
+        $text = $description instanceof Htmlable ? $description->toHtml() : e((string) $description);
+
+        return new HtmlString(filled($text) ? $text.' · '.$link : $link);
+    }
+
+    protected function chartHasNoData(): bool
+    {
+        foreach ($this->getCachedData()['datasets'] ?? [] as $dataset) {
+            foreach ($dataset['data'] ?? [] as $value) {
+                if ((float) (is_array($value) ? ($value['y'] ?? 0) : $value) != 0.0) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
     /**
      * "No data for this period" in place of an empty axis or doughnut
      * (dashboard-charts.js, dashboardChartEmptyState).
@@ -36,6 +91,11 @@ abstract class DashboardChartWidget extends ChartWidget
         ];
     }
 
+    /**
+     * Themed options for a vertical bar chart: staggered rise-in, axis baselines, no grid, themed tooltip.
+     *
+     * @return array<string, mixed>
+     */
     protected function barChartOptions(int $maxTicks = 12, int $stagger = 70): array
     {
         return [

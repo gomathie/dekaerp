@@ -8,6 +8,7 @@ use Webkul\Purchase\Filament\Admin\Widgets\Concerns\GuardsPurchaseDashboardWidge
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\HasPurchaseDashboardFilters;
 use Webkul\Support\Filament\DashboardPeriod;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\QuotationResource;
 
 class PurchaseTrendWidget extends DashboardChartWidget
 {
@@ -130,5 +131,13 @@ class PurchaseTrendWidget extends DashboardChartWidget
     protected function getType(): string
     {
         return 'line';
+    }
+
+    /**
+     * U13: with no data, offer the next step (DashboardChartWidget).
+     */
+    protected function emptyChartAction(): ?array
+    {
+        return ['action' => 'rfq', 'resource' => QuotationResource::class];
     }
 }

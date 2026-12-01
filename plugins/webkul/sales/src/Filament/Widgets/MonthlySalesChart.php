@@ -8,6 +8,7 @@ use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Webkul\Support\Filament\DashboardPeriod;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 
 class MonthlySalesChart extends DashboardChartWidget
 {
@@ -122,5 +123,13 @@ class MonthlySalesChart extends DashboardChartWidget
     protected function getType(): string
     {
         return 'line';
+    }
+
+    /**
+     * U13: with no data, offer the next step (DashboardChartWidget).
+     */
+    protected function emptyChartAction(): ?array
+    {
+        return ['action' => 'quotation', 'resource' => QuotationResource::class];
     }
 }

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 
 class RevenueByCategoryChart extends DashboardChartWidget
 {
@@ -38,7 +39,7 @@ class RevenueByCategoryChart extends DashboardChartWidget
      */
     public function getDescription(): string|Htmlable|null
     {
-        return __('sales::filament/widgets/sales-dashboard.sales-value');
+        return $this->withEmptyChartAction(__('sales::filament/widgets/sales-dashboard.sales-value'));
     }
 
     /**
@@ -110,5 +111,13 @@ class RevenueByCategoryChart extends DashboardChartWidget
     protected function getType(): string
     {
         return 'doughnut';
+    }
+
+    /**
+     * U13: with no data, offer the next step (DashboardChartWidget).
+     */
+    protected function emptyChartAction(): ?array
+    {
+        return ['action' => 'quotation', 'resource' => QuotationResource::class];
     }
 }

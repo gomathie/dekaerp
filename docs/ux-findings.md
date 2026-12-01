@@ -158,7 +158,7 @@ by modern design standards). Each entry: flow, what was seen, proposal, effort
 |---|---|---|---|---|
 | U11 | Greeting used server time, repeated the company, old chip style | Modern greeting: local time, one line, outline pills | M | **Done** 2026-11-12 |
 | U12 | Page title under the greeting as large as the greeting | Title reduced to 20px under the banner | S | **Done** 2026-11-12 |
-| U13 | Charts show "No data for this period" but give no next step | Empty state with one action ("Create a quotation", "Record a bill") per chart | M | Proposed. Re-estimated 2026-12-01: the empty text is drawn on the canvas by dashboard-charts.js, so an action needs HTML outside the chart in 11 widgets |
+| U13 | Charts show "No data for this period" but give no next step | Empty state with one action ("Create a quotation", "Record a bill") per chart | M | Built 2026-12-01: an empty Sales or Purchases chart shows the tables' next step ("Create a quotation", "Create an RFQ") under its heading, for users the resource lets create (`DashboardChartWidget::withEmptyChartAction()`). Projects and Recruitments charts not yet (no label) |
 | U14 | At-a-glance cards are not clickable | Each card links to its list (orders, quotations, invoices, bills, receipts, deliveries), only for viewers who may open it | S | Done 2026-11-12 |
 | U18 | Greeting background barely visible (two faint glows) | One soft diagonal gradient in the panel's primary colour, fading out before the clock | S | **Done** 2026-11-12 |
 | U19 | Overview section tabs run past the edge at 390 px ("Invoices &…" cut mid-word), no sign the row scrolls | Edge fade only on the side with hidden tabs; selected tab scrolled into view | S | **Done** 2026-11-12 |
@@ -255,7 +255,7 @@ year, income and expense, top expenses.
 |---|---|---|---|---|
 | U43 | Ours requires a saved product on every invoice line; no "+" there | "+" on the line's product to add one (name, price, tax), like the customer "+" | S | Superseded (checked 2026-12-01): one item box per line, typed text becomes a line without a product (v1.17.18, `HasLinesWithoutProduct::itemSearchResults()`) |
 | U44 | Zoho accepts a free-text line (no product) | Allow a line with only a description and price, posted to the journal's income account with `display_type` PRODUCT set explicitly (see AGENTS.md MoveLine note) | M | Already built (checked 2026-12-01): lines without a product, `display_type` set explicitly (R-5, v1.17.8) |
-| U45 | Zoho prefills the new customer's name from what was typed | Our customer "+" should prefill the typed search text | S | Proposed |
+| U45 | Zoho prefills the new customer's name from what was typed | Our customer "+" should prefill the typed search text | M | Proposed. Re-estimated 2026-12-01: Filament 5 Select keeps the typed search in the browser and does not pass it to the create dialog; needs custom JS or storing the search server-side |
 | U46 | Zoho switches the whole invoice between tax inclusive and exclusive | Ours decides per tax (price included or not); a per-invoice switch would be clearer for Ghana VAT/levies | M | Proposed |
 | U47 | Zoho's dashboard leads with "Total receivables: current / overdue" | Matches our Needs attention; add the current/overdue split to the Invoices card | S | Already built in substance (checked 2026-12-01): the Overview receivables card shows the overdue count (`InvoiceHeadlineWidget`); an overdue amount split is not shown |
 
