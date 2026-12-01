@@ -13,6 +13,8 @@ return [
         'invoice'   => 'New invoice',
         'bill'      => 'Record a bill',
         'rfq'       => 'Create an RFQ',
+        'task'      => 'New task',
+        'applicant' => 'Add an applicant',
     ],
 
     'period' => [

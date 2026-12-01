@@ -58,3 +58,23 @@ it('counts tasks per stage in one grouped query', function () {
         ->and($byStage[$quiet->name])->toBe(1)
         ->and($byStage[$empty->name])->toBe(0);
 });
+
+/**
+ * U13 (2026-12-01): with no tasks, the chart offers "New task" under its
+ * heading, only to someone who may create one.
+ */
+it('offers new task on an empty chart only to someone who may create tasks', function () {
+    Illuminate\Support\Facades\URL::resolveMissingNamedRoutesUsing(fn () => '#');
+
+    $company = Webkul\Support\Models\Company::factory()->create();
+    $label = __('support::filament/dashboard.empty-actions.task');
+
+    CompanyHelper::actingAsCompanyUser($company, ['create_project_task']);
+    $allowed = (string) (new TaskByStageChart)->getDescription()?->toHtml();
+
+    CompanyHelper::actingAsCompanyUser($company, []);
+    $refused = (new TaskByStageChart)->getDescription();
+
+    expect($allowed)->toContain($label)
+        ->and($refused)->toBeNull();
+});

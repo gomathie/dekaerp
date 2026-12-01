@@ -277,7 +277,15 @@ suite is registered and green.
 ### UF-003 - Employee Distance Unit Data Contract
 
 **Decision:** Required investigation; implement based on production data, P0  
-**Local state:** Open, and not fixed upstream
+**Local state:** *Superseded 2026-12-01:* "Open, and not fixed upstream". Fixed
+locally. Read-only production audit (2026-12-01): `km` only, 10 rows, none with
+a distance; plain `varchar`, no check constraint. Employees migration
+`2026_12_01_000001_normalize_employee_distance_unit` renames `km` to
+`kilometer` and sets the default to `kilometer` (`ALTER ... SET DEFAULT`);
+other values such as `miles` are left as they are. The factory uses
+`DistanceUnit` values, and the form's fixed "km" suffix is gone (the unit is
+chosen beside the field). Test: employees `DistanceUnitMigrationTest`. Still
+not fixed upstream.
 
 The original employee migration defaults `distance_home_work_unit` to `km`, but
 the application enum exposes `kilometer` and `meter`. Upstream corrected its
@@ -1453,7 +1461,7 @@ parallel isolation.
 > same document records. Every Local state was re-read on 2026-10-23: UF-017 is
 > *not applicable* (this fork was never exposed; `ChatterEscapingTest` pins the
 > decision), UF-018/020/021/022/023 are fixed, UF-019/024 were already handled.
-> **No P0 or P1 is open.** Still live: UF-003 (open, not fixed upstream either),
+> **No P0 or P1 is open.** Still live (UF-003 fixed locally 2026-12-01):
 > UF-009 (needs an install-flow decision), UF-010 (partial), plus UF-001 and
 > UF-007 awaiting a remote CI run and browser execution respectively. The
 > restored-because-of-a-P0 rationale above is kept as the historical reason the

@@ -1,5 +1,18 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, UF-003 employee distance unit, and U13 for Projects and Recruitments
+
+- **Why:** UF-003 (upstream register, P0 investigation): `employees_employees.distance_home_work_unit` defaulted to `km`, while `DistanceUnit`, the form and the API know only `kilometer` and `meter`. Read-only production audit (2026-12-01): `km` only, 10 rows, none with a distance; `varchar`, no check constraint. U13 follow-up: the Projects and Recruitments charts had no label.
+- **How:**
+  - Employees migration `2026_12_01_000001_normalize_employee_distance_unit`: `km` → `kilometer`, default `kilometer` via `ALTER ... SET DEFAULT`; other values (`miles`) untouched. `down()` reverses both (same unit).
+  - `EmployeeFactory` picks from `DistanceUnit` values; the distance field's fixed "km" suffix is removed (the unit select sits beside it).
+  - `support::filament/dashboard.empty-actions.task` / `.applicant` (7 locales); `TaskByStageChart`, `TaskByStateChart` (TaskResource) and `ApplicantChartWidget`, `ApplicantsByStageChart` (ApplicantResource) declare `emptyChartAction()`.
+  - Register, AGENTS.md: UF-003 marked fixed locally.
+- **Benefit:** stored, default, form and API units agree; every dashboard chart offers its next step when empty.
+- **Trade-off / risk:** the migration writes production rows (10, a pure rename of the same unit). Deploy runs it.
+- **Verification actually run:** EmployeeFeature folder 12 passed, 26 assertions, on a fresh `aureuserp_testing_claude8` (first run on `claude2` failed: that database predated the migration, and the test's two employees shared the factory's `user_id`; the default test now runs the migration itself and the employees have no user); projects `Feature/Widgets` 5 passed, recruitments `DashboardWidgetTest` 4 passed (`aureuserp_testing_claude2`, `claude5`). `php -l` on the 7 locale files and 4 widgets; Pint passed.
+- **Rollback:** `migrate:rollback` for the employees step, or revert; the `down()` restores `km`.
+
 ## 2026-12-01, U13 next step on an empty chart
 
 - **Why:** U13. Dashboard tables got "Create a quotation" / "Create an RFQ" when empty on 2026-11-22 (`HasDashboardEmptyState`); charts still said only "No data for this period", drawn on the canvas.

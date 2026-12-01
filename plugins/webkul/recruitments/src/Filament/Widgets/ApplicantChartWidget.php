@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Webkul\Recruitment\Filament\Widgets\Concerns\GuardsRecruitmentDashboardWidget;
 use Webkul\Recruitment\Models\Applicant;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Recruitment\Filament\Clusters\Applications\Resources\ApplicantResource;
 
 class ApplicantChartWidget extends DashboardChartWidget
 {
@@ -126,5 +127,13 @@ class ApplicantChartWidget extends DashboardChartWidget
     protected function getType(): string
     {
         return 'bar';
+    }
+
+    /**
+     * U13: with no data, offer the next step (DashboardChartWidget).
+     */
+    protected function emptyChartAction(): ?array
+    {
+        return ['action' => 'applicant', 'resource' => ApplicantResource::class];
     }
 }
