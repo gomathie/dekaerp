@@ -2,8 +2,9 @@
 
 return [
     'create-sale-order' => [
-        'label'  => 'Crear pedido de venta',
-        'helper' => 'Al confirmar la factura se crea a partir de ella un pedido de venta confirmado, con entrega para los productos almacenables, para que aparezca en Ventas e Inventario.',
+        'label'    => 'Crear pedido de venta',
+        'helper'   => 'Al confirmar la factura se crea a partir de ella un pedido de venta confirmado, con entrega para los productos almacenables, para que aparezca en Ventas e Inventario.',
+        'required' => 'Obligatorio: esta empresa registra el valor del inventario en cada movimiento, así que una venta de productos almacenables siempre crea su pedido y su entrega.',
     ],
 
     'linked-order' => [

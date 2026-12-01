@@ -17,6 +17,7 @@ use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Filament\Resources\InvoiceResource\Support\InvoiceSchemaRegistry;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Models\MoveLine;
+use Webkul\Inventory\Services\StockValuation;
 use Webkul\PluginManager\Package;
 use Webkul\Product\Models\Product;
 use Webkul\Sale\Enums\OrderState;
@@ -127,7 +128,9 @@ class InvoiceContributions
     {
         return Checkbox::make('create_sale_order')
             ->label(__('sales::filament/contributions/invoice.create-sale-order.label'))
-            ->helperText(__('sales::filament/contributions/invoice.create-sale-order.helper'))
+            ->helperText(fn (?Move $record): string => static::orderRequired($record)
+                ? __('sales::filament/contributions/invoice.create-sale-order.required')
+                : __('sales::filament/contributions/invoice.create-sale-order.helper'))
             ->live()
             // Not a column on the invoice; saved below into Sales' own table.
             ->dehydrated(false)
@@ -140,9 +143,19 @@ class InvoiceContributions
                 : app(OrderFromInvoice::class)->link($record) !== null)
             // Once the invoice is confirmed the choice is made; undoing it is
             // done by cancelling the invoice, which cancels the order.
-            ->disabled(fn (?Move $record): bool => $record !== null && $record->state !== MoveState::DRAFT)
+            // Perpetual valuation (TRACE365, 2026-12-02): in a company that
+            // records stock value as goods move, cost of goods sold is booked
+            // by the delivery, so a goods invoice without its order and
+            // delivery would book revenue with no cost. The box is then
+            // ticked and locked, and saved even though it is disabled.
+            ->disabled(fn (?Move $record): bool => ($record !== null && $record->state !== MoveState::DRAFT) || static::orderRequired($record))
+            ->saveRelationshipsWhenDisabled()
             ->saveRelationshipsUsing(function (?Move $record, $state, Get $get): void {
-                if (! $record || ! $state || $record->state === MoveState::CANCEL) {
+                $state = $state || static::orderRequired($record);
+
+                // Saved while disabled (above), so a confirmed invoice must
+                // not request again: the choice was made while it was a draft.
+                if (! $record || ! $state || $record->state !== MoveState::DRAFT) {
                     return;
                 }
 
@@ -243,6 +256,19 @@ class InvoiceContributions
                         : Notification::make()->warning()->title(__('sales::filament/contributions/invoice.delivery.not-enough-stock'))->send();
                 }),
         ]);
+    }
+
+    /**
+     * Whether the invoice's company records stock value as goods move
+     * (Inventory's StockValuation::isPerpetual(), the one rule).
+     */
+    protected static function orderRequired(?Move $record): bool
+    {
+        if (! Package::isPluginInstalled('inventories')) {
+            return false;
+        }
+
+        return StockValuation::isPerpetual($record?->company_id ? (int) $record->company_id : current_company_id());
     }
 
     protected static function companyDefault(): bool
