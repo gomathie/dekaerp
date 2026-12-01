@@ -570,7 +570,17 @@ making it a required CI gate.
 ### UF-009 - Installer Country and Currency Resolution
 
 **Decision:** Optional feature with practical value, P2  
-**Local state:** **Not implemented; investigated 2026-10-22 — recommendation below, installer not modified**
+**Local state:** **Not implemented; investigated 2026-10-22 — recommendation below, installer not modified**  
+**Decided 2026-12-01 (user):** build the recommendation below: `--country`
+and `--currency`, resolution `--currency` → the country's currency →
+`Currency::resolveDefault()` → today's default, prompt only on a real
+terminal, non-zero exit on an unknown code. **Built the same day:**
+`InstallERP::configureLocalisation()` / `resolveLocalisation()`; the chosen
+currency is activated and becomes the first company's currency and
+`default_currency_id`; with neither option nothing changes. Tests: plugin-manager
+`InstallLocalisationTest` (4); a real `erp:install --country=GH` on a test
+database gave the company GH and GHS, `--country=ZZ` exited 1. Usage in
+`docker/production/README.md`.
 
 > **Real here.** `plugins/webkul/plugin-manager/src/Console/Commands/InstallERP.php:30`
 > declares `--force`, `--admin-name`, `--admin-email`, `--admin-password` and
@@ -633,7 +643,11 @@ cherry-pick `fa033899f` alone.
 
 **Decision:** Optional feature, high business value, separate initiative  
 **Local state:** Product PriceList CRUD and company isolation exist; Sales order
-integration does not
+integration does not  
+**Decided 2026-12-01 (user):** plan, then build. A design document first
+(production data inventory, per-company rules, confirmed orders never
+repriced, currency behaviour, rehearsed migrations), approved by the user
+before any code.
 
 [PR #1568](https://github.com/aureuserp/aureuserp/pull/1568) adds a substantial
 price-list engine and Sales integration. Its merge changes 84 files with more

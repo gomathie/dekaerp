@@ -235,7 +235,7 @@ only "Save as Draft" / "Save and Send": no pay-on-create.
 |---|---|---|---|---|
 | U39 | Zoho asks two things, mode and deposit account; ours asks one ("How was it paid?" = the account) | Keep ours: one question is simpler, and a Mobile Money account is what this client already uses in Zoho | - | Decided |
 | U40 | Zoho has a Reference# field visible; ours keeps the memo under More options | Show "Reference" (memo) next to the date when the way to pay is a bank or Mobile Money (transaction id) | S | Built 2026-12-01: "Reference" sits beside the payment date for every way to pay, as in Zoho. Still required, still the invoice number by default |
-| U41 | Zoho records bank charges with the payment | "Bank charges" under More options, posted to a fees account | M | Proposed |
+| U41 | Zoho records bank charges with the payment | "Bank charges" under More options, posted to a fees account | M | Decided 2026-12-01 (user): optional "Bank charges" on Record payment; invoice settled in full, fee booked to a bank-fees expense account in the same entry (Zoho/QuickBooks/Xero). To build |
 | U42 | Zoho has no pay-on-create; ours ("Paid now") saves a step for walk-in sales | Keep; mention it in the guide | - | Decided |
 
 ## Creating an invoice, compared with Zoho Books (2026-11-20, same session)
@@ -256,7 +256,7 @@ year, income and expense, top expenses.
 | U43 | Ours requires a saved product on every invoice line; no "+" there | "+" on the line's product to add one (name, price, tax), like the customer "+" | S | Superseded (checked 2026-12-01): one item box per line, typed text becomes a line without a product (v1.17.18, `HasLinesWithoutProduct::itemSearchResults()`) |
 | U44 | Zoho accepts a free-text line (no product) | Allow a line with only a description and price, posted to the journal's income account with `display_type` PRODUCT set explicitly (see AGENTS.md MoveLine note) | M | Already built (checked 2026-12-01): lines without a product, `display_type` set explicitly (R-5, v1.17.8) |
 | U45 | Zoho prefills the new customer's name from what was typed | Our customer "+" should prefill the typed search text | M | Proposed. Re-estimated 2026-12-01: Filament 5 Select keeps the typed search in the browser and does not pass it to the create dialog; needs custom JS or storing the search server-side |
-| U46 | Zoho switches the whole invoice between tax inclusive and exclusive | Ours decides per tax (price included or not); a per-invoice switch would be clearer for Ghana VAT/levies | M | Proposed |
+| U46 | Zoho switches the whole invoice between tax inclusive and exclusive | Ours decides per tax (price included or not); a per-invoice switch would be clearer for Ghana VAT/levies | M | Decided 2026-12-01 (user): one "Prices include tax" switch per invoice, quotation and bill, defaulting from a company setting; every line follows it (Zoho/Xero). To build |
 | U47 | Zoho's dashboard leads with "Total receivables: current / overdue" | Matches our Needs attention; add the current/overdue split to the Invoices card | S | Already built in substance (checked 2026-12-01): the Overview receivables card shows the overdue count (`InvoiceHeadlineWidget`); an overdue amount split is not shown |
 
 ## Phone audit of production (390 x 844, test admin, 2026-11-20)

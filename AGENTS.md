@@ -1138,6 +1138,12 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
   another local project holds the port. Use
   `FORWARD_PGSQL_PORT=5436 docker compose up -d pgsql`; don't stop the other
   project.
+• **A new migration file must be named in its plugin's `hasMigrations([...])`
+  list** (2026-12-01). Unlisted, it never runs: tests that `require` the file
+  still pass, the deploy's `migrate` skips it, and production silently keeps
+  the old data (v1.18.17 shipped UF-003 this way; v1.18.18 fixed it). Run
+  support `Plugins/MigrationRegistrationTest` whenever you add one, and after a
+  data migration ships, confirm it with a read-only production query.
 • New plugin namespace: regenerate the autoloader as root, without scripts:
     docker run --rm -v "$(pwd -W):/var/www/html" -w /var/www/html --entrypoint composer sail-8.4/app dump-autoload --no-scripts
   With scripts, `package:discover` hangs for 300 s (no DB network).
@@ -1440,7 +1446,8 @@ DOCUMENTATION AND UPSTREAM REVIEW (ALL AGENTS)
   never exposed, and `ChatterEscapingTest` now pins that. UF-018/020/021/022/023
   are fixed, UF-019/024 were already handled, UF-011/012/013/014/015 were
   rejected or deferred. UF-003 was fixed locally on 2026-12-01 (production
-  held only "km"; still not fixed upstream). What remains: UF-009 (investigated, needs an install-flow decision), UF-010
+  held only "km"; still not fixed upstream) and UF-009 on 2026-12-01
+  (erp:install --country/--currency). What remains: UF-010
   (partial - Sales order price lists), UF-001 (awaiting a first remote CI run)
   and UF-007 (awaiting browser execution). Do not re-hunt the closed ones; the
   earlier "eight still open" wording predated the 2026-10-22 work. Consult the
@@ -2928,8 +2935,8 @@ REFERENCES
   rule (2026-11-12): every test session or browser check records what could
   look better or be easier, judged by modern design standards, there.
 • docs/upstream-fix-adoption-plan.md — register of upstream findings UF-001..024
-  and the decision on each. No P0/P1 open as of 2026-10-23; UF-009 and UF-010
-  are the live ones (UF-003 fixed 2026-12-01). No review cadence.
+  and the decision on each. No P0/P1 open as of 2026-10-23; UF-010 is the live
+  one (UF-003 and UF-009 fixed 2026-12-01; UF-010 decided: plan, then build). No review cadence.
 • docs/planned/ — plans decided or drafted but not started (index in its
   README.md, 2026-11-11): CRM, Inventory improvements, payroll, POS,
   landing page, restructure backlog, rebrand. *Updated 2026-11-15:*

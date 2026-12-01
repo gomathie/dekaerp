@@ -31,7 +31,7 @@ return [
 
         'hints' => [
             'currency'            => 'Another currency uses the day\'s rate, as on invoices.',
-            'expense-account'     => 'This company\'s expense accounts only. The last one used is suggested first.',
+            'expense-account'     => 'This company\'s expense accounts only. The last one used is suggested first. Buying goods to resell? Use Supplier bills, so they reach stock.',
             'paid-from'           => 'Every bank and cash account of the company.',
             'vendor'              => 'Optional. Type a new name to add the vendor.',
             'tax'                 => 'Optional. Blank: no tax line.',

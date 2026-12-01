@@ -15,6 +15,7 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Webkul\PluginManager\Package;
 use Webkul\Support\Models\Company;
+use Webkul\Support\Models\Country;
 use Webkul\Support\Models\Currency;
 
 use function Laravel\Prompts\password;
@@ -31,7 +32,14 @@ class InstallERP extends Command
         {--force : Force reinstallation without confirmation}
         {--admin-name= : Admin user name}
         {--admin-email= : Admin user email}
-        {--admin-password= : Admin user password}';
+        {--admin-password= : Admin user password}
+        {--country= : Country of the first company, ISO code (e.g. GH)}
+        {--currency= : Base currency of the first company (e.g. GHS); defaults to the country\'s}';
+
+    /**
+     * The currency chosen by --currency or --country, if any (UF-009).
+     */
+    protected ?Currency $localCurrency = null;
 
     /**
      * The console command description.
@@ -65,6 +73,10 @@ class InstallERP extends Command
         $this->storageLink();
 
         $this->runSeeder();
+
+        if (! $this->configureLocalisation()) {
+            return self::FAILURE;
+        }
 
         $this->createAdminUser();
 
@@ -183,6 +195,87 @@ class InstallERP extends Command
         Artisan::call('migrate', [], $this->getOutput());
 
         $this->info('✅ Migrations completed successfully.');
+    }
+
+    /**
+     * UF-009 (user, 2026-12-01): a new installation started in whatever
+     * currency the seeders happened to pick, and fixing it later is refused
+     * once journal items exist. --currency, else the country's currency, sets
+     * the first company and the default currency. With neither, nothing
+     * changes. It asks only on a real terminal: tests, CI and the production
+     * image run without one and must never wait for an answer.
+     */
+    protected function configureLocalisation(): bool
+    {
+        $country = $this->option('country');
+        $currency = $this->option('currency');
+
+        if (blank($country) && blank($currency) && $this->canPrompt()) {
+            $country = text('Country of your company (ISO code, e.g. GH). Leave empty to skip', default: '');
+        }
+
+        $resolved = static::resolveLocalisation($country, $currency);
+
+        if ($resolved['error'] !== null) {
+            $this->error($resolved['error']);
+
+            return false;
+        }
+
+        if ($resolved['country'] === null && $resolved['currency'] === null) {
+            return true;
+        }
+
+        $company = Company::query()->withoutGlobalScopes()->orderBy('id')->first();
+
+        if ($resolved['currency'] !== null) {
+            $resolved['currency']->forceFill(['active' => true])->save();
+            $this->localCurrency = $resolved['currency'];
+        }
+
+        $company?->forceFill(array_filter([
+            'country_id'  => $resolved['country']?->id,
+            'currency_id' => $resolved['currency']?->id,
+        ]))->save();
+
+        $this->info('✅ Company set to '.collect([$resolved['country']?->name, $resolved['currency']?->name])->filter()->join(', ').'.');
+
+        return true;
+    }
+
+    /**
+     * --currency wins; otherwise the country's own currency. An unknown code
+     * is an error, never a silent fallback to the seeded default.
+     *
+     * @return array{country: ?Country, currency: ?Currency, error: ?string}
+     */
+    public static function resolveLocalisation(?string $countryCode, ?string $currencyCode): array
+    {
+        $country = null;
+        $currency = null;
+
+        if (filled($countryCode)) {
+            $country = Country::query()->whereRaw('UPPER(code) = ?', [mb_strtoupper(trim($countryCode))])->first();
+
+            if ($country === null) {
+                return ['country' => null, 'currency' => null, 'error' => "Unknown country code: {$countryCode}"];
+            }
+        }
+
+        if (filled($currencyCode)) {
+            $currency = Currency::query()->whereRaw('UPPER(name) = ?', [mb_strtoupper(trim($currencyCode))])->first();
+
+            if ($currency === null) {
+                return ['country' => $country, 'currency' => null, 'error' => "Unknown currency code: {$currencyCode}"];
+            }
+        }
+
+        return ['country' => $country, 'currency' => $currency ?? $country?->currency, 'error' => null];
+    }
+
+    protected function canPrompt(): bool
+    {
+        return $this->input->isInteractive() && defined('STDIN') && stream_isatty(STDIN);
     }
 
     /**
@@ -421,7 +514,7 @@ class InstallERP extends Command
             [
                 'group'   => 'currency',
                 'name'    => 'default_currency_id',
-                'payload' => Currency::active()->first()?->id,
+                'payload' => $this->localCurrency?->id ?? Currency::active()->first()?->id,
             ],
         ];
 

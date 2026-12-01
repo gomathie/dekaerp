@@ -94,3 +94,68 @@ this session; verify specifics before building.
 | INV-D3 | Valuation entries | **Accepted:** Real-time (automatic journal entries) per company setting, periodic as the alternative |
 | INV-D4 | Quality checks | **Accepted:** Later, as an optional module |
 | INV-D5 | Material requests in Inventory or Purchases? | **Accepted:** Inventory (internal request), converting to transfer or RFQ |
+
+## 6. I1 stock valuation: design (draft for approval, 2026-12-01)
+
+**Why now (user, 2026-12-01):** goods bought for resale are expensed when the
+bill is entered and never become stock value, so profit is wrong in any month
+where stock grows or shrinks (buy 10,000, sell goods costing 4,000 for 6,000:
+DEKA shows a 4,000 loss; the true result is a 2,000 profit with 6,000 of
+stock). The user chose perpetual valuation, designed before it is built,
+with guard rails shipped first (see `docs/change-log.md`, 2026-12-01).
+
+### 6.1 Postings (standard perpetual, Odoo "automated" / ERPNext)
+
+| Event | Debit | Credit | Amount |
+| --- | --- | --- | --- |
+| Goods received (receipt done) | Stock Valuation | Stock Interim (Received) | qty × unit cost (PO price) |
+| Supplier bill posted for those goods | Stock Interim (Received) | Accounts payable | bill line |
+| Price difference bill vs receipt | Price difference account (or stock, if still on hand) | Stock Interim (Received) | difference |
+| Goods delivered (delivery done) | Cost of Goods Sold | Stock Valuation | qty × current average cost |
+| Customer return / vendor return | reverse of the above at the original cost | | |
+| Stock count adjustment | Stock Valuation / Inventory loss | the other | difference × average cost |
+| Scrap | Scrap/loss expense | Stock Valuation | qty × average cost |
+
+The accounts already exist in every company's chart (Stock Valuation, Stock
+Interim Received/Delivered, Cost of Goods Sold). Category fields choose them;
+company defaults fill the gaps.
+
+### 6.2 Rules
+
+- **Per company switch** (INV-D3): `automated` or `periodic`, default
+  periodic for existing companies until their opening stock is valued; new
+  companies with Inventory start automated.
+- **Cost method** (INV-D2): AVCO per category by default, FIFO selectable.
+  A valuation layer row per incoming move (qty, unit cost, remaining qty);
+  outgoing moves consume layers (FIFO) or the running average (AVCO).
+- **Goods lines on a bill** in an automated company post to Stock Interim
+  (Received), not to an expense account, so the cost is not counted twice.
+- **Never reprice the past:** layers and their journal entries are
+  immutable; corrections are new entries. PeriodLock applies.
+- **One builder** for valuation entries (`Account\Services\...` style, like
+  `ExpenseEntry`), explicit `display_type`, record's company, scope-free
+  parent reads (AGENTS.md rules).
+- **Landed costs (I2)** later add to layer unit cost.
+
+### 6.3 Opening balance per company
+
+Value current on-hand quantities at product cost price, after the company
+confirms or corrects costs on a review screen; post one opening entry
+(Debit Stock Valuation, Credit an opening-balance equity account) dated on
+the switch day; then switch the company to automated. Read-only production
+inventory first (products, quantities, costs per company).
+
+### 6.4 Rollout
+
+1. Production inventory (read-only) and this design approved.
+2. Layers + AVCO, receipts and deliveries, behind the company switch, tested
+   on a production-shaped copy.
+3. Bills via Stock Interim, price differences, returns, scrap, counts.
+4. Opening-balance screen; switch TRACE365 and HiTrace with them present.
+5. Reports: stock value at date (I4), gross margin by product.
+
+### 6.5 Open questions for the user
+
+- Price difference: to a separate account (Odoo default) or into the stock
+  value while goods are on hand? Recommended: into stock value while on hand.
+- Which company switches first (TRACE365 suggested).

@@ -247,6 +247,12 @@ docker exec -e APP_ENV=local aureuserp \
   --admin-password=password
 ```
 
+Add `--country=GH` to start the first company in Ghana with its currency
+(GHS), or `--currency=GHS` to choose the currency directly; `--currency` wins
+when both are given. An unknown code stops the install with exit code 1.
+Without either option the seeded default is kept. The installer asks for a
+country only on a real terminal, so `--no-interaction` and CI never wait.
+
 ## Persistence
 
 The image declares **no** `VOLUME` directives — persistence is opt-in. Use

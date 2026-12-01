@@ -31,7 +31,7 @@ return [
 
         'hints' => [
             'currency'            => 'Otra moneda usa el tipo de cambio del día, como en las facturas.',
-            'expense-account'     => 'Solo las cuentas de gastos de esta empresa. La última usada se propone primero.',
+            'expense-account'     => 'Solo las cuentas de gastos de esta empresa. La última usada se propone primero. ¿Compra mercancía para revender? Use las facturas de proveedor, para que entre en el stock.',
             'paid-from'           => 'Todas las cuentas bancarias y de caja de la empresa.',
             'vendor'              => 'Opcional. Escriba un nombre nuevo para añadir el proveedor.',
             'tax'                 => 'Opcional. En blanco: sin línea de impuesto.',
