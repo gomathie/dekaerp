@@ -6,6 +6,10 @@
         @include('accounting::filament.clusters.reporting.pages.partials.currency-notice')
         </form>
 
+        @include('accounting::filament.clusters.reporting.pages.partials.show-report')
+
+        @if ($this->reportShown)
+
         @php
             $data = $this->agedPayableData();
             $partners = $data['partners'];
@@ -278,5 +282,6 @@
                 </div>
             @endif
         </x-filament::section>
+        @endif
     </div>
 </x-filament-panels::page>

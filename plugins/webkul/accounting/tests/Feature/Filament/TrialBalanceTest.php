@@ -32,7 +32,7 @@ beforeEach(function () {
 });
 
 it('renders the trial balance page', function () {
-    Livewire::test(TrialBalance::class)->assertOk();
+    Livewire::test(TrialBalance::class)->assertOk()->call('showReport')->assertOk();
 });
 
 it('reports the posted revenue for the period', function () {

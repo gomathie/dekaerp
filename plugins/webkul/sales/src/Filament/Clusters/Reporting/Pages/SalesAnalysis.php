@@ -26,6 +26,8 @@ use Webkul\Sale\Support\DirectInvoices;
 use Webkul\Support\Filament\Actions\ExportTablePdfAction;
 use Webkul\Support\Filament\CompanyMembers;
 use Webkul\Support\Filament\Concerns\ChecksPagePermission;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
+use Webkul\Support\Filament\Tables\MonthGroup;
 
 /**
  * Sales analysis (reports plan R2, 2026-11-13): confirmed orders with their
@@ -39,7 +41,7 @@ use Webkul\Support\Filament\Concerns\ChecksPagePermission;
  */
 class SalesAnalysis extends Page implements HasTable
 {
-    use ChecksPagePermission, HasPageShield, InteractsWithTable;
+    use ChecksPagePermission, HasPageShield, InteractsWithTable, ShowsReportOnDemand;
 
     protected string $view = 'sales::filament.clusters.reporting.pages.analysis';
 
@@ -80,7 +82,7 @@ class SalesAnalysis extends Page implements HasTable
     {
         $lang = 'sales::filament/clusters/reporting.analysis';
 
-        return $table
+        return $this->onDemand($table
             ->query(static::rowsQuery())
             ->columns([
                 TextColumn::make('name')->label(__($lang.'.columns.reference'))->searchable(),
@@ -108,7 +110,11 @@ class SalesAnalysis extends Page implements HasTable
                 Group::make('date_order')->label(__($lang.'.groups.month'))
                     ->getKeyFromRecordUsing(fn (Order $record): string => $record->date_order?->format('Y-m') ?? '')
                     ->getTitleFromRecordUsing(fn (Order $record): string => $record->date_order?->translatedFormat('F Y') ?? '—')
-                    ->orderQueryUsing(fn (Builder $query, string $direction): Builder => $query->orderBy('date_order', $direction)),
+                    ->orderQueryUsing(fn (Builder $query, string $direction): Builder => $query->orderBy('date_order', $direction))
+                    // The key is "2026-06", not a date: each month's subtotal
+                    // must filter by its date range. Comparing the column with
+                    // the key made PostgreSQL refuse the query (Sentry DEKAERP-2G).
+                    ->scopeQueryByKeyUsing(fn (Builder $query, ?string $key): Builder => MonthGroup::scope($query, 'date_order', $key)),
             ])
             ->filters([
                 Filter::make('period')
@@ -136,7 +142,7 @@ class SalesAnalysis extends Page implements HasTable
                 ExportTablePdfAction::make(),
             ])
             ->defaultSort('date_order', 'desc')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100]));
     }
 
     /**

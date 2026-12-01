@@ -33,7 +33,7 @@ beforeEach(function () {
 });
 
 it('renders the general ledger page', function () {
-    Livewire::test(GeneralLedger::class)->assertOk();
+    Livewire::test(GeneralLedger::class)->assertOk()->call('showReport')->assertOk();
 });
 
 it('reports the period movement on the revenue account', function () {

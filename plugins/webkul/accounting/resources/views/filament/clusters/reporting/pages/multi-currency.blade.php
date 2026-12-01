@@ -3,6 +3,10 @@
     <div class="space-y-6">
         {{ $this->form }}
 
+        @include('accounting::filament.clusters.reporting.pages.partials.show-report')
+
+        @if ($this->reportShown)
+
         @php
             $data = $this->reportData;
             $lang = 'accounting::filament/clusters/reporting.pages.multi-currency';
@@ -158,5 +162,6 @@
                 @endif
             @endif
         </x-filament::section>
+        @endif
     </div>
 </x-filament-panels::page>

@@ -162,3 +162,16 @@ inventory first (products, quantities, costs per company).
 - **TRACE365 switches first**, HiTrace after it has run clean.
 - Design approved as written above ("into stock value, TRACE365 first,
   continue").
+
+### 6.6 Build decisions (agent, recommended options, user away 2026-12-01: "make recommended decisions")
+
+| ID | Decision | Why |
+| --- | --- | --- |
+| I1-D1 | Average cost (AVCO) only in the first slice; FIFO later (INV-D2 keeps it selectable) | SMB default in Odoo and ERPNext; one method to prove first |
+| I1-D2 | Per-company switch in Inventory's own `inventories_company_settings` (`periodic` / `perpetual`, `perpetual_since`), absent row = periodic | Never in CompanyAwareSettingsRepository (default-company fallback would switch every company) |
+| I1-D3 | The three accounts (Stock Valuation, Stock Interim (Received), Cost of Goods Sold) are stored as ids on that row, chosen when switching, defaulted from the chart | Codes are recoded per country (ChartLocalizer); names and codes are not a safe lookup at posting time |
+| I1-D4 | Valuation entries go to a per-company general journal "Inventory Valuation" (code STJ), created on switch | Accountants can read and reconcile stock movements apart from manual entries (Odoo practice) |
+| I1-D5 | Receipt cost = the move's `price_unit` (purchase price in company currency), else the product's cost; product `cost` is updated to the new average on every valued receipt | Reports already value stock at `cost`; keeping it equal to the average keeps them right |
+| I1-D6 | Deliveries, scrap and count differences are valued at the current average; count differences and scrap post against Cost of Goods Sold | Standard SMB treatment of shrinkage; no extra account to configure |
+| I1-D7 | Only moves completed after `perpetual_since` are valued; the opening entry (6.3) values on-hand stock at that moment | Never reprice the past |
+| I1-D8 | First production company: TRACE365 (4 goods, all costed, 2,725 at cost on 2026-12-01). HiTrace needs costs on 19 of 20 goods first | Read-only production check, 2026-12-01 |

@@ -29,7 +29,7 @@ class StockByWarehouse extends StockReportPage
 
     public function table(Table $table): Table
     {
-        return $table
+        return $this->onDemand($table
             ->query(StockReports::byWarehouse())
             ->columns([
                 ...$this->productColumns(),
@@ -42,6 +42,6 @@ class StockByWarehouse extends StockReportPage
             ->filters([$this->warehouseFilter(), $this->categoryFilter()])
             ->headerActions($this->exportActions(StockByWarehouseExporter::class))
             ->defaultSort('product_name')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100]));
     }
 }

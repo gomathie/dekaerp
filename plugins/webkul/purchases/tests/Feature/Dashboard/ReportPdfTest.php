@@ -77,7 +77,10 @@ it('offers Export to PDF on both purchase reports and downloads a PDF', function
 
     FilamentHelper::actingAsCompanyUser($company, [$permission]);
 
+    // Reports run on demand (2026-12-01): no export until Show report.
     Livewire::test($page)
+        ->assertTableActionHidden('export-pdf')
+        ->call('showReport')
         ->assertTableActionVisible('export-pdf')
         ->callTableAction('export-pdf')
         ->assertFileDownloaded(contentType: 'application/pdf');
@@ -97,7 +100,7 @@ it('prints the purchases of the filtered period with its total, and no other com
     FilamentHelper::actingAsCompanyUser($company, ['page_purchase_purchase_analysis']);
 
     $html = ReportPdfHelper::tableHtml(
-        Livewire::test(PurchaseAnalysis::class)->filterTable('period', ['from' => '2026-11-01', 'until' => '2026-11-30'])
+        Livewire::test(PurchaseAnalysis::class)->call('showReport')->filterTable('period', ['from' => '2026-11-01', 'until' => '2026-11-30'])
     );
 
     expect($html)->toContain(e($inPeriod->name))
@@ -127,7 +130,7 @@ it('prints the filtered product with its group subtotal and says which product',
     FilamentHelper::actingAsCompanyUser($company, ['page_purchase_purchases_by_product']);
 
     $html = ReportPdfHelper::tableHtml(
-        Livewire::test(PurchasesByProduct::class)->filterTable('product_id', $chosen->getKey())
+        Livewire::test(PurchasesByProduct::class)->call('showReport')->filterTable('product_id', $chosen->getKey())
     );
 
     expect($html)->toContain('Diesel 20L')
@@ -143,7 +146,7 @@ it('refuses the purchases PDF once the viewer may no longer open the report', fu
     purchasesReportPdfOrder($company, now()->toDateTimeString(), 100);
 
     FilamentHelper::actingAsCompanyUser($company, ['page_purchase_purchase_analysis']);
-    $component = Livewire::test(PurchaseAnalysis::class);
+    $component = Livewire::test(PurchaseAnalysis::class)->call('showReport');
 
     FilamentHelper::actingAsCompanyUser($company, []);
 

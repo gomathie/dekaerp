@@ -18,6 +18,7 @@ use Webkul\PluginManager\Support\PluginEntitlement;
 use Webkul\Product\Models\Category;
 use Webkul\Support\Filament\Actions\ExportTablePdfAction;
 use Webkul\Support\Filament\Concerns\ChecksPagePermission;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 /**
  * What the four stock reports share (inventory plan I4, 2026-12-01): the
@@ -31,7 +32,7 @@ use Webkul\Support\Filament\Concerns\ChecksPagePermission;
  */
 abstract class StockReportPage extends Page implements HasTable
 {
-    use ChecksPagePermission, HasPageShield, InteractsWithTable;
+    use ChecksPagePermission, HasPageShield, InteractsWithTable, ShowsReportOnDemand;
 
     protected string $view = 'inventories::filament.clusters.reporting.pages.stock-report';
 

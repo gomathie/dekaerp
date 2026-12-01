@@ -24,6 +24,7 @@ use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\MultiCurrencyExp
 use Webkul\Accounting\Filament\Clusters\Vendors\Resources\BillResource;
 use Webkul\Accounting\Filament\Clusters\Vendors\Resources\RefundResource;
 use Webkul\Accounting\Support\MultiCurrencyReport;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 use Webkul\Support\Models\Currency;
 use Webkul\Support\Support\ReportPdf;
 
@@ -38,7 +39,7 @@ use Webkul\Support\Support\ReportPdf;
  */
 class MultiCurrency extends Page implements HasForms
 {
-    use HasPageShield, InteractsWithForms, NormalizeDateFilter;
+    use HasPageShield, InteractsWithForms, NormalizeDateFilter, ShowsReportOnDemand;
 
     protected string $view = 'accounting::filament.clusters.reporting.pages.multi-currency';
 
@@ -77,7 +78,7 @@ class MultiCurrency extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->onDemandActions([
             Action::make('excel')
                 ->label(__('accounting::filament/clusters/reporting.pages.multi-currency.actions.export-excel'))
                 ->icon('heroicon-o-document-arrow-down')
@@ -99,7 +100,7 @@ class MultiCurrency extends Page implements HasForms
                 ->color('danger')
                 ->authorize(fn (): bool => static::canAccess())
                 ->action(fn (): StreamedResponse => ReportPdf::download($this->pdfReport())),
-        ];
+        ]);
     }
 
     /**

@@ -30,7 +30,7 @@ class StockAgeing extends StockReportPage
 
     public function table(Table $table): Table
     {
-        return $table
+        return $this->onDemand($table
             ->query(StockReports::ageing())
             ->columns([
                 ...$this->productColumns(),
@@ -47,6 +47,6 @@ class StockAgeing extends StockReportPage
             ->filters([$this->warehouseFilter(), $this->categoryFilter()])
             ->headerActions($this->exportActions(StockAgeingExporter::class))
             ->defaultSort('age_over_90', 'desc')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100]));
     }
 }

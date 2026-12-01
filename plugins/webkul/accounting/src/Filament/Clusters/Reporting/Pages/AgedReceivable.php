@@ -24,10 +24,11 @@ use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\AgedReceivableEx
 use Webkul\Accounting\Support\AgedBalanceReport;
 use Webkul\Accounting\Support\CompanyRateMap;
 use Webkul\Partner\Models\Partner;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 class AgedReceivable extends Page implements HasForms
 {
-    use HasPageShield, InteractsWithForms;
+    use HasPageShield, InteractsWithForms, ShowsReportOnDemand;
     use ShowsCurrencyNotice;
 
     protected string $view = 'accounting::filament.clusters.reporting.pages.aged-receivable';
@@ -77,7 +78,7 @@ class AgedReceivable extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->onDemandActions([
             Action::make('excel')
                 ->label(__('accounting::filament/clusters/reporting.pages.aged-receivable.actions.export-excel'))
                 ->icon('heroicon-o-arrow-down-tray')
@@ -132,7 +133,7 @@ class AgedReceivable extends Page implements HasForms
                         echo $pdf->output();
                     }, 'aged-receivable-'.$asOfDate.'.pdf');
                 }),
-        ];
+        ]);
     }
 
     protected function getFormSchema(): array
@@ -339,6 +340,7 @@ class AgedReceivable extends Page implements HasForms
     public function agedReceivableData(): array
     {
         $state = $this->form->getState();
+
         return app(AgedBalanceReport::class)->data(
             AccountType::ASSET_RECEIVABLE,
             Carbon::parse($state['as_of_date'] ?? now()),

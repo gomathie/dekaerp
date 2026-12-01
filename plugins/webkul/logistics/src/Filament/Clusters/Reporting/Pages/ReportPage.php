@@ -7,6 +7,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Webkul\Logistics\Filament\Clusters\Reporting;
 use Webkul\Logistics\Support\LogisticsAccess;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 /**
  * What every Logistics report has in common (WP-11).
@@ -22,7 +23,7 @@ use Webkul\Logistics\Support\LogisticsAccess;
  */
 abstract class ReportPage extends Page implements HasTable
 {
-    use InteractsWithTable;
+    use InteractsWithTable, ShowsReportOnDemand;
 
     protected static ?string $cluster = Reporting::class;
 

@@ -33,7 +33,7 @@ beforeEach(function () {
 });
 
 it('renders the balance sheet page', function () {
-    Livewire::test(BalanceSheet::class)->assertOk();
+    Livewire::test(BalanceSheet::class)->assertOk()->call('showReport')->assertOk();
 });
 
 it('keeps assets equal to liabilities plus equity', function () {

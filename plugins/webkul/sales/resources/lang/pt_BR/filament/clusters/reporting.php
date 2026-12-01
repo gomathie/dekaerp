@@ -53,11 +53,21 @@ return [
         ],
         'stock' => [
             'heading'     => 'Estoque e próximo mês',
-            'description' => 'Para cada produto vendido nesta visão: quanto foi vendido, quanto há em estoque agora e a média vendida por mês nos últimos três meses completos, como estimativa para o próximo mês.',
+            'description' => 'Para cada produto vendido nesta visão: quanto foi vendido, quanto há em estoque, a previsão sugerida para o próximo mês (média mensal dos últimos três meses completos, arredondada para cima) e a sua própria previsão, se informada.',
             'product'     => 'Produto',
             'sold'        => 'Vendido',
             'on-hand'     => 'Em estoque',
-            'average'     => 'Média mensal (últimos 3 meses)',
+            'suggested'   => 'Sugerida (próximo mês)',
+            'forecast'    => 'Sua previsão (próximo mês)',
+        ],
+        'forecast' => [
+            'action'     => 'Informar previsão',
+            'product'    => 'Produto',
+            'month'      => 'Mês',
+            'quantity'   => 'Quantidade prevista',
+            'saved'      => 'Previsão salva',
+            'invalid'    => 'Escolha este mês ou um dos seis seguintes, e uma quantidade de zero ou mais.',
+            'suggestion' => 'Sugerida: :quantity (média dos últimos três meses completos, arredondada para cima). Mantenha ou digite a sua.',
         ],
         'filters' => [
             'from'  => 'De',

@@ -35,7 +35,7 @@ class ShipmentRegister extends ReportPage
 
     public function table(Table $table): Table
     {
-        return $table
+        return $this->onDemand($table
             ->query(fn (): Builder => Shipment::query()->with(['customer', 'serviceType']))
             ->columns([
                 TextColumn::make('name')
@@ -94,6 +94,6 @@ class ShipmentRegister extends ReportPage
                     ->exporter(ShipmentRegisterExporter::class),
                 ExportTablePdfAction::make(),
             ])
-            ->defaultSort('created_at', 'desc');
+            ->defaultSort('created_at', 'desc'));
     }
 }

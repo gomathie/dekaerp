@@ -54,7 +54,7 @@ it('offers Export to PDF on every report and downloads a PDF', function (string 
 
     CompanyHelper::actingAsCompanyUser($company, logisticsReportPdfPermissions());
 
-    Livewire::test($page)
+    Livewire::test($page)->call('showReport')
         ->assertTableActionVisible('export-pdf')
         ->callTableAction('export-pdf')
         ->assertFileDownloaded(contentType: 'application/pdf');
@@ -75,7 +75,7 @@ it('prints the rows the filters left on screen and says which filters', function
     CompanyHelper::actingAsCompanyUser($company, ['page_logistics_shipment_register']);
 
     $html = ReportPdfHelper::tableHtml(
-        Livewire::test(ShipmentRegister::class)->filterTable('state', [ShipmentState::DELIVERED->value])
+        Livewire::test(ShipmentRegister::class)->call('showReport')->filterTable('state', [ShipmentState::DELIVERED->value])
     );
 
     expect($html)->toContain(e($delivered->name))
@@ -94,7 +94,7 @@ it('describes a date range that shows no filter chip', function () {
     // The register's "created" filter has no indicator of its own; without a
     // description the PDF of one month would read as if it covered all time.
     $html = ReportPdfHelper::tableHtml(
-        Livewire::test(ShipmentRegister::class)->filterTable('created', ['from' => '2026-11-01', 'until' => '2026-11-30'])
+        Livewire::test(ShipmentRegister::class)->call('showReport')->filterTable('created', ['from' => '2026-11-01', 'until' => '2026-11-30'])
     );
 
     expect($html)->toContain('From 1 Nov 2026, Until 30 Nov 2026');
@@ -110,7 +110,7 @@ it('never prints another company’s shipments', function () {
     CompanyHelper::actingAsCompanyUser($mine, logisticsReportPdfPermissions());
 
     foreach ([ShipmentRegister::class, ShipmentProfitability::class, DeliveryPerformance::class] as $page) {
-        expect(ReportPdfHelper::tableHtml(Livewire::test($page)))
+        expect(ReportPdfHelper::tableHtml(Livewire::test($page)->call('showReport')))
             ->toContain(e($ours->name))
             ->not->toContain(e($other->name));
     }
@@ -131,7 +131,7 @@ it('prints the totals row the screen shows', function () {
 
     CompanyHelper::actingAsCompanyUser($company, ['page_logistics_shipment_profitability', 'view_financials_logistics_shipment']);
 
-    expect(ReportPdfHelper::tableHtml(Livewire::test(ShipmentProfitability::class)))
+    expect(ReportPdfHelper::tableHtml(Livewire::test(ShipmentProfitability::class)->call('showReport')))
         ->toContain(e(__('support::report-pdf.total')))
         ->toContain('1,100.00');
 });
@@ -145,7 +145,7 @@ it('escapes what users typed', function () {
 
     CompanyHelper::actingAsCompanyUser($company, ['page_logistics_shipment_register']);
 
-    expect(ReportPdfHelper::tableHtml(Livewire::test(ShipmentRegister::class)))
+    expect(ReportPdfHelper::tableHtml(Livewire::test(ShipmentRegister::class)->call('showReport')))
         ->toContain('&lt;b&gt;Bold &amp; Co&lt;/b&gt;')
         ->not->toContain('<b>Bold');
 });
@@ -155,7 +155,7 @@ it('refuses the PDF to someone who may not open the report', function () {
     LogisticsHelper::shipment($company);
 
     CompanyHelper::actingAsCompanyUser($company, ['page_logistics_shipment_register']);
-    $component = Livewire::test(ShipmentRegister::class);
+    $component = Livewire::test(ShipmentRegister::class)->call('showReport');
 
     // The same open page, now driven by a user without the permission: the
     // action checks the page's own rule again instead of trusting the mount.
@@ -173,7 +173,7 @@ it('keeps the profitability PDF behind view_financials', function () {
     LogisticsHelper::shipment($company);
 
     CompanyHelper::actingAsCompanyUser($company, ['page_logistics_shipment_profitability', 'view_financials_logistics_shipment']);
-    $component = Livewire::test(ShipmentProfitability::class);
+    $component = Livewire::test(ShipmentProfitability::class)->call('showReport');
 
     // Revenue, costs and margins: the page permission alone is not enough.
     CompanyHelper::actingAsCompanyUser($company, ['page_logistics_shipment_profitability']);
@@ -194,7 +194,7 @@ it('asks to narrow the filters instead of printing too many rows', function () {
 
     ReportPdf::$maxRows = 1;
 
-    $component = Livewire::test(ShipmentRegister::class)
+    $component = Livewire::test(ShipmentRegister::class)->call('showReport')
         ->callTableAction('export-pdf')
         ->assertNotified(__('support::report-pdf.too-many.title'));
 

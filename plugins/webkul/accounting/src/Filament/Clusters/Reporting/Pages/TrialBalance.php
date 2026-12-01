@@ -23,10 +23,11 @@ use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\NormalizeDateFi
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\ShowsCurrencyNotice;
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\TrialBalanceExport;
 use Webkul\Accounting\Support\CompanyRateMap;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 class TrialBalance extends Page implements HasForms
 {
-    use HasPageShield, InteractsWithForms, NormalizeDateFilter;
+    use HasPageShield, InteractsWithForms, NormalizeDateFilter, ShowsReportOnDemand;
     use ShowsCurrencyNotice;
 
     protected string $view = 'accounting::filament.clusters.reporting.pages.trial-balance';
@@ -66,7 +67,7 @@ class TrialBalance extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->onDemandActions([
             Action::make('excel')
                 ->label(__('accounting::filament/clusters/reporting.pages.trial-balance.actions.export-excel'))
                 ->icon('heroicon-o-document-arrow-down')
@@ -99,7 +100,7 @@ class TrialBalance extends Page implements HasForms
                         echo $pdf->stream();
                     }, 'trial-balance-'.$data['date_from']->format('Y-m-d').'-'.$data['date_to']->format('Y-m-d').'.pdf');
                 }),
-        ];
+        ]);
     }
 
     protected function getFormSchema(): array

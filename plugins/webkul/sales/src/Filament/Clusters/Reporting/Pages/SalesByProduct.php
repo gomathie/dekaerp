@@ -3,9 +3,15 @@
 namespace Webkul\Sale\Filament\Clusters\Reporting\Pages;
 
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
+use Filament\Actions\Action;
 use Filament\Actions\ExportAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -17,18 +23,23 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Webkul\Inventory\Enums\LocationType;
 use Webkul\Inventory\Models\Product as InventoryProduct;
 use Webkul\Inventory\Models\ProductQuantity;
 use Webkul\PluginManager\Package;
 use Webkul\PluginManager\Support\PluginEntitlement;
+use Webkul\Product\Models\Product;
 use Webkul\Sale\Enums\OrderState;
 use Webkul\Sale\Filament\Clusters\Reporting;
 use Webkul\Sale\Filament\Exports\SalesByProductExporter;
 use Webkul\Sale\Models\OrderLine;
+use Webkul\Sale\Models\ProductForecast;
 use Webkul\Sale\Support\DirectInvoices;
 use Webkul\Support\Filament\Actions\ExportTablePdfAction;
 use Webkul\Support\Filament\Concerns\ChecksPagePermission;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 /**
  * Sales by product (reports plan R2, "by product"; 2026-11-13): the lines of
@@ -43,7 +54,7 @@ use Webkul\Support\Filament\Concerns\ChecksPagePermission;
  */
 class SalesByProduct extends Page implements HasTable
 {
-    use ChecksPagePermission, HasPageShield, InteractsWithTable;
+    use ChecksPagePermission, HasPageShield, InteractsWithTable, ShowsReportOnDemand;
 
     protected string $view = 'sales::filament.clusters.reporting.pages.sales-by-product';
 
@@ -79,11 +90,120 @@ class SalesByProduct extends Page implements HasTable
         return __('sales::filament/clusters/reporting.by-product.subheading');
     }
 
+    protected function getHeaderActions(): array
+    {
+        $lang = 'sales::filament/clusters/reporting.by-product.forecast';
+
+        return [
+            Action::make('setForecast')
+                ->label(__($lang.'.action'))
+                ->icon('heroicon-o-pencil-square')
+                ->color('gray')
+                // The page's own rule again: a Livewire request can name the
+                // action directly.
+                ->authorize(fn (): bool => static::canAccess() && filled(current_company_id()))
+                ->modalHeading(__($lang.'.action'))
+                ->schema([
+                    Select::make('product_id')
+                        ->label(__($lang.'.product'))
+                        ->searchable()
+                        ->required()
+                        ->getSearchResultsUsing(fn (string $search): array => static::forecastProducts()
+                            ->where(fn (Builder $query): Builder => $query
+                                ->where('name', 'ilike', '%'.$search.'%')
+                                ->orWhere('reference', 'ilike', '%'.$search.'%'))
+                            ->limit(50)
+                            ->pluck('name', 'id')
+                            ->all())
+                        ->getOptionLabelUsing(fn ($value): ?string => static::forecastProducts()->whereKey($value)->value('name'))
+                        ->live()
+                        ->afterStateUpdated(fn (Get $get, Set $set) => $set('quantity', static::forecastStartingQuantity($get('product_id'), $get('month')))),
+                    Select::make('month')
+                        ->label(__($lang.'.month'))
+                        ->required()
+                        ->options(fn (): array => collect(range(0, 6))
+                            ->mapWithKeys(fn (int $offset): array => [
+                                ($month = now()->startOfMonth()->addMonths($offset))->toDateString() => $month->translatedFormat('F Y'),
+                            ])
+                            ->all())
+                        ->default(now()->startOfMonth()->addMonth()->toDateString())
+                        ->live()
+                        ->afterStateUpdated(fn (Get $get, Set $set) => $set('quantity', static::forecastStartingQuantity($get('product_id'), $get('month')))),
+                    TextInput::make('quantity')
+                        ->label(__($lang.'.quantity'))
+                        ->numeric()
+                        ->minValue(0)
+                        ->required()
+                        ->helperText(fn (Get $get): ?string => filled($get('product_id'))
+                            ? __($lang.'.suggestion', ['quantity' => number_format((float) (static::suggestedForecasts([(int) $get('product_id')])->first() ?? 0))])
+                            : null),
+                ])
+                ->action(function (array $data): void {
+                    static::saveForecast((int) $data['product_id'], (string) $data['month'], (float) $data['quantity']);
+
+                    Notification::make()->success()->title(__('sales::filament/clusters/reporting.by-product.forecast.saved'))->send();
+                }),
+        ];
+    }
+
+    /**
+     * What the dialog's quantity starts at: the forecast already saved for
+     * that product and month, otherwise the suggestion, so keeping the
+     * suggestion is one click and typing over it is the other choice.
+     */
+    public static function forecastStartingQuantity(mixed $productId, mixed $month): ?float
+    {
+        if (blank($productId) || blank($month)) {
+            return null;
+        }
+
+        $saved = ProductForecast::query()
+            ->where('company_id', current_company_id())
+            ->where('product_id', (int) $productId)
+            ->whereDate('month', Carbon::parse($month)->startOfMonth()->toDateString())
+            ->value('quantity');
+
+        return $saved !== null ? (float) $saved : (float) (static::suggestedForecasts([(int) $productId])->first() ?? 0);
+    }
+
+    /** Products this company may forecast: its own and shared ones, through Product's company scope. */
+    protected static function forecastProducts(): Builder
+    {
+        return Product::query()->whereNull('parent_id');
+    }
+
+    /**
+     * One figure per company, product and month; saving again replaces it.
+     * The product is re-read through its company scope, and the month must
+     * be one the form offers, whatever the request says.
+     */
+    public static function saveForecast(int $productId, string $month, float $quantity): ProductForecast
+    {
+        $product = static::forecastProducts()->findOrFail($productId);
+        $month = Carbon::parse($month)->startOfMonth();
+
+        if ($month->lt(now()->startOfMonth()) || $month->gt(now()->startOfMonth()->addMonths(6)) || $quantity < 0) {
+            throw ValidationException::withMessages(['month' => __('sales::filament/clusters/reporting.by-product.forecast.invalid')]);
+        }
+
+        $forecast = ProductForecast::query()
+            ->where('company_id', current_company_id())
+            ->where('product_id', $product->getKey())
+            ->whereDate('month', $month->toDateString())
+            ->first() ?? new ProductForecast(['product_id' => $product->getKey(), 'month' => $month->toDateString()]);
+
+        $forecast->quantity = $quantity;
+        $forecast->creator_id ??= auth()->id();
+        $forecast->save();
+
+        return $forecast;
+    }
+
     public function table(Table $table): Table
     {
         $lang = 'sales::filament/clusters/reporting.by-product';
 
-        return $table
+        return $this->onDemand($table
             ->query(static::rowsQuery())
             ->columns([
                 TextColumn::make('product_name')->label(__($lang.'.columns.product'))->searchable(),
@@ -146,22 +266,27 @@ class SalesByProduct extends Page implements HasTable
                 ExportTablePdfAction::make(),
             ])
             ->defaultSort('id', 'desc')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100]));
     }
 
     /**
      * TRACE365 sales sheet (2026-12-01): for each product in the filtered
-     * rows, how many were sold, how many are in stock now, and the average
-     * sold per month over the last three full months, as a plain estimate
-     * for next month. Sold follows the screen's filters; the average does
-     * not, so it stays the same whatever period is on screen. Stock is
-     * read only when Inventory is installed and only for stocked products.
-     * Capped at 50 products, the most sold first.
+     * rows, how many were sold, how many are in stock now, the suggested
+     * forecast for next month (suggestedForecasts()) and the company's own
+     * forecast for next month, if one was set. Sold follows the screen's
+     * filters; the suggestion does not, so it stays the same whatever period
+     * is on screen. Stock is read only when Inventory is installed and only
+     * for stocked products. Capped at 50 products, the most sold first.
      *
-     * @return list<array{product: string, sold: float, on_hand: ?float, average: float}>
+     * @return list<array{product: string, sold: float, on_hand: ?float, suggested: float, forecast: ?float}>
      */
     public function stockSummary(): array
     {
+        // Runs with the report (ShowsReportOnDemand), not on opening the page.
+        if (! $this->reportShown) {
+            return [];
+        }
+
         $sold = OrderLine::query()
             ->withoutGlobalScopes()
             ->fromSub($this->getFilteredTableQuery()->reorder(), 'filtered_rows')
@@ -179,18 +304,15 @@ class SalesByProduct extends Page implements HasTable
 
         $productIds = $sold->pluck('product_id')->all();
 
-        $since = now()->startOfMonth()->subMonths(3);
+        $suggested = static::suggestedForecasts($productIds);
 
-        $averages = OrderLine::query()
-            ->withoutGlobalScopes()
-            ->fromSub(static::rowsQuery()->reorder(), 'recent_rows')
-            ->toBase()
+        $nextMonth = now()->startOfMonth()->addMonth()->toDateString();
+
+        $forecasts = ProductForecast::query()
+            ->where('company_id', current_company_id())
             ->whereIn('product_id', $productIds)
-            ->where('date', '>=', $since)
-            ->where('date', '<', now()->startOfMonth())
-            ->selectRaw('product_id, SUM(quantity) / 3 as average')
-            ->groupBy('product_id')
-            ->pluck('average', 'product_id');
+            ->whereDate('month', $nextMonth)
+            ->pluck('quantity', 'product_id');
 
         // Same "on hand" as the Inventory overview: quantity in internal
         // locations, through ProductQuantity's company scope. Only stocked
@@ -211,11 +333,41 @@ class SalesByProduct extends Page implements HasTable
         }
 
         return $sold->map(fn ($row): array => [
-            'product' => (string) $row->product_name,
-            'sold'    => (float) $row->quantity,
-            'on_hand' => in_array($row->product_id, $stockedIds) ? (float) ($onHand[$row->product_id] ?? 0) : null,
-            'average' => round((float) ($averages[$row->product_id] ?? 0), 1),
+            'product'   => (string) $row->product_name,
+            'sold'      => (float) $row->quantity,
+            'on_hand'   => in_array($row->product_id, $stockedIds) ? (float) ($onHand[$row->product_id] ?? 0) : null,
+            'suggested' => (float) ($suggested[$row->product_id] ?? 0),
+            'forecast'  => isset($forecasts[$row->product_id]) ? (float) $forecasts[$row->product_id] : null,
         ])->values()->all();
+    }
+
+    /**
+     * The suggested forecast for next month (user, 2026-12-01: "calculate
+     * the suggested forecast so they decide to use it or add their own"):
+     * the average sold per month over the last three full months, rounded up
+     * to whole units. Read through the report's own rows, so it counts sales
+     * exactly as the report does, whatever period the screen shows.
+     *
+     * @param  list<int>  $productIds
+     * @return Collection<int, float>
+     */
+    public static function suggestedForecasts(array $productIds): Collection
+    {
+        if ($productIds === []) {
+            return collect();
+        }
+
+        return OrderLine::query()
+            ->withoutGlobalScopes()
+            ->fromSub(static::rowsQuery()->reorder(), 'recent_rows')
+            ->toBase()
+            ->whereIn('product_id', $productIds)
+            ->where('date', '>=', now()->startOfMonth()->subMonths(3))
+            ->where('date', '<', now()->startOfMonth())
+            ->selectRaw('product_id, SUM(quantity) / 3 as average')
+            ->groupBy('product_id')
+            ->pluck('average', 'product_id')
+            ->map(fn ($average): float => (float) max(0, ceil(round((float) $average, 4))));
     }
 
     /**
@@ -240,13 +392,15 @@ class SalesByProduct extends Page implements HasTable
                 ['label' => __($lang.'.product'), 'end' => false],
                 ['label' => __($lang.'.sold'), 'end' => true],
                 ['label' => __($lang.'.on-hand'), 'end' => true],
-                ['label' => __($lang.'.average'), 'end' => true],
+                ['label' => __($lang.'.suggested'), 'end' => true],
+                ['label' => __($lang.'.forecast'), 'end' => true],
             ],
             'rows' => array_map(fn (array $row): array => ['kind' => 'row', 'cells' => [
                 $row['product'],
                 number_format($row['sold'], 2),
                 $row['on_hand'] === null ? '—' : number_format($row['on_hand'], 2),
-                number_format($row['average'], 1),
+                number_format($row['suggested']),
+                $row['forecast'] === null ? '—' : number_format($row['forecast'], 2),
             ]], $summary),
             'total' => null,
         ]];

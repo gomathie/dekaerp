@@ -31,7 +31,7 @@ abstract class TripHistory extends ReportPage
 
     public function table(Table $table): Table
     {
-        return $table
+        return $this->onDemand($table
             ->query(fn (): Builder => Trip::query()->with(['vehicle', 'driver'])->withCount('shipments'))
             ->columns([
                 TextColumn::make('name')
@@ -106,6 +106,6 @@ abstract class TripHistory extends ReportPage
                     ->exporter(TripHistoryExporter::class),
                 ExportTablePdfAction::make(),
             ])
-            ->defaultSort('actual_start_at', 'desc');
+            ->defaultSort('actual_start_at', 'desc'));
     }
 }

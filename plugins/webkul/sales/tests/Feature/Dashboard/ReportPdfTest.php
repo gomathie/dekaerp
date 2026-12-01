@@ -79,7 +79,10 @@ it('offers Export to PDF on both sales reports and downloads a PDF', function (s
 
     FilamentHelper::actingAsCompanyUser($company, [$permission]);
 
+    // Reports run on demand (2026-12-01): no export until Show report.
     Livewire::test($page)
+        ->assertTableActionHidden('export-pdf')
+        ->call('showReport')
         ->assertTableActionVisible('export-pdf')
         ->callTableAction('export-pdf')
         ->assertFileDownloaded(contentType: 'application/pdf');
@@ -99,7 +102,7 @@ it('prints the sales of the filtered period with its total, and no other company
     FilamentHelper::actingAsCompanyUser($company, ['page_sale_sales_analysis']);
 
     $html = ReportPdfHelper::tableHtml(
-        Livewire::test(SalesAnalysis::class)->filterTable('period', ['from' => '2026-11-01', 'until' => '2026-11-30'])
+        Livewire::test(SalesAnalysis::class)->call('showReport')->filterTable('period', ['from' => '2026-11-01', 'until' => '2026-11-30'])
     );
 
     expect($html)->toContain(e($inPeriod->name))
@@ -125,7 +128,7 @@ it('prints the filtered product with its group subtotal and says which product',
     FilamentHelper::actingAsCompanyUser($company, ['page_sale_sales_by_product']);
 
     $html = ReportPdfHelper::tableHtml(
-        Livewire::test(SalesByProduct::class)->filterTable('product_id', $chosen->getKey())
+        Livewire::test(SalesByProduct::class)->call('showReport')->filterTable('product_id', $chosen->getKey())
     );
 
     expect($html)->toContain('Cement 50kg')
@@ -142,7 +145,7 @@ it('refuses the sales PDF once the viewer may no longer open the report', functi
     salesReportPdfOrder($company, now()->toDateTimeString(), 100);
 
     FilamentHelper::actingAsCompanyUser($company, ['page_sale_sales_analysis']);
-    $component = Livewire::test(SalesAnalysis::class);
+    $component = Livewire::test(SalesAnalysis::class)->call('showReport');
 
     // A later request is a different user. The PDF action uses this same rule.
     FilamentHelper::actingAsCompanyUser($company, []);

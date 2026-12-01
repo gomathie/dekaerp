@@ -1,5 +1,32 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, Sentry DEKAERP-2G: Sales and Purchase analysis grouped by month
+
+- **Why:** production 500 (Sentry DEKAERP-2G, 17:33, one user): grouping Sales analysis by month made Filament total each group with `date_order = '2026-06'` (the group key), which PostgreSQL refuses ("invalid input syntax for type timestamp"). Purchase analysis has the same month group on `ordered_at`. Present since reports plan R2; only reached when someone picks the Month grouping.
+- **How:** new `Support\Filament\Tables\MonthGroup::scope()` filters a month group by its date range (`>= first day`, `< first day of next month`); blank key = rows without a date; any other key matches nothing. Both month groups use it through `scopeQueryByKeyUsing`. Sales by product's month group is a real `YYYY-MM` column and was not affected.
+- **Benefit:** grouping by month works on both analysis reports.
+- **Trade-off / risk:** none known.
+- **Verification actually run:** see the release entry.
+- **Rollback:** revert.
+
+## 2026-12-01, table reports run on demand ("Show report")
+
+- **Why:** user, 2026-12-01: reports load on opening and can fail or crawl on a large company; instead "choose the report, select the group and click generate or show; then export as Excel or PDF". Standard in Zoho Books and most accounting reports.
+- **How:** new `Support\Filament\Concerns\ShowsReportOnDemand` (`$reportShown`, `showReport()`, `onDemand(Table)`). Until Show report the table query matches nothing (`whereRaw('1 = 0')`), so no rows, totals or summaries are computed; filters sit above the table (collapsible) and their apply button is "Show report" (one click applies filters and runs); the empty state explains and offers the same button; Excel and PDF exports are hidden until the report is shown. Applied to all 12 table reports: Sales analysis, Sales by product (its stock summary waits too), Purchase analysis, Purchases by product, the four Inventory stock reports (via `StockReportPage`), and the Logistics reports (via `ReportPage`). The flag is not kept in the URL, so a refresh asks again. 7 locales (`support::report-pdf.on-demand`). **Accounting reports too** (user, same day): Profit and loss, Balance sheet, Trial balance, General ledger, Partner ledger, Aged receivable/payable, Cash flow, Tax summary and Multi-currency use the same trait: their view wraps the figures in `@if ($this->reportShown)` after `partials/show-report` (button plus explanation), `onDemandActions()` hides Excel/PDF until shown (`hidden()`, so an action's own `visible()`/`authorize()` stays in force), and `updatedData()` hides the figures again when a filter in `$data` changes, so the screen never shows numbers for other filters than those above them.
+- **Benefit:** opening a report is instant whatever the company's size; people choose period and grouping first; exports print a report someone actually looked at.
+- **Trade-off / risk:** one extra click to see anything. Report tests now press Show report first (`->call('showReport')`); `SalesByProductTest` pins that nothing loads before it.
+- **Verification actually run:** see the release entry.
+- **Rollback:** revert.
+
+## 2026-12-01, Sales by product: suggested and own forecast
+
+- **Why:** user, 2026-12-01: "add a field to type our own forecast", then "also calculate the suggested forecast so they decide to use it or add their own" (TRACE365 sheet had a hand-typed "Sales Forecast December 50").
+- **How:** new table `sales_product_forecasts` (company, product, month, quantity, creator; unique per company, product and month; migration registered in `SaleServiceProvider`). Model `Sale\Models\ProductForecast` with `BelongsToCompany`. On `SalesByProduct`: `suggestedForecasts()` = average sold per month over the last three full months from the report's own rows, rounded up to whole units (replaces the displayed average); "Set forecast" header action (product, this month or the next six, quantity) whose quantity starts at `forecastStartingQuantity()` (the saved figure, else the suggestion) with the suggestion as helper text; `saveForecast()` re-reads the product through its company scope, refuses a month outside the offered range or a negative quantity, and replaces an existing figure. The stock section and the PDF show Suggested and Your forecast for next month. 7 locales.
+- **Benefit:** the company sees the computed suggestion and keeps it or records its own judgement.
+- **Trade-off / risk:** new table; rollback drops it with the forecasts typed. The suggestion is deliberately simple (no seasonality).
+- **Verification actually run:** see the release entry.
+- **Rollback:** revert and roll back the migration.
+
 ## 2026-12-01, Sales by product matches the TRACE365 sales sheet; I1 decisions
 
 - **Why:** TRACE365 sent their monthly sales sheet (date, product, SKU, quantity, price, revenue, client, country, monthly subtotals, in stock, next-month forecast) and asked for it in DEKA. TRACE365 work ships as a hotfix. Separately the user decided I1: price differences go into stock value, TRACE365 switches first (`docs/planned/04-inventory-plan.md` §6.5).

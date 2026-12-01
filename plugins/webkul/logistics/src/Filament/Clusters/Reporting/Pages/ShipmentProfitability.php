@@ -58,7 +58,7 @@ class ShipmentProfitability extends ReportPage
 
     public function table(Table $table): Table
     {
-        return $table
+        return $this->onDemand($table
             ->query(fn (): Builder => Shipment::query()
                 ->with(['customer', 'currency'])
                 ->withSum(
@@ -147,6 +147,6 @@ class ShipmentProfitability extends ReportPage
                     ->exporter(ShipmentProfitabilityExporter::class),
                 ExportTablePdfAction::make(),
             ])
-            ->defaultSort('actual_delivery_at', 'desc');
+            ->defaultSort('actual_delivery_at', 'desc'));
     }
 }

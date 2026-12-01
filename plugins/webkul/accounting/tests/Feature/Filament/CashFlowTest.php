@@ -65,7 +65,7 @@ it('generates the page permission the cash flow checks', function () {
 });
 
 it('renders the cash flow page', function () {
-    Livewire::test(CashFlow::class)->assertOk();
+    Livewire::test(CashFlow::class)->assertOk()->call('showReport')->assertOk();
 });
 
 it('classifies cash by its counterpart and ties opening to closing', function () {

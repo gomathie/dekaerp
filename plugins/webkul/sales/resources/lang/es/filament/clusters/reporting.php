@@ -53,11 +53,21 @@ return [
         ],
         'stock' => [
             'heading'     => 'Existencias y próximo mes',
-            'description' => 'Para cada producto vendido en esta vista: cuántos se vendieron, cuántos hay en existencia ahora y el promedio vendido por mes en los últimos tres meses completos, como estimación para el próximo mes.',
+            'description' => 'Para cada producto vendido en esta vista: cuántos se vendieron, cuántos hay en existencia, la previsión sugerida para el próximo mes (promedio mensual de los últimos tres meses completos, redondeado hacia arriba) y su propia previsión, si la ha indicado.',
             'product'     => 'Producto',
             'sold'        => 'Vendido',
             'on-hand'     => 'En existencia',
-            'average'     => 'Promedio mensual (últimos 3 meses)',
+            'suggested'   => 'Sugerida (próximo mes)',
+            'forecast'    => 'Su previsión (próximo mes)',
+        ],
+        'forecast' => [
+            'action'     => 'Indicar previsión',
+            'product'    => 'Producto',
+            'month'      => 'Mes',
+            'quantity'   => 'Cantidad prevista',
+            'saved'      => 'Previsión guardada',
+            'invalid'    => 'Elija este mes o uno de los seis siguientes, y una cantidad de cero o más.',
+            'suggestion' => 'Sugerida: :quantity (promedio de los últimos tres meses completos, redondeado hacia arriba). Manténgala o escriba la suya.',
         ],
         'filters' => [
             'from'  => 'Desde',

@@ -53,11 +53,21 @@ return [
         ],
         'stock' => [
             'heading'     => 'Hisa na mwezi ujao',
-            'description' => 'Kwa kila bidhaa iliyouzwa katika mwonekano huu: ngapi ziliuzwa, ngapi zipo kwenye hisa sasa, na wastani wa mauzo kwa mwezi katika miezi mitatu kamili iliyopita kama makadirio ya mwezi ujao.',
+            'description' => 'Kwa kila bidhaa iliyouzwa katika mwonekano huu: ngapi ziliuzwa, ngapi zipo kwenye hisa, makadirio yanayopendekezwa kwa mwezi ujao (wastani wa mwezi wa miezi mitatu kamili iliyopita, umezungushwa juu) na makadirio yako mwenyewe ukiyaweka.',
             'product'     => 'Bidhaa',
             'sold'        => 'Zilizouzwa',
             'on-hand'     => 'Kwenye hisa',
-            'average'     => 'Wastani wa mwezi (miezi 3 iliyopita)',
+            'suggested'   => 'Yanayopendekezwa (mwezi ujao)',
+            'forecast'    => 'Makadirio yako (mwezi ujao)',
+        ],
+        'forecast' => [
+            'action'     => 'Weka makadirio',
+            'product'    => 'Bidhaa',
+            'month'      => 'Mwezi',
+            'quantity'   => 'Kiasi kinachokadiriwa',
+            'saved'      => 'Makadirio yamehifadhiwa',
+            'invalid'    => 'Chagua mwezi huu au mmoja wa miezi sita ijayo, na kiasi cha sifuri au zaidi.',
+            'suggestion' => 'Yanayopendekezwa: :quantity (wastani wa miezi mitatu kamili iliyopita, umezungushwa juu). Yabaki au andika yako.',
         ],
         'filters' => [
             'from'  => 'Kuanzia',

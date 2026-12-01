@@ -24,10 +24,11 @@ use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\AgedPayableExpor
 use Webkul\Accounting\Support\AgedBalanceReport;
 use Webkul\Accounting\Support\CompanyRateMap;
 use Webkul\Partner\Models\Partner;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 class AgedPayable extends Page implements HasForms
 {
-    use HasPageShield, InteractsWithForms;
+    use HasPageShield, InteractsWithForms, ShowsReportOnDemand;
     use ShowsCurrencyNotice;
 
     protected string $view = 'accounting::filament.clusters.reporting.pages.aged-payable';
@@ -77,7 +78,7 @@ class AgedPayable extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->onDemandActions([
             Action::make('excel')
                 ->label(__('accounting::filament/clusters/reporting.pages.aged-payable.actions.export-excel'))
                 ->icon('heroicon-o-arrow-down-tray')
@@ -132,7 +133,7 @@ class AgedPayable extends Page implements HasForms
                         echo $pdf->output();
                     }, 'aged-payable-'.$asOfDate.'.pdf');
                 }),
-        ];
+        ]);
     }
 
     protected function getFormSchema(): array
@@ -339,6 +340,7 @@ class AgedPayable extends Page implements HasForms
     public function agedPayableData(): array
     {
         $state = $this->form->getState();
+
         return app(AgedBalanceReport::class)->data(
             AccountType::LIABILITY_PAYABLE,
             Carbon::parse($state['as_of_date'] ?? now()),

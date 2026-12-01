@@ -33,7 +33,7 @@ beforeEach(function () {
 });
 
 it('renders the partner ledger page', function () {
-    Livewire::test(PartnerLedger::class)->assertOk();
+    Livewire::test(PartnerLedger::class)->assertOk()->call('showReport')->assertOk();
 });
 
 it('reports the partner movement for the period', function () {

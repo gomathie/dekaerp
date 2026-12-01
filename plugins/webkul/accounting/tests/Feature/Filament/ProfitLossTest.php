@@ -33,7 +33,29 @@ beforeEach(function () {
 });
 
 it('renders the profit and loss page', function () {
-    Livewire::test(ProfitLoss::class)->assertOk();
+    Livewire::test(ProfitLoss::class)->assertOk()->call('showReport')->assertOk();
+});
+
+/**
+ * User, 2026-12-01: accounting reports run on demand, like the table
+ * reports. Opening the page draws only the filters; Show report draws the
+ * figures and the exports; changing a filter hides them until shown again.
+ */
+it('shows the profit and loss figures only after show report, and again after a filter changes', function () {
+    $component = Livewire::test(ProfitLoss::class)
+        ->assertSee(__('support::report-pdf.on-demand.heading'))
+        ->assertDontSee('Profit & Loss Report', false)
+        ->assertActionHidden('excel')
+        ->assertActionHidden('pdf');
+
+    $component->call('showReport')
+        ->assertSee('Profit & Loss Report', false)
+        ->assertActionVisible('excel')
+        ->assertActionVisible('pdf');
+
+    $component->set('data.journals', [])
+        ->assertDontSee('Profit & Loss Report', false)
+        ->assertActionHidden('pdf');
 });
 
 it('reports posted revenue in the revenue section', function () {

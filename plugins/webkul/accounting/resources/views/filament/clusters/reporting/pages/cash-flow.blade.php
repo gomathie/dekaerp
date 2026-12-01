@@ -5,6 +5,10 @@
 
         @include('accounting::filament.clusters.reporting.pages.partials.currency-notice')
 
+        @include('accounting::filament.clusters.reporting.pages.partials.show-report')
+
+        @if ($this->reportShown)
+
         @php
             $data = $this->cashFlowData;
             $lang = 'accounting::filament/clusters/reporting.pages.cash-flow';
@@ -72,5 +76,6 @@
 
             <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ __($lang.'.note') }}</p>
         </x-filament::section>
+        @endif
     </div>
 </x-filament-panels::page>

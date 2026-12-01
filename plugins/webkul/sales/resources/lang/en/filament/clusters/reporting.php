@@ -53,11 +53,21 @@ return [
         ],
         'stock' => [
             'heading'     => 'Stock and next month',
-            'description' => 'For each product sold in this view: how many were sold, how many are in stock now, and the average sold per month over the last three full months as an estimate for next month.',
+            'description' => 'For each product sold in this view: how many were sold, how many are in stock now, the suggested forecast for next month (the average sold per month over the last three full months, rounded up) and your own forecast, if you set one.',
             'product'     => 'Product',
             'sold'        => 'Sold',
             'on-hand'     => 'In stock',
-            'average'     => 'Monthly average (last 3 months)',
+            'suggested'   => 'Suggested (next month)',
+            'forecast'    => 'Your forecast (next month)',
+        ],
+        'forecast' => [
+            'action'     => 'Set forecast',
+            'product'    => 'Product',
+            'month'      => 'Month',
+            'quantity'   => 'Forecast quantity',
+            'saved'      => 'Forecast saved',
+            'invalid'    => 'Choose this month or one of the next six, and a quantity of zero or more.',
+            'suggestion' => 'Suggested: :quantity (average of the last three full months, rounded up). Keep it or type your own.',
         ],
         'filters' => [
             'from'  => 'From',

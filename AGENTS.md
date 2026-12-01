@@ -2729,6 +2729,24 @@ log named):
   and does not reconstruct historical balances; the PDF must say so. Test:
   accounting `MonthlySummaryTest`.
 
+• Reports run on demand, 2026-12-01 (user): every table report and every
+  accounting report computes nothing until "Show report"
+  (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden
+  until then; a filter change on an accounting report hides the figures
+  again. Do not make a report load on opening, and do not add a report
+  page without the trait. Tests press Show report (`->call('showReport')`).
+  Tests: sales `SalesByProductTest`, accounting `ProfitLossTest`.
+• Report month groups filter by date range, 2026-12-01 (Sentry
+  DEKAERP-2G): a Group on a date column keyed "YYYY-MM" must use
+  `Support\Filament\Tables\MonthGroup::scope()` in `scopeQueryByKeyUsing`;
+  Filament's default `column = key` 500s on PostgreSQL. Test: sales
+  `SalesAnalysisTest` "totals each month when grouped by month".
+• Sales forecasts, 2026-12-01 (TRACE365): one figure per company,
+  product and month (`sales_product_forecasts`, unique). The suggestion is
+  the last three full months' average, rounded up, from the report's own
+  rows (`SalesByProduct::suggestedForecasts()`); the dialog starts at the
+  saved figure, else the suggestion. `saveForecast()` re-reads the product
+  through its company scope. Test: sales `SalesByProductTest`.
 • Reconciliation balance check, 2026-11-25 (plan #9 R-4, hotfix v1.17.2):
   statement balance is the latest statement's `balance_end_real` (import:
   typed closing balance, else the balance column on the statement's last

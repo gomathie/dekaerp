@@ -64,7 +64,7 @@ class DeliveryPerformance extends ReportPage
 
     public function table(Table $table): Table
     {
-        return $table
+        return $this->onDemand($table
             ->query(fn (): Builder => Shipment::query()->with('customer'))
             ->columns([
                 TextColumn::make('name')
@@ -149,6 +149,6 @@ class DeliveryPerformance extends ReportPage
                     ->exporter(DeliveryPerformanceExporter::class),
                 ExportTablePdfAction::make(),
             ])
-            ->defaultSort('expected_delivery_at', 'desc');
+            ->defaultSort('expected_delivery_at', 'desc'));
     }
 }

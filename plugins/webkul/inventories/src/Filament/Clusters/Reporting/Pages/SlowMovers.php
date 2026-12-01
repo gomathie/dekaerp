@@ -49,7 +49,7 @@ class SlowMovers extends StockReportPage
         // Only the offered periods: the value comes from the URL.
         $days = in_array($this->days, static::PERIODS, true) ? $this->days : 90;
 
-        return $table
+        return $this->onDemand($table
             ->query(StockReports::slowMovers($days))
             ->columns([
                 ...$this->productColumns(),
@@ -81,6 +81,6 @@ class SlowMovers extends StockReportPage
                 ...$this->exportActions(SlowMoversExporter::class),
             ])
             ->defaultSort('stock_value', 'desc')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100]));
     }
 }

@@ -25,10 +25,11 @@ use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\ShowsCurrencyNo
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\PartnerLedgerExport;
 use Webkul\Accounting\Support\CompanyRateMap;
 use Webkul\Partner\Models\Partner;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 class PartnerLedger extends Page implements HasForms
 {
-    use HasPageShield, InteractsWithForms, NormalizeDateFilter;
+    use HasPageShield, InteractsWithForms, NormalizeDateFilter, ShowsReportOnDemand;
     use ShowsCurrencyNotice;
 
     protected string $view = 'accounting::filament.clusters.reporting.pages.partner-ledger';
@@ -74,7 +75,7 @@ class PartnerLedger extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->onDemandActions([
             Action::make('excel')
                 ->label(__('accounting::filament/clusters/reporting.pages.partner-ledger.actions.export-excel'))
                 ->icon('heroicon-o-arrow-down-tray')
@@ -113,7 +114,7 @@ class PartnerLedger extends Page implements HasForms
                         echo $pdf->output();
                     }, 'partner-ledger-'.$data['date_from'].'-to-'.$data['date_to'].'.pdf');
                 }),
-        ];
+        ]);
     }
 
     protected function getFormSchema(): array

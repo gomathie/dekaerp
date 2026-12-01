@@ -24,10 +24,11 @@ use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\NormalizeDateFi
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\ShowsCurrencyNotice;
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\ProfitAndLossExport;
 use Webkul\Accounting\Support\CompanyRateMap;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 class ProfitLoss extends Page implements HasForms
 {
-    use HasPageShield, InteractsWithForms, NormalizeDateFilter;
+    use HasPageShield, InteractsWithForms, NormalizeDateFilter, ShowsReportOnDemand;
     use ShowsCurrencyNotice;
 
     protected string $view = 'accounting::filament.clusters.reporting.pages.profit-loss';
@@ -67,7 +68,7 @@ class ProfitLoss extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->onDemandActions([
             Action::make('excel')
                 ->label(__('accounting::filament/clusters/reporting.pages.profit-loss.actions.export-excel'))
                 ->icon('heroicon-o-document-arrow-down')
@@ -96,7 +97,7 @@ class ProfitLoss extends Page implements HasForms
                         echo $pdf->output();
                     }, $filename);
                 }),
-        ];
+        ]);
     }
 
     protected function getFormSchema(): array
