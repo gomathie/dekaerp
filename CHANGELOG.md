@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.17 — 2026-12-01
+
 ### Improvements
 
 - **Projects and Recruitment charts** with nothing to show now offer **New task** or **Add an applicant** under their heading.
