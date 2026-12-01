@@ -2741,6 +2741,11 @@ log named):
   let it fall back to an expense account, or the cost counts twice. Switching
   a company (`switchToPerpetual()`) is a production data change: ask the
   user first. Test: inventories `Workflows/StockValuationTest`.
+  In a perpetual company a customer invoice with stocked goods always
+  makes its sales order and delivery (Sales `InvoiceContributions`, box
+  locked on, via `StockValuation::isPerpetual()`): the delivery books cost
+  of goods sold. Do not let it be unticked there. Test: sales
+  `InvoiceGoodsOptionsTest` "always makes the order for goods ...".
 • Reports run on demand, 2026-12-01 (user): every table report and every
   accounting report computes nothing until "Show report"
   (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden

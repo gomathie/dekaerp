@@ -326,6 +326,15 @@ class StockValuation
     }
 
     /**
+     * Whether the company records stock value as goods move. The one rule
+     * other modules read (Sales: a goods invoice must make its delivery).
+     */
+    public static function isPerpetual(?int $companyId): bool
+    {
+        return $companyId !== null && static::installed() && CompanySetting::forCompany($companyId)->isPerpetual();
+    }
+
+    /**
      * The Stock Interim (Received) account a bill line for this product uses,
      * or null to keep the normal expense account: only a stocked product in
      * a perpetual company. Read scope-free for the given company.

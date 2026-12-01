@@ -2,8 +2,9 @@
 
 return [
     'create-sale-order' => [
-        'label'  => 'Criar pedido de venda',
-        'helper' => 'Ao confirmar a fatura, um pedido de venda confirmado é criado a partir dela, com entrega para produtos estocáveis, para que apareça em Vendas e Estoque.',
+        'label'    => 'Criar pedido de venda',
+        'helper'   => 'Ao confirmar a fatura, um pedido de venda confirmado é criado a partir dela, com entrega para produtos estocáveis, para que apareça em Vendas e Estoque.',
+        'required' => 'Obrigatório: esta empresa registra o valor do estoque a cada movimentação, então uma venda de produtos estocáveis sempre cria seu pedido e sua entrega.',
     ],
 
     'linked-order' => [

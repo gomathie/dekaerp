@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, perpetual companies: a goods invoice always makes its order and delivery
+
+- **Why:** user, 2026-12-02 ("yes to both"): TRACE365 is perpetual, where cost of goods sold comes from the delivery. INV/2026/00017 had no sales order, so it would book revenue with no cost.
+- **How:** `Inventory\Services\StockValuation::isPerpetual()` is the one rule. Sales' `InvoiceContributions`: in a perpetual company the "Create sales order" box is ticked, locked and explained ("Required: ..."), saved even while disabled (`saveRelationshipsWhenDisabled()`), and the save treats it as ticked; a confirmed invoice never requests again. "Customer has taken the goods" keeps its company default (on). 7 locales.
+- **Benefit:** every goods sale in a perpetual company books its cost when the goods leave.
+- **Trade-off / risk:** periodic companies are unchanged. A perpetual company cannot invoice stocked goods without a sales order.
+- **Verification actually run:** sales `Workflows/InvoiceGoodsOptionsTest` (3, with the new perpetual test) + `Workflows/OrderFromInvoiceTest`: 19 passed in the first run, then `InvoiceGoodsOptionsTest` 3 passed, 27 assertions after giving the new test's invoice a due date (`aureuserp_testing_claude11`). Pint; `php -l` on the 7 locale files. Shipped as v1.18.24.
+- **Rollback:** revert.
+
 ## 2026-12-02, Stock valuation page and TRACE365 switch
 
 - **Why:** user, 2026-12-02: switch TRACE365 to perpetual today, accepting that profit runs high until every goods sale records a delivery (only 1 delivery against 5 November invoices); then "reconcile the purchase because it was still a buy ... it should start from now". TRACE365's on-hand stock (2,725 at cost) came from two bills of 1 July 2026 (3,750) posted to 600000 Expenses.

@@ -2,8 +2,9 @@
 
 return [
     'create-sale-order' => [
-        'label'  => 'Créer une commande client',
-        'helper' => 'À la confirmation de la facture, une commande client confirmée est créée à partir d’elle, avec livraison pour les produits stockés, afin qu’elle apparaisse dans Ventes et Inventaire.',
+        'label'    => 'Créer une commande client',
+        'helper'   => 'À la confirmation de la facture, une commande client confirmée est créée à partir d’elle, avec livraison pour les produits stockés, afin qu’elle apparaisse dans Ventes et Inventaire.',
+        'required' => 'Obligatoire : cette société valorise son stock à chaque mouvement, donc une vente de produits stockés crée toujours sa commande et sa livraison.',
     ],
 
     'linked-order' => [

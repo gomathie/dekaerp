@@ -8,10 +8,12 @@ use Webkul\Account\Filament\Resources\InvoiceResource\Pages\EditInvoice;
 use Webkul\Account\Models\Move;
 use Webkul\Inventory\Enums\DeliveryStep;
 use Webkul\Inventory\Enums\ReceptionStep;
+use Webkul\Inventory\Models\CompanySetting;
 use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
 use Webkul\PluginManager\Support\PluginAccess;
 use Webkul\Product\Enums\ProductType;
+use Webkul\Sale\Services\OrderFromInvoice;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
 require_once __DIR__.'/../../../../inventories/tests/Helpers/InventoryHelper.php';
@@ -84,4 +86,28 @@ it('shows none of the goods options on an invoice of services only', function ()
         ->assertFormFieldHidden('create_sale_order')
         ->fillForm(['create_sale_order' => true])
         ->assertFormFieldHidden('goods_delivered_now');
+});
+
+/**
+ * Perpetual valuation (TRACE365, 2026-12-02): in a company that records
+ * stock value as goods move, cost of goods sold comes from the delivery, so
+ * a goods invoice always makes its order and delivery. The box is ticked
+ * and locked, and saving with it cleared still requests the order.
+ */
+it('always makes the order for goods in a company that records stock value as goods move', function () {
+    $invoice = draftInvoiceSelling(SaleHelper::product(['type' => ProductType::GOODS]));
+
+    $settings = CompanySetting::forCompany((int) $invoice->company_id);
+    $settings->forceFill(['stock_valuation' => CompanySetting::PERPETUAL, 'perpetual_since' => now()]);
+    $settings->company_id = $invoice->company_id;
+    $settings->save();
+
+    Livewire::test(EditInvoice::class, ['record' => $invoice->id])
+        ->assertFormFieldVisible('create_sale_order')
+        ->assertFormFieldDisabled('create_sale_order')
+        ->fillForm(['create_sale_order' => false, 'invoice_date_due' => now()->addDays(30)->toDateString()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(OrderFromInvoice::class)->link($invoice->refresh()))->not->toBeNull();
 });

@@ -2,8 +2,9 @@
 
 return [
     'create-sale-order' => [
-        'label'  => 'Unda oda ya mauzo',
-        'helper' => 'Ankara inapothibitishwa, oda ya mauzo iliyothibitishwa huundwa kutoka kwake, pamoja na uwasilishaji wa bidhaa za ghalani, ili ionekane kwenye Mauzo na Hisa.',
+        'label'    => 'Unda oda ya mauzo',
+        'helper'   => 'Ankara inapothibitishwa, oda ya mauzo iliyothibitishwa huundwa kutoka kwake, pamoja na uwasilishaji wa bidhaa za ghalani, ili ionekane kwenye Mauzo na Hisa.',
+        'required' => 'Inahitajika: kampuni hii hurekodi thamani ya hisa bidhaa zinaposogea, hivyo mauzo ya bidhaa za hisa daima huunda agizo la mauzo na uwasilishaji.',
     ],
 
     'linked-order' => [

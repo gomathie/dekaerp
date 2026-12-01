@@ -2,8 +2,9 @@
 
 return [
     'create-sale-order' => [
-        'label'  => 'Create sales order',
-        'helper' => 'When the invoice is confirmed, a confirmed sales order is made from it, with delivery for stocked products, so it shows in Sales and Inventory.',
+        'label'    => 'Create sales order',
+        'helper'   => 'When the invoice is confirmed, a confirmed sales order is made from it, with delivery for stocked products, so it shows in Sales and Inventory.',
+        'required' => 'Required: this company records stock value as goods move, so a sale of stocked goods always makes its sales order and delivery.',
     ],
 
     'linked-order' => [
