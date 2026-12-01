@@ -3,6 +3,8 @@
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Webkul\Inventory\Models\Location;
+use Webkul\Inventory\Models\ProductQuantity;
 use Webkul\PluginManager\Support\PluginAccess;
 use Webkul\Sale\Filament\Clusters\Reporting\Pages\SalesByProduct;
 use Webkul\Support\Models\Company;
@@ -180,4 +182,81 @@ it('lists invoice lines without a product once, under No product', function (): 
 
     FilamentHelper::bootAdminPanel();
     Livewire::test(SalesByProduct::class)->assertOk()->assertSee($noProduct);
+});
+
+/**
+ * TRACE365 sales sheet (2026-12-01): each row carries the SKU, the
+ * customer's country and its month (for the Month grouping), and the page
+ * adds, per product sold, the stock on hand and the average sold per month
+ * over the last three full months. The PDF prints that summary as a
+ * second table.
+ */
+it('shows the sku, country, month, stock on hand and monthly average', function (): void {
+    TestBootstrapHelper::ensurePluginInstalled('inventories');
+
+    $company = Company::factory()->create();
+    $user = CompanyHelper::actingAsCompanyUser($company, ['page_sale_sales_by_product']);
+
+    $product = SaleHelper::product(['company_id' => $company->getKey(), 'reference' => 'TRKG22', 'name' => 'KG22 GPS Tracker']);
+    $partner = SaleHelper::partner();
+    $countryId = DB::table('countries')->value('id');
+    DB::table('partners_partners')->where('id', $partner->getKey())->update(['country_id' => $countryId]);
+    $countryName = DB::table('countries')->where('id', $countryId)->value('name');
+    $currencyId = SaleHelper::currency()->getKey();
+
+    $lastMonth = now()->startOfMonth()->subMonth()->addDays(4);
+
+    $moveId = DB::table('accounts_account_moves')->insertGetId([
+        'company_id'          => $company->getKey(),
+        'partner_id'          => $partner->getKey(),
+        'name'                => 'INV/TRACE/1',
+        'move_type'           => 'out_invoice',
+        'state'               => 'posted',
+        'date'                => $lastMonth->toDateString(),
+        'invoice_date'        => $lastMonth->toDateString(),
+        'amount_total'        => 337.5,
+        'amount_total_signed' => 337.5,
+        'creator_id'          => $user->getKey(),
+        'created_at'          => now(),
+        'updated_at'          => now(),
+    ]);
+
+    DB::table('accounts_account_move_lines')->insert([
+        'move_id'        => $moveId,
+        'company_id'     => $company->getKey(),
+        'currency_id'    => $currencyId,
+        'product_id'     => $product->getKey(),
+        'display_type'   => 'product',
+        'quantity'       => 15,
+        'price_subtotal' => 337.5,
+        'price_total'    => 337.5,
+        'created_at'     => now(),
+        'updated_at'     => now(),
+    ]);
+
+    $row = SalesByProduct::rowsQuery()->get()->firstWhere('document', 'INV/TRACE/1');
+
+    expect($row->sku)->toBe('TRKG22')
+        ->and($row->country)->toBe($countryName)
+        ->and($row->month)->toBe($lastMonth->format('Y-m'));
+
+    $internal = Location::factory()->internal()->create(['company_id' => $company->getKey()]);
+    $customer = Location::factory()->customer()->create(['company_id' => $company->getKey()]);
+    ProductQuantity::factory()->create(['company_id' => $company->getKey(), 'product_id' => $product->getKey(), 'location_id' => $internal->getKey(), 'quantity' => 7]);
+    // Already with a customer: not in stock.
+    ProductQuantity::factory()->create(['company_id' => $company->getKey(), 'product_id' => $product->getKey(), 'location_id' => $customer->getKey(), 'quantity' => 40]);
+
+    FilamentHelper::bootAdminPanel();
+    $page = Livewire::test(SalesByProduct::class)
+        ->assertOk()
+        ->assertSee('TRKG22')
+        ->assertSee(__('sales::filament/clusters/reporting.by-product.stock.heading'))
+        ->instance();
+
+    $summary = collect($page->stockSummary())->firstWhere('product', 'KG22 GPS Tracker');
+
+    expect($summary['sold'])->toBe(15.0)
+        ->and($summary['on_hand'])->toBe(7.0)
+        ->and($summary['average'])->toBe(5.0)
+        ->and($page->extraPdfTables()[0]['rows'])->not->toBeEmpty();
 });

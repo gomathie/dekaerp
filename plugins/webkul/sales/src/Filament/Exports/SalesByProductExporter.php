@@ -23,11 +23,15 @@ class SalesByProductExporter extends Exporter
             // lines of invoices made without an order, amounts already in
             // company currency.
             ExportColumn::make('product_name')->label(__($lang.'.product')),
+            ExportColumn::make('sku')->label(__($lang.'.sku')),
             ExportColumn::make('category_name')->label(__($lang.'.category')),
             ExportColumn::make('document')->label(__($lang.'.order')),
             ExportColumn::make('date')->label(__($lang.'.date')),
             ExportColumn::make('customer')->label(__($lang.'.customer')),
+            ExportColumn::make('country')->label(__($lang.'.country')),
             ExportColumn::make('quantity')->label(__($lang.'.quantity')),
+            ExportColumn::make('unit_price')->label(__($lang.'.unit-price'))
+                ->state(fn (OrderLine $record): ?float => (float) $record->quantity != 0.0 ? round((float) $record->untaxed / (float) $record->quantity, 2) : null),
             ExportColumn::make('untaxed')->label(__($lang.'.untaxed'))
                 ->state(fn (OrderLine $record): float => round((float) $record->untaxed, 2)),
         ];

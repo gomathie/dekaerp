@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, Sales by product matches the TRACE365 sales sheet; I1 decisions
+
+- **Why:** TRACE365 sent their monthly sales sheet (date, product, SKU, quantity, price, revenue, client, country, monthly subtotals, in stock, next-month forecast) and asked for it in DEKA. TRACE365 work ships as a hotfix. Separately the user decided I1: price differences go into stock value, TRACE365 switches first (`docs/planned/04-inventory-plan.md` §6.5).
+- **How:** extended the existing `Sale\...\Reporting\Pages\SalesByProduct` instead of a second report. `rowsQuery()` adds `sku` (`products_products.reference`), `country` (customer's country) and `month` (`to_char(..., 'YYYY-MM')`) on both the order and direct-invoice parts; columns SKU, Country, Unit price (untaxed ÷ quantity, from the row itself); a Month grouping titled "November 2026". New `stockSummary()` under the table: per product in the filtered rows, sold, in stock (internal locations, the Inventory overview's rule, stocked products only, Inventory optional) and the average sold per month over the last three full months (ignores the screen's date filter); capped at 50 products. `ExportTablePdfAction` appends a page's `extraPdfTables()` so the PDF carries the summary. Excel export adds SKU, Country, Unit price. 7 locales.
+- **Benefit:** TRACE365 gets their sheet from DEKA: group by Month, filter the period, export PDF or Excel.
+- **Trade-off / risk:** the "forecast" is a plain three-month average, labelled as such; their own sheet's 50 was a judgement. No schema change. The PDF hook is opt-in by method name; other reports are unchanged.
+- **Verification actually run:** sales `Dashboard/SalesByProductTest` (new: SKU, country, month, stock on hand 7 of 7 internal with 40 at a customer excluded, average 5.0, PDF summary table) + `Dashboard/ReportPdfTest`: 10 passed, 56 assertions (`aureuserp_testing_claude8`). Pint passed; `php -l` on 7 locale files. Shipped as v1.18.20.
+- **Rollback:** revert.
+
 ## 2026-12-01, goods default to cost of goods sold (guard rails, part 1)
 
 - **Why:** user question on expenses vs bills (2026-12-01). Goods bought to resell are expensed when billed (no valuation layer), and with no account on the product or category they fell back to the general "Expenses 600000" with office costs, so gross margin could not be read. User decisions: perpetual valuation, designed first (`docs/planned/04-inventory-plan.md` §6); guard rails now.
