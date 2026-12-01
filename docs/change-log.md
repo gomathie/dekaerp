@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, I4: stock reports (by warehouse, ageing, slow movers, forecast)
+
+- **Why:** inventory plan I4; Inventory had only the moves history and the quantities list.
+- **How:** `Inventory\Services\StockReports` holds the four row queries, each built from company-scoped models (`ProductQuantity`, `Move`) and wrapped like Sales by product. On hand = quants in internal locations; value at product cost (no valuation layer yet). Ageing buckets from `incoming_at` (not null in the schema). Outgoing = done move from an internal to a non-internal location, dated by the operation's `closed_at`, else the move's `scheduled_at`. Forecast = on hand + open moves into stock - open moves out (confirmed, waiting, assigned, partially assigned; drafts excluded). Pages share `StockReportPage`: module switch AND explicit page permission (`page_inventory_stock_by_warehouse`, `_stock_ageing`, `_slow_movers`, `_stock_forecast`), filters, Excel/CSV export and the shared PDF export. Seven locales.
+- **Benefit:** the stock questions a buyer or storekeeper asks daily, without exporting to a spreadsheet.
+- **Trade-off / risk:** value is at current cost price, not historical cost. The slow-movers period is a page setting (in the URL), not a filter, since it changes which rows exist.
+- **Verification actually run:** inventories `Reports/StockReportsTest` 12 passed (35 assertions, `aureuserp_testing_claude6`), including the Shield-generated permission names and company isolation. First run 2 failed: a missing icon name and a test assuming a null arrival date the schema forbids; both fixed.
+- **Rollback:** revert. No schema change.
+
 ## 2026-12-01, I3: late and backorder figures on the Overview
 
 - **Why:** inventory plan I3; the cards had late and backorder links but the combined Overview showed only late counts, and Needs attention no late work.

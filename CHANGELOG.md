@@ -10,6 +10,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Features
+
+- Four new stock reports under **Inventory › Reporting**: **Stock by warehouse** (on hand, reserved, available and value), **Stock ageing** (how long stock has been in the warehouse, in 30-day bands), **Slow movers** (stock that has not gone out for 30 to 365 days) and **Stock forecast** (on hand plus receipts to come, minus deliveries to go out). Each can be filtered and exported to Excel, CSV or PDF.
+
 ### Improvements
 
 - The Overview's **To receive** and **To deliver** figures also show backorders, for example "1 late · 1 backorder".

@@ -2255,6 +2255,12 @@ log named):
     allow.
   - Test: support `Http/RefusedPageRedirectTest`.
 
+• Stock reports, 2026-12-01 (inventory I4): every stock report row comes
+  from `Inventory\Services\StockReports`, built on company-scoped models
+  only; never from `DB::table()`. Each page checks the module AND its own
+  permission (`page_inventory_stock_*`). Test: inventories
+  `Reports/StockReportsTest`.
+
 • Late and backorder work, 2026-12-01 (inventory I3): `Operation::late()`
   and `Operation::openBackorders()` are the one rule for the inventory
   cards, the "late" list view and the Overview figures. Do not write the
