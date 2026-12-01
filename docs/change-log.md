@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, Stock valuation page and TRACE365 switch
+
+- **Why:** user, 2026-12-02: switch TRACE365 to perpetual today, accepting that profit runs high until every goods sale records a delivery (only 1 delivery against 5 November invoices); then "reconcile the purchase because it was still a buy ... it should start from now". TRACE365's on-hand stock (2,725 at cost) came from two bills of 1 July 2026 (3,750) posted to 600000 Expenses.
+- **How:** Inventory › Settings › Stock valuation (`ManageStockValuation`), active Super Admin only, re-checked in the action; it works on the current company (refuses All companies), shows periodic/perpetual, valued movements and stock value, and switches with the four accounts preselected from the company's chart plus an opening entry date. `StockValuation::switchToPerpetual()` takes `openingDate`: valuation starts at the switch, the opening entry is dated apart. For TRACE365 the opening entry is Dr 110100 Stock Valuation / Cr 600000 Expenses 2,725 dated 2026-07-01, so July's expense shows only what was used and December gets no false gain. 7 locales.
+- **Benefit:** the switch is a reviewed screen step, not a database edit; TRACE365's books show its stock as an asset.
+- **Trade-off / risk:** July to November profit rises by 2,725 in reports (the stock was never consumed). The 1,025 already sold stays in Expenses, not Cost of Goods Sold, for those months. Until every goods sale records a delivery, cost of goods sold is understated (user accepted).
+- **Verification actually run:** inventories `Workflows/StockValuationTest` 9 passed, 42 assertions (`aureuserp_testing_claude11`). Pint; `php -l` on all touched files. Shipped as v1.18.23.
+- **Rollback:** revert the code. The switch itself is data: reverse the opening entry and set the company back to periodic only with the user.
+
 ## 2026-12-01, I1 perpetual stock valuation, first slice (off for every company)
 
 - **Why:** user decisions 2026-12-01 (perpetual valuation; price differences into stock value; TRACE365 first), build decisions I1-D1..D8 in `docs/planned/04-inventory-plan.md` §6.6, taken as the recommended options while the user was away.
