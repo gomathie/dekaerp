@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.18 — 2026-12-01
+
+### Fixes
+
+- **Employees:** the distance-unit fix from v1.18.17 now also updates existing employee records.
+
 # CHANGELOG — v1.18.17 — 2026-12-01
 
 ### Improvements
