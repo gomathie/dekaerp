@@ -13,4 +13,5 @@ return [
     'backorders'       => '{1} Agizo 1 lililosalia|[2,*] Maagizo :count yaliyosalia',
     'late-receipts'    => '{1} Upokeaji 1 umechelewa|[2,*] Upokeaji :count umechelewa',
     'late-deliveries'  => '{1} Uwasilishaji 1 umechelewa|[2,*] Uwasilishaji :count umechelewa',
+    'no-warehouse'     => 'Bado hakuna ghala: unda moja ili kurekodi bidhaa',
 ];

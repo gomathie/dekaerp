@@ -10,6 +10,15 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.13 — 2026-12-01
+
+### Improvements
+
+- **Needs attention** says when your company has no warehouse yet, with a link to create one: without a warehouse, stock cannot be recorded.
+- The payment method on invoices and bills reads as the way you pay, for example "Cash" or "Mobile Money", instead of "Manual Payment (Cash)".
+- On the Overview, the Sales and Purchases figures name the dates they are compared with, as their own dashboards do.
+- On the warehouse form, the address "+" opens **New address** with an **Add address** button, so the page no longer shows two "Create" buttons.
+
 # CHANGELOG — v1.18.12 — 2026-12-01
 
 ### Features

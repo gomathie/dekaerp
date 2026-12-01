@@ -19,6 +19,8 @@ return [
                     'company'                 => 'Empresa',
                     'multi-warehouse-warning' => 'Criar um novo armazém ativará automaticamente a configuração de Locais de armazenamento.',
                     'address'                 => 'Endereço',
+                    'address-new'             => 'Novo endereço',
+                    'address-save'            => 'Adicionar endereço',
                 ],
             ],
 

@@ -13,4 +13,5 @@ return [
     'backorders'       => '{1} 1 reliquat|[2,*] :count reliquats',
     'late-receipts'    => '{1} 1 réception en retard|[2,*] :count réceptions en retard',
     'late-deliveries'  => '{1} 1 livraison en retard|[2,*] :count livraisons en retard',
+    'no-warehouse'     => 'Aucun entrepôt : créez-en un pour enregistrer le stock',
 ];

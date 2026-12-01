@@ -306,7 +306,7 @@ class BillForm
                                                     ->whereHas('paymentMethod', fn ($q) => $q->where('payment_type', PaymentType::SEND))
                                                     ->with(['journal', 'paymentMethod']),
                                             )
-                                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->display_name)
+                                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->pickerLabel())
                                             ->preload()
                                             ->searchable()
                                             ->label(__('accounts::filament/resources/bill.form.tabs.other-information.fieldset.accounting.fields.payment-method')),

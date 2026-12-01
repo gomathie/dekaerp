@@ -448,7 +448,7 @@ class InvoiceForm
                                                     ->whereHas('paymentMethod', fn ($q) => $q->where('payment_type', PaymentType::RECEIVE))
                                                     ->with(['journal', 'paymentMethod']),
                                             )
-                                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->display_name)
+                                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->pickerLabel())
                                             ->preload()
                                             ->searchable()
                                             ->label(__('accounts::filament/resources/invoice.form.tabs.other-information.fieldset.accounting.fields.payment-method')),

@@ -162,7 +162,9 @@ class SaleHeadlineWidget extends StatsOverviewWidget
                     $change,
                     $trendIcon,
                     $trendColor,
-                    trim(__('invoices::filament/pages/overview.trend', ['change' => ''])),
+                    // Name the compared dates, as the module dashboards do (U70):
+                    // "vs previous period" did not say which period.
+                    __('support::support.trend.vs', ['range' => $this->baselineLabel()]),
                 ))
                 ->chart($this->dailyRevenue())
                 ->color('success')

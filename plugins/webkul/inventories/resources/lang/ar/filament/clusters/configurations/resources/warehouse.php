@@ -19,6 +19,8 @@ return [
                     'company'                 => 'الشركة',
                     'multi-warehouse-warning' => 'إنشاء مستودع جديد سيفعّل تلقائياً إعداد مواقع التخزين.',
                     'address'                 => 'العنوان',
+                    'address-new'             => 'عنوان جديد',
+                    'address-save'            => 'إضافة العنوان',
                 ],
             ],
 

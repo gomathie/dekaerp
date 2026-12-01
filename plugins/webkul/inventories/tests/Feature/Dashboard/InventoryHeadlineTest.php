@@ -180,6 +180,46 @@ it('shows late and backorder deliveries on the overview and in needs attention',
         ->and((string) $lateLine['url'])->toContain('activeTableView=late');
 });
 
+/**
+ * U57 (TRACE365, 2026-11-22): a company with Inventory on but no warehouse
+ * cannot record stock, and nothing said so. Needs attention says it, with a
+ * link to the warehouse form, only to someone who may create a warehouse, and
+ * the line goes once the company has one.
+ */
+it('says in needs attention that the company has no warehouse yet, with a link to create one', function (): void {
+    // Built before signing in: since UF-025 a member of $company may not write into another company.
+    InventoryHelper::warehouse();
+    $company = Company::factory()->create();
+    CompanyHelper::actingAsCompanyUser($company, ['page_inventory_overview', 'view_any_inventory_warehouse', 'create_inventory_warehouse']);
+
+    $line = collect(InventoryHeadlineWidget::attention())
+        ->firstWhere('label', __('inventories::filament/widgets/inventory-headline.no-warehouse'));
+
+    expect(Warehouse::countForCompany($company->id))->toBe(0)
+        ->and($line)->not->toBeNull()
+        ->and($line['count'])->toBe(1)
+        ->and((string) $line['url'])->toContain('/warehouses/create');
+});
+
+it('drops the no-warehouse line once the company has a warehouse', function (): void {
+    InventoryHelper::warehouse();
+    CompanyHelper::actingAsCompanyUser(InventoryHelper::company(), ['page_inventory_overview', 'view_any_inventory_warehouse', 'create_inventory_warehouse']);
+
+    $line = collect(InventoryHeadlineWidget::attention())
+        ->firstWhere('label', __('inventories::filament/widgets/inventory-headline.no-warehouse'));
+
+    expect(Warehouse::countForCompany(InventoryHelper::company()->id))->toBeGreaterThan(0)
+        ->and($line)->not->toBeNull()
+        ->and($line['count'])->toBe(0);
+});
+
+it('leaves the no-warehouse line out for someone who may not create a warehouse', function (): void {
+    CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_inventory_overview']);
+
+    expect(collect(InventoryHeadlineWidget::attention())->pluck('label'))
+        ->not->toContain(__('inventories::filament/widgets/inventory-headline.no-warehouse'));
+});
+
 it('shows only the late receipts line to someone who may open receipts but not deliveries', function (): void {
     $warehouse = InventoryHelper::warehouse();
     $product = InventoryHelper::product();

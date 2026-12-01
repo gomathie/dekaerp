@@ -2,6 +2,7 @@
 
 namespace Webkul\Inventory\Filament\Clusters\Configurations\Resources\WarehouseResource\Schemas;
 
+use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
@@ -64,7 +65,13 @@ class WarehouseForm
                                             ->relationship('partnerAddress', 'name')
                                             ->searchable()
                                             ->preload()
-                                            ->createOptionForm(fn (Schema $schema): Schema => PartnerResource::form($schema)),
+                                            ->createOptionForm(fn (Schema $schema): Schema => PartnerResource::form($schema))
+                                            // U60: the dialog's button read "Create", like the
+                                            // warehouse form's own, so two "Create" buttons showed.
+                                            ->createOptionAction(fn (Action $action): Action => $action
+                                                ->modalHeading(__('inventories::filament/clusters/configurations/resources/warehouse.form.sections.general.fields.address-new'))
+                                                ->modalSubmitActionLabel(__('inventories::filament/clusters/configurations/resources/warehouse.form.sections.general.fields.address-save'))
+                                                ->tooltip(__('inventories::filament/clusters/configurations/resources/warehouse.form.sections.general.fields.address-new'))),
                                     ])
                                     ->columns(2),
                             ]),

@@ -19,6 +19,8 @@ return [
                     'company'                 => 'Empresa',
                     'multi-warehouse-warning' => 'Crear un nuevo almacén activará automáticamente la configuración de Ubicaciones de Almacenamiento.',
                     'address'                 => 'Dirección',
+                    'address-new'             => 'Nueva dirección',
+                    'address-save'            => 'Añadir dirección',
                 ],
             ],
 

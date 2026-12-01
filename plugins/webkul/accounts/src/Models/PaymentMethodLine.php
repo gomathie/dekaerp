@@ -92,6 +92,25 @@ class PaymentMethodLine extends Model implements Sortable
         return $this->journal?->name ? "{$name} ({$this->journal->name})" : $name;
     }
 
+    /**
+     * The invoice and bill "Payment method" picker label (U71, 2026-12-01):
+     * an untouched manual line reads as its journal alone ("Cash", "Mobile
+     * Money"), as the payments list does since v1.14.0; "Manual Payment
+     * (Cash)" put the technical method first. A renamed line or another
+     * method keeps display_name, so two lines of one journal stay apart.
+     * display_name itself is unchanged: the API and infolists read it.
+     */
+    public function pickerLabel(): string
+    {
+        $method = $this->paymentMethod;
+
+        if ($this->journal?->name && $method?->code === 'manual' && ($this->name === null || $this->name === $method->name)) {
+            return $this->journal->name;
+        }
+
+        return $this->display_name;
+    }
+
     public function getPaymentTypeAttribute()
     {
         return $this->paymentMethod?->payment_type;

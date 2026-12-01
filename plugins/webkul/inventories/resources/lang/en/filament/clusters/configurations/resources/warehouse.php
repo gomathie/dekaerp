@@ -19,6 +19,8 @@ return [
                     'company'                 => 'Company',
                     'multi-warehouse-warning' => 'Creating a new warehouse will automatically activate the Storage Locations setting.',
                     'address'                 => 'Address',
+                    'address-new'             => 'New address',
+                    'address-save'            => 'Add address',
                 ],
             ],
 
