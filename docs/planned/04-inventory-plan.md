@@ -154,8 +154,11 @@ inventory first (products, quantities, costs per company).
 4. Opening-balance screen; switch TRACE365 and HiTrace with them present.
 5. Reports: stock value at date (I4), gross margin by product.
 
-### 6.5 Open questions for the user
+### 6.5 Decisions (user, 2026-12-01)
 
-- Price difference: to a separate account (Odoo default) or into the stock
-  value while goods are on hand? Recommended: into stock value while on hand.
-- Which company switches first (TRACE365 suggested).
+- **Price difference goes into stock value** while the goods are on hand
+  (the layer's unit cost is corrected); only the part already sold goes to
+  Cost of Goods Sold. No separate price-difference account.
+- **TRACE365 switches first**, HiTrace after it has run clean.
+- Design approved as written above ("into stock value, TRACE365 first,
+  continue").

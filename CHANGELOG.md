@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.20 — 2026-12-01
+
+### Improvements
+
+- **Sales by product** now shows each product's **SKU**, the customer's **country** and the **unit price**, and can be grouped **by month** with totals for each month.
+- Under the list, a new **Stock and next month** section shows, for each product sold, how many were sold, how many are in stock now and the average sold per month over the last three months. The PDF export includes it.
+
 # CHANGELOG — v1.18.19 — 2026-12-01
 
 ### Improvements

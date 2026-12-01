@@ -129,6 +129,11 @@ class ExportTablePdfAction extends Action
         $title = $livewire instanceof Page ? static::text($livewire->getTitle()) : '';
         $subtitle = $livewire instanceof Page ? static::text($livewire->getSubheading()) : null;
 
+        // A page may print a second, ready-made table after its own (Sales by
+        // product's stock summary). It builds those rows from the same
+        // filtered query, so the PDF still shows only what the screen does.
+        $extraTables = method_exists($livewire, 'extraPdfTables') ? $livewire->extraPdfTables() : [];
+
         return ReportPdf::make($title, static::filters($livewire), [[
             'columns' => array_map(fn (Column $column): array => [
                 'label' => static::text($column->getLabel()),
@@ -139,7 +144,7 @@ class ExportTablePdfAction extends Action
                 'label' => __('support::report-pdf.total'),
                 'cells' => static::summaryCells($columns, $summaryQuery),
             ] : null,
-        ]], $subtitle);
+        ], ...$extraTables], $subtitle);
     }
 
     /**
