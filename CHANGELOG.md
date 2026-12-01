@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.13 — 2026-12-01
+
 ### Improvements
 
 - **Needs attention** says when your company has no warehouse yet, with a link to create one: without a warehouse, stock cannot be recorded.
