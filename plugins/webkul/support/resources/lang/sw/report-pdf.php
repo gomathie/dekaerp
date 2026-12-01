@@ -15,4 +15,11 @@ return [
         'title' => 'Safu nyingi mno kwa PDF moja',
         'body'  => 'Ripoti hii ina safu :count na PDF moja inabeba hadi :max. Punguza vichujio, au tumia Hamisha kwenda Excel, ambayo haina kikomo.',
     ],
+
+    'on-demand' => [
+        'show'             => 'Onyesha ripoti',
+        'heading'          => 'Chagua unachotaka kuona, kisha onyesha ripoti',
+        'description'      => 'Weka kipindi na vichujio vingine hapo juu, chagua upangaji ukipenda, kisha bofya Onyesha ripoti. Hamisha kwa Excel au PDF baada ya kuonyeshwa.',
+        'form-description' => 'Weka kipindi na vichujio vingine hapo juu, kisha bofya Onyesha ripoti. Hamisha kwa Excel au PDF baada ya kuonyeshwa. Ukibadilisha kichujio, ionyeshe tena.',
+    ],
 ];

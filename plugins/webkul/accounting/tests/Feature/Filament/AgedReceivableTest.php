@@ -33,7 +33,7 @@ beforeEach(function () {
 });
 
 it('renders the aged receivable page', function () {
-    Livewire::test(AgedReceivable::class)->assertOk();
+    Livewire::test(AgedReceivable::class)->assertOk()->call('showReport')->assertOk();
 });
 
 it('places an invoice that is not yet due in the at-date bucket', function () {

@@ -57,7 +57,10 @@ function multiCurrencyPdfInvoice(?Currency $currency, float $price): Move
 it('offers Export to PDF on the multi-currency report and downloads a PDF', function () {
     multiCurrencyPdfInvoice(null, 100);
 
+    // Reports run on demand (2026-12-01): no export until Show report.
     Livewire::test(MultiCurrency::class)
+        ->assertActionHidden('pdf')
+        ->call('showReport')
         ->assertActionVisible('pdf')
         ->callAction('pdf')
         ->assertFileDownloaded(contentType: 'application/pdf');
@@ -103,7 +106,7 @@ it('prints the chosen currency only, says which filters, and no other company’
 it('refuses the multi-currency PDF once the viewer may no longer open the report', function () {
     multiCurrencyPdfInvoice(null, 100);
 
-    $component = Livewire::test(MultiCurrency::class);
+    $component = Livewire::test(MultiCurrency::class)->call('showReport');
 
     FilamentHelper::actingAs([]);
 

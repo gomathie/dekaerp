@@ -20,6 +20,7 @@ use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\NormalizeDateFi
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\ShowsCurrencyNotice;
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\CashFlowExport;
 use Webkul\Accounting\Support\CompanyRateMap;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 /**
  * Cash flow statement (accounting plan A6), direct method.
@@ -38,7 +39,7 @@ use Webkul\Accounting\Support\CompanyRateMap;
  */
 class CashFlow extends Page implements HasForms
 {
-    use HasPageShield, InteractsWithForms, NormalizeDateFilter;
+    use HasPageShield, InteractsWithForms, NormalizeDateFilter, ShowsReportOnDemand;
     use ShowsCurrencyNotice;
 
     public const SECTIONS = ['operating', 'investing', 'financing'];
@@ -80,7 +81,7 @@ class CashFlow extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->onDemandActions([
             Action::make('excel')
                 ->label(__('accounting::filament/clusters/reporting.pages.cash-flow.actions.export-excel'))
                 ->icon('heroicon-o-document-arrow-down')
@@ -93,7 +94,7 @@ class CashFlow extends Page implements HasForms
                         'cash-flow-'.$data['date_from']->format('Y-m-d').'-'.$data['date_to']->format('Y-m-d').'.xlsx'
                     );
                 }),
-        ];
+        ]);
     }
 
     protected function getFormSchema(): array
@@ -132,9 +133,9 @@ class CashFlow extends Page implements HasForms
     public static function sectionFor(?string $accountType): string
     {
         return match ($accountType) {
-            AccountType::ASSET_FIXED->value, AccountType::ASSET_NON_CURRENT->value => 'investing',
+            AccountType::ASSET_FIXED->value, AccountType::ASSET_NON_CURRENT->value                                       => 'investing',
             AccountType::EQUITY->value, AccountType::EQUITY_UNAFFECTED->value, AccountType::LIABILITY_NON_CURRENT->value => 'financing',
-            default => 'operating',
+            default                                                                                                      => 'operating',
         };
     }
 

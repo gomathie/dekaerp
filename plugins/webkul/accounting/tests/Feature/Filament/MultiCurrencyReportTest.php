@@ -65,7 +65,7 @@ it('generates the page permission the multi-currency report checks', function ()
 });
 
 it('renders the multi-currency report page', function () {
-    Livewire::test(MultiCurrency::class)->assertOk();
+    Livewire::test(MultiCurrency::class)->assertOk()->call('showReport')->assertOk();
 });
 
 it('totals each currency at the booked rates and values what is open at today\'s rate', function () {

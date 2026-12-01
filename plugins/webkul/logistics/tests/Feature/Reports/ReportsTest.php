@@ -63,7 +63,7 @@ it('sums revenue and costs per shipment', function () {
         'view_financials_logistics_shipment',
     ]);
 
-    Livewire::test(ShipmentProfitability::class)
+    Livewire::test(ShipmentProfitability::class)->call('showReport')
         ->assertOk()
         ->assertCanSeeTableRecords([$profitable]);
 
@@ -72,7 +72,7 @@ it('sums revenue and costs per shipment', function () {
     // Read back through the page's own query, so the figures asserted are the
     // ones the page shows rather than a second calculation that might agree by
     // accident.
-    $record = Livewire::test($row)->instance()->getTable()->getQuery()->find($profitable->getKey());
+    $record = Livewire::test($row)->call('showReport')->instance()->getTable()->getQuery()->find($profitable->getKey());
 
     expect((float) $record->revenue_total)->toBe(1000.0)
         ->and((float) $record->cost_total)->toBe(400.0);
@@ -98,7 +98,7 @@ it('counts approved and billed costs but not drafts', function () {
         'view_financials_logistics_shipment',
     ]);
 
-    $record = Livewire::test(ShipmentProfitability::class)
+    $record = Livewire::test(ShipmentProfitability::class)->call('showReport')
         ->instance()
         ->getTable()
         ->getQuery()
@@ -122,11 +122,11 @@ it('never reports another company’s shipments', function () {
 
     // A report is the worst place to cross the company boundary: it is where
     // people take numbers from and act on them.
-    Livewire::test(ShipmentRegister::class)
+    Livewire::test(ShipmentRegister::class)->call('showReport')
         ->assertCanSeeTableRecords([$ours])
         ->assertCanNotSeeTableRecords([$theirsShipment]);
 
-    Livewire::test(ShipmentProfitability::class)
+    Livewire::test(ShipmentProfitability::class)->call('showReport')
         ->assertCanSeeTableRecords([$ours])
         ->assertCanNotSeeTableRecords([$theirsShipment]);
 });
@@ -227,13 +227,13 @@ it('filters trips by vehicle and by driver', function () {
         'page_logistics_driver_trip_history',
     ]);
 
-    Livewire::test(VehicleTripHistory::class)
+    Livewire::test(VehicleTripHistory::class)->call('showReport')
         ->assertCanSeeTableRecords([$mine, $other])
         ->filterTable('vehicle', $vehicle->id)
         ->assertCanSeeTableRecords([$mine])
         ->assertCanNotSeeTableRecords([$other]);
 
-    Livewire::test(DriverTripHistory::class)
+    Livewire::test(DriverTripHistory::class)->call('showReport')
         ->filterTable('driver', $driver->id)
         ->assertCanSeeTableRecords([$mine])
         ->assertCanNotSeeTableRecords([$other]);
@@ -255,7 +255,7 @@ it('exports what the filters left on screen, not the whole table', function () {
     // calls (CanExportRecords), and it applies the filters, the search and the
     // sort. Asserting on getTable()->getQuery() instead would pass no matter
     // what the filters did, because that is the unfiltered base query.
-    $rows = Livewire::test(ShipmentRegister::class)
+    $rows = Livewire::test(ShipmentRegister::class)->call('showReport')
         ->filterTable('state', [ShipmentState::DELIVERED->value])
         ->instance()
         ->getTableQueryForExport()

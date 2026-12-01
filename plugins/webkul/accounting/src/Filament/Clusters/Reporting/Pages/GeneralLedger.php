@@ -25,10 +25,11 @@ use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\NormalizeDateFi
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\ShowsCurrencyNotice;
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\GeneralLedgerExport;
 use Webkul\Accounting\Support\CompanyRateMap;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 class GeneralLedger extends Page implements HasForms
 {
-    use HasFiltersForm, HasPageShield, InteractsWithForms, NormalizeDateFilter;
+    use HasFiltersForm, HasPageShield, InteractsWithForms, NormalizeDateFilter, ShowsReportOnDemand;
     use ShowsCurrencyNotice;
 
     protected string $view = 'accounting::filament.clusters.reporting.pages.general-ledger';
@@ -74,7 +75,7 @@ class GeneralLedger extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->onDemandActions([
             Action::make('excel')
                 ->label(__('accounting::filament/clusters/reporting.pages.general-ledger.actions.export-excel'))
                 ->icon('heroicon-o-document-arrow-down')
@@ -111,7 +112,7 @@ class GeneralLedger extends Page implements HasForms
                         echo $pdf->output();
                     }, 'general-ledger-'.$data['date_from']->format('Y-m-d').'-'.$data['date_to']->format('Y-m-d').'.pdf');
                 }),
-        ];
+        ]);
     }
 
     protected function getFormSchema(): array

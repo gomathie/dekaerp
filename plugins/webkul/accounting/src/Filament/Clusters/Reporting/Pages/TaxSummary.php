@@ -19,6 +19,7 @@ use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\NormalizeDateFi
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\ShowsCurrencyNotice;
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\TaxSummaryExport;
 use Webkul\Accounting\Support\CompanyRateMap;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 /**
  * Tax Summary (accounting plan A7, user-approved 2026-11-12/13: "like Zoho
@@ -34,7 +35,7 @@ use Webkul\Accounting\Support\CompanyRateMap;
  */
 class TaxSummary extends Page implements HasForms
 {
-    use HasPageShield, InteractsWithForms, NormalizeDateFilter;
+    use HasPageShield, InteractsWithForms, NormalizeDateFilter, ShowsReportOnDemand;
     use ShowsCurrencyNotice;
 
     protected string $view = 'accounting::filament.clusters.reporting.pages.tax-summary';
@@ -74,7 +75,7 @@ class TaxSummary extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->onDemandActions([
             Action::make('excel')
                 ->label(__('accounting::filament/clusters/reporting.pages.tax-summary.actions.export-excel'))
                 ->icon('heroicon-o-document-arrow-down')
@@ -87,7 +88,7 @@ class TaxSummary extends Page implements HasForms
                         'tax-summary-'.$data['date_from']->format('Y-m-d').'-'.$data['date_to']->format('Y-m-d').'.xlsx'
                     );
                 }),
-        ];
+        ]);
     }
 
     protected function getFormSchema(): array

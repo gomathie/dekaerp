@@ -25,6 +25,8 @@ use Webkul\Purchase\Support\PurchasesAccess;
 use Webkul\Support\Filament\Actions\ExportTablePdfAction;
 use Webkul\Support\Filament\CompanyMembers;
 use Webkul\Support\Filament\Concerns\ChecksPagePermission;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
+use Webkul\Support\Filament\Tables\MonthGroup;
 
 /**
  * Purchase analysis (reports plan R2, 2026-11-13): confirmed purchase orders
@@ -37,7 +39,7 @@ use Webkul\Support\Filament\Concerns\ChecksPagePermission;
  */
 class PurchaseAnalysis extends Page implements HasTable
 {
-    use ChecksPagePermission, HasPageShield, InteractsWithTable;
+    use ChecksPagePermission, HasPageShield, InteractsWithTable, ShowsReportOnDemand;
 
     protected string $view = 'purchases::filament.admin.clusters.reporting.pages.analysis';
 
@@ -75,7 +77,7 @@ class PurchaseAnalysis extends Page implements HasTable
     {
         $lang = 'purchases::filament/admin/clusters/reporting.analysis';
 
-        return $table
+        return $this->onDemand($table
             ->query(PurchaseOrder::query()
                 ->whereIn('state', [OrderState::PURCHASE->value, OrderState::DONE->value])
                 ->with(['partner', 'user']))
@@ -106,7 +108,10 @@ class PurchaseAnalysis extends Page implements HasTable
                 Group::make('ordered_at')->label(__($lang.'.groups.month'))
                     ->getKeyFromRecordUsing(fn (PurchaseOrder $record): string => $record->ordered_at?->format('Y-m') ?? '')
                     ->getTitleFromRecordUsing(fn (PurchaseOrder $record): string => $record->ordered_at?->translatedFormat('F Y') ?? '—')
-                    ->orderQueryUsing(fn (Builder $query, string $direction): Builder => $query->orderBy('ordered_at', $direction)),
+                    ->orderQueryUsing(fn (Builder $query, string $direction): Builder => $query->orderBy('ordered_at', $direction))
+                    // Same as Sales analysis (Sentry DEKAERP-2G): the key is a
+                    // month, so each subtotal filters by that month's range.
+                    ->scopeQueryByKeyUsing(fn (Builder $query, ?string $key): Builder => MonthGroup::scope($query, 'ordered_at', $key)),
             ])
             ->filters([
                 Filter::make('period')
@@ -133,6 +138,6 @@ class PurchaseAnalysis extends Page implements HasTable
                 ExportTablePdfAction::make(),
             ])
             ->defaultSort('ordered_at', 'desc')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100]));
     }
 }

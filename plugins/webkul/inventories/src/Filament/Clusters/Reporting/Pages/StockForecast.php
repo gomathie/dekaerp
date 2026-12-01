@@ -31,7 +31,7 @@ class StockForecast extends StockReportPage
 
     public function table(Table $table): Table
     {
-        return $table
+        return $this->onDemand($table
             ->query(StockReports::forecast())
             ->columns([
                 ...$this->productColumns(),
@@ -51,6 +51,6 @@ class StockForecast extends StockReportPage
             ])
             ->headerActions($this->exportActions(StockForecastExporter::class))
             ->defaultSort('forecast')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100]));
     }
 }

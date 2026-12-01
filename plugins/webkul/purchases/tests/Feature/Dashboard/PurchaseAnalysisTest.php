@@ -39,5 +39,5 @@ it('opens only with the permission, and renders', function (): void {
     expect(PurchaseAnalysis::canAccess())->toBeTrue();
 
     FilamentHelper::bootAdminPanel();
-    Livewire::test(PurchaseAnalysis::class)->assertOk();
+    Livewire::test(PurchaseAnalysis::class)->call('showReport')->assertOk();
 });

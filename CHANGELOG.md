@@ -10,6 +10,17 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.21 — 2026-12-01
+
+### Features
+
+- **Reports run when you ask.** Every report (Sales, Purchases, Inventory, Logistics and all accounting reports such as Profit and loss, Balance sheet and the ledgers) now opens with its filters only. Choose the period, the grouping and other filters, then click **Show report**. **Export to Excel** and **Export to PDF** appear once the report is shown. Opening a report is instant, even for a large company.
+- **Sales forecast.** Sales by product shows, for each product, a **suggested forecast** for next month (the average sold per month over the last three months, rounded up) and **your own forecast**. Click **Set forecast** to keep the suggestion or type your own figure for this month or the next six. Both appear in the PDF.
+
+### Fixes
+
+- **Sales analysis and Purchase analysis** no longer fail when grouped by month.
+
 # CHANGELOG — v1.18.20 — 2026-12-01
 
 ### Improvements

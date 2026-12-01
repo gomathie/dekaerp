@@ -5,6 +5,10 @@
 
         @include('accounting::filament.clusters.reporting.pages.partials.currency-notice')
 
+        @include('accounting::filament.clusters.reporting.pages.partials.show-report')
+
+        @if ($this->reportShown)
+
         {{-- Report Header --}}
         <x-filament::section>
             @php
@@ -233,5 +237,6 @@
                 </table>
             </div>
         </x-filament::section>
+        @endif
     </div>
 </x-filament-panels::page>

@@ -15,4 +15,11 @@ return [
         'title' => 'Too many rows for one PDF',
         'body'  => 'This report has :count rows and a PDF holds up to :max. Narrow the filters, or use Export to Excel, which has no limit.',
     ],
+
+    'on-demand' => [
+        'show'             => 'Show report',
+        'heading'          => 'Choose what to see, then show the report',
+        'description'      => 'Set the period and other filters above, pick a grouping if you want one, and click Show report. Export to Excel or PDF once it is shown.',
+        'form-description' => 'Set the period and other filters above, then click Show report. Export to Excel or PDF once it is shown. Changing a filter asks you to show it again.',
+    ],
 ];

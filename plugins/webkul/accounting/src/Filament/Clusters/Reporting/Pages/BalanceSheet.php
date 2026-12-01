@@ -24,10 +24,11 @@ use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\NormalizeDateFi
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Concerns\ShowsCurrencyNotice;
 use Webkul\Accounting\Filament\Clusters\Reporting\Pages\Exports\BalanceSheetExport;
 use Webkul\Accounting\Support\CompanyRateMap;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 class BalanceSheet extends Page implements HasForms
 {
-    use HasPageShield, InteractsWithForms, NormalizeDateFilter;
+    use HasPageShield, InteractsWithForms, NormalizeDateFilter, ShowsReportOnDemand;
     use ShowsCurrencyNotice;
 
     protected string $view = 'accounting::filament.clusters.reporting.pages.balance-sheet';
@@ -67,7 +68,7 @@ class BalanceSheet extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->onDemandActions([
             Action::make('excel')
                 ->label(__('accounting::filament/clusters/reporting.pages.balance-sheet.actions.export-excel'))
                 ->icon('heroicon-o-document-arrow-down')
@@ -95,7 +96,7 @@ class BalanceSheet extends Page implements HasForms
                         echo $pdf->output();
                     }, 'balance-sheet-'.now()->format('Y-m-d').'.pdf');
                 }),
-        ];
+        ]);
     }
 
     protected function getFormSchema(): array

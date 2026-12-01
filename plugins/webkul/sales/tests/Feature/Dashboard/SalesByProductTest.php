@@ -1,12 +1,14 @@
 <?php
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Webkul\Inventory\Models\Location;
 use Webkul\Inventory\Models\ProductQuantity;
 use Webkul\PluginManager\Support\PluginAccess;
 use Webkul\Sale\Filament\Clusters\Reporting\Pages\SalesByProduct;
+use Webkul\Sale\Models\ProductForecast;
 use Webkul\Support\Models\Company;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
@@ -44,7 +46,7 @@ it('opens only with the permission, and renders', function (): void {
     expect(SalesByProduct::canAccess())->toBeTrue();
 
     FilamentHelper::bootAdminPanel();
-    Livewire::test(SalesByProduct::class)->assertOk();
+    Livewire::test(SalesByProduct::class)->call('showReport')->assertOk();
 });
 
 /**
@@ -109,7 +111,19 @@ it('lists lines of invoices made without an order, and not order invoices twice'
         ->and((float) $rows->firstWhere('document', 'INV/DIRECT/1')->quantity)->toBe(4.0);
 
     FilamentHelper::bootAdminPanel();
-    Livewire::test(SalesByProduct::class)->assertOk()->assertSee('INV/DIRECT/1');
+    // User, 2026-12-01: a report runs only when asked. Opening the page shows
+    // no rows, no summary and no export until Show report is pressed.
+    $opened = Livewire::test(SalesByProduct::class)
+        ->assertOk()
+        ->assertDontSee('INV/DIRECT/1')
+        ->assertSee(__('support::report-pdf.on-demand.heading'));
+
+    expect($opened->instance()->getFilteredTableQuery()->count())->toBe(0)
+        ->and($opened->instance()->stockSummary())->toBe([]);
+
+    $opened->call('showReport')->assertSee('INV/DIRECT/1');
+
+    expect($opened->instance()->getFilteredTableQuery()->count())->toBeGreaterThan(0);
 });
 
 /**
@@ -181,17 +195,18 @@ it('lists invoice lines without a product once, under No product', function (): 
         ->and($rows->where('document', 'INV/DIRECT/2')->count())->toBe(2);
 
     FilamentHelper::bootAdminPanel();
-    Livewire::test(SalesByProduct::class)->assertOk()->assertSee($noProduct);
+    Livewire::test(SalesByProduct::class)->call('showReport')->assertOk()->assertSee($noProduct);
 });
 
 /**
  * TRACE365 sales sheet (2026-12-01): each row carries the SKU, the
  * customer's country and its month (for the Month grouping), and the page
- * adds, per product sold, the stock on hand and the average sold per month
- * over the last three full months. The PDF prints that summary as a
- * second table.
+ * adds, per product sold, the stock on hand, a suggested forecast (the
+ * average sold per month over the last three full months, rounded up) and
+ * the company's own forecast, typed through Set forecast, which starts at
+ * the suggestion. The PDF prints that summary as a second table.
  */
-it('shows the sku, country, month, stock on hand and monthly average', function (): void {
+it('shows the sku, country, month, stock on hand, suggested and own forecast', function (): void {
     TestBootstrapHelper::ensurePluginInstalled('inventories');
 
     $company = Company::factory()->create();
@@ -247,7 +262,7 @@ it('shows the sku, country, month, stock on hand and monthly average', function 
     ProductQuantity::factory()->create(['company_id' => $company->getKey(), 'product_id' => $product->getKey(), 'location_id' => $customer->getKey(), 'quantity' => 40]);
 
     FilamentHelper::bootAdminPanel();
-    $page = Livewire::test(SalesByProduct::class)
+    $page = Livewire::test(SalesByProduct::class)->call('showReport')
         ->assertOk()
         ->assertSee('TRKG22')
         ->assertSee(__('sales::filament/clusters/reporting.by-product.stock.heading'))
@@ -257,6 +272,41 @@ it('shows the sku, country, month, stock on hand and monthly average', function 
 
     expect($summary['sold'])->toBe(15.0)
         ->and($summary['on_hand'])->toBe(7.0)
-        ->and($summary['average'])->toBe(5.0)
+        ->and($summary['suggested'])->toBe(5.0)
+        ->and($summary['forecast'])->toBeNull()
         ->and($page->extraPdfTables()[0]['rows'])->not->toBeEmpty();
+
+    $nextMonth = now()->startOfMonth()->addMonth()->toDateString();
+
+    // The dialog starts at the suggestion; the person keeps it or types over it.
+    expect(SalesByProduct::forecastStartingQuantity($product->getKey(), $nextMonth))->toBe(5.0);
+
+    Livewire::test(SalesByProduct::class)->call('showReport')
+        ->callAction('setForecast', ['product_id' => $product->getKey(), 'month' => $nextMonth, 'quantity' => 50])
+        ->assertHasNoActionErrors();
+
+    expect(collect(Livewire::test(SalesByProduct::class)->call('showReport')->instance()->stockSummary())->firstWhere('product', 'KG22 GPS Tracker')['forecast'])->toBe(50.0)
+        ->and(SalesByProduct::forecastStartingQuantity($product->getKey(), $nextMonth))->toBe(50.0);
+
+    // Saving again replaces the figure for that month rather than adding a row.
+    SalesByProduct::saveForecast($product->getKey(), $nextMonth, 40);
+    expect(ProductForecast::query()->where('product_id', $product->getKey())->count())->toBe(1)
+        ->and(ProductForecast::query()->where('product_id', $product->getKey())->value('quantity'))->toBe(40.0);
+});
+
+/**
+ * Set forecast re-reads the product through its company scope: another
+ * client's product is refused even when its id is sent directly.
+ */
+it('refuses a forecast for another company\'s product', function (): void {
+    $other = Company::factory()->create();
+    $foreign = SaleHelper::product(['company_id' => $other->getKey()]);
+
+    $company = Company::factory()->create();
+    CompanyHelper::actingAsCompanyUser($company, ['page_sale_sales_by_product']);
+
+    expect(fn () => SalesByProduct::saveForecast($foreign->getKey(), now()->startOfMonth()->addMonth()->toDateString(), 10))
+        ->toThrow(ModelNotFoundException::class);
+
+    expect(ProductForecast::query()->withoutGlobalScopes()->where('product_id', $foreign->getKey())->exists())->toBeFalse();
 });

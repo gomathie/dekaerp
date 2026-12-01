@@ -53,11 +53,21 @@ return [
         ],
         'stock' => [
             'heading'     => 'Stock et mois prochain',
-            'description' => 'Pour chaque produit vendu dans cette vue : la quantité vendue, le stock actuel et la moyenne vendue par mois sur les trois derniers mois complets, comme estimation pour le mois prochain.',
+            'description' => 'Pour chaque produit vendu dans cette vue : la quantité vendue, le stock actuel, la prévision suggérée pour le mois prochain (moyenne mensuelle des trois derniers mois complets, arrondie au supérieur) et votre propre prévision, si vous en avez saisi une.',
             'product'     => 'Produit',
             'sold'        => 'Vendu',
             'on-hand'     => 'En stock',
-            'average'     => 'Moyenne mensuelle (3 derniers mois)',
+            'suggested'   => 'Suggérée (mois prochain)',
+            'forecast'    => 'Votre prévision (mois prochain)',
+        ],
+        'forecast' => [
+            'action'     => 'Saisir une prévision',
+            'product'    => 'Produit',
+            'month'      => 'Mois',
+            'quantity'   => 'Quantité prévue',
+            'saved'      => 'Prévision enregistrée',
+            'invalid'    => 'Choisissez ce mois-ci ou l’un des six suivants, et une quantité positive ou nulle.',
+            'suggestion' => 'Suggestion : :quantity (moyenne des trois derniers mois complets, arrondie au supérieur). Gardez-la ou saisissez la vôtre.',
         ],
         'filters' => [
             'from'  => 'Du',

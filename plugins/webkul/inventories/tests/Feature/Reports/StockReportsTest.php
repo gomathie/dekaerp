@@ -69,7 +69,7 @@ it('opens only with its permission, and renders', function (string $page, string
     expect($page::canAccess())->toBeTrue();
 
     FilamentHelper::bootAdminPanel();
-    Livewire::test($page)->assertOk();
+    Livewire::test($page)->call('showReport')->assertOk();
 })->with('stock reports');
 
 it('gives on hand, reserved, available and value per warehouse, internal stock of this company only', function (): void {

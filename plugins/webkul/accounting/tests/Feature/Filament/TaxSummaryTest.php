@@ -59,7 +59,7 @@ it('generates the page permission the tax summary checks', function () {
 });
 
 it('renders the tax summary page', function () {
-    Livewire::test(TaxSummary::class)->assertOk();
+    Livewire::test(TaxSummary::class)->assertOk()->call('showReport')->assertOk();
 });
 
 it('shows each Ghana tax on its own row with the right base and amount', function () {

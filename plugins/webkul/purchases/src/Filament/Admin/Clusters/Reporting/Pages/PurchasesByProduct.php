@@ -24,6 +24,7 @@ use Webkul\Purchase\Models\OrderLine;
 use Webkul\Purchase\Support\PurchasesAccess;
 use Webkul\Support\Filament\Actions\ExportTablePdfAction;
 use Webkul\Support\Filament\Concerns\ChecksPagePermission;
+use Webkul\Support\Filament\Concerns\ShowsReportOnDemand;
 
 /**
  * Purchases by product (reports plan R2, "by product"; 2026-11-13): lines of
@@ -36,7 +37,7 @@ use Webkul\Support\Filament\Concerns\ChecksPagePermission;
  */
 class PurchasesByProduct extends Page implements HasTable
 {
-    use ChecksPagePermission, HasPageShield, InteractsWithTable;
+    use ChecksPagePermission, HasPageShield, InteractsWithTable, ShowsReportOnDemand;
 
     protected string $view = 'purchases::filament.admin.clusters.reporting.pages.analysis';
 
@@ -76,7 +77,7 @@ class PurchasesByProduct extends Page implements HasTable
     {
         $lang = 'purchases::filament/admin/clusters/reporting.by-product';
 
-        return $table
+        return $this->onDemand($table
             ->query(OrderLine::query()
                 ->whereNotNull('product_id')
                 ->whereHas('order', fn (Builder $order): Builder => $order->whereIn('state', [OrderState::PURCHASE->value, OrderState::DONE->value]))
@@ -133,7 +134,7 @@ class PurchasesByProduct extends Page implements HasTable
                 ExportTablePdfAction::make(),
             ])
             ->defaultSort('id', 'desc')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100]));
     }
 
     /** The line's untaxed amount divided by its order's rate, as Purchase analysis does. */
