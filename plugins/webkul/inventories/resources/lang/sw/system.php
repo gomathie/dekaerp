@@ -27,7 +27,10 @@ return [
         ],
 
         'return' => [
-            'origin' => 'Marejesho ya :operation_name',
+            'origin'            => 'Marejesho ya :operation_name',
+            'not-done'          => 'Uhamisho :operation bado haujakamilika, kwa hiyo hauwezi kurudishwa.',
+            'negative-quantity' => 'Huwezi kurudisha kiasi hasi cha :product.',
+            'nothing-to-return' => 'Hakuna cha kurudisha. Weka kiasi kikubwa kuliko sifuri kwa angalau bidhaa moja.',
         ],
     ],
 

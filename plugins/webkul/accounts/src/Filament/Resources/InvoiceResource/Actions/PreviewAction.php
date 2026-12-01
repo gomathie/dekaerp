@@ -5,6 +5,7 @@ namespace Webkul\Account\Filament\Resources\InvoiceResource\Actions;
 use Filament\Actions\Action;
 use InvalidArgumentException;
 use Webkul\Account\Enums\MoveState;
+use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Support\MoveDocument;
 use Webkul\Support\Traits\PDFHandler;
@@ -22,7 +23,25 @@ class PreviewAction extends Action
 
     public function getTemplate(): string
     {
+        if ($this->template === '' && ($record = $this->getRecord()) instanceof Move) {
+            return static::templateFor($record);
+        }
+
         return (string) $this->template;
+    }
+
+    /**
+     * The printed layout for a document's own type, for the list's quick
+     * look, where one action serves invoices and credit notes alike.
+     */
+    public static function templateFor(Move $record): string
+    {
+        return match ($record->move_type) {
+            MoveType::OUT_REFUND => 'accounts::credit-note/actions/preview.index',
+            MoveType::IN_INVOICE => 'accounts::bill/actions/preview.index',
+            MoveType::IN_REFUND  => 'accounts::refund/actions/preview.index',
+            default              => 'accounts::invoice/actions/preview.index',
+        };
     }
 
     public function setTemplate(string $template): static

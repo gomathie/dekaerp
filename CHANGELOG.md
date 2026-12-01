@@ -12,10 +12,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Features
 
+- **Quick look** on the invoices and credit notes lists: the printed document opens in a panel beside the list, with Print, so you can go through invoices without leaving the list.
 - Four new stock reports under **Inventory › Reporting**: **Stock by warehouse** (on hand, reserved, available and value), **Stock ageing** (how long stock has been in the warehouse, in 30-day bands), **Slow movers** (stock that has not gone out for 30 to 365 days) and **Stock forecast** (on hand plus receipts to come, minus deliveries to go out). Each can be filtered and exported to Excel, CSV or PDF.
 
 ### Improvements
 
+- A return of goods must come from a finished receipt or delivery and contain at least one quantity; a clear message says why when it cannot be made.
+- The purchase orders list loads its figures with fewer database queries.
 - The Overview's **To receive** and **To deliver** figures also show backorders, for example "1 late · 1 backorder".
 - **Needs attention** lists late deliveries and late receipts, each linking to the late list.
 

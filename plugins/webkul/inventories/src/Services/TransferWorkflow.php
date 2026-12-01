@@ -12,6 +12,7 @@ use Webkul\Inventory\Events\OperationCanceled;
 use Webkul\Inventory\Events\OperationConfirmed;
 use Webkul\Inventory\Events\OperationDone;
 use Webkul\Inventory\Events\OperationReturned;
+use Webkul\Inventory\Exceptions\ReturnNotAllowedException;
 use Webkul\Inventory\Models\Move;
 use Webkul\Inventory\Models\Operation;
 use Webkul\Inventory\Models\ProductQuantity;
@@ -106,6 +107,8 @@ class TransferWorkflow
 
     public function createReturn(Operation $operation, array $moveQuantities = []): Operation
     {
+        $this->assertReturnable($operation, $moveQuantities);
+
         $sourceMoves = Move::query()
             ->whereIn('id', array_keys($moveQuantities))
             ->where('operation_id', $operation->id)
@@ -141,6 +144,38 @@ class TransferWorkflow
         OperationReturned::dispatch($operation);
 
         return $return;
+    }
+
+    /**
+     * Refuse a return that cannot be right (upstream #1654, adopted in part
+     * 2026-12-01). Without this the API created an empty return, and any
+     * caller could return a transfer not yet done or a negative quantity.
+     * Returning more than was received stays allowed: the screen warns, and
+     * upstream makes it a setting we have not adopted.
+     */
+    protected function assertReturnable(Operation $operation, array $moveQuantities): void
+    {
+        if ($operation->state !== OperationState::DONE) {
+            throw new ReturnNotAllowedException(__('inventories::system.inventory-manager.return.not-done', ['operation' => $operation->name]));
+        }
+
+        $hasQuantity = false;
+
+        foreach ($moveQuantities as $moveId => $entry) {
+            $quantity = (float) (is_array($entry) ? ($entry['quantity'] ?? 0) : $entry);
+
+            if ($quantity < 0) {
+                $product = Move::query()->whereKey($moveId)->first()?->product?->name ?? '';
+
+                throw new ReturnNotAllowedException(__('inventories::system.inventory-manager.return.negative-quantity', ['product' => $product]));
+            }
+
+            $hasQuantity = $hasQuantity || $quantity > 0;
+        }
+
+        if (! $hasQuantity) {
+            throw new ReturnNotAllowedException(__('inventories::system.inventory-manager.return.nothing-to-return'));
+        }
     }
 
     protected function createReturnMove(Operation $return, Move $move, mixed $entry): void

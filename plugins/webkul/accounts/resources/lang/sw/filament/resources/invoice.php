@@ -180,6 +180,8 @@ return [
         ],
 
         'actions' => [
+            'quick-look' => 'Mtazamo wa haraka',
+
             'delete' => [
                 'notification' => [
                     'title' => 'Malipo yamefutwa',

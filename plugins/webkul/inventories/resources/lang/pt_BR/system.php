@@ -27,7 +27,10 @@ return [
         ],
 
         'return' => [
-            'origin' => 'Devolução de :operation_name',
+            'origin'            => 'Devolução de :operation_name',
+            'not-done'          => 'A transferência :operation ainda não foi concluída, por isso não pode ser devolvida.',
+            'negative-quantity' => 'Você não pode devolver uma quantidade negativa de :product.',
+            'nothing-to-return' => 'Não há nada para devolver. Informe uma quantidade maior que zero para pelo menos um produto.',
         ],
     ],
 

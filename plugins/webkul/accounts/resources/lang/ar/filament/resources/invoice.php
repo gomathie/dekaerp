@@ -180,6 +180,8 @@ return [
         ],
 
         'actions' => [
+            'quick-look' => 'نظرة سريعة',
+
             'delete' => [
                 'notification' => [
                     'title' => 'تم حذف الدفعة',

@@ -213,6 +213,28 @@ class Move extends Model
         return $this->hasMany(self::class, 'origin_returned_move_id');
     }
 
+    /**
+     * How much of this move has already been sent back, in this move's unit:
+     * done returns by what moved, open ones by what they ask for, cancelled
+     * ones not at all (upstream's rule, #1654).
+     */
+    public function returnedQuantity(): float
+    {
+        return (float) $this->returnedMoves
+            ->reject(fn (self $move): bool => $move->state === MoveState::CANCELED)
+            ->sum(fn (self $move): float => $move->uom->computeQuantity(
+                $move->state === MoveState::DONE ? $move->quantity : $move->product_uom_qty,
+                $this->uom,
+                roundingMethod: 'HALF-UP',
+            ));
+    }
+
+    /** What can still be returned: what moved, less what was returned already. */
+    public function returnableQuantity(): float
+    {
+        return max(0.0, float_round($this->quantity - $this->returnedQuantity(), precisionRounding: $this->uom->rounding));
+    }
+
     public function restrictPartner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);

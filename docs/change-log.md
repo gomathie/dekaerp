@@ -1,5 +1,23 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, invoice list quick look (Zoho study, item: split view)
+
+- **Why:** the Zoho invoice list study (user, 2026-11-30): Zoho shows the selected invoice beside the list. A full split view would replace the list layout; a slide-over preview gives the same "look without leaving" with the existing printed layout.
+- **How:** a "Quick look" row action on the shared invoice table (customer invoices and credit notes): `PreviewAction` in a slide-over, posted documents only, `authorize('view')` (a row has no page check behind it). `PreviewAction::templateFor()` picks the layout from `move_type` when no template is set. Seven locales.
+- **Benefit:** checking several invoices no longer means opening each page and coming back.
+- **Trade-off / risk:** drafts have no quick look (the preview action is for posted documents, as on the invoice page).
+- **Verification actually run:** accounts `InvoiceListTest` 5 passed (18 assertions, `aureuserp_testing_claude4`), including the hidden case without the view permission.
+- **Rollback:** revert. No schema change.
+
+## 2026-12-01, return guards (upstream #1654, in part) and purchase stats queries (DEKAERP-2F)
+
+- **Why:** upstream #1654 (open upstream) found returns unguarded; ours too: `TransferWorkflow::createReturn()` checked nothing, and the API return endpoint passed no quantities, so it created an empty return. Sentry DEKAERP-2F: the purchase orders list's stats strip ran the same count about eight times (one per state and period).
+- **How:** `createReturn()` refuses (`ReturnNotAllowedException`, translated) a transfer that is not done, a negative quantity, or a return with no positive quantity. `Move::returnedQuantity()` / `returnableQuantity()` (upstream's rule); the API return returns every done move's returnable quantity and answers 422 on a refusal. Not adopted: upstream's two settings (returning more than received, returning a return); the screen keeps its warn-only behaviour for more than received. `PurchaseStatsWidget` reads count and amount per state in one grouped query per period (`totalsByState()`), same filters.
+- **Benefit:** no empty or impossible returns from any path; fewer queries on the purchase list.
+- **Trade-off / risk:** an API client that returned a transfer with nothing left now gets 422 instead of an empty return.
+- **Verification actually run:** see the release entry. Purchases `Dashboard` 21 passed (87 assertions, `claude6`) after fixing a test that predates this work: `ReportPdfTest` used a stocked product without installing Inventory (it failed the same way on code without this change). Return tests: inventories `OneStepDeliveryTest` + API `ReceiptTest` 88 passed (292, `claude3`).
+- **Rollback:** revert. No schema change.
+
 ## 2026-12-01, I4: stock reports (by warehouse, ageing, slow movers, forecast)
 
 - **Why:** inventory plan I4; Inventory had only the moves history and the quantities list.

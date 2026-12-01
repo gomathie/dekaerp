@@ -107,12 +107,46 @@ class PurchaseStatsWidget extends DashboardStatsWidget
 
     protected function countByState(array $states, ?Carbon $start = null, ?Carbon $end = null): float
     {
-        return (float) $this->scopedToStates($states, $start, $end)->count();
+        return (float) collect($states)->sum(fn (string $state): float => (float) ($this->totalsByState($start, $end)[$state]['orders'] ?? 0));
     }
 
     protected function sumByState(array $states, ?Carbon $start = null, ?Carbon $end = null): float
     {
-        return (float) $this->scopedToStates($states, $start, $end)->sum('total_cc_amount');
+        return (float) collect($states)->sum(fn (string $state): float => (float) ($this->totalsByState($start, $end)[$state]['amount'] ?? 0));
+    }
+
+    /**
+     * Order count and amount per state for one period, in one grouped query
+     * (Sentry DEKAERP-2F, 2026-12-01): the four cards asked the same count
+     * eight times, one per state and period. Same filters as before
+     * (purchaseOrders()), so the figures do not change.
+     *
+     * @var array<string, array<string, array{orders: float, amount: float}>>
+     */
+    protected array $periodTotals = [];
+
+    /**
+     * @return array<string, array{orders: float, amount: float}>
+     */
+    protected function totalsByState(?Carbon $start, ?Carbon $end): array
+    {
+        $key = ($start?->toDateTimeString() ?? '-').'|'.($end?->toDateTimeString() ?? '-');
+
+        if (! isset($this->periodTotals[$key])) {
+            $query = $this->purchaseOrders($start, $end);
+            $state = $query->qualifyColumn('state');
+
+            $this->periodTotals[$key] = $query->toBase()
+                ->selectRaw("{$state} as state, COUNT(*) as orders, COALESCE(SUM({$query->qualifyColumn('total_cc_amount')}), 0) as amount")
+                ->groupBy($state)
+                ->get()
+                ->mapWithKeys(fn ($row): array => [
+                    ($row->state instanceof \BackedEnum ? $row->state->value : (string) $row->state) => ['orders' => (float) $row->orders, 'amount' => (float) $row->amount],
+                ])
+                ->all();
+        }
+
+        return $this->periodTotals[$key];
     }
 
     protected function scopedToStates(array $states, ?Carbon $start, ?Carbon $end): Builder

@@ -259,3 +259,17 @@ it('returns return validation error when receipt is not done', function () {
         ->assertUnprocessable()
         ->assertJsonPath('message', 'Only done operations can be returned.');
 });
+
+it('refuses to return a done receipt with nothing left to return instead of creating an empty return', function () {
+    actingAsInventoryReceiptApiUser(['update_inventory_receipt']);
+
+    $receipt = createReceiptRecord(['state' => OperationState::DONE]);
+
+    // Upstream #1654: the endpoint returns what is still returnable; with
+    // nothing, it used to create an empty return operation.
+    $this->postJson(receiptRoute('return', $receipt->id))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['moves' => __('inventories::system.inventory-manager.return.nothing-to-return')]);
+
+    expect(\Webkul\Inventory\Models\Operation::withoutGlobalScopes()->where('return_id', $receipt->id)->exists())->toBeFalse();
+});
