@@ -196,7 +196,10 @@ class StockValuation
      * Switch a company to perpetual valuation and record its opening stock:
      * every stocked product's quantity in the company's internal locations,
      * valued at its cost price (§6.3, after the company has reviewed costs),
-     * with one entry Dr Stock Valuation, Cr the chosen opening account.
+     * with one entry Dr Stock Valuation, Cr the chosen opening account, dated
+     * $openingDate (default: the switch). The opening account is equity for a
+     * fresh start, or the expense account the purchase went to when the entry
+     * corrects that purchase.
      *
      * Refused when the company is already perpetual, when Accounts is not
      * installed, or when an account is not the company's own.
@@ -210,6 +213,7 @@ class StockValuation
         int $costOfGoodsAccountId,
         int $openingAccountId,
         ?CarbonInterface $since = null,
+        ?CarbonInterface $openingDate = null,
     ): int {
         if (! Package::isPluginInstalled('accounts')) {
             throw ValidationException::withMessages(['stock_valuation' => __('inventories::stock-valuation.errors.accounts-required')]);
@@ -233,8 +237,13 @@ class StockValuation
         }
 
         $since ??= now();
+        // The opening entry may be dated apart from the switch (user,
+        // 2026-12-02, TRACE365): stock bought and expensed earlier is matched
+        // to that purchase on its own date, crediting the account it was
+        // expensed to, so the month of the switch does not show a false gain.
+        $openingDate ??= $since;
 
-        return DB::transaction(function () use ($companyId, $settings, $stockValuationAccountId, $stockInputAccountId, $costOfGoodsAccountId, $openingAccountId, $since): int {
+        return DB::transaction(function () use ($companyId, $settings, $stockValuationAccountId, $stockInputAccountId, $costOfGoodsAccountId, $openingAccountId, $since, $openingDate): int {
             $settings->forceFill([
                 'stock_valuation'            => CompanySetting::PERPETUAL,
                 'perpetual_since'            => $since,
@@ -280,7 +289,7 @@ class StockValuation
             $entry = app(StockValuationEntry::class)->post(
                 companyId: $companyId,
                 journalId: (int) $settings->valuation_journal_id,
-                date: $since,
+                date: $openingDate,
                 debitAccountId: $stockValuationAccountId,
                 creditAccountId: $openingAccountId,
                 amount: $total,

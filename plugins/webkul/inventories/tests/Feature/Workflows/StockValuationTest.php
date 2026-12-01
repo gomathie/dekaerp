@@ -1,18 +1,23 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Webkul\Account\Models\Move as AccountMove;
 use Webkul\Account\Models\Product as AccountsProduct;
 use Webkul\Inventory\Facades\Inventory;
+use Webkul\Inventory\Filament\Clusters\Settings\Pages\ManageStockValuation;
 use Webkul\Inventory\Models\CompanySetting;
 use Webkul\Inventory\Models\Move;
 use Webkul\Inventory\Models\Operation;
 use Webkul\Inventory\Models\Product;
 use Webkul\Inventory\Models\ValuationLayer;
 use Webkul\Inventory\Services\StockValuation;
+use Webkul\Security\Models\User;
 use Webkul\Support\Models\Company;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
+require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../../../accounts/tests/Helpers/AccountHelper.php';
 require_once __DIR__.'/../../Helpers/InventoryHelper.php';
 
@@ -198,4 +203,47 @@ it('books a bill for stocked goods to stock interim once the company is perpetua
 
     expect(AccountsProduct::withoutGlobalScopes()->findOrFail($service->id)->getAccounts($this->companyId)['expense']?->id)
         ->not->toBe($this->inputAccount->id);
+});
+
+/**
+ * The Stock valuation page (2026-12-02): only an active Super Admin opens it,
+ * it switches the company the admin is working in, and once switched the
+ * switch is gone, so a second click cannot book opening stock twice.
+ */
+it('lets only a super admin switch a company from the stock valuation page', function () {
+    $product = InventoryHelper::product(['cost' => 4]);
+    InventoryHelper::stockUp($product, $this->stock, 5);
+
+    $superAdmin = User::query()->where('email', 'admin@example.com')->firstOrFail();
+    Auth::guard('web')->login($superAdmin);
+    FilamentHelper::bootAdminPanel();
+
+    expect(ManageStockValuation::canAccess())->toBeTrue();
+
+    Livewire::test(ManageStockValuation::class)
+        ->assertOk()
+        ->callAction('switchToPerpetual', [
+            'stock_valuation_account_id' => $this->valuationAccount->id,
+            'stock_input_account_id'     => $this->inputAccount->id,
+            'cost_of_goods_account_id'   => $this->costAccount->id,
+            'opening_account_id'         => $this->openingAccount->id,
+            'opening_date'               => now()->subMonths(5)->startOfMonth()->toDateString(),
+        ])
+        ->assertActionHidden('switchToPerpetual');
+
+    // TRACE365 (user, 2026-12-02): the opening entry can sit on the date of
+    // the purchase it corrects, while valuation itself starts now.
+    $opening = ValuationLayer::withoutGlobalScopes()->where('product_id', $product->id)->sole();
+
+    expect(AccountMove::withoutGlobalScopes()->find($opening->account_move_id)->date->toDateString())
+        ->toBe(now()->subMonths(5)->startOfMonth()->toDateString())
+        ->and(CompanySetting::forCompany((int) current_company_id())->perpetual_since->isToday())->toBeTrue();
+
+    expect(CompanySetting::forCompany((int) current_company_id())->isPerpetual())->toBeTrue()
+        ->and(ValuationLayer::withoutGlobalScopes()->where('product_id', $product->id)->value('value'))->toBe(20.0);
+
+    $clerk = User::withoutEvents(fn (): User => User::factory()->create(['is_active' => true, 'is_default' => false]));
+    Auth::guard('web')->login($clerk);
+
+    expect(ManageStockValuation::canAccess())->toBeFalse();
 });
