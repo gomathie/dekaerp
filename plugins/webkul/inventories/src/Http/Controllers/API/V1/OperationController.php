@@ -21,6 +21,7 @@ use Webkul\Inventory\Models\Operation;
 use Webkul\Inventory\Models\OperationType;
 use Webkul\Inventory\Models\Product;
 use Webkul\Support\Models\UOM;
+use Webkul\Inventory\Exceptions\ReturnNotAllowedException;
 
 class OperationController extends Controller
 {
@@ -141,10 +142,26 @@ class OperationController extends Controller
         return $operation->refresh()->load($this->allowedIncludes);
     }
 
+    /**
+     * Returns everything still returnable on the transfer's done moves
+     * (upstream #1654). With no quantities the service used to create an
+     * empty return. A refusal becomes a 422 with the service's message.
+     */
     protected function returnById(string $id): Operation
     {
         $operation = $this->findOperationById($id);
-        $newOperation = Inventory::createReturn($operation);
+
+        $moveQuantities = $operation->moves()
+            ->where('state', MoveState::DONE)
+            ->get()
+            ->mapWithKeys(fn (Move $move): array => [$move->id => $move->returnableQuantity()])
+            ->all();
+
+        try {
+            $newOperation = Inventory::createReturn($operation, $moveQuantities);
+        } catch (ReturnNotAllowedException $exception) {
+            throw ValidationException::withMessages(['moves' => [$exception->getMessage()]]);
+        }
 
         return $newOperation->refresh()->load($this->allowedIncludes);
     }

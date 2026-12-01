@@ -32,6 +32,7 @@ use Webkul\Account\Enums\PaymentState;
 use Webkul\Account\Events\InvoicesDeletedFromScreen;
 use Webkul\Account\Filament\Exports\InvoiceExporter;
 use Webkul\Account\Filament\Resources\InvoiceResource;
+use Webkul\Account\Filament\Resources\InvoiceResource\Actions\PreviewAction;
 use Webkul\Account\Filament\Resources\InvoiceResource\Pages\ListInvoices;
 use Webkul\Account\Filament\Resources\InvoiceResource\Support\InvoiceSchemaRegistry;
 use Webkul\Account\Services\InvoiceReminders;
@@ -366,6 +367,15 @@ class InvoicesTable
             ->recordActions([
                 ActivityTableAction::make(),
                 ActionGroup::make([
+                    // Zoho-style quick look (user, 2026-11-30): the printed
+                    // document beside the list, without leaving it. The
+                    // row has no page check behind it, so it asks the
+                    // record's own view permission.
+                    PreviewAction::make('quick-look')
+                        ->label(__('accounts::filament/resources/invoice.table.actions.quick-look'))
+                        ->icon('heroicon-o-eye')
+                        ->slideOver()
+                        ->authorize('view'),
                     ViewAction::make(),
                     EditAction::make(),
                     DeleteAction::make()

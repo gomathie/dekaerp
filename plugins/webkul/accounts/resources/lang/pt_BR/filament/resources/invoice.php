@@ -180,6 +180,8 @@ return [
         ],
 
         'actions' => [
+            'quick-look' => 'Visualização rápida',
+
             'delete' => [
                 'notification' => [
                     'title' => 'Pagamento excluído',

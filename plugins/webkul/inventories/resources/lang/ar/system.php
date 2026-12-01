@@ -27,7 +27,10 @@ return [
         ],
 
         'return' => [
-            'origin' => 'إرجاع :operation_name',
+            'origin'            => 'إرجاع :operation_name',
+            'not-done'          => 'التحويل :operation لم يكتمل بعد، لذلك لا يمكن إرجاعه.',
+            'negative-quantity' => 'لا يمكنك إرجاع كمية سالبة من :product.',
+            'nothing-to-return' => 'لا يوجد شيء لإرجاعه. أدخل كمية أكبر من صفر لمنتج واحد على الأقل.',
         ],
     ],
 

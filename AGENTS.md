@@ -2255,6 +2255,26 @@ log named):
     allow.
   - Test: support `Http/RefusedPageRedirectTest`.
 
+• Return guards, 2026-12-01 (upstream #1654 in part): `TransferWorkflow::
+  createReturn()` refuses a transfer not done, a negative quantity, and a
+  return with nothing in it; the API return sends `returnableQuantity()` per
+  done move. Returning more than received stays allowed (warn only) unless
+  the user decides otherwise. Tests: inventories `OneStepDeliveryTest` return
+  guard cases, API `ReceiptTest` "refuses to return a done receipt with
+  nothing left".
+
+• Stock reports, 2026-12-01 (inventory I4): every stock report row comes
+  from `Inventory\Services\StockReports`, built on company-scoped models
+  only; never from `DB::table()`. Each page checks the module AND its own
+  permission (`page_inventory_stock_*`). Test: inventories
+  `Reports/StockReportsTest`.
+
+• Late and backorder work, 2026-12-01 (inventory I3): `Operation::late()`
+  and `Operation::openBackorders()` are the one rule for the inventory
+  cards, the "late" list view and the Overview figures. Do not write the
+  deadline condition again in a widget or a view. Test: inventories
+  `InventoryHeadlineTest` "shows late and backorder deliveries".
+
 • Reversal values and the reverse journal, 2026-12-01 (UF-035): reversal
   values go to `reverseMoves()` as one entry per move (`[$defaultValues]`);
   a bare array dropped the chosen date, journal and reference. The invoice

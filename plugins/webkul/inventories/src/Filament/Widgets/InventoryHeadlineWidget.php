@@ -56,7 +56,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
     public static function attention(): array
     {
         if (! DeliveryResource::canViewAny()) {
-            return [];
+            return static::lateAttention();
         }
 
         $ready = Operation::query()
@@ -64,12 +64,50 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
             ->whereHas('operationType', fn (Builder $query) => $query->where('type', OperationTypeEnum::OUTGOING))
             ->count();
 
-        return [[
+        $items = [[
             'label' => trans_choice('inventories::filament/widgets/inventory-headline.ready-deliveries', $ready, ['count' => $ready]),
             'count' => $ready,
             'url'   => DeliveryResource::getUrl('index', ['activeTableView' => 'ready']),
             'tone'  => 'warning',
         ]];
+
+        return [...$items, ...static::lateAttention()];
+    }
+
+    /**
+     * Late deliveries and receipts in Needs attention (I3, 2026-12-01): a
+     * customer waiting past the promised date is the first thing to chase.
+     * Each line only for someone who may open that list, since it leads
+     * there; the receipts line needs only the receipts list.
+     *
+     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     */
+    protected static function lateAttention(): array
+    {
+        $items = [];
+
+        foreach ([
+            [OperationTypeEnum::OUTGOING, DeliveryResource::class, 'late-deliveries', 'danger'],
+            [OperationTypeEnum::INCOMING, ReceiptResource::class, 'late-receipts', 'warning'],
+        ] as [$type, $resource, $key, $tone]) {
+            if (! $resource::canViewAny()) {
+                continue;
+            }
+
+            $late = Operation::query()
+                ->whereHas('operationType', fn (Builder $query) => $query->where('type', $type))
+                ->late()
+                ->count();
+
+            $items[] = [
+                'label' => trans_choice("inventories::filament/widgets/inventory-headline.{$key}", $late, ['count' => $late]),
+                'count' => $late,
+                'url'   => $resource::getUrl('index', ['activeTableView' => 'late']),
+                'tone'  => $tone,
+            ];
+        }
+
+        return $items;
     }
 
     /**
@@ -92,19 +130,21 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
 
         $lateReceipts = $this->late(clone $receipts);
         $lateDeliveries = $this->late(clone $deliveries);
+        $receiptBackorders = $this->backorders(clone $receipts);
+        $deliveryBackorders = $this->backorders(clone $deliveries);
 
         return [
             Stat::make(__('inventories::filament/widgets/inventory-headline.to-receive'), number_format((clone $receipts)->count()))
                 ->url(ReceiptResource::canViewAny() ? ReceiptResource::getUrl('index') : null)
                 ->icon('heroicon-o-inbox-arrow-down')
-                ->description(trans_choice('inventories::filament/widgets/inventory-headline.late', $lateReceipts, ['count' => $lateReceipts]))
+                ->description($this->lateAndBackorders($lateReceipts, $receiptBackorders))
                 ->color($lateReceipts > 0 ? 'warning' : 'success')
                 ->extraAttributes(['class' => 'overview-headline-stat']),
 
             Stat::make(__('inventories::filament/widgets/inventory-headline.to-deliver'), number_format((clone $deliveries)->count()))
                 ->url(DeliveryResource::canViewAny() ? DeliveryResource::getUrl('index') : null)
                 ->icon('heroicon-o-truck')
-                ->description(trans_choice('inventories::filament/widgets/inventory-headline.late', $lateDeliveries, ['count' => $lateDeliveries]))
+                ->description($this->lateAndBackorders($lateDeliveries, $deliveryBackorders))
                 ->color($lateDeliveries > 0 ? 'danger' : 'success')
                 ->extraAttributes(['class' => 'overview-headline-stat']),
 
@@ -170,16 +210,30 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
             ->whereHas('operationType', fn (Builder $query) => $query->where('type', $type));
     }
 
-    /** Same rule as OperationTypeCardWidget::getLateCount(). */
+    /**
+     * "2 late · 1 backorder" (I3, 2026-12-01). The backorder part appears only
+     * when there is one, so a quiet day still reads "None late".
+     */
+    protected function lateAndBackorders(int $late, int $backorders): string
+    {
+        $text = trans_choice('inventories::filament/widgets/inventory-headline.late', $late, ['count' => $late]);
+
+        if ($backorders > 0) {
+            $text .= ' · '.trans_choice('inventories::filament/widgets/inventory-headline.backorders', $backorders, ['count' => $backorders]);
+        }
+
+        return $text;
+    }
+
+    /** Operation::late(), the rule the cards and the "late" list use. */
     protected function late(Builder $query): int
     {
-        return $query
-            ->whereIn('state', [OperationState::ASSIGNED, OperationState::WAITING, OperationState::CONFIRMED])
-            ->where(function (Builder $query): void {
-                $query->where('has_deadline_issue', true)
-                    ->orWhereDate('deadline', '<', today())
-                    ->orWhereDate('scheduled_at', '<', today());
-            })
-            ->count();
+        return $query->late()->count();
+    }
+
+    /** Operation::openBackorders(), the rule the inventory cards use. */
+    protected function backorders(Builder $query): int
+    {
+        return $query->openBackorders()->count();
     }
 }

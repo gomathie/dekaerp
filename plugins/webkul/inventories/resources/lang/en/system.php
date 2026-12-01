@@ -27,7 +27,10 @@ return [
         ],
 
         'return' => [
-            'origin' => 'Return of :operation_name',
+            'origin'            => 'Return of :operation_name',
+            'not-done'          => 'Transfer :operation is not done yet, so it cannot be returned.',
+            'negative-quantity' => 'You cannot return a negative quantity of :product.',
+            'nothing-to-return' => 'There is nothing to return. Enter a quantity greater than zero for at least one product.',
         ],
     ],
 

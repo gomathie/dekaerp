@@ -6,6 +6,7 @@ use Webkul\Inventory\Enums\OperationState;
 use Webkul\Inventory\Enums\PackageUse;
 use Webkul\Inventory\Enums\ProcureMethod;
 use Webkul\Inventory\Enums\ReservationMethod;
+use Webkul\Inventory\Exceptions\ReturnNotAllowedException;
 use Webkul\Inventory\Facades\Inventory;
 use Webkul\Inventory\Models\Operation;
 
@@ -1052,4 +1053,41 @@ it('throws when only part of a source package is moved while keeping the same re
 
     expect(fn () => Inventory::completeTransfer($operation->refresh()))
         ->toThrow(Exception::class, __('inventories::filament/clusters/operations/actions/validate.notification.warning.partial-package.body'));
+});
+
+/**
+ * Return guards (upstream #1654, adopted in part 2026-12-01): a return needs
+ * a done transfer and at least one positive quantity, and never a negative
+ * one. What is still returnable is what moved less what came back already.
+ */
+it('refuses to return a delivery that is not done yet', function () {
+    $operation = InventoryHelper::delivery($this->warehouse, [[$this->product, 5]]);
+
+    expect(fn () => Inventory::createReturn($operation, [$operation->moves->first()->id => 1]))
+        ->toThrow(ReturnNotAllowedException::class, __('inventories::system.inventory-manager.return.not-done', ['operation' => $operation->name]));
+});
+
+it('refuses a negative or empty return', function () {
+    $operation = validatedOneStepDelivery($this->warehouse, $this->product, 10, 10);
+    $moveId = $operation->moves->first()->id;
+
+    expect(fn () => Inventory::createReturn($operation->refresh(), [$moveId => -2]))
+        ->toThrow(ReturnNotAllowedException::class, __('inventories::system.inventory-manager.return.negative-quantity', ['product' => $this->product->name]))
+        ->and(fn () => Inventory::createReturn($operation->refresh(), [$moveId => 0]))
+        ->toThrow(ReturnNotAllowedException::class, __('inventories::system.inventory-manager.return.nothing-to-return'))
+        ->and(fn () => Inventory::createReturn($operation->refresh(), []))
+        ->toThrow(ReturnNotAllowedException::class, __('inventories::system.inventory-manager.return.nothing-to-return'));
+
+    expect(Operation::query()->where('return_id', $operation->id)->exists())->toBeFalse();
+});
+
+it('knows what is still returnable after a partial return', function () {
+    $operation = validatedOneStepDelivery($this->warehouse, $this->product, 10, 10);
+    $move = $operation->moves->first();
+
+    expect($move->returnableQuantity())->toBe(10.0);
+
+    Inventory::createReturn($operation->refresh(), [$move->id => 3]);
+
+    expect($move->refresh()->returnableQuantity())->toBe(7.0);
 });

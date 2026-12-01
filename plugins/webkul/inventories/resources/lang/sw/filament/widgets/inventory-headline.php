@@ -10,4 +10,7 @@ return [
     'stock-value'      => 'Thamani ya bidhaa ghalani',
     'stock-value-hint' => 'Zilizopo kwa bei ya gharama',
     'ready-deliveries' => '{1} Uwasilishaji 1 uko tayari kuthibitishwa|[2,*] Uwasilishaji :count uko tayari kuthibitishwa',
+    'backorders'       => '{1} Agizo 1 lililosalia|[2,*] Maagizo :count yaliyosalia',
+    'late-receipts'    => '{1} Upokeaji 1 umechelewa|[2,*] Upokeaji :count umechelewa',
+    'late-deliveries'  => '{1} Uwasilishaji 1 umechelewa|[2,*] Uwasilishaji :count umechelewa',
 ];

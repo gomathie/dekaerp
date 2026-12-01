@@ -110,6 +110,10 @@ it('prints the purchases of the filtered period with its total, and no other com
 });
 
 it('prints the filtered product with its group subtotal and says which product', function (): void {
+    // PurchaseHelper::product() fills Inventory's is_storable column; alone
+    // in its folder this test ran without it and failed (2026-12-01).
+    TestBootstrapHelper::ensurePluginInstalled('inventories');
+
     $company = Company::factory()->create();
     $order = purchasesReportPdfOrder($company, now()->toDateTimeString(), 0);
 

@@ -76,3 +76,33 @@ it('shows what was paid and what is still due on each invoice', function () {
         ->assertTableColumnStateSet('amount_residual_signed', 600.0, $invoice)
         ->assertSee(money(400, $currency));
 });
+
+/**
+ * Quick look (user, 2026-11-30, Zoho list): the printed invoice opens beside
+ * the list for a posted invoice. It needs the record's own view permission,
+ * since a list row has no page check behind it.
+ */
+it('opens a posted invoice in a quick look beside the list', function () {
+    FilamentHelper::actingAs(['view_any_account_invoice', 'view_account_invoice']);
+
+    $posted = listedInvoice(250);
+    $draft = listedInvoice(90, post: false);
+
+    Livewire::test(ListInvoices::class)
+        ->set('activeTableView', 'posted')
+        ->assertTableActionVisible('quick-look', $posted)
+        ->mountTableAction('quick-look', $posted)
+        ->assertSee($posted->name);
+
+    Livewire::test(ListInvoices::class)
+        ->set('activeTableView', 'draft')
+        ->assertTableActionHidden('quick-look', $draft);
+});
+
+it('hides the quick look from someone who may list invoices but not open one', function () {
+    $posted = listedInvoice(250);
+
+    Livewire::test(ListInvoices::class)
+        ->set('activeTableView', 'posted')
+        ->assertTableActionHidden('quick-look', $posted);
+});

@@ -10,4 +10,7 @@ return [
     'stock-value'      => 'Valor del stock',
     'stock-value-hint' => 'Disponible a precio de costo',
     'ready-deliveries' => '{1} 1 entrega lista para validar|[2,*] :count entregas listas para validar',
+    'backorders'       => '{1} 1 pedido pendiente|[2,*] :count pedidos pendientes',
+    'late-receipts'    => '{1} 1 recepción atrasada|[2,*] :count recepciones atrasadas',
+    'late-deliveries'  => '{1} 1 entrega atrasada|[2,*] :count entregas atrasadas',
 ];
