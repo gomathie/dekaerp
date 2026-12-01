@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.22 — 2026-12-02
+
+### Improvements
+
+- **Groundwork for stock value that follows your goods.** DEKA can now record the value of stock as goods are received and delivered, so profit is right every month and not only when stock stays level. It is not switched on for any company yet: we will switch it on with you, starting with TRACE365, after reviewing your product costs.
+
 # CHANGELOG — v1.18.21 — 2026-12-01
 
 ### Features

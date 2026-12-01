@@ -111,6 +111,7 @@ class InventoryServiceProvider extends PackageServiceProvider
                 '2026_06_22_104603_add_additional_column_in_inventories_moves_table',
                 '2026_07_21_130000_provision_company_virtual_locations',
                 '2026_08_03_130000_seed_inventories_sequences',
+                '2026_12_01_000001_create_inventories_stock_valuation_tables',
             ])
             ->runsMigrations()
             ->hasSettings([
@@ -174,6 +175,13 @@ class InventoryServiceProvider extends PackageServiceProvider
         );
 
         $this->registerObservers();
+
+        // Perpetual valuation (I1): a bill for stocked goods in a perpetual
+        // company clears Stock Interim (Received). Assigning the closure is
+        // idempotent, so a repeated boot is harmless.
+        if (class_exists(\Webkul\Account\Models\Product::class)) {
+            \Webkul\Account\Models\Product::$stockInputAccountUsing = fn ($product, ?int $companyId): ?int => app(Services\StockValuation::class)->stockInputAccountFor((int) $product->getKey(), $companyId);
+        }
 
         $this->contributeProductSchema();
 

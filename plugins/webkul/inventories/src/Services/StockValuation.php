@@ -1,0 +1,429 @@
+<?php
+
+namespace Webkul\Inventory\Services;
+
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+use Webkul\Account\Enums\JournalType;
+use Webkul\Account\Models\Account;
+use Webkul\Account\Models\Journal;
+use Webkul\Account\Services\StockValuationEntry;
+use Webkul\Inventory\Enums\LocationType;
+use Webkul\Inventory\Enums\MoveState;
+use Webkul\Inventory\Models\CompanySetting;
+use Webkul\Inventory\Models\Location;
+use Webkul\Inventory\Models\Move;
+use Webkul\Inventory\Models\Product;
+use Webkul\Inventory\Models\ProductQuantity;
+use Webkul\Inventory\Models\ValuationLayer;
+use Webkul\PluginManager\Package;
+
+/**
+ * Perpetual stock valuation, average cost (I1, docs/planned/04-inventory-plan.md
+ * §6; user decisions 2026-12-01, build decisions I1-D1..D8).
+ *
+ * A company switched to perpetual gets one valuation layer and one journal
+ * entry for every stock movement that crosses its own stock (an internal
+ * location): receipts, deliveries, returns, count differences and scrap.
+ * Movements between its own locations change nothing. Periodic companies (the
+ * default, and every company without a settings row) are untouched: this
+ * class returns before reading anything else.
+ *
+ * Postings (§6.1):
+ *   receipt from a vendor      Dr Stock Valuation   Cr Stock Interim (Received)
+ *   return to a vendor         Dr Stock Interim     Cr Stock Valuation
+ *   delivery to a customer     Dr Cost of Goods     Cr Stock Valuation
+ *   return from a customer     Dr Stock Valuation   Cr Cost of Goods
+ *   count difference / scrap   against Cost of Goods (I1-D6)
+ *
+ * Cost: a receipt is valued at the move's purchase price (company currency,
+ * product unit, OrderLine::getInventoryMovePriceUnit()), else the product's
+ * cost; everything else at the current average. Each valued receipt sets the
+ * product's `cost` to the new average (I1-D5), so reports that value stock at
+ * cost stay right.
+ *
+ * Everything is read and written for the move's own company, scope-free,
+ * whoever completes it (AGENTS.md: a listener runs under whoever acted).
+ */
+class StockValuation
+{
+    /**
+     * Value the given completed moves. Safe to call twice for the same move:
+     * a move already valued is skipped (and the unique key on move_id is the
+     * database backstop).
+     *
+     * @param  iterable<Move>  $moves
+     */
+    public function recordDoneMoves(iterable $moves): void
+    {
+        foreach ($moves as $move) {
+            $this->recordMove($move);
+        }
+    }
+
+    public function recordMove(Move $move): ?ValuationLayer
+    {
+        if ($move->state !== MoveState::DONE || ! $move->company_id || ! static::installed()) {
+            return null;
+        }
+
+        $settings = CompanySetting::forCompany((int) $move->company_id);
+
+        if (! $settings->isPerpetual()) {
+            return null;
+        }
+
+        $doneAt = $move->date ? Carbon::parse($move->date) : now();
+
+        // I1-D7: only movements completed after the switch.
+        if ($doneAt->lt($settings->perpetual_since)) {
+            return null;
+        }
+
+        $product = Product::query()->withoutGlobalScopes()->find($move->product_id);
+
+        if (! $product || ! $product->is_storable) {
+            return null;
+        }
+
+        $source = Location::query()->withoutGlobalScopes()->find($move->source_location_id);
+        $destination = Location::query()->withoutGlobalScopes()->find($move->destination_location_id);
+
+        $fromStock = $this->isOwnStock($source, (int) $move->company_id);
+        $toStock = $this->isOwnStock($destination, (int) $move->company_id);
+
+        if ($fromStock === $toStock) {
+            return null;
+        }
+
+        $quantity = $this->doneQuantity($move, $product);
+
+        if ($quantity <= 0) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($move, $settings, $product, $source, $destination, $toStock, $quantity, $doneAt): ?ValuationLayer {
+            // One valuation per movement, and one movement at a time per
+            // product: the product row lock keeps two completions from both
+            // reading the same average.
+            Product::query()->withoutGlobalScopes()->whereKey($product->getKey())->lockForUpdate()->first();
+
+            if (ValuationLayer::query()->withoutGlobalScopes()->where('move_id', $move->getKey())->exists()) {
+                return null;
+            }
+
+            [$onHandQuantity, $onHandValue] = $this->onHand((int) $move->company_id, (int) $product->getKey());
+
+            $average = $onHandQuantity > 0 ? $onHandValue / $onHandQuantity : (float) $product->cost;
+
+            if ($toStock) {
+                $kind = match ($source?->type) {
+                    LocationType::SUPPLIER => ValuationLayer::RECEIPT,
+                    LocationType::CUSTOMER => ValuationLayer::RETURN_IN,
+                    default                => ValuationLayer::ADJUSTMENT,
+                };
+
+                $unitCost = $kind === ValuationLayer::RECEIPT && (float) $move->price_unit > 0
+                    ? (float) $move->price_unit
+                    : $average;
+
+                $value = round($quantity * $unitCost, 4);
+                $signedQuantity = $quantity;
+            } else {
+                $kind = match (true) {
+                    (bool) $move->is_scraped || $move->scrap_id      => ValuationLayer::SCRAP,
+                    $destination?->type === LocationType::CUSTOMER   => ValuationLayer::DELIVERY,
+                    $destination?->type === LocationType::SUPPLIER   => ValuationLayer::RETURN_OUT,
+                    default                                          => ValuationLayer::ADJUSTMENT,
+                };
+
+                $unitCost = $average;
+                $value = -round($quantity * $unitCost, 4);
+                $signedQuantity = -$quantity;
+            }
+
+            $layer = new ValuationLayer([
+                'product_id'  => $product->getKey(),
+                'move_id'     => $move->getKey(),
+                'kind'        => $kind,
+                'quantity'    => $signedQuantity,
+                'unit_cost'   => $unitCost,
+                'value'       => $value,
+                'description' => $move->reference ?: $move->name,
+                'creator_id'  => auth()->id(),
+            ]);
+            // The move's company, never the acting user's.
+            $layer->company_id = $move->company_id;
+            $layer->save();
+
+            if ($toStock) {
+                $newQuantity = $onHandQuantity + $quantity;
+
+                if ($newQuantity > 0) {
+                    Product::query()->withoutGlobalScopes()->whereKey($product->getKey())
+                        ->update(['cost' => round(($onHandValue + $value) / $newQuantity, 4)]);
+                }
+            }
+
+            $this->post($layer, $settings, $doneAt);
+
+            return $layer;
+        });
+    }
+
+    /**
+     * The quantity actually moved, in the product's own unit: the move's
+     * done quantity is in the move's unit (a box of 12 is 12 units).
+     */
+    protected function doneQuantity(Move $move, Product $product): float
+    {
+        $quantity = (float) ($move->quantity ?: $move->product_uom_qty);
+
+        $moveUom = $move->uom_id ? $move->uom()->withoutGlobalScopes()->first() : null;
+        $productUom = $product->uom_id ? $product->uom()->withoutGlobalScopes()->first() : null;
+
+        if ($moveUom && $productUom && $moveUom->getKey() !== $productUom->getKey()) {
+            return (float) $moveUom->computeQuantity($quantity, $productUom);
+        }
+
+        return $quantity;
+    }
+
+    /**
+     * Switch a company to perpetual valuation and record its opening stock:
+     * every stocked product's quantity in the company's internal locations,
+     * valued at its cost price (§6.3, after the company has reviewed costs),
+     * with one entry Dr Stock Valuation, Cr the chosen opening account.
+     *
+     * Refused when the company is already perpetual, when Accounts is not
+     * installed, or when an account is not the company's own.
+     *
+     * @return int The number of opening layers recorded.
+     */
+    public function switchToPerpetual(
+        int $companyId,
+        int $stockValuationAccountId,
+        int $stockInputAccountId,
+        int $costOfGoodsAccountId,
+        int $openingAccountId,
+        ?CarbonInterface $since = null,
+    ): int {
+        if (! Package::isPluginInstalled('accounts')) {
+            throw ValidationException::withMessages(['stock_valuation' => __('inventories::stock-valuation.errors.accounts-required')]);
+        }
+
+        $settings = CompanySetting::forCompany($companyId);
+
+        if ($settings->isPerpetual()) {
+            throw ValidationException::withMessages(['stock_valuation' => __('inventories::stock-valuation.errors.already-perpetual')]);
+        }
+
+        foreach ([$stockValuationAccountId, $stockInputAccountId, $costOfGoodsAccountId, $openingAccountId] as $accountId) {
+            $owned = Account::query()->withoutGlobalScopes()->whereKey($accountId)
+                ->where('deprecated', false)
+                ->where(owned_by_company($companyId))
+                ->exists();
+
+            if (! $owned) {
+                throw ValidationException::withMessages(['stock_valuation' => __('inventories::stock-valuation.errors.foreign-account')]);
+            }
+        }
+
+        $since ??= now();
+
+        return DB::transaction(function () use ($companyId, $settings, $stockValuationAccountId, $stockInputAccountId, $costOfGoodsAccountId, $openingAccountId, $since): int {
+            $settings->forceFill([
+                'stock_valuation'            => CompanySetting::PERPETUAL,
+                'perpetual_since'            => $since,
+                'stock_valuation_account_id' => $stockValuationAccountId,
+                'stock_input_account_id'     => $stockInputAccountId,
+                'cost_of_goods_account_id'   => $costOfGoodsAccountId,
+                'valuation_journal_id'       => $this->valuationJournalId($companyId),
+            ]);
+            $settings->company_id = $companyId;
+            $settings->save();
+
+            $quantities = ProductQuantity::query()
+                ->withoutGlobalScopes()
+                ->join('inventories_locations', 'inventories_locations.id', '=', 'inventories_product_quantities.location_id')
+                ->join('products_products', 'products_products.id', '=', 'inventories_product_quantities.product_id')
+                ->where('inventories_product_quantities.company_id', $companyId)
+                ->where('inventories_locations.type', LocationType::INTERNAL)
+                ->where('products_products.is_storable', true)
+                ->groupBy('inventories_product_quantities.product_id', 'products_products.cost', 'products_products.name')
+                ->havingRaw('SUM(inventories_product_quantities.quantity) > 0')
+                ->selectRaw('inventories_product_quantities.product_id as product_id, products_products.name as name, COALESCE(products_products.cost, 0) as cost, SUM(inventories_product_quantities.quantity) as quantity')
+                ->get();
+
+            $total = 0.0;
+
+            foreach ($quantities as $row) {
+                $value = round((float) $row->quantity * (float) $row->cost, 4);
+                $total += $value;
+
+                $layer = new ValuationLayer([
+                    'product_id'  => $row->product_id,
+                    'kind'        => ValuationLayer::OPENING,
+                    'quantity'    => (float) $row->quantity,
+                    'unit_cost'   => (float) $row->cost,
+                    'value'       => $value,
+                    'description' => __('inventories::stock-valuation.opening'),
+                    'creator_id'  => auth()->id(),
+                ]);
+                $layer->company_id = $companyId;
+                $layer->save();
+            }
+
+            $entry = app(StockValuationEntry::class)->post(
+                companyId: $companyId,
+                journalId: (int) $settings->valuation_journal_id,
+                date: $since,
+                debitAccountId: $stockValuationAccountId,
+                creditAccountId: $openingAccountId,
+                amount: $total,
+                label: __('inventories::stock-valuation.opening'),
+                creatorId: auth()->id(),
+            );
+
+            if ($entry) {
+                ValuationLayer::query()->withoutGlobalScopes()
+                    ->where('company_id', $companyId)
+                    ->where('kind', ValuationLayer::OPENING)
+                    ->whereNull('account_move_id')
+                    ->update(['account_move_id' => $entry->getKey()]);
+            }
+
+            return $quantities->count();
+        });
+    }
+
+    /**
+     * The company's stock of one product by its layers: [quantity, value].
+     *
+     * @return array{0: float, 1: float}
+     */
+    public function onHand(int $companyId, int $productId): array
+    {
+        $row = ValuationLayer::query()->withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->where('product_id', $productId)
+            ->selectRaw('COALESCE(SUM(quantity), 0) as quantity, COALESCE(SUM(value), 0) as value')
+            ->first();
+
+        return [(float) $row->quantity, (float) $row->value];
+    }
+
+    /**
+     * The Stock Interim (Received) account a bill line for this product uses,
+     * or null to keep the normal expense account: only a stocked product in
+     * a perpetual company. Read scope-free for the given company.
+     */
+    public function stockInputAccountFor(int $productId, ?int $companyId): ?int
+    {
+        if (! $companyId || ! static::installed()) {
+            return null;
+        }
+
+        $settings = CompanySetting::forCompany($companyId);
+
+        if (! $settings->isPerpetual() || ! $settings->stock_input_account_id) {
+            return null;
+        }
+
+        $storable = Product::query()->withoutGlobalScopes()->whereKey($productId)->value('is_storable');
+
+        return $storable ? $settings->stock_input_account_id : null;
+    }
+
+    /**
+     * Whether the valuation tables exist yet. Every completed move asks, and
+     * during a deploy, or in an installation whose Inventory migrations have
+     * not run, the code arrives before the tables: valuation must then do
+     * nothing rather than stop the stock movement. Remembered only once true.
+     */
+    protected static bool $installed = false;
+
+    protected static function installed(): bool
+    {
+        return static::$installed = static::$installed || Schema::hasTable('inventories_company_settings');
+    }
+
+    protected function isOwnStock(?Location $location, int $companyId): bool
+    {
+        return $location !== null
+            && $location->type === LocationType::INTERNAL
+            && ($location->company_id === null || (int) $location->company_id === $companyId);
+    }
+
+    protected function post(ValuationLayer $layer, CompanySetting $settings, CarbonInterface $date): void
+    {
+        if (! Package::isPluginInstalled('accounts') || ! $settings->valuation_journal_id) {
+            return;
+        }
+
+        $stock = $settings->stock_valuation_account_id;
+        $input = $settings->stock_input_account_id;
+        $cost = $settings->cost_of_goods_account_id;
+
+        if (! $stock || ! $input || ! $cost) {
+            return;
+        }
+
+        // Debit and credit for an incoming layer; StockValuationEntry swaps
+        // them for the negative value of an outgoing one.
+        [$debit, $credit] = match ($layer->kind) {
+            ValuationLayer::RECEIPT, ValuationLayer::RETURN_OUT => [$stock, $input],
+            default                                             => [$stock, $cost],
+        };
+
+        $entry = app(StockValuationEntry::class)->post(
+            companyId: (int) $layer->company_id,
+            journalId: (int) $settings->valuation_journal_id,
+            date: $date,
+            debitAccountId: $debit,
+            creditAccountId: $credit,
+            amount: (float) $layer->value,
+            label: (string) $layer->description,
+            reference: (string) $layer->description,
+            creatorId: $layer->creator_id,
+        );
+
+        if ($entry) {
+            $layer->account_move_id = $entry->getKey();
+            $layer->save();
+        }
+    }
+
+    /**
+     * The company's "Inventory Valuation" journal (code STJ), created the
+     * first time a company switches (I1-D4).
+     */
+    protected function valuationJournalId(int $companyId): int
+    {
+        $existing = Journal::query()->withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->where('code', 'STJ')
+            ->value('id');
+
+        if ($existing) {
+            return (int) $existing;
+        }
+
+        $journal = new Journal([
+            'name'                    => __('inventories::stock-valuation.journal'),
+            'code'                    => 'STJ',
+            'type'                    => JournalType::GENERAL,
+            'show_on_dashboard'       => false,
+            'auto_check_on_post'      => true,
+            'invoice_reference_type'  => 'invoice',
+            'invoice_reference_model' => 'aureus',
+        ]);
+        $journal->company_id = $companyId;
+        $journal->save();
+
+        return (int) $journal->getKey();
+    }
+}

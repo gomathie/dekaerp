@@ -2729,6 +2729,18 @@ log named):
   and does not reconstruct historical balances; the PDF must say so. Test:
   accounting `MonthlySummaryTest`.
 
+• Perpetual stock valuation, 2026-12-01 (I1; docs/planned/04-inventory-plan.md
+  §6): a company is periodic unless its `inventories_company_settings` row
+  says perpetual; never read the switch through CompanyAwareSettingsRepository.
+  `Inventory\Services\StockValuation` is the only writer of
+  `inventories_valuation_layers` (immutable: corrections are new layers) and
+  values a move from `Move::saved` when it becomes done, for the move's own
+  company. Journal entries go only through `Account\Services\StockValuationEntry`.
+  A bill for stocked goods in a perpetual company goes to Stock Interim
+  (Received) via `Account\Models\Product::$stockInputAccountUsing`; do not
+  let it fall back to an expense account, or the cost counts twice. Switching
+  a company (`switchToPerpetual()`) is a production data change: ask the
+  user first. Test: inventories `Workflows/StockValuationTest`.
 • Reports run on demand, 2026-12-01 (user): every table report and every
   accounting report computes nothing until "Show report"
   (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden
