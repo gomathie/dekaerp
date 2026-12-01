@@ -12,8 +12,9 @@ return [
         'rules'  => 'Kanuni',
     ],
     'status' => [
-        'enabled'  => 'Imewashwa kwa kampuni hii',
-        'disabled' => 'Imezimwa kwa kampuni hii',
+        'enabled'         => 'Imewashwa kwa kampuni hii',
+        'disabled'        => 'Imezimwa kwa kampuni hii',
+        'off-explanation' => 'Orodha ya mahudhurio na kuingia kazini vinabaki vimefichwa hadi mahudhurio yawashwe. Tumia Washa juu ya ukurasa huu.',
     ],
     'fields' => [
         'auto-checkout'         => 'Kutoka kiotomatiki baada ya',

@@ -239,7 +239,7 @@ class PluginsTable
 
                                 Notification::make()
                                     ->title(__('plugin-manager::filament/resources/plugin.notifications.installed.title'))
-                                    ->body(__('plugin-manager::filament/resources/plugin.notifications.installed.body', ['name' => $record->name]))
+                                    ->body(PluginInstallRunner::installedMessage($record->name))
                                     ->success()
                                     ->send();
                             } catch (Throwable $e) {

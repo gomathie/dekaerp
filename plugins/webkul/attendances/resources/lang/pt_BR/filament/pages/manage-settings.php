@@ -12,8 +12,9 @@ return [
         'rules'  => 'Regras',
     ],
     'status' => [
-        'enabled'  => 'Ativada para esta empresa',
-        'disabled' => 'Desativada para esta empresa',
+        'enabled'         => 'Ativada para esta empresa',
+        'disabled'        => 'Desativada para esta empresa',
+        'off-explanation' => 'A lista de presença e o registro de ponto ficam ocultos até que a presença seja ativada. Use Ativar no topo desta página.',
     ],
     'fields' => [
         'auto-checkout'         => 'Saída automática após',

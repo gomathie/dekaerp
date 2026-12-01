@@ -143,14 +143,14 @@ by modern design standards). Each entry: flow, what was seen, proposal, effort
 |---|---|---|---|---|
 | U6 | Install dialog stays open and silent for minutes; looks broken | Background install with "Installing…" toast and a bell notification when done | M | Built, waiting for a supervised production install |
 | U7 | Icons were old filled artwork, black in dark mode | Outline set with readable strokes | S | **Done** 2026-11-12 |
-| U8 | Installing a plugin does not say it must then be switched on per company (Attendance, Logistics) | After install: "Next: switch it on for your companies" with a link to its settings page | S | Proposed |
+| U8 | Installing a plugin does not say it must then be switched on per company (Attendance, Logistics) | After install: "Next: switch it on for your companies" with a link to its settings page | S | Built 2026-12-01: the installed notice adds the next step for plugins listed in `plugin-manager.switched_on_per_company`. No link: the plugin's routes are not registered in the request that installs it |
 
 ## Attendance
 
 | # | Seen | Proposal | Effort | Status |
 |---|---|---|---|---|
 | U9 | Installed but invisible: no way to switch it on, not in the HR sidebar | Settings page with Switch on; own HR sidebar entry | M | **Done** 2026-11-12 |
-| U10 | When off, the HR "Attendance" entry opens only settings; first-time users may not know why the list is missing | Empty state on the settings page: "Attendance is off for this company. Switch on to let employees clock in from the dashboard." with the button inline | S | Proposed |
+| U10 | When off, the HR "Attendance" entry opens only settings; first-time users may not know why the list is missing | Empty state on the settings page: "Attendance is off for this company. Switch on to let employees clock in from the dashboard." with the button inline | S | Built 2026-12-01: the Status section explains it while off and points to Switch on. No second button (avoids two identical buttons, see U60) |
 
 ## Dashboards
 
@@ -158,7 +158,7 @@ by modern design standards). Each entry: flow, what was seen, proposal, effort
 |---|---|---|---|---|
 | U11 | Greeting used server time, repeated the company, old chip style | Modern greeting: local time, one line, outline pills | M | **Done** 2026-11-12 |
 | U12 | Page title under the greeting as large as the greeting | Title reduced to 20px under the banner | S | **Done** 2026-11-12 |
-| U13 | Charts show "No data for this period" but give no next step | Empty state with one action ("Create a quotation", "Record a bill") per chart | S | Proposed |
+| U13 | Charts show "No data for this period" but give no next step | Empty state with one action ("Create a quotation", "Record a bill") per chart | M | Proposed. Re-estimated 2026-12-01: the empty text is drawn on the canvas by dashboard-charts.js, so an action needs HTML outside the chart in 11 widgets |
 | U14 | At-a-glance cards are not clickable | Each card links to its list (orders, quotations, invoices, bills, receipts, deliveries), only for viewers who may open it | S | Done 2026-11-12 |
 | U18 | Greeting background barely visible (two faint glows) | One soft diagonal gradient in the panel's primary colour, fading out before the clock | S | **Done** 2026-11-12 |
 | U19 | Overview section tabs run past the edge at 390 px ("Invoices &…" cut mid-word), no sign the row scrolls | Edge fade only on the side with hidden tabs; selected tab scrolled into view | S | **Done** 2026-11-12 |
@@ -234,7 +234,7 @@ only "Save as Draft" / "Save and Send": no pay-on-create.
 | # | Seen | Proposal | Effort | Status |
 |---|---|---|---|---|
 | U39 | Zoho asks two things, mode and deposit account; ours asks one ("How was it paid?" = the account) | Keep ours: one question is simpler, and a Mobile Money account is what this client already uses in Zoho | - | Decided |
-| U40 | Zoho has a Reference# field visible; ours keeps the memo under More options | Show "Reference" (memo) next to the date when the way to pay is a bank or Mobile Money (transaction id) | S | Proposed |
+| U40 | Zoho has a Reference# field visible; ours keeps the memo under More options | Show "Reference" (memo) next to the date when the way to pay is a bank or Mobile Money (transaction id) | S | Built 2026-12-01: "Reference" sits beside the payment date for every way to pay, as in Zoho. Still required, still the invoice number by default |
 | U41 | Zoho records bank charges with the payment | "Bank charges" under More options, posted to a fees account | M | Proposed |
 | U42 | Zoho has no pay-on-create; ours ("Paid now") saves a step for walk-in sales | Keep; mention it in the guide | - | Decided |
 
@@ -271,8 +271,8 @@ session scratchpad `pw/mobile-audit.js`.
 | U49 | New purchase RFQ scrolled sideways (481 px on 390): each status step hides its radio with `position:absolute`, which escaped the scrolling bar | `.state-container` and `.state` get `position:relative` (topbar mobile CSS, P6); verified 390 px by injecting the rule on production | S | Fixed (v1.13.0) |
 | U50 | Lists (invoices, shipments, roles) are wide tables on a phone: Total, Payment and Status sit off-screen behind a sideways scroll, with no hint | Stack rows as cards on phones (number, customer, amount, status badge), as the 13 widest tables already do (2026-09-14) | M | Fixed (v1.13.0): CSS cards under 640px on every list page |
 | U51 | The module tab row ("Customers / Vendors / Configurations / Settings") is cut off at the right with no scroll cue | Fade edge or a "more" chevron on overflow | S | Already built (R2, 2026-11-10); recheck after release |
-| U52 | Several icon-only buttons are under 28 px (column toggle, filter count, grouping) | Raise to 40 px touch target on phones, as pagination already is | S | Proposed |
-| U53 | Company switcher label truncates to "My Compa..." in the top bar | Show initials or the short name; full name in the dropdown | S | Proposed |
+| U52 | Several icon-only buttons are under 28 px (column toggle, filter count, grouping) | Raise to 40 px touch target on phones, as pagination already is | S | Already built (checked 2026-12-01): `.fi-icon-btn` is 40 px on phones (topbar.blade.php, P5), which covers these buttons |
+| U53 | Company switcher label truncates to "My Compa..." in the top bar | Show initials or the short name; full name in the dropdown | S | Built: more room on phones 2026-11-23 (Menu button is an icon); 2026-12-01 the label carries the full name as its title. The dropdown already lists full names |
 | U54 | A recent-items link pointed at `/admin/sale/orders/quotations/1`, which answers 404 for this user (record in another company) | Drop recents the user can no longer open, instead of linking to a 404 | S | Fixed (develop, unreleased: recents kept per company) |
 | U55 | Opening a module page the company is not entitled to (or a link that only answers POST) showed a bare 403 / 405 error page (user, 2026-11-20) | Signed-in GET under `/admin` lands on the dashboard with a notice; API, JSON and form posts keep their 403 | S | Fixed (hotfix v1.13.1) |
 | U56 | Paid invoices made without a sales order showed nowhere in Sales: not per product, category, customer or month (user, 2026-11-20) | Sales dashboard and Sales by product count them once (plan #11 R-6, dashboard DB-8) | M | Fixed (hotfix v1.13.1) |

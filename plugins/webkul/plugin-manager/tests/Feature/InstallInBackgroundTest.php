@@ -93,3 +93,29 @@ it('refuses an unknown plugin', function (): void {
 
     $this->artisan('plugins:install-in-background', ['plugin' => 'no-such-plugin'])->assertFailed();
 });
+
+/**
+ * U8 (2026-12-01): plugins with their own per-company switch (Attendance,
+ * Logistics) are off everywhere after install. The "installed" notice says
+ * so for them, and only for them.
+ */
+it('tells the user to switch on a plugin that has its own per-company switch', function (): void {
+    fakeInstallRunner(true);
+    $plugin = backgroundTestPlugin();
+    $user = User::factory()->create();
+    $nextStep = __('plugin-manager::filament/resources/plugin.notifications.installed.switch-on', ['name' => $plugin->name]);
+
+    expect(PluginInstallRunner::installedMessage($plugin->name))->not->toContain($nextStep);
+
+    config(['plugin-manager.switched_on_per_company' => [$plugin->name]]);
+
+    $this->artisan('plugins:install-in-background', ['plugin' => $plugin->name, '--user' => $user->id])
+        ->assertSuccessful();
+
+    expect(json_encode($user->notifications()->first()->data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+        ->toContain($nextStep);
+});
+
+it('lists attendance and logistics as switched on per company', function (): void {
+    expect(config('plugin-manager.switched_on_per_company'))->toBe(['attendances', 'logistics']);
+});

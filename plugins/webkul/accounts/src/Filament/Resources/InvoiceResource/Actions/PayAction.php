@@ -242,6 +242,17 @@ class PayAction extends Action
                                 ->label(__('accounts::filament/resources/invoice/actions/pay-action.form.fields.payment-date'))
                                 ->default(now())
                                 ->required(),
+                            // U40 (2026-12-01): beside the date, as Zoho shows Reference#,
+                            // so a bank or Mobile Money transaction id is typed where it is
+                            // seen. It was under More options. Still the invoice number by
+                            // default and still required: what is saved does not change.
+                            TextInput::make('communication')
+                                ->label(__('accounts::filament/resources/invoice/actions/pay-action.form.fields.communication'))
+                                ->helperText(__('accounts::filament/resources/invoice/actions/pay-action.form.fields.communication-help'))
+                                ->default(function ($record) {
+                                    return $record->name;
+                                })
+                                ->required(),
                         ])
                         ->columnSpanFull(),
 
@@ -357,12 +368,6 @@ class PayAction extends Action
                                 ->required()
                                 ->searchable()
                                 ->preload()
-                                ->required(),
-                            TextInput::make('communication')
-                                ->label(__('accounts::filament/resources/invoice/actions/pay-action.form.fields.communication'))
-                                ->default(function ($record) {
-                                    return $record->name;
-                                })
                                 ->required(),
                         ])
                         ->columns(2)

@@ -25,7 +25,8 @@ return [
             'payment-method-line'    => 'Способ оплаты',
             'payment-date'           => 'Дата платежа',
             'recipient-bank-account' => 'Банковский счёт получателя',
-            'communication'          => 'Комментарий',
+            'communication'          => 'Ссылка',
+            'communication-help'     => 'Номер транзакции, чека или платежа Mobile Money. По умолчанию номер счёта.',
         ],
     ],
 

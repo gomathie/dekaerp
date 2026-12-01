@@ -54,8 +54,9 @@ return [
 
     'notifications' => [
         'installed' => [
-            'title' => 'Programu-jalizi imesakinishwa',
-            'body'  => 'Programu-jalizi \':name\' imesakinishwa.',
+            'title'     => 'Programu-jalizi imesakinishwa',
+            'body'      => 'Programu-jalizi \':name\' imesakinishwa.',
+            'switch-on' => "Hatua inayofuata: washa ':name' kwa kila kampuni itakayoitumia, kwenye ukurasa wake wa mipangilio.",
         ],
         'installing' => [
             'title' => 'Inasakinisha :name',

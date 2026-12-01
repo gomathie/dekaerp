@@ -54,8 +54,9 @@ return [
 
     'notifications' => [
         'installed' => [
-            'title' => 'Plugin instalado com sucesso',
-            'body'  => "O plugin ':name' foi instalado.",
+            'title'     => 'Plugin instalado com sucesso',
+            'body'      => "O plugin ':name' foi instalado.",
+            'switch-on' => "Próximo passo: ative ':name' para cada empresa que vai usá-lo, na página de configurações dele.",
         ],
         'installing' => [
             'title' => 'Instalando :name',

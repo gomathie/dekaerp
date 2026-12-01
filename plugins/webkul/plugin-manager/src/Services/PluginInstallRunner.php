@@ -55,6 +55,23 @@ class PluginInstallRunner
         exec("nohup $php $artisan plugins:install-in-background $arguments > $log 2>&1 &");
     }
 
+    /**
+     * The "installed" notice, shared by the in-request and background installs.
+     * A plugin with its own per-company switch also says it must be switched
+     * on for each company (U8), or people look for a module that is off.
+     */
+    public static function installedMessage(string $plugin): string
+    {
+        $lang = 'plugin-manager::filament/resources/plugin.notifications.installed';
+        $message = __($lang.'.body', ['name' => $plugin]);
+
+        if (in_array($plugin, (array) config('plugin-manager.switched_on_per_company', []), true)) {
+            $message .= ' '.__($lang.'.switch-on', ['name' => $plugin]);
+        }
+
+        return $message;
+    }
+
     public static function withTimeout(int $seconds, string $command): string
     {
         if (PHP_OS_FAMILY === 'Windows') {

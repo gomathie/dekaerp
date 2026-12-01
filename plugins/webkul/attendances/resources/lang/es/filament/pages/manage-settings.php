@@ -12,8 +12,9 @@ return [
         'rules'  => 'Reglas',
     ],
     'status' => [
-        'enabled'  => 'Activada para esta empresa',
-        'disabled' => 'Desactivada para esta empresa',
+        'enabled'         => 'Activada para esta empresa',
+        'disabled'        => 'Desactivada para esta empresa',
+        'off-explanation' => 'La lista de asistencia y el fichaje permanecen ocultos hasta que se active la asistencia. Use Activar en la parte superior de esta página.',
     ],
     'fields' => [
         'auto-checkout'         => 'Salida automática después de',

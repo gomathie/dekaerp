@@ -25,7 +25,8 @@ return [
             'payment-method-line'    => 'Ligne de mode de paiement',
             'payment-date'           => 'Date de paiement',
             'recipient-bank-account' => 'Compte bancaire du bénéficiaire',
-            'communication'          => 'Mémo',
+            'communication'          => 'Référence',
+            'communication-help'     => "Numéro de transaction, de chèque ou de Mobile Money. Par défaut, le numéro de la facture.",
         ],
     ],
 

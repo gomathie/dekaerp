@@ -25,7 +25,8 @@ return [
             'payment-method-line'    => 'بند طريقة الدفع',
             'payment-date'           => 'تاريخ الدفع',
             'recipient-bank-account' => 'الحساب البنكي للمستلم',
-            'communication'          => 'البيان',
+            'communication'          => 'المرجع',
+            'communication-help'     => 'رقم المعاملة أو الشيك أو الدفع عبر الهاتف المحمول. يبدأ برقم الفاتورة.',
         ],
     ],
 

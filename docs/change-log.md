@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, UX findings U8, U10, U40, U53 (U52 already built, U13 re-estimated)
+
+- **Why:** open "S" findings in `docs/ux-findings.md`. U40 is Zoho parity (HiTrace and TRACE365 came from Zoho Books).
+- **How:**
+  - U8: `PluginInstallRunner::installedMessage()` builds the "installed" notice for both install paths (Plugins page in-request, `plugins:install-in-background`). A plugin listed in the new `plugin-manager.switched_on_per_company` config (attendances, logistics: the two with their own per-company switch, off by default) adds "Next: switch it on for each company…". No link: the plugin's routes are not registered in the request that installs it.
+  - U10: Attendance `ManageSettings` Status section has a description while attendance is off, pointing to the Switch on button. No second button.
+  - U40: in `PayAction`, the memo (`communication`) moved from More options to beside the payment date, relabelled "Reference" with help text. Still required, still defaults to the invoice number, still saved as the payment's `memo`.
+  - U53: the company switcher label carries the full name as `title` (the name is truncated on phones).
+  - U52: already built (`.fi-icon-btn` 40 px on phones). U13: re-estimated M (canvas-drawn empty state; HTML action needed in 11 widgets).
+- **Benefit:** the next step after installing Attendance or Logistics is stated; an off module explains itself; a transaction id is typed where it is seen.
+- **Trade-off / risk:** the Pay dialog's first block now has four fields, also for cash. A plugin gaining its own switch must be added to the config list.
+- **Verification actually run:** see the release entry below for counts (`aureuserp_testing_claude2`). `MobileNavigationTest` first failed on `aureuserp_testing_claude3` with `sales_zoho_import_runs` missing: a stale database, not the code (it passes, 10 assertions, on `claude2`).
+- **Rollback:** revert. No schema change.
+
 ## 2026-12-01, UX findings U57, U60, U70, U71
 
 - **Why:** open findings in `docs/ux-findings.md`. U57 came from TRACE365 (2026-11-22): a company with Inventory on and no warehouse cannot record stock, and nothing said so. U60, U70, U71 are production-check findings.
