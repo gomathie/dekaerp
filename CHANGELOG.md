@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.12 — 2026-12-01
+
 ### Features
 
 - **Quick look** on the invoices and credit notes lists: the printed document opens in a panel beside the list, with Print, so you can go through invoices without leaving the list.
