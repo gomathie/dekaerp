@@ -26,6 +26,9 @@ class QuantitiesTable
 {
     public static function configure(Table $table): Table
     {
+        // Set by Add Quantity's mutateDataUsing(), read by its after() (U58).
+        $applyNow = false;
+
         return $table
             ->reorderableColumns()
             ->recordTitleAttribute('name')
@@ -297,7 +300,12 @@ class QuantitiesTable
                 CreateAction::make()
                     ->label(__('inventories::filament/clusters/operations/resources/quantity.table.header-actions.create.label'))
                     ->icon('heroicon-o-plus-circle')
-                    ->mutateDataUsing(function (array $data): array {
+                    ->mutateDataUsing(function (array $data) use (&$applyNow): array {
+                        // U58 (2026-12-01): "Apply now" is not a column. Taken
+                        // out here and acted on in after(), once the row exists.
+                        $applyNow = (bool) ($data['apply_now'] ?? false);
+                        unset($data['apply_now']);
+
                         $product = Product::find($data['product_id']);
 
                         $data['location_id'] = $data['location_id'] ?? Warehouse::query()->when($product->company_id, fn ($query, $scopedCompanyId) => $query->where(owned_by_company($scopedCompanyId)))->value('lot_stock_location_id');
@@ -311,6 +319,13 @@ class QuantitiesTable
                         $data['scheduled_at'] = now()->setDay(QuantityResource::getOperationSettings()->annual_inventory_day)->setMonth(QuantityResource::getOperationSettings()->annual_inventory_month);
 
                         return $data;
+                    })
+                    // U58: applied through the same rule as the list's Apply
+                    // button, so the adjustment move is recorded the same way.
+                    ->after(function (ProductQuantity $record) use (&$applyNow): void {
+                        if ($applyNow) {
+                            $record->applyCount();
+                        }
                     })
                     ->before(function (CreateAction $action, array $data) {
                         $existingQuantity = ProductQuantity::where('location_id', $data['location_id'] ?? Warehouse::query()->when(Product::find($data['product_id'])?->company_id, fn ($query, $scopedCompanyId) => $query->where(owned_by_company($scopedCompanyId)))->value('lot_stock_location_id'))
@@ -347,15 +362,7 @@ class QuantitiesTable
                             ->title(__('inventories::filament/clusters/operations/resources/quantity.table.actions.apply.notification.title'))
                             ->body(__('inventories::filament/clusters/operations/resources/quantity.table.actions.apply.notification.body')),
                     )
-                    ->action(function (ProductQuantity $record) {
-                        $countedQuantity = $record->counted_quantity;
-
-                        $record->update([
-                            'quantity'               => $countedQuantity,
-                            'counted_quantity'       => 0,
-                            'inventory_quantity_set' => false,
-                        ]);
-                    }),
+                    ->action(fn (ProductQuantity $record) => $record->applyCount()),
                 Action::make('clear')
                     ->label(__('inventories::filament/clusters/operations/resources/quantity.table.actions.clear.label'))
                     ->icon('heroicon-o-x-mark')

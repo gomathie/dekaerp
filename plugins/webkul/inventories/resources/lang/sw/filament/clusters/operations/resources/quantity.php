@@ -13,6 +13,8 @@ return [
             'package'          => 'Kifurushi',
             'lot'              => 'Makundi / Nambari za mfululizo',
             'counted-qty'      => 'Idadi iliyohesabiwa',
+            'apply-now'        => 'Tumia sasa',
+            'apply-now-help'   => "Hisa iliyopo inakuwa idadi hii mara moja. Zima ili kurekodi hesabu na kuitumia baadaye kutoka kwenye orodha.",
             'scheduled-at'     => 'Imepangwa',
             'storage-category' => 'Kategoria ya uhifadhi',
         ],

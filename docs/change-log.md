@@ -1,5 +1,18 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, U58 one-step stock update, and UX findings re-checked
+
+- **Why:** U58 (production check): recording stock took Add Quantity, then Apply per row, and asked for a Scheduled At date that Add Quantity then discarded (its `mutateDataUsing()` replaced it with the annual inventory date).
+- **How:**
+  - `ProductQuantity::applyCount()` is the one rule for applying a count (quantity becomes the count, count cleared, `inventory_quantity_set` false; the `updated` hook records the adjustment move). The list's Apply and the API's `quantities/{id}/apply` now call it instead of writing the three fields by hand.
+  - Operations › Quantities Add Quantity: new `apply_now` toggle, on by default, visible on create only. `mutateDataUsing()` takes it out of the data; `after()` calls `applyCount()` on the new row. Scheduled At is hidden on create.
+  - The product page's Quantities tab already set stock directly; unchanged.
+  - `docs/ux-findings.md`: U1, U2, U3, U5, U22, U38, U43, U44, U47 re-checked against the code and marked built or built in part, with the evidence.
+- **Benefit:** a simple stock update is one dialog, and the dialog no longer asks for a date it ignores.
+- **Trade-off / risk:** someone used to the two-step count must switch Apply now off to keep a count pending. Cycle-count planning still sets Scheduled At on the row afterwards.
+- **Verification actually run:** inventories `QuantityResourceTest` 11 passed (49 assertions, 2 new), `Workflows/QuantityTest` 9 passed, `Api/V1/QuantityTest` 16 passed (1 new: apply through the API) on `aureuserp_testing_claude2`. Pint passed; `php -l` on the seven locale files.
+- **Rollback:** revert. No schema change.
+
 ## 2026-12-01, UX findings U8, U10, U40, U53 (U52 already built, U13 re-estimated)
 
 - **Why:** open "S" findings in `docs/ux-findings.md`. U40 is Zoho parity (HiTrace and TRACE365 came from Zoho Books).

@@ -187,13 +187,7 @@ class QuantityController extends Controller
                 ], 422);
             }
 
-            $countedQuantity = $record->counted_quantity;
-
-            $record->update([
-                'quantity'               => $countedQuantity,
-                'counted_quantity'       => 0,
-                'inventory_quantity_set' => false,
-            ]);
+            $record->applyCount();
 
             return (new ProductQuantityResource($record->fresh()->load($this->allowedIncludes)))
                 ->additional(['message' => 'Quantity applied successfully.']);
