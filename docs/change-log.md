@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-01, I3: late and backorder figures on the Overview
+
+- **Why:** inventory plan I3; the cards had late and backorder links but the combined Overview showed only late counts, and Needs attention no late work.
+- **How:** `Operation` scopes `openWork()`, `late()`, `openBackorders()` are the one rule; the inventory cards, the "late" list view and the Overview headline use them (each had its own copy). Headline descriptions read "N late · M backorders" (backorders only when any). `InventoryHeadlineWidget::attention()` adds late deliveries and late receipts lines, each only for a user who may open that list, linking to its Late view. Seven locales.
+- **Benefit:** the Overview agrees with the cards; late customer deliveries surface where people look first.
+- **Trade-off / risk:** the backorders link (on the cards) still opens the all-backorders list, including done ones, as before.
+- **Verification actually run:** inventories `Dashboard` 7 passed (26 assertions, `aureuserp_testing_claude5`); see the release entry for the wider run.
+- **Rollback:** revert. No schema change.
+
 ## 2026-12-01, P2 batch: UF-034, UF-035, tax line check, Zoho empty entries, DEKAERP-1Q
 
 - **Why:** the P2 items left open by the 2026-11-30 upstream review, plus Sentry DEKAERP-1Q.

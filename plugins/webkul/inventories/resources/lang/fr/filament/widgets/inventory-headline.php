@@ -10,4 +10,7 @@ return [
     'stock-value'      => 'Valeur du stock',
     'stock-value-hint' => 'En stock au prix de revient',
     'ready-deliveries' => '{1} 1 livraison prête à valider|[2,*] :count livraisons prêtes à valider',
+    'backorders'       => '{1} 1 reliquat|[2,*] :count reliquats',
+    'late-receipts'    => '{1} 1 réception en retard|[2,*] :count réceptions en retard',
+    'late-deliveries'  => '{1} 1 livraison en retard|[2,*] :count livraisons en retard',
 ];

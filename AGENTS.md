@@ -2255,6 +2255,12 @@ log named):
     allow.
   - Test: support `Http/RefusedPageRedirectTest`.
 
+• Late and backorder work, 2026-12-01 (inventory I3): `Operation::late()`
+  and `Operation::openBackorders()` are the one rule for the inventory
+  cards, the "late" list view and the Overview figures. Do not write the
+  deadline condition again in a widget or a view. Test: inventories
+  `InventoryHeadlineTest` "shows late and backorder deliveries".
+
 • Reversal values and the reverse journal, 2026-12-01 (UF-035): reversal
   values go to `reverseMoves()` as one entry per move (`[$defaultValues]`);
   a bare array dropped the chosen date, journal and reference. The invoice

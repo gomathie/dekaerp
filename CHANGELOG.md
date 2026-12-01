@@ -10,6 +10,11 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Improvements
+
+- The Overview's **To receive** and **To deliver** figures also show backorders, for example "1 late · 1 backorder".
+- **Needs attention** lists late deliveries and late receipts, each linking to the late list.
+
 # CHANGELOG — v1.18.11 — 2026-12-01
 
 ### Fixes

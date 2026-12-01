@@ -10,4 +10,7 @@ return [
     'stock-value'      => 'Stock value',
     'stock-value-hint' => 'On hand at cost price',
     'ready-deliveries' => '{1} 1 delivery ready to validate|[2,*] :count deliveries ready to validate',
+    'backorders'       => '{1} 1 backorder|[2,*] :count backorders',
+    'late-receipts'    => '{1} 1 receipt late|[2,*] :count receipts late',
+    'late-deliveries'  => '{1} 1 delivery late|[2,*] :count deliveries late',
 ];

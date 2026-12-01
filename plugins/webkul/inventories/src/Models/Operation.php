@@ -2,6 +2,7 @@
 
 namespace Webkul\Inventory\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -224,6 +225,33 @@ class Operation extends Model
     public function saleOrder(): BelongsTo
     {
         return $this->belongsTo(SaleOrder::class, 'sale_order_id');
+    }
+
+    /**
+     * Still to be done: confirmed, waiting or ready. One rule for the
+     * inventory cards, the Overview figures and the "late" list (I3,
+     * 2026-12-01): each used to carry its own copy, and copies drift.
+     */
+    public function scopeOpenWork(Builder $query): Builder
+    {
+        return $query->whereIn('state', [OperationState::CONFIRMED, OperationState::WAITING, OperationState::ASSIGNED]);
+    }
+
+    /** Open work past its deadline or scheduled date, or flagged by a deadline issue. */
+    public function scopeLate(Builder $query): Builder
+    {
+        return $query->openWork()
+            ->where(function (Builder $query): void {
+                $query->where('has_deadline_issue', true)
+                    ->orWhereDate('deadline', '<', today())
+                    ->orWhereDate('scheduled_at', '<', today());
+            });
+    }
+
+    /** Open work that is the remainder of a partly done receipt or delivery. */
+    public function scopeOpenBackorders(Builder $query): Builder
+    {
+        return $query->openWork()->whereNotNull('back_order_id');
     }
 
     public function nextTransfersQuery()

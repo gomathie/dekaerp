@@ -33,7 +33,7 @@ Inventory is modelled on Odoo and is already broad:
 | TRACE365: Goods received from the purchase order | Shipped v1.18.4; per-company default v1.18.6 |
 | TRACE365: stock, cost and reorder minimum under Track inventory | Shipped v1.18.4; cost shown and create path tested v1.18.6 |
 | TRACE365: purchase orders in one list | Shipped v1.18.4 |
-| I3 dashboard | Mostly present already: headline (to receive, to deliver, low stock, stock value), operation-type cards, Overview section and card. Missing: late and backorder figures. Next. |
+| I3 dashboard | **Done 2026-12-01:** late and backorder figures on the Overview, late deliveries and receipts in Needs attention; one rule (`Operation::late()`, `openBackorders()`) for cards, lists and Overview. |
 | I4 stock reports | Next: stock ageing, balance per warehouse, forecast, slow movers in the Reporting cluster, with filters and export |
 | I7, I1, I2, I5, I8, I6, I9 to I12 | Not started; order per INV-D1 |
 

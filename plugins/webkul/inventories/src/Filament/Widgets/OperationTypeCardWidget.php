@@ -54,22 +54,12 @@ class OperationTypeCardWidget extends Component
 
     protected function getLateCount(): int
     {
-        return $this->baseQuery()
-            ->whereIn('state', [OperationState::ASSIGNED, OperationState::WAITING, OperationState::CONFIRMED])
-            ->where(function (Builder $query) {
-                $query->where('has_deadline_issue', true)
-                    ->orWhereDate('deadline', '<', today())
-                    ->orWhereDate('scheduled_at', '<', today());
-            })
-            ->count();
+        return $this->baseQuery()->late()->count();
     }
 
     protected function getBackOrderCount(): int
     {
-        return $this->baseQuery()
-            ->whereNotNull('back_order_id')
-            ->whereIn('state', [OperationState::CONFIRMED, OperationState::ASSIGNED, OperationState::WAITING])
-            ->count();
+        return $this->baseQuery()->openBackorders()->count();
     }
 
     protected function getTodoCount(): int

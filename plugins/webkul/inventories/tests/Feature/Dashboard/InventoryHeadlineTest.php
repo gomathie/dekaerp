@@ -69,7 +69,9 @@ it('lists the company\'s deliveries ready to validate in needs attention', funct
 
     $items = InventoryHeadlineWidget::attention();
 
-    expect($items)->toHaveCount(1)
+    // Late lines follow the ready line (I3); with nothing late they count 0
+    // and Needs attention leaves them out.
+    expect(collect($items)->where('count', '>', 0))->toHaveCount(1)
         ->and($items[0]['count'])->toBe(2)
         ->and((string) $items[0]['url'])->toContain('activeTableView=ready')
         ->and($items[0]['label'])->toBe(trans_choice('inventories::filament/widgets/inventory-headline.ready-deliveries', 2, ['count' => 2]))
@@ -135,4 +137,63 @@ it('counts low stock against the reorder minimum and values internal stock at co
     expect((fn () => $this->lowStockCount())->call($widget))->toBe(1)
         // 3 x 10 + 50 x 2; the customer location is excluded.
         ->and((fn () => $this->stockValue())->call($widget))->toBe(130.0);
+});
+
+/**
+ * I3 (2026-12-01): late and backorder figures. One rule with the inventory
+ * cards and the "late" list (Operation::late(), ::openBackorders()), so the
+ * Overview agrees with them. Done work and another company's work count for
+ * neither.
+ */
+it('shows late and backorder deliveries on the overview and in needs attention', function (): void {
+    $warehouse = InventoryHelper::warehouse();
+    $product = InventoryHelper::product();
+    $other = Company::factory()->create();
+
+    $late = InventoryHelper::delivery($warehouse, [[$product, 1]]);
+    $backorder = InventoryHelper::delivery($warehouse, [[$product, 2]]);
+    $doneLate = InventoryHelper::delivery($warehouse, [[$product, 3]]);
+    $elsewhere = InventoryHelper::delivery($warehouse, [[$product, 4]]);
+
+    $yesterday = now()->subDay();
+    $tomorrow = now()->addDay();
+
+    Operation::withoutGlobalScopes()->whereKey([$late->id, $backorder->id, $doneLate->id, $elsewhere->id])
+        ->update(['state' => OperationState::CONFIRMED, 'scheduled_at' => $tomorrow, 'deadline' => null, 'has_deadline_issue' => false]);
+    Operation::withoutGlobalScopes()->whereKey([$late->id, $doneLate->id, $elsewhere->id])->update(['scheduled_at' => $yesterday]);
+    Operation::withoutGlobalScopes()->whereKey($backorder->id)->update(['back_order_id' => $doneLate->id]);
+    Operation::withoutGlobalScopes()->whereKey($doneLate->id)->update(['state' => OperationState::DONE]);
+    Operation::withoutGlobalScopes()->whereKey($elsewhere->id)->update(['company_id' => $other->id]);
+
+    $user = CompanyHelper::actingAsCompanyUser(InventoryHelper::company(), ['page_inventory_overview', 'view_any_inventory_delivery']);
+    $user->forceFill(['resource_permission' => PermissionType::GLOBAL])->saveQuietly();
+
+    $stats = (new InventoryHeadlineWidget)->headlineStats([]);
+
+    expect((string) $stats[1]->getDescription())->toBe('1 late · 1 backorder');
+
+    $lateLine = collect(InventoryHeadlineWidget::attention())
+        ->firstWhere('label', trans_choice('inventories::filament/widgets/inventory-headline.late-deliveries', 1, ['count' => 1]));
+
+    expect($lateLine)->not->toBeNull()
+        ->and($lateLine['count'])->toBe(1)
+        ->and((string) $lateLine['url'])->toContain('activeTableView=late');
+});
+
+it('shows only the late receipts line to someone who may open receipts but not deliveries', function (): void {
+    $warehouse = InventoryHelper::warehouse();
+    $product = InventoryHelper::product();
+
+    $receipt = InventoryHelper::receipt($warehouse, [[$product, 1]]);
+    Operation::withoutGlobalScopes()->whereKey($receipt->id)
+        ->update(['state' => OperationState::ASSIGNED, 'scheduled_at' => now()->subDays(2)]);
+
+    $user = CompanyHelper::actingAsCompanyUser(InventoryHelper::company(), ['page_inventory_overview', 'view_any_inventory_receipt']);
+    $user->forceFill(['resource_permission' => PermissionType::GLOBAL])->saveQuietly();
+
+    $items = InventoryHeadlineWidget::attention();
+
+    expect($items)->toHaveCount(1)
+        ->and($items[0]['label'])->toBe(trans_choice('inventories::filament/widgets/inventory-headline.late-receipts', 1, ['count' => 1]))
+        ->and((string) $items[0]['url'])->toContain('activeTableView=late');
 });
