@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.23 — 2026-12-02
+
+### Improvements
+
+- **Inventory › Settings › Stock valuation** shows whether a company records stock value as goods move, and lets DEKA staff switch a company over after reviewing its product costs.
+
 # CHANGELOG — v1.18.22 — 2026-12-02
 
 ### Improvements
