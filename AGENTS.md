@@ -1138,6 +1138,12 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
   another local project holds the port. Use
   `FORWARD_PGSQL_PORT=5436 docker compose up -d pgsql`; don't stop the other
   project.
+• **A new migration file must be named in its plugin's `hasMigrations([...])`
+  list** (2026-12-01). Unlisted, it never runs: tests that `require` the file
+  still pass, the deploy's `migrate` skips it, and production silently keeps
+  the old data (v1.18.17 shipped UF-003 this way; v1.18.18 fixed it). Run
+  support `Plugins/MigrationRegistrationTest` whenever you add one, and after a
+  data migration ships, confirm it with a read-only production query.
 • New plugin namespace: regenerate the autoloader as root, without scripts:
     docker run --rm -v "$(pwd -W):/var/www/html" -w /var/www/html --entrypoint composer sail-8.4/app dump-autoload --no-scripts
   With scripts, `package:discover` hangs for 300 s (no DB network).
