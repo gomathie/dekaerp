@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.14 — 2026-12-01
+
 ### Improvements
 
 - **Record payment** shows **Reference** beside the payment date, for a bank, cheque or Mobile Money transaction number. It was under More options as "Memo".
