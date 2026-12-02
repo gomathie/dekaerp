@@ -84,6 +84,12 @@ it('settles the invoice in full and books the bank charges as an expense', funct
         ->and(round($feeBalance, 2))->toBe(5.0)
         // The next payment starts on the account used here.
         ->and(QuickPayment::defaultBankChargeAccountId((int) $invoice->company_id))->toBe($fees->id);
+
+    // And the next Record payment still opens: the lookup once loaded the
+    // settled register, whose retrieved hook threw.
+    Livewire::test(EditInvoice::class, ['record' => bankChargesInvoice()->id])
+        ->mountAction(PayAction::class)
+        ->assertActionMounted(PayAction::class);
 });
 
 it('refuses bank charges on a part payment, so the rest of the invoice is not written off', function () {

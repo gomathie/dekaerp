@@ -268,7 +268,11 @@ class QuickPayment
     {
         $allowed = array_keys(static::bankChargeAccounts($companyId));
 
-        $last = PaymentRegister::query()->withoutGlobalScopes()
+        // toBase(): a plain value, never a hydrated register. Loading one
+        // runs its retrieved hook, which recomputes its batches and throws
+        // once the invoice it paid is settled, so after one payment with bank
+        // charges every later Record payment form failed to open.
+        $last = PaymentRegister::query()->withoutGlobalScopes()->toBase()
             ->where('company_id', $companyId)
             ->where('payment_difference_handling', 'reconcile')
             ->whereIn('writeoff_account_id', $allowed ?: [0])
