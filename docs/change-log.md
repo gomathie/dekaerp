@@ -6,7 +6,7 @@
 - **How:** (A) menu labels and list hints renamed in 7 locales: "Bills to pay" (invoices paid later, and goods for stock) and "Paid expenses" (money already spent; "Not paid yet? Use Bills to pay"); the expense-account hint points to Bills to pay. (B) `Invoice\Filament\Clusters\Vendors\Actions\RecordCostAction`, on both lists: "What is it?" (goods for stock / a service or running cost), then, for a service, "Have you paid it already?"; it opens the bill or expense create page (`destination()`, the one rule). Shown only to someone who may create both; each create page still checks its own permission. Lists, forms and postings unchanged.
 - **Benefit:** staff answer two plain questions instead of choosing between two names.
 - **Trade-off / risk:** labels only change words people already learned (CHANGELOG says so). The button is a navigation helper; it grants nothing.
-- **Verification actually run:** see the release entry.
+- **Verification actually run:** invoices `Expenses/ExpenseResourceTest`: 17 passed, 93 assertions, with 3 new ("sends goods for stock and unpaid costs to a bill ...", "opens the expense form for a paid electricity bill ...", "offers record a cost only to someone who may make both ...") and the pinned naming test inverted on purpose (`aureuserp_testing_claude11`). `php -l` on all 21 touched invoices files; Pint. Shipped with step 3 as v1.18.28.
 - **Rollback:** revert.
 
 ## 2026-12-02, perpetual companies: bill price differences go into stock value (I1 step 3)

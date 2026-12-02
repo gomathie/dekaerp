@@ -10,6 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.28 — 2026-12-02
+
+### Improvements
+
+- **Bills to pay and Paid expenses:** the two cost menus are now named by what matters, whether you still owe the money. "Supplier bills (pay later)" is now **Bills to pay** (invoices you pay later, and goods for stock) and "Expenses (paid now)" is now **Paid expenses** (money already spent, such as fuel or prepaid electricity).
+- **Record a cost:** not sure which to use? Press **Record a cost** on either list. It asks whether it is goods for stock and whether you have paid already, then opens the right form. A monthly electricity bill you pay later is a bill; prepaid units you have already bought are an expense.
+- **Companies that record stock value as goods move:** when a supplier bill charges more or less than the goods were received at, the difference now goes into your stock value (or into cost of goods sold for goods already sold), so stock value follows what you actually paid.
+
 # CHANGELOG — v1.18.27 — 2026-12-02
 
 ### Fixes
