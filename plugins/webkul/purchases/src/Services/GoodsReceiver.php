@@ -53,6 +53,33 @@ class GoodsReceiver
             ]);
         }
 
+        return $this->completeReceipts($order);
+    }
+
+    /**
+     * Receives an order made from a confirmed vendor bill (OrderFromBill).
+     * The person confirming the bill may not hold the purchase order's update
+     * permission, and the order is theirs only by derivation: the confirmed
+     * bill is the authority. Module and state checks stay.
+     *
+     * @return array{received: int, left_open: list<string>}
+     */
+    public function receiveFromBill(Order $order): array
+    {
+        PurchasesAccess::assertForCompany((int) $order->company_id);
+
+        if (! in_array($order->state, [OrderState::PURCHASE, OrderState::DONE], true)) {
+            return ['received' => 0, 'left_open' => []];
+        }
+
+        return $this->completeReceipts($order);
+    }
+
+    /**
+     * @return array{received: int, left_open: list<string>}
+     */
+    protected function completeReceipts(Order $order): array
+    {
         if (! Package::isPluginInstalled('inventories')) {
             return ['received' => 0, 'left_open' => []];
         }

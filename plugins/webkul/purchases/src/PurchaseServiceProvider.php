@@ -28,6 +28,7 @@ use Webkul\Purchase\Filament\Admin\Pages\Purchases;
 use Webkul\Purchase\Filament\Admin\Widgets\PurchaseHeadlineWidget;
 use Webkul\Purchase\Listeners\ComputePurchaseOrderFromMoveListener;
 use Webkul\Purchase\Listeners\ComputePurchaseOrderListener;
+use Webkul\Purchase\Listeners\SyncOrderFromBillListener;
 use Webkul\Purchase\Livewire\Customer\ListProducts;
 use Webkul\Purchase\Livewire\OrderSummary;
 use Webkul\Purchase\Models\Order;
@@ -139,6 +140,14 @@ class PurchaseServiceProvider extends PackageServiceProvider
         Event::listen(
             [MoveConfirmed::class, MoveCancelled::class, MoveDrafted::class, MoveReversed::class],
             ComputePurchaseOrderFromMoveListener::class,
+        );
+
+        // A bill for stocked goods without a purchase order, in a company
+        // that values stock as it moves: confirming it makes and receives an
+        // order, so the goods reach stock value (OrderFromBill, I1).
+        Event::listen(
+            [MoveConfirmed::class, MoveCancelled::class, MoveDrafted::class],
+            SyncOrderFromBillListener::class,
         );
 
         $this->contributeProductSchema();

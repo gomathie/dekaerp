@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, perpetual companies: a goods bill without a purchase order receives its goods
+
+- **Why:** I1 guard rails part 2 (user, 2026-12-02: "continue with the next steps"). In a perpetual company a bill for stocked goods books them to Stock Interim (Received); only a receipt moves them into stock value. A bill entered without a purchase order had no receipt, so the goods never reached stock and Interim kept the amount.
+- **How:** new `Purchase\Services\OrderFromBill`, called by `SyncOrderFromBillListener` on `MoveConfirmed`/`MoveCancelled`/`MoveDrafted`. On confirm of a posted IN_INVOICE whose company is perpetual (`StockValuation::isPerpetual()`) and entitled to Purchases (company grant, not actor), with no live linked order and no line pointing at one: a purchase order is made from the storable lines (price net of discount, discount 0, taxes copied, origin = bill number, receipt type of the company's warehouse read scope-free), each bill line gets `purchase_order_line_id`, the bill is attached, and the order is confirmed through new `OrderWorkflow::approveFromBill()` (no approval threshold: the bill is the approval). When `purchases_company_settings.goods_received_on_confirm` is on, `GoodsReceiver::receiveFromBill()` completes the receipt (module and state checks kept; no purchase-order update permission check, because the bill's confirmation is the authority). Cancel or reset cancels that order only while nothing was received.
+- **Benefit:** stock, its value and Stock Interim stay right when goods are bought without a purchase order.
+- **Trade-off / risk:** periodic companies unchanged. A company with no warehouse gets no order. A foreign-currency bill's receipt converts at today's rate (existing `OrderLine::getInventoryMovePriceUnit()` behaviour), so a small difference can remain in Interim until price differences go into stock value (next I1 slice). Lot- or serial-tracked goods leave the receipt open for the warehouse.
+- **Verification actually run:** purchases `Workflows/OrderFromBillTest` (6 new) + `GoodsReceivedTest` + `OrderBillingTest` + inventories `Workflows/StockValuationTest`: 32 passed, 119 assertions (`aureuserp_testing_claude11`). Pint on the touched files. Shipped as v1.18.25.
+- **Rollback:** revert. Orders already made stay as ordinary purchase orders.
+
 ## 2026-12-02, perpetual companies: a goods invoice always makes its order and delivery
 
 - **Why:** user, 2026-12-02 ("yes to both"): TRACE365 is perpetual, where cost of goods sold comes from the delivery. INV/2026/00017 had no sales order, so it would book revenue with no cost.
