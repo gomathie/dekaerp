@@ -3,10 +3,14 @@
 namespace Webkul\Purchase\Filament;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Select;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Webkul\Account\Filament\Resources\BillResource\Support\BillSchemaRegistry;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Models\MoveLine;
@@ -14,9 +18,11 @@ use Webkul\PluginManager\Package;
 use Webkul\Purchase\Enums\OrderState;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\OrderResource\Actions\GoodsReceivedAction;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrderResource;
+use Webkul\Purchase\Models\LandedCost;
 use Webkul\Purchase\Models\OrderLine;
 use Webkul\Purchase\Models\PurchaseOrder;
 use Webkul\Purchase\Services\GoodsReceiver;
+use Webkul\Purchase\Services\LandedCosts;
 use Webkul\Purchase\Support\PurchasesAccess;
 
 /**
@@ -56,8 +62,72 @@ class BillContributions
         BillSchemaRegistry::infolist('general.after', fn (): array => Package::isPluginInstalled('purchases') ? [
             static::linkedOrderEntry(),
             static::goodsEntry(),
+            static::landedCostsEntry(),
             static::goodsReceivedActions(),
         ] : []);
+    }
+
+    /**
+     * Landed costs added from this bill (I2): amount and shipments, so the
+     * bill says where its freight or duty went.
+     */
+    protected static function landedCostsEntry(): TextEntry
+    {
+        return TextEntry::make('purchase_landed_costs')
+            ->label(__(LandedCosts::LANG.'.applied'))
+            ->icon('heroicon-o-truck')
+            ->state(fn (Move $record): array => app(LandedCosts::class)->activeFor($record)
+                ->map(fn (LandedCost $landedCost): string => number_format($landedCost->amount, 2).' → '.$landedCost->orders->pluck('name')->implode(', '))
+                ->all())
+            ->listWithLineBreaks()
+            ->visible(fn (Move $record): bool => static::applies($record) && app(LandedCosts::class)->activeFor($record)->isNotEmpty());
+    }
+
+    /**
+     * "Add to stock cost" (I2, user 2026-12-02): the bill's freight, duty or
+     * clearing lines go into the stock cost of the shipment(s) they belong
+     * to. Every rule is in LandedCosts; this only asks and reports.
+     */
+    protected static function addLandedCostAction(): Action
+    {
+        return Action::make('billAddLandedCost')
+            ->label(__(LandedCosts::LANG.'.label'))
+            ->icon('heroicon-o-plus-circle')
+            ->color('gray')
+            ->modalHeading(__(LandedCosts::LANG.'.heading'))
+            ->modalDescription(__(LandedCosts::LANG.'.description'))
+            ->modalSubmitActionLabel(__(LandedCosts::LANG.'.submit'))
+            ->schema(fn (Move $record): array => [
+                CheckboxList::make('lines')
+                    ->label(__(LandedCosts::LANG.'.lines'))
+                    ->options(app(LandedCosts::class)->chargeLines($record)
+                        ->mapWithKeys(fn (MoveLine $line): array => [$line->getKey() => trim(($line->name ?: '—').' · '.number_format((float) $line->balance, 2))])
+                        ->all())
+                    ->default(app(LandedCosts::class)->chargeLines($record)->modelKeys())
+                    ->required(),
+                Select::make('orders')
+                    ->label(__(LandedCosts::LANG.'.orders'))
+                    ->helperText(__(LandedCosts::LANG.'.orders-hint'))
+                    ->multiple()
+                    ->searchable()
+                    ->options(app(LandedCosts::class)->shipmentOptions($record))
+                    ->default(app(LandedCosts::class)->defaultShipments($record))
+                    ->required(),
+            ])
+            ->visible(fn (Move $record): bool => static::applies($record)
+                && app(LandedCosts::class)->offered($record)
+                && app(LandedCosts::class)->mayApply($record))
+            ->action(function (Move $record, array $data): void {
+                try {
+                    app(LandedCosts::class)->apply($record, (array) ($data['lines'] ?? []), (array) ($data['orders'] ?? []));
+                } catch (ValidationException $exception) {
+                    Notification::make()->danger()->body(collect($exception->errors())->flatten()->first())->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title(__(LandedCosts::LANG.'.done'))->send();
+            });
     }
 
     protected static function linkedOrderEntry(): TextEntry
@@ -111,6 +181,7 @@ class BillContributions
                         GoodsReceivedAction::receiveAndReport($order);
                     }
                 }),
+            static::addLandedCostAction(),
         ])->key('purchaseOrderGoods');
     }
 

@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, landed costs: freight, duty and clearing into stock cost (I2)
+
+- **Why:** inventory plan I2 (user, 2026-12-02: "I2 landed costs"; decisions: entered on the supplier bill, shared by value, "every order has its landed costs, duties and etc"). Importers' stock value and margin left out freight and duty, which sat in expenses.
+- **How:** `Purchase\Services\LandedCosts` (every rule): offered on a posted IN_INVOICE in a perpetual company with Purchases granted; the user must be allowed to update the bill (`Invoice\Models\Bill` policy, re-checked in `apply()`); charge lines are product-type lines without a stocked product, positive, not already added; shipments are the company's confirmed orders with a done receipt (the bill's own preselected). Under a bill row lock, each line becomes a `purchases_landed_costs` row (company = bill's; amount = line balance in company currency; the line's account kept) with its orders in `purchases_landed_cost_orders`, and `StockValuation::recordLandedCost()` shares it by the orders' received layer values (remainder to the last product), splits each share between stock on hand and goods sold like a price difference, writes `landed_cost` layers (`landed_cost_id`, new inventories column) and one entry through `postCostCorrection()`: Dr Stock Valuation, Dr Cost of Goods Sold, Cr the charge's own account. `ReverseLandedCostsListener` (MoveDrafted/MoveCancelled) calls `reverseForBill()`: opposite layers and entry dated today, `reversed_at` set; the line may be added again. Bill view: "Added to stock cost" entry and "Add to stock cost" action (charges ticked, shipment select) in `BillContributions`. Migrations `purchases 2026_12_02_000001`, `inventories 2026_12_02_000002`, both registered. 7 locales.
+- **Benefit:** stock value, average cost and gross margin include what it cost to land the goods; the expense is not counted twice.
+- **Trade-off / risk:** shares use the received value (receipts net of returns to vendor), not weight or volume; a reversal takes back exactly what was posted even if some goods were sold since (the sold part then comes back out of Cost of Goods Sold). Periodic companies: not offered.
+- **Verification actually run:** see the release entry.
+- **Rollback:** revert code and both migrations; landed costs already posted stay as entries and layers.
+
 ## 2026-12-02, the purchase order and its goods on the vendor bill (U111)
 
 - **Why:** user, 2026-12-02 ("do the bill to purchase order link next"; decisions: any bill linked to an order, with a Goods received button). A bill that made its own order (OrderFromBill, v1.18.25) did so silently, and a bill made from an order did not say which.
