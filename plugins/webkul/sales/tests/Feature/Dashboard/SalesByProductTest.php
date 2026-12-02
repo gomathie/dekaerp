@@ -5,7 +5,9 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Webkul\Inventory\Models\Location;
+use Webkul\Inventory\Models\Move as InventoryMove;
 use Webkul\Inventory\Models\ProductQuantity;
+use Webkul\Inventory\Models\ValuationLayer;
 use Webkul\PluginManager\Support\PluginAccess;
 use Webkul\Sale\Filament\Clusters\Reporting\Pages\SalesByProduct;
 use Webkul\Sale\Models\ProductForecast;
@@ -309,4 +311,74 @@ it('refuses a forecast for another company\'s product', function (): void {
         ->toThrow(ModelNotFoundException::class);
 
     expect(ProductForecast::query()->withoutGlobalScopes()->where('product_id', $foreign->getKey())->exists())->toBeFalse();
+});
+
+/**
+ * Gross margin (I1 reports, 2026-12-02): a row's cost is what its deliveries
+ * were booked at (valuation layers, perpetual companies), else the product's
+ * cost price; margin is sales less cost, and a row without a cost has none.
+ */
+it('costs a delivered order line at its booked cost and an invoice line at the cost price', function (): void {
+    TestBootstrapHelper::ensurePluginInstalled('inventories');
+
+    $company = Company::factory()->create();
+    $user = CompanyHelper::actingAsCompanyUser($company, ['page_sale_sales_by_product']);
+
+    $product = SaleHelper::product(['company_id' => $company->getKey(), 'cost' => 12]);
+    $partner = SaleHelper::partner();
+
+    $moveId = DB::table('accounts_account_moves')->insertGetId([
+        'company_id'          => $company->getKey(),
+        'partner_id'          => $partner->getKey(),
+        'name'                => 'INV/MARGIN/1',
+        'move_type'           => 'out_invoice',
+        'state'               => 'posted',
+        'date'                => now()->toDateString(),
+        'invoice_date'        => now()->toDateString(),
+        'amount_total'        => 80,
+        'amount_total_signed' => 80,
+        'creator_id'          => $user->getKey(),
+        'created_at'          => now(),
+        'updated_at'          => now(),
+    ]);
+    DB::table('accounts_account_move_lines')->insert([
+        'move_id'        => $moveId,
+        'company_id'     => $company->getKey(),
+        'currency_id'    => SaleHelper::currency()->getKey(),
+        'product_id'     => $product->getKey(),
+        'display_type'   => 'product',
+        'quantity'       => 4,
+        'price_subtotal' => 80,
+        'price_total'    => 80,
+        'created_at'     => now(),
+        'updated_at'     => now(),
+    ]);
+
+    $order = SaleHelper::order(['company_id' => $company->getKey(), 'user_id' => $user->getKey()]);
+    $line = SaleHelper::line($order, $product, 3, 20);
+    SaleHelper::compute($order);
+    DB::table('sales_orders')->where('id', $order->getKey())->update(['state' => 'sale', 'name' => 'SO/MARGIN/1']);
+
+    // Delivered at a booked cost of 10 each, not the product's 12.
+    $delivery = InventoryMove::withoutEvents(fn () => InventoryMove::factory()->create([
+        'company_id' => $company->getKey(), 'product_id' => $product->getKey(), 'sale_order_line_id' => $line->getKey(),
+    ]));
+    $layer = new ValuationLayer([
+        'product_id' => $product->getKey(), 'move_id' => $delivery->getKey(), 'kind' => ValuationLayer::DELIVERY,
+        'quantity'   => -3, 'unit_cost' => 10, 'value' => -30,
+    ]);
+    $layer->company_id = $company->getKey();
+    $layer->save();
+
+    $rows = SalesByProduct::rowsQuery()->get()->keyBy('document');
+
+    expect((float) $rows['INV/MARGIN/1']->cost)->toBe(48.0)
+        ->and(SalesByProduct::marginOf($rows['INV/MARGIN/1']->untaxed, $rows['INV/MARGIN/1']->cost))->toBe(32.0)
+        ->and(SalesByProduct::marginPercentOf($rows['INV/MARGIN/1']->untaxed, $rows['INV/MARGIN/1']->cost))->toBe(40.0)
+        ->and((float) $rows['SO/MARGIN/1']->cost)->toBe(30.0)
+        ->and(SalesByProduct::marginOf($rows['SO/MARGIN/1']->untaxed, $rows['SO/MARGIN/1']->cost))->toBe(30.0)
+        ->and(SalesByProduct::marginOf(50, null))->toBeNull();
+
+    FilamentHelper::bootAdminPanel();
+    Livewire::test(SalesByProduct::class)->call('showReport')->assertOk()->assertSee(__('sales::filament/clusters/reporting.by-product.columns.gross-margin'));
 });

@@ -10,6 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.29 — 2026-12-02
+
+### Improvements
+
+- **Sales by product: Cost, Gross margin and Margin %.** Each line now shows what the goods cost and what you earned on them, with totals. For companies that record stock value as goods move, the cost is what the delivery was booked at; otherwise it is the product's cost price.
+- **Supplier bills show their purchase order.** A bill now names the purchase order it belongs to (a link) and says whether the goods have arrived. If they have not, press **Goods received** on the bill.
+- **"Paid expenses" is now simply "Expenses".** "Bills to pay" stays for costs you will pay later.
+
 # CHANGELOG — v1.18.28 — 2026-12-02
 
 ### Improvements

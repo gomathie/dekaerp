@@ -5,7 +5,7 @@ return [
 
     'navigation' => [
         'title' => 'Gastos',
-        'label' => 'Gastos pagados',
+        'label' => 'Gastos',
         'hint'  => 'Dinero ya gastado: combustible, electricidad prepago, saldo telefónico, alquiler en efectivo. Se guarda y se contabiliza al instante. ¿Aún no pagado? Use Facturas por pagar.',
     ],
 

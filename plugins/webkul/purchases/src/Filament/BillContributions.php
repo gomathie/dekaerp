@@ -1,0 +1,170 @@
+<?php
+
+namespace Webkul\Purchase\Filament;
+
+use Filament\Actions\Action;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Actions;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+use Webkul\Account\Filament\Resources\BillResource\Support\BillSchemaRegistry;
+use Webkul\Account\Models\Move;
+use Webkul\Account\Models\MoveLine;
+use Webkul\PluginManager\Package;
+use Webkul\Purchase\Enums\OrderState;
+use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\OrderResource\Actions\GoodsReceivedAction;
+use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrderResource;
+use Webkul\Purchase\Models\OrderLine;
+use Webkul\Purchase\Models\PurchaseOrder;
+use Webkul\Purchase\Services\GoodsReceiver;
+use Webkul\Purchase\Support\PurchasesAccess;
+
+/**
+ * The purchase order and its goods on the vendor bill view (U111, user
+ * 2026-12-02: "any bill linked to an order", with a Goods received button).
+ * A bill that made its own order (OrderFromBill) did so silently; a bill made
+ * from an order did not say which. Contributed through BillSchemaRegistry
+ * because Accounts must not reference Purchases.
+ *
+ * Orders are read through their own scopes: someone who may not see an order
+ * sees no entry, rather than its number. Receiving goes through GoodsReceiver,
+ * the same rule as the order's own button, which re-checks the module, the
+ * order's state and the user's right to change the order.
+ *
+ * Registered from PurchaseServiceProvider.
+ */
+class BillContributions
+{
+    public const LANG = 'purchases::filament/contributions/bill';
+
+    /**
+     * packageBooted() can run more than once and the registry is static, so
+     * this must land only once or the entries are rendered twice.
+     */
+    protected static bool $registered = false;
+
+    public static function register(): void
+    {
+        if (static::$registered) {
+            return;
+        }
+
+        static::$registered = true;
+
+        // Checked when the view is built: registration runs at boot for every
+        // installation, and Purchases' tables exist only once it is installed.
+        BillSchemaRegistry::infolist('general.after', fn (): array => Package::isPluginInstalled('purchases') ? [
+            static::linkedOrderEntry(),
+            static::goodsEntry(),
+            static::goodsReceivedActions(),
+        ] : []);
+    }
+
+    protected static function linkedOrderEntry(): TextEntry
+    {
+        return TextEntry::make('linked_purchase_orders')
+            ->label(__(self::LANG.'.linked-order.label'))
+            ->icon('heroicon-o-shopping-cart')
+            ->state(fn (Move $record): array => static::linkedOrders($record)->pluck('name')->all())
+            ->url(function (Move $record): ?string {
+                $order = static::linkedOrders($record)->first();
+
+                return $order && Gate::allows('view', $order)
+                    ? PurchaseOrderResource::getUrl('view', ['record' => $order])
+                    : null;
+            })
+            ->badge()
+            ->visible(fn (Move $record): bool => static::applies($record) && static::linkedOrders($record)->isNotEmpty());
+    }
+
+    /**
+     * Whether the goods have come in: waiting while any linked order has an
+     * open receipt. Hidden for services and without Inventory.
+     */
+    protected static function goodsEntry(): TextEntry
+    {
+        return TextEntry::make('purchase_order_goods')
+            ->label(__(self::LANG.'.goods.label'))
+            ->icon('heroicon-o-archive-box')
+            ->badge()
+            ->state(fn (Move $record): string => static::waitingOrders($record)->isNotEmpty()
+                ? __(self::LANG.'.goods.waiting')
+                : __(self::LANG.'.goods.received'))
+            ->color(fn (Move $record): string => static::waitingOrders($record)->isNotEmpty() ? 'warning' : 'success')
+            ->visible(fn (Move $record): bool => static::applies($record) && static::hasReceipts($record));
+    }
+
+    protected static function goodsReceivedActions(): Actions
+    {
+        return Actions::make([
+            Action::make('billGoodsReceived')
+                ->label(__('purchases::filament/admin/clusters/orders/resources/order/actions/goods-received.label'))
+                ->icon('heroicon-o-archive-box-arrow-down')
+                ->color('success')
+                ->requiresConfirmation()
+                ->modalDescription(__(self::LANG.'.goods.confirm'))
+                ->visible(fn (Move $record): bool => static::applies($record) && static::receivableOrders($record)->isNotEmpty())
+                ->action(function (Move $record): void {
+                    // GoodsReceiver re-checks module, state and the right to
+                    // change each order: visibility is not authorization.
+                    foreach (static::receivableOrders($record) as $order) {
+                        GoodsReceivedAction::receiveAndReport($order);
+                    }
+                }),
+        ])->key('purchaseOrderGoods');
+    }
+
+    protected static function applies(Move $record): bool
+    {
+        return $record->isPurchaseDocument() && PurchasesAccess::enabledForCompany((int) $record->company_id);
+    }
+
+    /**
+     * Orders the bill pays for, whether it was made from them (bill lines
+     * point at their lines, Biller) or made them (OrderFromBill, also
+     * attached); cancelled ones left out.
+     *
+     * @return Collection<int, PurchaseOrder>
+     */
+    protected static function linkedOrders(Move $record): Collection
+    {
+        $fromLines = OrderLine::query()
+            ->whereIn('id', MoveLine::query()->where('move_id', $record->getKey())->whereNotNull('purchase_order_line_id')->select('purchase_order_line_id'))
+            ->select('order_id');
+
+        return PurchaseOrder::query()
+            ->where(fn ($query) => $query
+                ->whereHas('accountMoves', fn ($moves) => $moves->whereKey($record->getKey()))
+                ->orWhereIn('id', $fromLines))
+            ->where('state', '!=', OrderState::CANCELED)
+            ->orderBy('id')
+            ->get(['id', 'name', 'company_id', 'state']);
+    }
+
+    protected static function hasReceipts(Move $record): bool
+    {
+        return Package::isPluginInstalled('inventories')
+            && static::linkedOrders($record)->contains(fn (PurchaseOrder $order): bool => $order->operations()->exists());
+    }
+
+    /** @return Collection<int, PurchaseOrder> */
+    protected static function waitingOrders(Move $record): Collection
+    {
+        if (! Package::isPluginInstalled('inventories')) {
+            return collect();
+        }
+
+        $receiver = app(GoodsReceiver::class);
+
+        return static::linkedOrders($record)
+            ->filter(fn (PurchaseOrder $order): bool => in_array($order->state, [OrderState::PURCHASE, OrderState::DONE], true)
+                && $receiver->hasOpenReceipts($order))
+            ->values();
+    }
+
+    /** Waiting orders this user may change: only then is the button offered. */
+    protected static function receivableOrders(Move $record): Collection
+    {
+        return static::waitingOrders($record)->filter(fn (PurchaseOrder $order): bool => Gate::allows('update', $order))->values();
+    }
+}

@@ -41,7 +41,7 @@ class BillResource extends BaseBillResource
     }
 
     /**
-     * "Bills to pay" beside "Paid expenses" (user, 2026-12-02; was "Supplier
+     * "Bills to pay" beside "Expenses" (user, 2026-12-02; was "Supplier
      * bills (pay later)" from 2026-11-30): staff read "supplier bill" as
      * anything a supplier sends, electricity included. The name says the
      * one thing that decides: whether it is still owed.

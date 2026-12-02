@@ -1,5 +1,10 @@
 # Reports and payment flow usability
 
+**Completed 2026-12-02** (checked against the change log; moved from
+`docs/planned/` as #9). R-2 shipped with backlog A, R-3's proposals U95–U100
+with backlog B, R-4 with the statement template, R-5 in v1.17.8; all live
+before v1.18.28. *Superseded:* the 2026-11-25 status below ("being built").
+
 Status (2026-11-25): **nearly done.** In production: R-1 (decided), R-6,
 R-7 (including "Unused amount", which shipped with v1.17.0: the "Not
 built" note in R-7 below is superseded), R-8, R-9 (complete; sales lists

@@ -288,8 +288,10 @@ it('names expenses and supplier bills apart in the menu and on their lists', fun
     // Both sit in the same vendor menu (user, 2026-11-30): one is money
     // already paid, the other is owed and paid later. Renamed on purpose
     // 2026-12-02 (user, TRACE365 and HiTrace): "Supplier bills" read as
-    // anything a supplier sends, so the names now say whether it is owed.
-    expect(ExpenseResource::getNavigationLabel())->toBe('Paid expenses')
+    // anything a supplier sends, so "Bills to pay" says it is owed. The
+    // other is plain "Expenses" (user, same day: Zoho's word; its hint says
+    // the money is already spent).
+    expect(ExpenseResource::getNavigationLabel())->toBe('Expenses')
         ->and(BillResource::getNavigationLabel())->toBe('Bills to pay')
         ->and(ExpenseResource::getPluralModelLabel())->toBe('Expenses');
 
