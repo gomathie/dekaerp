@@ -205,7 +205,12 @@ class StockReports
         $at = 'inventories_valuation_layers.created_at';
         $quantity = 'inventories_valuation_layers.quantity';
         $value = 'inventories_valuation_layers.value';
-        $inPeriod = "{$at} >= ? AND {$at} <= ?";
+        // The opening layers booked at the switch are stock the company
+        // already held, not goods that came in: they count as opening value
+        // for any period that reaches them (TRACE365's opening layer is dated
+        // the switch day, and December showed it as "In").
+        $opening = "inventories_valuation_layers.kind = '".ValuationLayer::OPENING."'";
+        $inPeriod = "{$at} >= ? AND {$at} <= ? AND NOT ({$opening})";
 
         $rows = ValuationLayer::query()
             ->join('products_products', 'products_products.id', '=', 'inventories_valuation_layers.product_id')
@@ -218,8 +223,8 @@ class StockReports
                 .'products_products.name as product_name, '
                 .'products_categories.name as category_name, '
                 .'products_products.category_id as category_id, '
-                ."SUM(CASE WHEN {$at} < ? THEN {$quantity} ELSE 0 END) as opening_quantity, "
-                ."SUM(CASE WHEN {$at} < ? THEN {$value} ELSE 0 END) as opening_value, "
+                ."SUM(CASE WHEN {$at} < ? OR {$opening} THEN {$quantity} ELSE 0 END) as opening_quantity, "
+                ."SUM(CASE WHEN {$at} < ? OR {$opening} THEN {$value} ELSE 0 END) as opening_value, "
                 ."SUM(CASE WHEN {$inPeriod} AND {$quantity} > 0 THEN {$quantity} ELSE 0 END) as in_quantity, "
                 ."SUM(CASE WHEN {$inPeriod} AND {$quantity} > 0 THEN {$value} ELSE 0 END) as in_value, "
                 ."SUM(CASE WHEN {$inPeriod} AND {$quantity} < 0 THEN -{$quantity} ELSE 0 END) as out_quantity, "
