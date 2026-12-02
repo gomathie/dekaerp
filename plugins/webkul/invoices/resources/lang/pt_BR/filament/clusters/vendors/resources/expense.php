@@ -5,7 +5,7 @@ return [
 
     'navigation' => [
         'title' => 'Despesas',
-        'label' => 'Despesas pagas',
+        'label' => 'Despesas',
         'hint'  => 'Dinheiro já gasto: combustível, energia pré-paga, crédito de celular, aluguel em dinheiro. Salvo e lançado na hora. Ainda não pagou? Use Contas a pagar.',
     ],
 

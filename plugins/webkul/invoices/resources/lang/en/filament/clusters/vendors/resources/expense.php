@@ -5,7 +5,7 @@ return [
 
     'navigation' => [
         'title' => 'Expenses',
-        'label' => 'Paid expenses',
+        'label' => 'Expenses',
         'hint'  => 'Money already spent: fuel, prepaid electricity, airtime, rent paid in cash. Saved and booked at once. Not paid yet? Use Bills to pay.',
     ],
 

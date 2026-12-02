@@ -5,7 +5,7 @@ return [
 
     'navigation' => [
         'title' => 'Dépenses',
-        'label' => 'Dépenses payées',
+        'label' => 'Dépenses',
         'hint'  => 'Argent déjà dépensé : carburant, électricité prépayée, crédit téléphonique, loyer payé en espèces. Enregistré et comptabilisé aussitôt. Pas encore payé ? Utilisez Factures à payer.',
     ],
 

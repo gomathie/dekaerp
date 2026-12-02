@@ -2157,9 +2157,10 @@ log named):
     default (Sentry DEKAERP-11). Test: `OverviewTest` polling test.
 
 • Bills and expenses named by when they are paid, 2026-12-02 (U113,
-  TRACE365 and HiTrace, user): the menu says "Bills to pay" and "Paid
-  expenses", never "Supplier bills" (staff read it as anything a supplier
-  sends, electricity included). "Record a cost"
+  TRACE365 and HiTrace, user): the menu says "Bills to pay" and
+  "Expenses" (user, same day: plain "Expenses", Zoho's word), never
+  "Supplier bills" (staff read it as anything a supplier sends,
+  electricity included). "Record a cost"
   (`Invoice\...\Vendors\Actions\RecordCostAction::destination()`, the one
   rule) sends goods for stock or anything unpaid to a bill and a paid
   running cost to an expense. Test: invoices `ExpenseResourceTest` "sends

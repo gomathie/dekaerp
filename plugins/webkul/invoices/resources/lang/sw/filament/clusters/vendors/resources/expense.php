@@ -5,7 +5,7 @@ return [
 
     'navigation' => [
         'title' => 'Gharama',
-        'label' => 'Gharama zilizolipwa',
+        'label' => 'Gharama',
         'hint'  => 'Pesa zilizokwisha tumika: mafuta, umeme wa malipo ya awali, muda wa maongezi, kodi kwa pesa taslimu. Huhifadhiwa na kurekodiwa mara moja. Bado hujalipa? Tumia Bili za kulipa.',
     ],
 

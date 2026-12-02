@@ -57,9 +57,11 @@ class ExpenseResource extends Resource
     }
 
     /**
-     * "Paid expenses" beside "Bills to pay" (user, 2026-12-02; was "Expenses
-     * (paid now)" from 2026-11-30): the two screens sit in the same menu,
-     * and people could not tell which one records money already paid.
+     * "Expenses" beside "Bills to pay" (user, 2026-12-02; was "Expenses
+     * (paid now)" from 2026-11-30, then briefly "Paid expenses"): the two
+     * screens sit in the same menu, and people could not tell which one
+     * records money already paid. "Bills to pay" carries the difference;
+     * the list's hint says an expense is money already spent.
      */
     public static function getNavigationLabel(): string
     {
