@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.25 — 2026-12-02
+
+### Improvements
+
+- **Companies that record stock value as goods move:** a supplier bill for stocked goods entered without a purchase order now creates the purchase order and receives the goods into stock when you confirm it, so your stock and its value stay right. If your company receives goods later, the receipt waits in Inventory instead.
+
 # CHANGELOG — v1.18.24 — 2026-12-02
 
 ### Improvements

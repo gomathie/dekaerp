@@ -2746,6 +2746,15 @@ log named):
   locked on, via `StockValuation::isPerpetual()`): the delivery books cost
   of goods sold. Do not let it be unticked there. Test: sales
   `InvoiceGoodsOptionsTest` "always makes the order for goods ...".
+  A confirmed vendor bill for stocked goods with no purchase order, in a
+  perpetual company, makes a confirmed purchase order and receives it
+  (`Purchase\Services\OrderFromBill`, 2026-12-02): without a receipt the
+  goods never reach stock value and Stock Interim keeps the amount. The
+  order skips order approval (the bill is the approval) and its line price
+  is the bill's net of discount, so receipt and bill clear Interim exactly.
+  A bill already linked to an order is left alone; a reset bill cancels
+  its order only while nothing was received. Test: purchases
+  `Workflows/OrderFromBillTest`.
 • Reports run on demand, 2026-12-01 (user): every table report and every
   accounting report computes nothing until "Show report"
   (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden

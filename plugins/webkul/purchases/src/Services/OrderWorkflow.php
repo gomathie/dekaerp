@@ -109,6 +109,20 @@ class OrderWorkflow
         return $this->calculator->recompute($record);
     }
 
+    /**
+     * Confirms an order made from a confirmed vendor bill (OrderFromBill).
+     * The bill is the approval: the purchase already happened and the money
+     * is owed, so the order-approval threshold would only park the order at
+     * "To approve" with no receipt, and the goods would never reach stock.
+     * Not for orders entered on the purchase screens.
+     */
+    public function approveFromBill(Order $record): Order
+    {
+        PurchasesAccess::assertForCompany((int) $record->company_id);
+
+        return $this->approve($record, settings(OrderSettings::class));
+    }
+
     protected function approve(Order $record, OrderSettings $settings): Order
     {
         $record->update([
