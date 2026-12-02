@@ -112,6 +112,7 @@ class InventoryServiceProvider extends PackageServiceProvider
                 '2026_07_21_130000_provision_company_virtual_locations',
                 '2026_08_03_130000_seed_inventories_sequences',
                 '2026_12_01_000001_create_inventories_stock_valuation_tables',
+                '2026_12_02_000001_add_price_difference_to_inventories_valuation_layers',
             ])
             ->runsMigrations()
             ->hasSettings([

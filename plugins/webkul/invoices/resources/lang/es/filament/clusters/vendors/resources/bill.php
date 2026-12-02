@@ -5,8 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Facturas de proveedor',
-        'label' => 'Facturas de proveedor (pagar después)',
-        'hint'  => 'Facturas de proveedores que paga más tarde. Registre el pago cuando pague.',
+        'label' => 'Facturas por pagar',
+        'hint'  => 'Facturas que pagará más tarde, y mercancía para el stock. Electricidad, alquiler o una factura de proveedor aún sin pagar van aquí.',
     ],
 
     'form' => [

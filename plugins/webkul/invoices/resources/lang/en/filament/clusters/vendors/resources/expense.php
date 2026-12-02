@@ -5,8 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Expenses',
-        'label' => 'Expenses (paid now)',
-        'hint'  => 'Money already paid, such as fuel, airtime or rent paid in cash. Saved and booked at once.',
+        'label' => 'Paid expenses',
+        'hint'  => 'Money already spent: fuel, prepaid electricity, airtime, rent paid in cash. Saved and booked at once. Not paid yet? Use Bills to pay.',
     ],
 
     'form' => [
@@ -31,7 +31,7 @@ return [
 
         'hints' => [
             'currency'            => 'Another currency uses the day\'s rate, as on invoices.',
-            'expense-account'     => 'This company\'s expense accounts only. The last one used is suggested first. Buying goods to resell? Use Supplier bills, so they reach stock.',
+            'expense-account'     => 'This company\'s expense accounts only. The last one used is suggested first. Buying goods to resell? Use Bills to pay, so they reach stock.',
             'paid-from'           => 'Every bank and cash account of the company.',
             'vendor'              => 'Optional. Type a new name to add the vendor.',
             'tax'                 => 'Optional. Blank: no tax line.',

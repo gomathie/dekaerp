@@ -5,8 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Factures fournisseur',
-        'label' => 'Factures fournisseurs (à payer)',
-        'hint'  => 'Factures de fournisseurs que vous payez plus tard. Enregistrez le paiement au moment de payer.',
+        'label' => 'Factures à payer',
+        'hint'  => 'Factures que vous paierez plus tard, et marchandises pour le stock. Électricité, loyer ou facture fournisseur pas encore payés : c’est ici.',
     ],
 
     'form' => [

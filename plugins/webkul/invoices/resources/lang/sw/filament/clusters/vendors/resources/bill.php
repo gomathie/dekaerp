@@ -5,8 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Bili',
-        'label' => 'Bili za wauzaji (lipa baadaye)',
-        'hint'  => 'Ankara za wauzaji unazolipa baadaye. Rekodi malipo unapolipa.',
+        'label' => 'Bili za kulipa',
+        'hint'  => 'Ankara utakazolipa baadaye, na bidhaa za hisa. Umeme, kodi au ankara ya muuzaji ambayo bado hujalipa huingia hapa.',
     ],
 
     'form' => [

@@ -5,8 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Faturas de fornecedor',
-        'label' => 'Faturas de fornecedor (pagar depois)',
-        'hint'  => 'Faturas de fornecedores que você paga depois. Registre o pagamento quando pagar.',
+        'label' => 'Contas a pagar',
+        'hint'  => 'Faturas que você pagará depois, e mercadorias para o estoque. Luz, aluguel ou uma fatura de fornecedor ainda não paga entram aqui.',
     ],
 
     'form' => [

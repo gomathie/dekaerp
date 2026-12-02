@@ -57,9 +57,9 @@ class ExpenseResource extends Resource
     }
 
     /**
-     * "Expenses (paid now)" beside "Supplier bills (pay later)" (user,
-     * 2026-11-30): the two screens sit in the same menu, and people could
-     * not tell which one records money already paid.
+     * "Paid expenses" beside "Bills to pay" (user, 2026-12-02; was "Expenses
+     * (paid now)" from 2026-11-30): the two screens sit in the same menu,
+     * and people could not tell which one records money already paid.
      */
     public static function getNavigationLabel(): string
     {

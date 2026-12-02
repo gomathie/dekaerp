@@ -2156,6 +2156,15 @@ log named):
   - Refresh every 5 minutes at most (user). Never Filament's 5-second
     default (Sentry DEKAERP-11). Test: `OverviewTest` polling test.
 
+• Bills and expenses named by when they are paid, 2026-12-02 (U113,
+  TRACE365 and HiTrace, user): the menu says "Bills to pay" and "Paid
+  expenses", never "Supplier bills" (staff read it as anything a supplier
+  sends, electricity included). "Record a cost"
+  (`Invoice\...\Vendors\Actions\RecordCostAction::destination()`, the one
+  rule) sends goods for stock or anything unpaid to a bill and a paid
+  running cost to an expense. Test: invoices `ExpenseResourceTest` "sends
+  goods for stock and unpaid costs to a bill ...".
+
 • Expense form layout, 2026-11-26 (U102, U103, U105):
   - Paid from stays buttons while the company has five accounts or fewer.
     At six it becomes a searchable select, last used account first. Do not
@@ -2759,6 +2768,13 @@ log named):
   valuation layers only, never the product's current cost, so its closing
   value agrees with the Stock Valuation account. Test: inventories
   `Reports/StockReportsTest` "values stock at the start, in, out ...".
+  A bill that differs from its receipt (`Purchase\Services\BillPriceDifference`,
+  2026-12-02, I1-D10) corrects stock value for goods on hand and Cost of
+  Goods Sold for goods sold; no price-difference account (user decision).
+  It is recomputed per order line from the records and posts only what is
+  missing; do not turn it into a one-off posting per event, or a re-confirmed
+  or reset bill posts twice. Only bill lines on Stock Interim count. Test:
+  purchases `Workflows/BillPriceDifferenceTest`.
 • Reports run on demand, 2026-12-01 (user): every table report and every
   accounting report computes nothing until "Show report"
   (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden

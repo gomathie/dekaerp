@@ -194,6 +194,8 @@ it('values stock at the start, in, out and at the end of the period from the val
     // Booked at the switch, inside the period: still opening stock, not "in".
     $layer($companyId, 10, 50, '2026-11-02 10:00:00', ValuationLayer::OPENING);
     $layer($companyId, 6, 36, '2026-11-03 10:00:00', ValuationLayer::RECEIPT);
+    // A dearer bill for that receipt: no quantity, counted with "In".
+    $layer($companyId, 0, 4, '2026-11-04 10:00:00', ValuationLayer::PRICE_DIFFERENCE);
     $layer($companyId, -4, -21, '2026-11-20 10:00:00', ValuationLayer::DELIVERY);
     $layer($companyId, -2, -11, '2026-12-05 10:00:00', ValuationLayer::DELIVERY);
     $layer($other->id, 100, 1000, '2026-11-10 10:00:00', ValuationLayer::RECEIPT);
@@ -208,9 +210,9 @@ it('values stock at the start, in, out and at the end of the period from the val
     expect((float) $row->opening_quantity)->toBe(10.0)
         ->and((float) $row->opening_value)->toBe(50.0)
         ->and((float) $row->in_quantity)->toBe(6.0)
-        ->and((float) $row->in_value)->toBe(36.0)
+        ->and((float) $row->in_value)->toBe(40.0)
         ->and((float) $row->out_quantity)->toBe(4.0)
         ->and((float) $row->out_value)->toBe(21.0)
         ->and((float) $row->closing_quantity)->toBe(12.0)
-        ->and((float) $row->stock_value)->toBe(65.0);
+        ->and((float) $row->stock_value)->toBe(69.0);
 });

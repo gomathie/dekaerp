@@ -41,8 +41,10 @@ class BillResource extends BaseBillResource
     }
 
     /**
-     * "Supplier bills (pay later)" beside "Expenses (paid now)" (user,
-     * 2026-11-30): both screens sit in the same vendor menu.
+     * "Bills to pay" beside "Paid expenses" (user, 2026-12-02; was "Supplier
+     * bills (pay later)" from 2026-11-30): staff read "supplier bill" as
+     * anything a supplier sends, electricity included. The name says the
+     * one thing that decides: whether it is still owed.
      */
     public static function getNavigationLabel(): string
     {

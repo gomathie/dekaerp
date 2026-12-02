@@ -5,8 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Bills',
-        'label' => 'Supplier bills (pay later)',
-        'hint'  => 'Invoices from suppliers that you pay later. Record the payment when you pay.',
+        'label' => 'Bills to pay',
+        'hint'  => 'Invoices you will pay later, and goods for stock. Electricity, rent or a supplier invoice you have not paid yet go here.',
     ],
 
     'form' => [

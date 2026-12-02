@@ -34,6 +34,13 @@ class ValuationLayer extends Model
 
     public const OPENING = 'opening';
 
+    /**
+     * A supplier bill that differs from its receipt: no quantity; `value`
+     * corrects stock still on hand, `cost_of_goods_value` is the part already
+     * sold (outside stock value). See StockValuation::recordPriceDifference().
+     */
+    public const PRICE_DIFFERENCE = 'price_difference';
+
     protected $table = 'inventories_valuation_layers';
 
     protected $guarded = ['id'];
@@ -44,6 +51,8 @@ class ValuationLayer extends Model
             'quantity'  => 'float',
             'unit_cost' => 'float',
             'value'     => 'float',
+
+            'cost_of_goods_value' => 'float',
         ];
     }
 

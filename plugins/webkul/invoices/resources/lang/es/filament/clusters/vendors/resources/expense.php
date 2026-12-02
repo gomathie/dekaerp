@@ -5,8 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Gastos',
-        'label' => 'Gastos (pagados)',
-        'hint'  => 'Dinero ya pagado, como combustible, saldo telefónico o alquiler en efectivo. Se guarda y se contabiliza al instante.',
+        'label' => 'Gastos pagados',
+        'hint'  => 'Dinero ya gastado: combustible, electricidad prepago, saldo telefónico, alquiler en efectivo. Se guarda y se contabiliza al instante. ¿Aún no pagado? Use Facturas por pagar.',
     ],
 
     'form' => [
@@ -31,7 +31,7 @@ return [
 
         'hints' => [
             'currency'            => 'Otra moneda usa el tipo de cambio del día, como en las facturas.',
-            'expense-account'     => 'Solo las cuentas de gastos de esta empresa. La última usada se propone primero. ¿Compra mercancía para revender? Use las facturas de proveedor, para que entre en el stock.',
+            'expense-account'     => 'Solo las cuentas de gastos de esta empresa. La última usada se propone primero. ¿Compra mercancía para revender? Use Facturas por pagar, para que entre en el stock.',
             'paid-from'           => 'Todas las cuentas bancarias y de caja de la empresa.',
             'vendor'              => 'Opcional. Escriba un nombre nuevo para añadir el proveedor.',
             'tax'                 => 'Opcional. En blanco: sin línea de impuesto.',

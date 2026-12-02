@@ -11,6 +11,9 @@ use Webkul\Account\Models\Journal;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Services\ExpenseRecorder;
 use Webkul\Invoice\Filament\Clusters\Vendors;
+use Webkul\Invoice\Filament\Clusters\Vendors\Actions\RecordCostAction;
+use Webkul\Invoice\Filament\Clusters\Vendors\Resources\BillResource;
+use Webkul\Invoice\Filament\Clusters\Vendors\Resources\BillResource\Pages\ListBills;
 use Webkul\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource;
 use Webkul\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pages\CreateExpense;
 use Webkul\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pages\EditExpense;
@@ -283,12 +286,46 @@ it('opens the receipt from the expenses list', function () {
 
 it('names expenses and supplier bills apart in the menu and on their lists', function () {
     // Both sit in the same vendor menu (user, 2026-11-30): one is money
-    // already paid, the other is owed and paid later.
-    expect(ExpenseResource::getNavigationLabel())->toBe('Expenses (paid now)')
-        ->and(Webkul\Invoice\Filament\Clusters\Vendors\Resources\BillResource::getNavigationLabel())->toBe('Supplier bills (pay later)')
+    // already paid, the other is owed and paid later. Renamed on purpose
+    // 2026-12-02 (user, TRACE365 and HiTrace): "Supplier bills" read as
+    // anything a supplier sends, so the names now say whether it is owed.
+    expect(ExpenseResource::getNavigationLabel())->toBe('Paid expenses')
+        ->and(BillResource::getNavigationLabel())->toBe('Bills to pay')
         ->and(ExpenseResource::getPluralModelLabel())->toBe('Expenses');
 
     expect((new ListExpenses)->getSubheading())->toBe(__(ExpenseResource::LANG.'.navigation.hint'))
-        ->and((new Webkul\Invoice\Filament\Clusters\Vendors\Resources\BillResource\Pages\ListBills)->getSubheading())
+        ->and((new ListBills)->getSubheading())
         ->toBe(__('invoices::filament/clusters/vendors/resources/bill.navigation.hint'));
+});
+
+/**
+ * "Record a cost" (user, 2026-12-02, TRACE365 and HiTrace): two questions
+ * pick the form. Goods for stock or anything not yet paid is a bill; a
+ * service or running cost already paid is an expense.
+ */
+it('sends goods for stock and unpaid costs to a bill, and paid running costs to an expense', function () {
+    FilamentHelper::actingAs(expensePermissions());
+
+    $bill = BillResource::getUrl('create');
+    $expense = ExpenseResource::getUrl('create');
+
+    expect(RecordCostAction::destination('stock', null))->toBe($bill)
+        ->and(RecordCostAction::destination('stock', 'yes'))->toBe($bill)
+        ->and(RecordCostAction::destination('service', 'no'))->toBe($bill)
+        ->and(RecordCostAction::destination('service', 'yes'))->toBe($expense);
+});
+
+it('opens the expense form for a paid electricity bill from the record a cost button', function () {
+    FilamentHelper::actingAs([...expensePermissions(), 'view_any_invoice_bill', 'create_invoice_bill']);
+
+    Livewire::test(ListExpenses::class)
+        ->assertActionVisible('recordCost')
+        ->callAction('recordCost', ['kind' => 'service', 'paid' => 'yes'])
+        ->assertRedirect(ExpenseResource::getUrl('create'));
+});
+
+it('offers record a cost only to someone who may make both a bill and an expense', function () {
+    FilamentHelper::actingAs(expensePermissions());
+
+    Livewire::test(ListExpenses::class)->assertActionHidden('recordCost');
 });
