@@ -25,12 +25,40 @@ return [
         'entry'       => 'Custo de importação :bill → :orders',
         'reversed'    => 'Custo de importação de :bill estornado',
 
+        'split-for'           => 'Dividir :charge',
+        'split-label'         => 'Dividir',
+        'description-expense' => 'Este pagamento (impostos, taxas portuárias) é dividido entre as mercadorias recebidas nas remessas escolhidas. Mercadorias ainda em estoque custam mais; as já vendidas somam ao custo das vendas.',
+
+        'split' => [
+            'value'    => 'Pelo valor',
+            'quantity' => 'Pela quantidade',
+            'weight'   => 'Pelo peso',
+            'equal'    => 'Em partes iguais',
+        ],
+
+        'summary' => [
+            'title'          => 'Custo de importação',
+            'charge'         => 'Encargo',
+            'split'          => 'Divisão',
+            'amount'         => 'Valor',
+            'total'          => 'Custo de importação total',
+            'product'        => 'Produto',
+            'quantity'       => 'Recebido',
+            'goods-unit'     => 'Mercadoria por unidade',
+            'landed-unit'    => 'Importação por unidade',
+            'total-unit'     => 'Custo por unidade',
+            'shipment-total' => 'Total da remessa',
+        ],
+
         'errors' => [
-            'not-available' => 'Custos de importação exigem uma conta de fornecedor confirmada numa empresa que valoriza o estoque a cada movimento.',
-            'not-allowed'   => 'Você não pode alterar esta conta.',
-            'no-lines'      => 'Escolha pelo menos um encargo desta conta que ainda não esteja no custo do estoque.',
-            'no-orders'     => 'Escolha uma remessa com mercadorias recebidas.',
-            'no-goods'      => 'As remessas escolhidas não têm mercadorias recebidas com valor para dividir o custo.',
+            'not-available'         => 'Custos de importação exigem uma conta de fornecedor confirmada numa empresa que valoriza o estoque a cada movimento.',
+            'not-allowed'           => 'Você não pode alterar esta conta.',
+            'no-lines'              => 'Escolha pelo menos um encargo desta conta que ainda não esteja no custo do estoque.',
+            'no-orders'             => 'Escolha uma remessa com mercadorias recebidas.',
+            'not-available-expense' => 'Custos de importação exigem uma despesa lançada numa empresa que valoriza o estoque a cada movimento.',
+            'not-allowed-expense'   => 'Você não pode alterar esta despesa.',
+            'no-weight'             => 'As remessas escolhidas não têm peso de produto. Informe o peso nos produtos ou divida de outra forma.',
+            'no-goods'              => 'As remessas escolhidas não têm mercadorias recebidas com valor para dividir o custo.',
         ],
     ],
 ];

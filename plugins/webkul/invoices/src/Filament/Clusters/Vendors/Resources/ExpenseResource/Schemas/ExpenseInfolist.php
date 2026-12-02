@@ -7,6 +7,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Webkul\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource;
+use Webkul\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Support\ExpenseSchemaRegistry;
 use Webkul\Invoice\Models\Expense;
 use Webkul\Support\Support\CompanyCurrencyEquivalent;
 use Webkul\Support\Support\CompanyStorage;
@@ -70,6 +71,7 @@ class ExpenseInfolist
                                     ->url(fn (Expense $record): ?string => $record->receipt_path ? CompanyStorage::url((int) $record->company_id, $record->receipt_path) : null)
                                     ->openUrlInNewTab()
                                     ->columnSpanFull(),
+                                ...ExpenseSchemaRegistry::renderInfolist('general.after'),
                             ]),
                     ]),
             ]);

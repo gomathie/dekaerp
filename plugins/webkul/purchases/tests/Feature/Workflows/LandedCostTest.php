@@ -1,11 +1,14 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Webkul\Account\Enums\DisplayType;
 use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Models\Move as AccountMove;
 use Webkul\Account\Models\MoveLine;
+use Webkul\Account\Services\ExpenseRecorder;
 use Webkul\Inventory\Models\Move as InventoryMove;
 use Webkul\Inventory\Models\ValuationLayer;
 use Webkul\Inventory\Services\StockValuation;
@@ -13,12 +16,14 @@ use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
 use Webkul\Product\Models\Product;
 use Webkul\Purchase\Facades\PurchaseOrder as PurchaseOrderFacade;
+use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrderResource\Pages\ViewPurchaseOrder;
 use Webkul\Purchase\Models\LandedCost;
 use Webkul\Purchase\Services\LandedCosts;
 use Webkul\Support\Models\Company;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
+require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../../../accounts/tests/Helpers/AccountHelper.php';
 require_once __DIR__.'/../../../../inventories/tests/Helpers/InventoryHelper.php';
 require_once __DIR__.'/../../Helpers/PurchaseHelper.php';
@@ -212,4 +217,99 @@ it('refuses someone who may not change the bill', function () {
 
     expect(fn () => app(LandedCosts::class)->apply($bill, [$line->id], [$order->id]))
         ->toThrow(ValidationException::class, __(LandedCosts::LANG.'.errors.not-allowed'));
+});
+
+/** Two products of equal value but different quantity: 10 × 20 and 5 × 40. */
+function landedUnevenShipment(): array
+{
+    $first = PurchaseHelper::product();
+    $second = PurchaseHelper::product();
+
+    $order = PurchaseHelper::order(['operation_type_id' => test()->warehouse->in_type_id]);
+    PurchaseHelper::line($order, $first, 10, 20);
+    PurchaseHelper::line($order, $second, 5, 40);
+    $order = PurchaseOrderFacade::confirmPurchaseOrder($order->refresh());
+    PurchaseHelper::receiveChain($order);
+
+    return [$order->refresh(), $first, $second];
+}
+
+it('shares a charge by quantity when asked, and remembers it for the same charge product', function () {
+    landedPerpetual();
+    [$order, $first, $second] = landedUnevenShipment();
+
+    $bill = freightBill(30);
+    $line = MoveLine::withoutGlobalScopes()->where('move_id', $bill->id)->where('display_type', DisplayType::PRODUCT)->firstOrFail();
+
+    app(LandedCosts::class)->apply($bill, [$line->id], [$order->id], [$line->id => LandedCost::SPLIT_BY_QUANTITY]);
+
+    // 10 of 15 units → 20; 5 of 15 → 10 (by value it would be 15 and 15).
+    expect(landedLayers($first)->sum('value'))->toBe(20.0)
+        ->and(landedLayers($second)->sum('value'))->toBe(10.0)
+        ->and(LandedCost::withoutGlobalScopes()->where('bill_line_id', $line->id)->value('split_method'))->toBe(LandedCost::SPLIT_BY_QUANTITY);
+});
+
+it('refuses to share by weight when the products have none', function () {
+    landedPerpetual();
+    [$order] = landedUnevenShipment();
+
+    $bill = freightBill(30);
+    $line = MoveLine::withoutGlobalScopes()->where('move_id', $bill->id)->where('display_type', DisplayType::PRODUCT)->firstOrFail();
+
+    Product::withoutGlobalScopes()->whereIn('id', $order->lines()->pluck('product_id'))->update(['weight' => null]);
+
+    expect(fn () => app(LandedCosts::class)->apply($bill, [$line->id], [$order->id], [$line->id => LandedCost::SPLIT_BY_WEIGHT]))
+        ->toThrow(ValidationException::class, __(LandedCosts::LANG.'.errors.no-weight'));
+});
+
+it('adds duty paid as an expense to the shipment, and takes it back when the expense is deleted', function () {
+    landedPerpetual();
+    [$order, $first, $second] = landedShipment();
+
+    $expense = app(ExpenseRecorder::class)->create([
+        'date'               => now()->toDateString(),
+        'amount'             => 60,
+        'currency_id'        => PurchaseHelper::company()->currency_id,
+        'expense_account_id' => $this->freightAccount->id,
+        'journal_id'         => AccountHelper::bankJournal()->id,
+        'reference'          => 'Customs duty',
+    ], $this->companyId);
+
+    expect(app(LandedCosts::class)->offeredForExpense($expense))->toBeTrue();
+
+    app(LandedCosts::class)->applyExpense($expense, [$order->id]);
+
+    expect(landedLayers($first)->sum('value'))->toBe(40.0)
+        ->and(landedLayers($second)->sum('value'))->toBe(20.0)
+        ->and(app(LandedCosts::class)->offeredForExpense($expense->refresh()))->toBeFalse();
+
+    app(ExpenseRecorder::class)->delete($expense->refresh(), 'Entered twice');
+
+    expect(landedLayers($first)->sum('value'))->toBe(0.0)
+        ->and(landedLayers($second)->sum('value'))->toBe(0.0);
+});
+
+it('shows the shipment cost per unit on the order', function () {
+    landedPerpetual();
+    [$order] = landedShipment();
+
+    $bill = freightBill(30);
+    $line = MoveLine::withoutGlobalScopes()->where('move_id', $bill->id)->where('display_type', DisplayType::PRODUCT)->firstOrFail();
+    app(LandedCosts::class)->apply($bill, [$line->id], [$order->id]);
+
+    $summary = app(LandedCosts::class)->shipmentSummary($order);
+
+    // 20 + 10 of freight on 10 and 5 units bought at 20: 22 a unit each.
+    expect($summary['landed'])->toBe(30.0)
+        ->and($summary['goods'])->toBe(300.0)
+        ->and(collect($summary['products'])->pluck('landed_unit')->all())->toBe([2.0, 2.0])
+        ->and(collect($summary['products'])->pluck('total_unit')->all())->toBe([22.0, 22.0])
+        ->and($summary['charges'])->toHaveCount(1);
+
+    URL::resolveMissingNamedRoutesUsing(fn () => '#');
+    FilamentHelper::bootAdminPanel();
+
+    Livewire::test(ViewPurchaseOrder::class, ['record' => $order->getKey()])
+        ->assertOk()
+        ->assertSee(__('purchases::filament/contributions/bill.landed-cost.summary.title'));
 });

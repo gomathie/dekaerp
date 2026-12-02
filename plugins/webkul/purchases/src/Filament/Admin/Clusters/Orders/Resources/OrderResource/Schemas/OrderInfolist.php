@@ -3,6 +3,7 @@
 namespace Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\OrderResource\Schemas;
 
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Livewire;
@@ -15,6 +16,9 @@ use Webkul\Field\Filament\Infolists\Components\ProgressStepper as InfolistProgre
 use Webkul\Purchase\Enums\OrderState;
 use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\OrderResource;
 use Webkul\Purchase\Livewire\OrderSummary;
+use Webkul\Purchase\Models\LandedCost;
+use Webkul\Purchase\Models\LandedCostAllocation;
+use Webkul\Purchase\Services\LandedCosts;
 use Webkul\Support\Filament\Infolists\Components\RepeatableEntry;
 use Webkul\Support\Filament\Infolists\Components\Repeater\TableColumn as InfolistTableColumn;
 
@@ -228,6 +232,21 @@ class OrderInfolist
                                 })
                                     ->key('order-summary-view'),
                             ]),
+
+                        // The shipment's landed cost (I2, user 2026-12-02): its
+                        // freight, duty and clearing and the cost per unit of
+                        // each item, as posted (LandedCosts::shipmentSummary()).
+                        Tab::make(__('purchases::filament/contributions/bill.landed-cost.summary.title'))
+                            ->schema([
+                                ViewEntry::make('landed_cost_summary')
+                                    ->hiddenLabel()
+                                    ->view('purchases::filament.infolists.landed-cost-summary')
+                                    ->state(fn ($record): array => app(LandedCosts::class)->shipmentSummary($record)),
+                            ])
+                            ->visible(fn ($record): bool => $record !== null && LandedCostAllocation::query()
+                                ->where('order_id', $record->getKey())
+                                ->whereIn('landed_cost_id', LandedCost::withoutGlobalScopes()->where('company_id', $record->company_id)->whereNull('reversed_at')->select('id'))
+                                ->exists()),
 
                         Tab::make(__('purchases::filament/admin/clusters/orders/resources/order.infolist.tabs.additional.title'))
                             ->schema([

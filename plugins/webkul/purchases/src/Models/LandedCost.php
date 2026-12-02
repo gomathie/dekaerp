@@ -5,6 +5,7 @@ namespace Webkul\Purchase\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Models\MoveLine;
 use Webkul\Support\Traits\BelongsToCompany;
@@ -21,11 +22,21 @@ class LandedCost extends Model
 
     public const SPLIT_BY_VALUE = 'value';
 
+    public const SPLIT_BY_QUANTITY = 'quantity';
+
+    public const SPLIT_BY_WEIGHT = 'weight';
+
+    public const SPLIT_EQUALLY = 'equal';
+
+    /** The ways a charge can be shared (user 2026-12-02), value first: the default. */
+    public const SPLIT_METHODS = [self::SPLIT_BY_VALUE, self::SPLIT_BY_QUANTITY, self::SPLIT_BY_WEIGHT, self::SPLIT_EQUALLY];
+
     protected $table = 'purchases_landed_costs';
 
     protected $fillable = [
         'bill_id',
         'bill_line_id',
+        'expense_id',
         'account_id',
         'amount',
         'split_method',
@@ -55,5 +66,11 @@ class LandedCost extends Model
     public function orders(): BelongsToMany
     {
         return $this->belongsToMany(Order::class, 'purchases_landed_cost_orders', 'landed_cost_id', 'order_id');
+    }
+
+    /** How it was shared, per order and product, as posted. */
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(LandedCostAllocation::class, 'landed_cost_id');
     }
 }

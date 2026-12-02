@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, landed costs, second slice: duty paid without a bill, split methods, shipment cost on the order (I2)
+
+- **Why:** user, 2026-12-02, after the industry comparison (Odoo, ERPNext, Zoho Inventory, QuickBooks, Xero): build "duty paid without a bill", "more split methods" and "shipment cost on the order" so importers switching from those systems find them.
+- **How:** `LandedCosts` reworked around one `record()`: shares per order and product (`receivedRows()`), by value (default), quantity, weight (quantity × product weight; refused with a clear message when the products have none) or equally (`bases()`); the last row takes the rounding remainder; every share is stored in `purchases_landed_cost_allocations` (new, with `purchases_landed_costs.expense_id`, migration `2026_12_02_000002`, registered). The split is chosen per charge; `defaultSplit()` offers the method last used in that company for the same charge product. Expenses: `offeredForExpense()`, `mayApplyExpense()` (`Invoice\Models\Expense` policy), `applyExpense()`; the source line is the expense entry's debit on its expense account (net of tax), and `bill_id`/`bill_line_id` point at that entry and line, so one-active-per-line and reversal are shared. `reverseFor()` now takes back landed costs of any document reset or cancelled (an expense edit or delete resets its entry). Invoices gets `ExpenseSchemaRegistry` (slot `general.after` in `ExpenseInfolist`) and Purchases contributes `ExpenseContributions` (entry and "Add to stock cost"). The purchase order view gets a "Landed cost" tab (`shipmentSummary()`, Blade view, all values escaped): each charge with its split and amount, and per product the quantity received, goods, landed and total cost per unit. 7 locales.
+- **Benefit:** customs duty paid at the port reaches stock cost; freight can follow weight or quantity; the order shows what each item really cost to land.
+- **Trade-off / risk:** weight split needs product weights; allocations record the split at the time (later receipts on the same order do not re-share an earlier landed cost).
+- **Verification actually run:** see the release entry.
+- **Rollback:** revert code and migration `2026_12_02_000002`.
+
 ## 2026-12-02, landed costs: freight, duty and clearing into stock cost (I2)
 
 - **Why:** inventory plan I2 (user, 2026-12-02: "I2 landed costs"; decisions: entered on the supplier bill, shared by value, "every order has its landed costs, duties and etc"). Importers' stock value and margin left out freight and duty, which sat in expenses.

@@ -27,6 +27,7 @@ use Webkul\Purchase\Facades\PurchaseOrder as PurchaseOrderFacade;
 use Webkul\Purchase\Filament\Admin\Pages\Purchases;
 use Webkul\Purchase\Filament\Admin\Widgets\PurchaseHeadlineWidget;
 use Webkul\Purchase\Filament\BillContributions;
+use Webkul\Purchase\Filament\ExpenseContributions;
 use Webkul\Purchase\Listeners\ComputePurchaseOrderFromMoveListener;
 use Webkul\Purchase\Listeners\ComputePurchaseOrderListener;
 use Webkul\Purchase\Listeners\ReverseLandedCostsListener;
@@ -73,6 +74,7 @@ class PurchaseServiceProvider extends PackageServiceProvider
                 '2026_08_03_130000_seed_purchases_sequences',
                 '2026_11_30_000001_create_purchases_company_settings_table',
                 '2026_12_02_000001_create_purchases_landed_costs_table',
+                '2026_12_02_000002_add_expenses_and_allocations_to_purchases_landed_costs',
             ])
             ->runsMigrations()
             ->hasSettings([
@@ -104,6 +106,9 @@ class PurchaseServiceProvider extends PackageServiceProvider
 
         // The purchase order and its goods on the vendor bill view (U111).
         BillContributions::register();
+
+        // "Add to stock cost" on an expense: duty paid without a bill (I2).
+        ExpenseContributions::register();
 
         // The Bills and Purchases tabs on every contact screen (unified
         // contacts, phase 3; user 2026-11-11) need these relations on every
