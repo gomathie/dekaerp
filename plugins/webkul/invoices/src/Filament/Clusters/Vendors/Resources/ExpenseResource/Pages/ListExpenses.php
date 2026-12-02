@@ -4,6 +4,7 @@ namespace Webkul\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pag
 
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Webkul\Invoice\Filament\Clusters\Vendors\Actions\RecordCostAction;
 use Webkul\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource;
 
 class ListExpenses extends ListRecords
@@ -18,6 +19,7 @@ class ListExpenses extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            RecordCostAction::make(),
             CreateAction::make()
                 ->label(__(ExpenseResource::LANG.'.actions.new'))
                 ->icon('heroicon-o-plus-circle'),

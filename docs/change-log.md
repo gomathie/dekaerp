@@ -1,5 +1,23 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, "Record a cost": bills and expenses named by when they are paid
+
+- **Why:** TRACE365 and HiTrace (user, 2026-12-02, "build A and B as a hotfix"): staff could not choose between "Supplier bills (pay later)" and "Expenses (paid now)"; electricity "comes from a supplier, so it is a supplier bill". Zoho Books, QuickBooks and Xero split the same way, by whether the cost is still owed, not by who supplied it; goods for stock always go on a bill.
+- **How:** (A) menu labels and list hints renamed in 7 locales: "Bills to pay" (invoices paid later, and goods for stock) and "Paid expenses" (money already spent; "Not paid yet? Use Bills to pay"); the expense-account hint points to Bills to pay. (B) `Invoice\Filament\Clusters\Vendors\Actions\RecordCostAction`, on both lists: "What is it?" (goods for stock / a service or running cost), then, for a service, "Have you paid it already?"; it opens the bill or expense create page (`destination()`, the one rule). Shown only to someone who may create both; each create page still checks its own permission. Lists, forms and postings unchanged.
+- **Benefit:** staff answer two plain questions instead of choosing between two names.
+- **Trade-off / risk:** labels only change words people already learned (CHANGELOG says so). The button is a navigation helper; it grants nothing.
+- **Verification actually run:** see the release entry.
+- **Rollback:** revert.
+
+## 2026-12-02, perpetual companies: bill price differences go into stock value (I1 step 3)
+
+- **Why:** user decision 2026-12-01 (§6.5 of docs/planned/04-inventory-plan.md), "continue with the next steps": a bill that charges more or less than the receipt was valued at left the gap in Stock Interim (Received) for ever, and stock value and cost of goods sold stayed at the purchase order's price. Also clears the currency-rate gap noted for OrderFromBill (v1.18.25).
+- **How:** `Purchase\Services\BillPriceDifference`, called by `SyncBillPriceDifferenceListener` on `MoveConfirmed`/`MoveCancelled`/`MoveDrafted` (bills and credit notes) and `OperationDone` (receipt after its bill), registered after the order-from-bill listener. Per purchase order line, from the records: matched = min(received layers quantity, billed quantity on Stock Interim); should be = matched × (bill price − receipt cost) in company currency; posts should-be minus `StockValuation::recordedPriceDifference()`. `StockValuation::recordPriceDifference()` splits by min(on hand, matched): stock part corrects the layer value and product average cost, the rest is `cost_of_goods_value`; one `price_difference` layer (quantity 0) and one three-line entry (Stock Valuation, Cost of Goods Sold, Stock Interim) via new `StockValuationEntry::postLines()` (refuses unbalanced amounts; `post()` now uses it). Migration `2026_12_02_000001` adds `purchase_order_line_id` and `cost_of_goods_value` to `inventories_valuation_layers` (registered). Stock value report: zero-quantity layers count with "In", so opening + in − out = closing. A failed correction is reported and recomputed at the next bill or receipt for the line; the bill or receipt itself stays done.
+- **Benefit:** Stock Interim clears; stock value and cost of goods sold follow what suppliers actually charged; a reset bill takes its correction back; running twice posts nothing.
+- **Trade-off / risk:** average cost cannot tell one receipt's units apart, so "still on hand" is the product's stock capped at the matched quantity. Bills booked before a company switched (to an expense account) are ignored by design. Periodic companies unchanged.
+- **Verification actually run:** purchases `Workflows/BillPriceDifferenceTest` (6 new: dearer bill into stock, part sold to COGS, cheaper bill, goods after bill, reset and re-post without double posting, periodic company) + `OrderFromBillTest` + inventories `Workflows/StockValuationTest` + `Reports/StockReportsTest`: 35 passed, 1 failed (a test helper column that does not exist; the test was rewritten); then `BillPriceDifferenceTest` + support `Plugins/MigrationRegistrationTest`: 8 passed, 30 assertions (`aureuserp_testing_claude11`). Pint passed.
+- **Rollback:** revert code and migration (`down()` drops the two columns). Layers and entries already posted stay; reverse them by hand only with the user.
+
 ## 2026-12-02, Stock value report
 
 - **Why:** I1 next slice (user, 2026-12-02: "continue with the next steps"); TRACE365 is perpetual and needs to see its stock value and cost of goods sold per product for a period, matching the books.

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\DB;
 use Webkul\Account\Enums\DisplayType;
+use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Models\Move as AccountMove;
 use Webkul\Account\Models\MoveLine;
 use Webkul\Inventory\Models\Move as InventoryMove;
@@ -160,10 +161,23 @@ it('lowers stock value when the bill is cheaper than the receipt', function () {
 it('corrects stock value when the goods arrive after the bill', function () {
     priceDifferencePerpetual();
 
-    $product = PurchaseHelper::product(['purchase_method' => 'purchase']);
+    $product = PurchaseHelper::product();
     $order = PurchaseHelper::confirmedOrder($this->warehouse, $product, 10, 20);
 
-    AccountHelper::post(billAtPrice($order, 21));
+    // A bill matched to the order line before the goods came in.
+    $bill = AccountHelper::invoice(MoveType::IN_INVOICE);
+    MoveLine::factory()->create([
+        'move_id'                => $bill->id,
+        'display_type'           => DisplayType::PRODUCT,
+        'product_id'             => $product->id,
+        'uom_id'                 => $product->uom_id,
+        'quantity'               => 10,
+        'price_unit'             => 21,
+        'currency_id'            => $bill->currency_id,
+        'company_id'             => $bill->company_id,
+        'purchase_order_line_id' => $order->lines()->first()->id,
+    ]);
+    AccountHelper::post(AccountHelper::compute($bill->refresh()));
 
     // Nothing received yet: nothing to correct.
     expect(priceDifferenceLayers($product))->toHaveCount(0);

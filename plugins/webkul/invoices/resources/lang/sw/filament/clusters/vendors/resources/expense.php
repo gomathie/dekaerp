@@ -5,8 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Gharama',
-        'label' => 'Gharama (zimelipwa)',
-        'hint'  => 'Pesa zilizokwisha lipwa, kama mafuta, muda wa maongezi au kodi kwa pesa taslimu. Huhifadhiwa na kurekodiwa mara moja.',
+        'label' => 'Gharama zilizolipwa',
+        'hint'  => 'Pesa zilizokwisha tumika: mafuta, umeme wa malipo ya awali, muda wa maongezi, kodi kwa pesa taslimu. Huhifadhiwa na kurekodiwa mara moja. Bado hujalipa? Tumia Bili za kulipa.',
     ],
 
     'form' => [
@@ -31,7 +31,7 @@ return [
 
         'hints' => [
             'currency'            => 'Sarafu nyingine inatumia kiwango cha siku, kama kwenye ankara.',
-            'expense-account'     => 'Akaunti za gharama za kampuni hii pekee. Iliyotumika mwisho inapendekezwa kwanza. Unanunua bidhaa za kuuza tena? Tumia bili za wasambazaji, ili ziingie kwenye hisa.',
+            'expense-account'     => 'Akaunti za gharama za kampuni hii pekee. Iliyotumika mwisho inapendekezwa kwanza. Unanunua bidhaa za kuuza tena? Tumia Bili za kulipa, ili ziingie kwenye hisa.',
             'paid-from'           => 'Akaunti zote za benki na fedha taslimu za kampuni.',
             'vendor'              => 'Si lazima. Andika jina jipya kuongeza msambazaji.',
             'tax'                 => 'Si lazima. Tupu: hakuna mstari wa kodi.',

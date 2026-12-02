@@ -3,6 +3,7 @@
 namespace Webkul\Invoice\Filament\Clusters\Vendors\Resources\BillResource\Pages;
 
 use Webkul\Account\Filament\Resources\BillResource\Pages\ListBills as BaseListBills;
+use Webkul\Invoice\Filament\Clusters\Vendors\Actions\RecordCostAction;
 use Webkul\Invoice\Filament\Clusters\Vendors\Resources\BillResource;
 use Webkul\Invoice\Filament\Widgets\BillStatsWidget;
 use Webkul\Support\Filament\DashboardAccess;
@@ -14,6 +15,14 @@ class ListBills extends BaseListBills
     public function getSubheading(): ?string
     {
         return __('invoices::filament/clusters/vendors/resources/bill.navigation.hint');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            RecordCostAction::make(),
+            ...parent::getHeaderActions(),
+        ];
     }
 
     /**

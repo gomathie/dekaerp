@@ -2156,6 +2156,15 @@ log named):
   - Refresh every 5 minutes at most (user). Never Filament's 5-second
     default (Sentry DEKAERP-11). Test: `OverviewTest` polling test.
 
+• Bills and expenses named by when they are paid, 2026-12-02 (U113,
+  TRACE365 and HiTrace, user): the menu says "Bills to pay" and "Paid
+  expenses", never "Supplier bills" (staff read it as anything a supplier
+  sends, electricity included). "Record a cost"
+  (`Invoice\...\Vendors\Actions\RecordCostAction::destination()`, the one
+  rule) sends goods for stock or anything unpaid to a bill and a paid
+  running cost to an expense. Test: invoices `ExpenseResourceTest` "sends
+  goods for stock and unpaid costs to a bill ...".
+
 • Expense form layout, 2026-11-26 (U102, U103, U105):
   - Paid from stays buttons while the company has five accounts or fewer.
     At six it becomes a searchable select, last used account first. Do not

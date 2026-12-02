@@ -5,8 +5,8 @@ return [
 
     'navigation' => [
         'title' => 'Despesas',
-        'label' => 'Despesas (pagas)',
-        'hint'  => 'Dinheiro já pago, como combustível, crédito de celular ou aluguel em dinheiro. Salvo e lançado na hora.',
+        'label' => 'Despesas pagas',
+        'hint'  => 'Dinheiro já gasto: combustível, energia pré-paga, crédito de celular, aluguel em dinheiro. Salvo e lançado na hora. Ainda não pagou? Use Contas a pagar.',
     ],
 
     'form' => [
@@ -31,7 +31,7 @@ return [
 
         'hints' => [
             'currency'            => 'Outra moeda usa a taxa do dia, como nas faturas.',
-            'expense-account'     => 'Somente as contas de despesa desta empresa. A última usada é sugerida primeiro. Comprando mercadorias para revender? Use as faturas de fornecedor, para que entrem no estoque.',
+            'expense-account'     => 'Somente as contas de despesa desta empresa. A última usada é sugerida primeiro. Comprando mercadorias para revender? Use Contas a pagar, para que entrem no estoque.',
             'paid-from'           => 'Todas as contas bancárias e de caixa da empresa.',
             'vendor'              => 'Opcional. Digite um nome novo para adicionar o fornecedor.',
             'tax'                 => 'Opcional. Em branco: sem linha de imposto.',
