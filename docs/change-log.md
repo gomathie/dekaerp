@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, Stock value report
+
+- **Why:** I1 next slice (user, 2026-12-02: "continue with the next steps"); TRACE365 is perpetual and needs to see its stock value and cost of goods sold per product for a period, matching the books.
+- **How:** `Inventory\Services\StockReports::valuation($from, $until)` groups the company-scoped `inventories_valuation_layers` by product: opening (layers before the start), in (positive layers in the period), out (negative layers in the period, shown positive), closing (all layers to the end). New page `Reporting\Pages\StockValue` (permission `page_inventory_stock_value`, module AND permission like the other stock reports, `ShowsReportOnDemand`), period as two URL page properties set from a "Period" header action, category filter, Excel (`StockValueExporter`) and PDF export. A periodic company sees a subheading explaining why it is empty. `StockReportPage` gained `rowTable()` so search and filters qualify columns with each report's own derived table (default unchanged). 7 locales.
+- **Benefit:** stock value and cost of goods per product for any period, equal to the ledger.
+- **Trade-off / risk:** layers are dated when the movement was recorded (`created_at`); TRACE365's opening layer is dated 2026-12-01 although its journal entry is dated 2026-07-01, so a period before December shows no opening stock. No gross margin column yet (revenue lives in Sales).
+- **Verification actually run:** inventories `Reports/StockReportsTest` (with the new dataset row and figures test) + `Workflows/StockValuationTest`: 24 passed, 89 assertions (`aureuserp_testing_claude11`). Pint passed; `php -l` on the 7 locale files and every touched PHP file. Shipped as v1.18.26.
+- **Rollback:** revert.
+
 ## 2026-12-02, perpetual companies: a goods bill without a purchase order receives its goods
 
 - **Why:** I1 guard rails part 2 (user, 2026-12-02: "continue with the next steps"). In a perpetual company a bill for stocked goods books them to Stock Interim (Received); only a receipt moves them into stock value. A bill entered without a purchase order had no receipt, so the goods never reached stock and Interim kept the amount.

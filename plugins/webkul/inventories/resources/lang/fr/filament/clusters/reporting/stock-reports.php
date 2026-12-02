@@ -59,4 +59,24 @@ return [
             'forecast' => 'Prévision',
         ],
     ],
+
+    'value' => [
+        'title'      => 'Valeur du stock',
+        'subheading' => 'Valeur en début de période, entrées, sorties au coût et valeur en fin de période, telles que comptabilisées.',
+        'periodic'   => 'Cette société valorise le stock au prix de revient, pas au fil des mouvements : aucune valeur de stock enregistrée à afficher. Demandez au support DEKA de l’activer dans Inventaire › Paramètres › Valorisation du stock.',
+        'period'     => 'Période : :from au :until',
+        'from'       => 'Du',
+        'until'      => 'Au',
+
+        'columns' => [
+            'opening-quantity' => 'Qté initiale',
+            'opening-value'    => 'Valeur initiale',
+            'in-quantity'      => 'Qté entrée',
+            'in-value'         => 'Valeur entrée',
+            'out-quantity'     => 'Qté sortie',
+            'out-value'        => 'Valeur sortie (coût des ventes)',
+            'closing-quantity' => 'Qté finale',
+            'closing-value'    => 'Valeur finale',
+        ],
+    ],
 ];

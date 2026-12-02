@@ -8,10 +8,12 @@ use Webkul\Inventory\Filament\Clusters\Reporting\Pages\SlowMovers;
 use Webkul\Inventory\Filament\Clusters\Reporting\Pages\StockAgeing;
 use Webkul\Inventory\Filament\Clusters\Reporting\Pages\StockByWarehouse;
 use Webkul\Inventory\Filament\Clusters\Reporting\Pages\StockForecast;
+use Webkul\Inventory\Filament\Clusters\Reporting\Pages\StockValue;
 use Webkul\Inventory\Models\Location;
 use Webkul\Inventory\Models\Move;
 use Webkul\Inventory\Models\Operation;
 use Webkul\Inventory\Models\ProductQuantity;
+use Webkul\Inventory\Models\ValuationLayer;
 use Webkul\Inventory\Services\StockReports;
 use Webkul\PluginManager\Support\PluginAccess;
 use Webkul\Security\Enums\PermissionType;
@@ -38,6 +40,7 @@ dataset('stock reports', [
     'stock ageing'       => [StockAgeing::class, 'page_inventory_stock_ageing'],
     'slow movers'        => [SlowMovers::class, 'page_inventory_slow_movers'],
     'stock forecast'     => [StockForecast::class, 'page_inventory_stock_forecast'],
+    'stock value'        => [StockValue::class, 'page_inventory_stock_value'],
 ]);
 
 function actingAsStockReader(array $permissions): void
@@ -166,4 +169,47 @@ it('forecasts on hand plus open receipts minus open deliveries', function (): vo
         ->and((float) $row->outgoing)->toBe(18.0)
         ->and((float) $row->forecast)->toBe(-3.0)
         ->and($draft->id)->toBeInt();
+});
+
+/**
+ * Stock value (I1, 2026-12-02): opening, in, out and closing per product,
+ * from the valuation layers of the viewer's company only, so the report
+ * agrees with the Stock Valuation account rather than today's cost price.
+ */
+it('values stock at the start, in, out and at the end of the period from the valuation layers', function (): void {
+    $product = InventoryHelper::product(['cost' => 99]);
+    $companyId = InventoryHelper::company()->id;
+    $other = Company::factory()->create();
+
+    $layer = fn (int $company, float $quantity, float $value, string $at, string $kind) => ValuationLayer::query()->create([
+        'company_id' => $company,
+        'product_id' => $product->id,
+        'kind'       => $kind,
+        'quantity'   => $quantity,
+        'unit_cost'  => $quantity ? abs($value / $quantity) : 0,
+        'value'      => $value,
+        'created_at' => $at,
+    ]);
+
+    $layer($companyId, 10, 50, '2026-10-15 10:00:00', ValuationLayer::OPENING);
+    $layer($companyId, 6, 36, '2026-11-03 10:00:00', ValuationLayer::RECEIPT);
+    $layer($companyId, -4, -21, '2026-11-20 10:00:00', ValuationLayer::DELIVERY);
+    $layer($companyId, -2, -11, '2026-12-05 10:00:00', ValuationLayer::DELIVERY);
+    $layer($other->id, 100, 1000, '2026-11-10 10:00:00', ValuationLayer::RECEIPT);
+
+    actingAsStockReader(['page_inventory_stock_value']);
+
+    $row = StockReports::valuation(now()->setDate(2026, 11, 1), now()->setDate(2026, 11, 30))
+        ->get()->keyBy('product_id')[$product->id];
+
+    // The December delivery is after the period and the other company's
+    // receipt is not this company's stock.
+    expect((float) $row->opening_quantity)->toBe(10.0)
+        ->and((float) $row->opening_value)->toBe(50.0)
+        ->and((float) $row->in_quantity)->toBe(6.0)
+        ->and((float) $row->in_value)->toBe(36.0)
+        ->and((float) $row->out_quantity)->toBe(4.0)
+        ->and((float) $row->out_value)->toBe(21.0)
+        ->and((float) $row->closing_quantity)->toBe(12.0)
+        ->and((float) $row->stock_value)->toBe(65.0);
 });

@@ -2755,6 +2755,10 @@ log named):
   A bill already linked to an order is left alone; a reset bill cancels
   its order only while nothing was received. Test: purchases
   `Workflows/OrderFromBillTest`.
+  The Stock value report (`StockReports::valuation()`, 2026-12-02) reads
+  valuation layers only, never the product's current cost, so its closing
+  value agrees with the Stock Valuation account. Test: inventories
+  `Reports/StockReportsTest` "values stock at the start, in, out ...".
 • Reports run on demand, 2026-12-01 (user): every table report and every
   accounting report computes nothing until "Show report"
   (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden

@@ -59,4 +59,24 @@ return [
             'forecast' => 'Utabiri',
         ],
     ],
+
+    'value' => [
+        'title'      => 'Thamani ya hisa',
+        'subheading' => 'Thamani mwanzoni mwa kipindi, kilichoingia, kilichotoka kwa gharama, na thamani mwishoni, kama ilivyorekodiwa vitabuni.',
+        'periodic'   => 'Kampuni hii inathamini hisa kwa bei ya gharama, si bidhaa zinapohamia, kwa hivyo hakuna thamani zilizorekodiwa za kuonyesha. Omba msaada wa DEKA kuiwasha katika Hesabu ya bidhaa › Mipangilio › Uthamini wa hisa.',
+        'period'     => 'Kipindi: :from hadi :until',
+        'from'       => 'Kuanzia',
+        'until'      => 'Hadi',
+
+        'columns' => [
+            'opening-quantity' => 'Idadi ya mwanzo',
+            'opening-value'    => 'Thamani ya mwanzo',
+            'in-quantity'      => 'Idadi iliyoingia',
+            'in-value'         => 'Thamani iliyoingia',
+            'out-quantity'     => 'Idadi iliyotoka',
+            'out-value'        => 'Thamani iliyotoka (gharama ya mauzo)',
+            'closing-quantity' => 'Idadi ya mwisho',
+            'closing-value'    => 'Thamani ya mwisho',
+        ],
+    ],
 ];

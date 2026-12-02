@@ -9,6 +9,7 @@ use Webkul\Inventory\Enums\LocationType;
 use Webkul\Inventory\Enums\MoveState;
 use Webkul\Inventory\Models\Move;
 use Webkul\Inventory\Models\ProductQuantity;
+use Webkul\Inventory\Models\ValuationLayer;
 
 /**
  * The stock reports (inventory plan I4, 2026-12-01): stock by warehouse,
@@ -17,7 +18,8 @@ use Webkul\Inventory\Models\ProductQuantity;
  *
  * On hand is the quantity in internal locations, the same stock the
  * Overview values (InventoryHeadlineWidget::stockValue()). Value is at the
- * product's cost price: this ERP keeps no valuation layer yet.
+ * product's cost price; only valuation() reads the valuation layers of a
+ * company that values stock as it moves (I1).
  *
  * Every inner query starts from a company-scoped model (ProductQuantity,
  * Move), so the rows are the viewer's companies only. The outer query drops
@@ -184,6 +186,52 @@ class StockReports
                 .'SUM(stock_sources.on_hand) + SUM(stock_sources.incoming) - SUM(stock_sources.outgoing) as forecast');
 
         return static::wrap($rows);
+    }
+
+    /**
+     * Stock value over a period (I1, 2026-12-02), for a company that values
+     * stock as it moves: per product, the value at the start, what came in,
+     * what went out (cost of goods sold, scrap, count losses) and the value
+     * at the end, all from valuation layers. Layers are the books' own
+     * figures, never the product's current cost, so the report agrees with
+     * the Stock Valuation account. Out quantities and values are positive.
+     * A periodic company has no layers and sees no rows.
+     */
+    public static function valuation(Carbon $from, Carbon $until): Builder
+    {
+        $start = $from->copy()->startOfDay();
+        $end = $until->copy()->endOfDay();
+
+        $at = 'inventories_valuation_layers.created_at';
+        $quantity = 'inventories_valuation_layers.quantity';
+        $value = 'inventories_valuation_layers.value';
+        $inPeriod = "{$at} >= ? AND {$at} <= ?";
+
+        $rows = ValuationLayer::query()
+            ->join('products_products', 'products_products.id', '=', 'inventories_valuation_layers.product_id')
+            ->leftJoin('products_categories', 'products_categories.id', '=', 'products_products.category_id')
+            ->where($at, '<=', $end)
+            ->groupBy('inventories_valuation_layers.product_id', 'products_products.name', 'products_categories.name', 'products_products.category_id')
+            ->toBase()
+            ->selectRaw('MIN(inventories_valuation_layers.id) as id, '
+                .'inventories_valuation_layers.product_id as product_id, '
+                .'products_products.name as product_name, '
+                .'products_categories.name as category_name, '
+                .'products_products.category_id as category_id, '
+                ."SUM(CASE WHEN {$at} < ? THEN {$quantity} ELSE 0 END) as opening_quantity, "
+                ."SUM(CASE WHEN {$at} < ? THEN {$value} ELSE 0 END) as opening_value, "
+                ."SUM(CASE WHEN {$inPeriod} AND {$quantity} > 0 THEN {$quantity} ELSE 0 END) as in_quantity, "
+                ."SUM(CASE WHEN {$inPeriod} AND {$quantity} > 0 THEN {$value} ELSE 0 END) as in_value, "
+                ."SUM(CASE WHEN {$inPeriod} AND {$quantity} < 0 THEN -{$quantity} ELSE 0 END) as out_quantity, "
+                ."SUM(CASE WHEN {$inPeriod} AND {$quantity} < 0 THEN -{$value} ELSE 0 END) as out_value, "
+                ."SUM({$quantity}) as closing_quantity, "
+                ."SUM({$value}) as stock_value",
+                [$start, $start, $start, $end, $start, $end, $start, $end, $start, $end]);
+
+        return ValuationLayer::query()
+            ->withoutGlobalScopes()
+            ->fromSub($rows, 'inventories_valuation_layers')
+            ->select('inventories_valuation_layers.*');
     }
 
     /** Quants in internal locations with their product and category (company-scoped). */

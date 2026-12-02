@@ -41,6 +41,15 @@ abstract class StockReportPage extends Page implements HasTable
     /** The key under inventories::filament/clusters/reporting/stock-reports. */
     abstract protected static function reportKey(): string;
 
+    /**
+     * The derived table the report's rows are read from, as named by its
+     * StockReports method: search and filters qualify columns with it.
+     */
+    protected static function rowTable(): string
+    {
+        return 'inventories_product_quantities';
+    }
+
     public static function canAccess(): bool
     {
         return PluginEntitlement::enabledForCurrent('inventories') && static::hasPagePermission();
@@ -78,7 +87,7 @@ abstract class StockReportPage extends Page implements HasTable
                 ->label(static::common('product'))
                 // LOWER() LIKE, not ilike: the app also runs on MySQL.
                 ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereRaw(
-                    'LOWER(inventories_product_quantities.product_name) LIKE ?',
+                    'LOWER('.static::rowTable().'.product_name) LIKE ?',
                     ['%'.mb_strtolower(addcslashes($search, '%_\\')).'%'],
                 ))
                 ->sortable()
@@ -127,7 +136,7 @@ abstract class StockReportPage extends Page implements HasTable
             ->options(fn (): array => Warehouse::query()->orderBy('name')->pluck('name', 'id')->all())
             ->query(fn (Builder $query, array $data): Builder => $query->when(
                 $data['value'] ?? null,
-                fn (Builder $query, $id): Builder => $query->where('inventories_product_quantities.warehouse_id', $id),
+                fn (Builder $query, $id): Builder => $query->where(static::rowTable().'.warehouse_id', $id),
             ));
     }
 
@@ -139,7 +148,7 @@ abstract class StockReportPage extends Page implements HasTable
             ->searchable()
             ->query(fn (Builder $query, array $data): Builder => $query->when(
                 $data['value'] ?? null,
-                fn (Builder $query, $id): Builder => $query->where('inventories_product_quantities.category_id', $id),
+                fn (Builder $query, $id): Builder => $query->where(static::rowTable().'.category_id', $id),
             ));
     }
 
