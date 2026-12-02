@@ -1,5 +1,23 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, reports: filters always open, "Generate report" (U115)
+
+- **Why:** TRACE365 (user, 2026-12-02): "the filter button is not easy to find ... instead of show let us name it generate report; they say it is not simple".
+- **How:** `Support\Filament\Concerns\ShowsReportOnDemand::onDemand()` uses `FiltersLayout::AboveContent` (was `AboveContentCollapsible`) with 2 / 4 filter columns, so every table report opens with its filters showing; the apply button, empty-state heading and help say "Generate report" (`support::report-pdf.on-demand.*`, 7 locales). The accounting reports use the same strings, so their button is renamed too. Behaviour is unchanged: nothing is computed until the button is pressed.
+- **Benefit:** the first thing to do on a report is visible, and the button says what it does.
+- **Trade-off / risk:** the filters take more room above the table on every report.
+- **Verification actually run:** see the release entry.
+- **Rollback:** revert.
+
+## 2026-12-02, bank charges on Record payment (U41)
+
+- **Why:** U41, decided 2026-12-01 (user: optional "Bank charges" on Record payment; invoice settled in full; fee booked to a bank-fees expense account in the same entry, as Zoho, QuickBooks and Xero do); built 2026-12-02 ("continue with U41 bank charges next"). TRACE365 asked: a customer's transfer arrives short of the bank's fee and the invoice stayed part-paid.
+- **How:** `QuickPayment::withBankCharges()` (every rule): only money received (`isInbound`), only when the amount paid equals what is still due after any applied credit (the payment register's write-off takes the whole difference, so a part payment would write off the rest of the invoice), charges below the amount paid, and the account one of the company's expense accounts (`bankChargeAccounts()`). It turns the register values into amount = paid − charges, `payment_difference_handling = reconcile`, `writeoff_account_id`, `writeoff_label` "Bank charges", the existing write-off path in `PaymentRegistrar`. `defaultBankChargeAccountId()`: the account this company used last, else one named Bank fees / Bank charges / Frais bancaires (codes differ per country chart). `PayAction`: "Bank charges" and its account under More options, customer payments only, read and removed from the data before the register is created, checked after any credit is applied. 7 locales.
+- **Benefit:** the invoice reads Paid, the bank account shows what really arrived, and the fee is an expense.
+- **Trade-off / risk:** bank charges with a part payment are refused (record the part payment without them). Vendor payments are not covered (decision was customer payments).
+- **Verification actually run:** see the release entry.
+- **Rollback:** revert.
+
 ## 2026-12-02, landed costs, second slice: duty paid without a bill, split methods, shipment cost on the order (I2)
 
 - **Why:** user, 2026-12-02, after the industry comparison (Odoo, ERPNext, Zoho Inventory, QuickBooks, Xero): build "duty paid without a bill", "more split methods" and "shipment cost on the order" so importers switching from those systems find them.

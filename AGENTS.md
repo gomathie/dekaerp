@@ -2156,6 +2156,13 @@ log named):
   - Refresh every 5 minutes at most (user). Never Filament's 5-second
     default (Sentry DEKAERP-11). Test: `OverviewTest` polling test.
 
+• Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
+  `QuickPayment::withBankCharges()`. Only money received, only a payment
+  that settles what is still due: the register's write-off takes the
+  whole difference, so allowing it on a part payment would write off the
+  rest of the invoice. Do not relax that. The account must be one of the
+  company's expense accounts. Test: accounts `Filament/BankChargesTest`.
+
 • The bill shows its purchase order, 2026-12-02 (U111, user): Purchases
   contributes through Accounts' `BillSchemaRegistry` slot `general.after`;
   Accounts never references Purchases. Goods received there calls
@@ -2795,7 +2802,9 @@ log named):
   (`purchases_landed_cost_allocations`); the order's "Landed cost" tab
   reads them, never recomputes.
 • Reports run on demand, 2026-12-01 (user): every table report and every
-  accounting report computes nothing until "Show report"
+  accounting report computes nothing until "Generate report" (named "Show
+  report" until 2026-12-02, TRACE365; the filters are now always open
+  above the table, never behind a collapsed Filters toggle)
   (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden
   until then; a filter change on an accounting report hides the figures
   again. Do not make a report load on opening, and do not add a report

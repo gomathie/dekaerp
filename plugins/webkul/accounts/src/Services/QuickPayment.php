@@ -7,6 +7,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Webkul\Account\Enums\AccountType;
 use Webkul\Account\Enums\JournalType;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
@@ -14,6 +15,7 @@ use Webkul\Account\Enums\PaymentState;
 use Webkul\Account\Enums\PaymentStatus;
 use Webkul\Account\Enums\PaymentType;
 use Webkul\Account\Facades\Account as AccountFacade;
+use Webkul\Account\Models\Account;
 use Webkul\Account\Models\Journal;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Models\MoveLine;
@@ -237,6 +239,109 @@ class QuickPayment
 
             AccountFacade::reconcile($open->push($credit));
         }
+    }
+
+    /**
+     * Expense accounts a bank charge may go to: the company's own, not
+     * deprecated. Listed by code and name.
+     *
+     * @return array<int, string>
+     */
+    public static function bankChargeAccounts(int $companyId): array
+    {
+        return Account::query()->withoutGlobalScopes()
+            ->where('deprecated', false)
+            ->whereIn('account_type', [AccountType::EXPENSE, AccountType::EXPENSE_DIRECT_COST])
+            ->where(owned_by_company($companyId))
+            ->orderBy('code')
+            ->get(['id', 'code', 'name'])
+            ->mapWithKeys(fn (Account $account): array => [$account->getKey() => trim($account->code.' '.$account->name)])
+            ->all();
+    }
+
+    /**
+     * The account a bank charge starts on: the one this company used last,
+     * else its "Bank fees" or "Bank charges" account (by name: codes differ
+     * between country charts). Only ever one of bankChargeAccounts().
+     */
+    public static function defaultBankChargeAccountId(int $companyId): ?int
+    {
+        $allowed = array_keys(static::bankChargeAccounts($companyId));
+
+        $last = PaymentRegister::query()->withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->where('payment_difference_handling', 'reconcile')
+            ->whereIn('writeoff_account_id', $allowed ?: [0])
+            ->orderByDesc('id')
+            ->value('writeoff_account_id');
+
+        if ($last) {
+            return (int) $last;
+        }
+
+        $named = Account::query()->withoutGlobalScopes()
+            ->whereIn('id', $allowed ?: [0])
+            ->where(fn ($query) => $query
+                ->where('name', 'ilike', '%bank fee%')
+                ->orWhere('name', 'ilike', '%bank charge%')
+                ->orWhere('name', 'ilike', '%frais banc%'))
+            ->orderBy('code')
+            ->value('id');
+
+        return $named ? (int) $named : null;
+    }
+
+    /**
+     * Bank charges on a customer payment (U41, user 2026-12-01; Zoho,
+     * QuickBooks and Xero do the same): the customer paid $gross, the bank
+     * kept $charges, so $gross - $charges reaches the bank and the invoice is
+     * settled in full, the charges booked to an expense account in the same
+     * entry (the payment register's write-off).
+     *
+     * Only for money received, and only when the payment settles what is
+     * still due: the write-off takes the whole difference, so on a part
+     * payment it would write off the rest of the invoice too. The account
+     * must be one of the company's expense accounts. Returns the register
+     * values to use.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withBankCharges(Move $move, array $data, float $charges, ?int $accountId): array
+    {
+        $charges = round($charges, 2);
+
+        if ($charges <= 0) {
+            return $data;
+        }
+
+        $gross = round((float) ($data['amount'] ?? 0), 2);
+        $due = round(abs((float) $move->amount_residual), 2);
+
+        if (! $move->isInbound(true)) {
+            throw ValidationException::withMessages(['bank_charges' => __('accounts::filament/resources/invoice/actions/pay-action.bank-charges.errors.received-only')]);
+        }
+
+        if (abs($gross - $due) >= 0.005) {
+            throw ValidationException::withMessages(['bank_charges' => __('accounts::filament/resources/invoice/actions/pay-action.bank-charges.errors.full-only', [
+                'due' => money($due, $move->currency?->name),
+            ])]);
+        }
+
+        if ($charges >= $gross) {
+            throw ValidationException::withMessages(['bank_charges' => __('accounts::filament/resources/invoice/actions/pay-action.bank-charges.errors.too-large')]);
+        }
+
+        if (! $accountId || ! array_key_exists($accountId, static::bankChargeAccounts((int) $move->company_id))) {
+            throw ValidationException::withMessages(['bank_charges_account_id' => __('accounts::filament/resources/invoice/actions/pay-action.bank-charges.errors.account')]);
+        }
+
+        return array_merge($data, [
+            'amount'                      => round($gross - $charges, 2),
+            'payment_difference_handling' => 'reconcile',
+            'writeoff_account_id'         => $accountId,
+            'writeoff_label'              => __('accounts::filament/resources/invoice/actions/pay-action.bank-charges.line'),
+        ]);
     }
 
     public static function isReceive(mixed $type): bool
