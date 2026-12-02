@@ -118,4 +118,18 @@ return [
             ],
         ],
     ],
+
+    'expiry' => [
+        'title'           => 'Dates de péremption',
+        'description'     => 'Laissées vides, elles sont calculées à partir du produit : la péremption depuis le jour de réception du lot, les autres autant de jours avant.',
+        'expiration-date' => 'Date de péremption',
+        'use-date'        => 'À consommer de préférence avant',
+        'removal-date'    => 'Date de retrait',
+        'alert-date'      => 'Date d’alerte',
+
+        'views' => [
+            'expiring' => 'Bientôt périmés',
+            'expired'  => 'Périmés',
+        ],
+    ],
 ];

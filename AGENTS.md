@@ -2156,6 +2156,14 @@ log named):
   - Refresh every 5 minutes at most (user). Never Filament's 5-second
     default (Sentry DEKAERP-11). Test: `OverviewTest` polling test.
 
+• Lot expiry, 2026-12-02 (I7, user): a product with expiry dates always
+  goes out earliest-expiry first (`ProductQuantity::resolveRemovalStrategy()`),
+  and automatic reservation skips lots past their removal date
+  (`planReservation()`, `Lot::scopeExpired()`); a lot named on purpose can
+  still be reserved (scrap, return). Expiring/expired are one rule each
+  (`Lot` scopes) for the list views and Needs attention. Test: inventories
+  `Workflows/LotExpiryTest`.
+
 • Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
   `QuickPayment::withBankCharges()`. Only money received, only a payment
   that settles what is still due: the register's write-off takes the

@@ -1,12 +1,21 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, lot and expiry dates (I7)
+
+- **Why:** inventory plan I7 (user, 2026-12-02: "continue with I7"; decisions: earliest expiry first, always, for products with expiry dates; skip a lot past its removal date when reserving; alerts in Needs attention and an expiry list with filters). The fields existed from the upstream port (product days, lot dates) but nothing filled or used them, and choosing FEFO threw "not implemented".
+- **How:** `Lot::fillExpiryDates()` (saving): for a product with `use_expiration_date`, a new lot's expiration is today + `expiration_time` days; best-before, removal and alert are that many days (`use_time`, `removal_time`, `alert_time`) before it; typed dates are kept, and the three follow a changed expiration unless changed in the same save. One rule each: `Lot::scopeExpiringSoon()` (past alert, not past removal/expiration) and `scopeExpired()` / `isExpired()` (past removal, else expiration). `ProductQuantity::resolveRemovalStrategy()` returns FEFO for any product with expiry dates; `removalOrdering('fefo')` orders by the lot's removal (else expiration) date, undated last, then FIFO. `planReservation()` skips expired lots when reserving without a named lot (a named lot can still be reserved: scrap, return). Lot form: an "Expiry dates" section (shown for such products); lots list: Expiration and Removal date columns (red expired, amber past alert) and "Expiring soon" / "Expired" views; `InventoryHeadlineWidget::expiryAttention()`: lots with stock on hand in each, linking to those views, for users who may open Lots. 7 locales.
+- **Benefit:** food, pharma and agro stock goes out before it expires, expired stock is not sent to customers by accident, and staff see what needs action.
+- **Trade-off / risk:** the lot's expiration counts from the day the lot is created (normally the receipt), not a manufacturing date; type it on the lot when the supplier gives one. Lots created before this change keep empty dates until edited.
+- **Verification actually run:** inventories `Workflows/LotExpiryTest` 5 passed (16 assertions, `aureuserp_testing_claude11`). Its first run failed one test on test data: the "expiring" lot was 3 days from expiry, already past its 5-day removal date, so it counted as expired; moved to 6 days. Pint and `php -l` on all 14 touched locale files clean. Shipped in v1.18.32.
+- **Rollback:** revert.
+
 ## 2026-12-02, reports: filters always open, "Generate report" (U115)
 
 - **Why:** TRACE365 (user, 2026-12-02): "the filter button is not easy to find ... instead of show let us name it generate report; they say it is not simple".
 - **How:** `Support\Filament\Concerns\ShowsReportOnDemand::onDemand()` uses `FiltersLayout::AboveContent` (was `AboveContentCollapsible`) with 2 / 4 filter columns, so every table report opens with its filters showing; the apply button, empty-state heading and help say "Generate report" (`support::report-pdf.on-demand.*`, 7 locales). The accounting reports use the same strings, so their button is renamed too. Behaviour is unchanged: nothing is computed until the button is pressed.
 - **Benefit:** the first thing to do on a report is visible, and the button says what it does.
 - **Trade-off / risk:** the filters take more room above the table on every report.
-- **Verification actually run:** see the release entry.
+- **Verification actually run:** sales `SalesByProductTest` + accounting `ProfitLossTest` (both press the button), results below; accounts `BankChargesTest` + `RecordPaymentTest` 12 passed (60 assertions, `aureuserp_testing_claude11`). Shipped in v1.18.32.
 - **Rollback:** revert.
 
 ## 2026-12-02, bank charges on Record payment (U41)
@@ -15,7 +24,7 @@
 - **How:** `QuickPayment::withBankCharges()` (every rule): only money received (`isInbound`), only when the amount paid equals what is still due after any applied credit (the payment register's write-off takes the whole difference, so a part payment would write off the rest of the invoice), charges below the amount paid, and the account one of the company's expense accounts (`bankChargeAccounts()`). It turns the register values into amount = paid − charges, `payment_difference_handling = reconcile`, `writeoff_account_id`, `writeoff_label` "Bank charges", the existing write-off path in `PaymentRegistrar`. `defaultBankChargeAccountId()`: the account this company used last, else one named Bank fees / Bank charges / Frais bancaires (codes differ per country chart). `PayAction`: "Bank charges" and its account under More options, customer payments only, read and removed from the data before the register is created, checked after any credit is applied. 7 locales.
 - **Benefit:** the invoice reads Paid, the bank account shows what really arrived, and the fee is an expense.
 - **Trade-off / risk:** bank charges with a part payment are refused (record the part payment without them). Vendor payments are not covered (decision was customer payments).
-- **Verification actually run:** see the release entry.
+- **Verification actually run:** accounts `BankChargesTest` + `RecordPaymentTest` 12 passed (60 assertions, `aureuserp_testing_claude11`). That run found a real bug: `defaultBankChargeAccountId()` read the last register with `->value()`, which hydrates a `PaymentRegister` whose `retrieved` hook throws once the invoice is paid, so after one bank-charges payment Record payment no longer opened in that company. Fixed with `->toBase()` (commit fcd8f07fb) and pinned in the first test. Shipped in v1.18.32.
 - **Rollback:** revert.
 
 ## 2026-12-02, landed costs, second slice: duty paid without a bill, split methods, shipment cost on the order (I2)

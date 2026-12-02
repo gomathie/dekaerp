@@ -14,4 +14,7 @@ return [
     'late-receipts'    => '{1} Upokeaji 1 umechelewa|[2,*] Upokeaji :count umechelewa',
     'late-deliveries'  => '{1} Uwasilishaji 1 umechelewa|[2,*] Uwasilishaji :count umechelewa',
     'no-warehouse'     => 'Bado hakuna ghala: unda moja ili kurekodi bidhaa',
+
+    'lots-expiring' => '{1} Kundi 1 limefika tarehe ya tahadhari|[2,*] Makundi :count yamefika tarehe ya tahadhari',
+    'lots-expired'  => '{1} Kundi 1 limeisha muda|[2,*] Makundi :count yameisha muda',
 ];

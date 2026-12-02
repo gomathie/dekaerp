@@ -10,6 +10,17 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.32 — 2026-12-02
+
+### Features
+
+- **Bank charges when a customer pays.** When the money that reaches your bank is less than the invoice because the bank kept a fee, open **Record payment**, then **More options**, and type the **Bank charges**. The invoice is marked paid in full, your bank account shows what really arrived, and the fee is booked as a bank fees expense. Use it only when the customer paid the whole invoice.
+- **Lot and expiry dates.** For products with expiry dates, each new lot gets its expiry, best-before, removal and alert dates worked out from the product's days (you can still type the supplier's dates). Stock now always goes out earliest expiry first, and a lot past its removal date is no longer picked for a customer by itself. Lots that are expiring soon or have expired, with stock on hand, show in **Needs attention** on the Inventory dashboard, and the Lots list has **Expiring soon** and **Expired** views.
+
+### Improvements
+
+- **Reports are easier to start.** The filters are now always open at the top of every report, and the button is called **Generate report**. Choose your filters, press it, and the figures appear.
+
 # CHANGELOG — v1.18.31 — 2026-12-02
 
 ### Features

@@ -118,4 +118,18 @@ return [
             ],
         ],
     ],
+
+    'expiry' => [
+        'title'           => 'Fechas de caducidad',
+        'description'     => 'Si se dejan vacías, se calculan a partir del producto: la caducidad desde el día en que se recibe el lote y las demás tantos días antes.',
+        'expiration-date' => 'Fecha de caducidad',
+        'use-date'        => 'Consumir preferentemente antes',
+        'removal-date'    => 'Fecha de retirada',
+        'alert-date'      => 'Fecha de alerta',
+
+        'views' => [
+            'expiring' => 'Por caducar',
+            'expired'  => 'Caducados',
+        ],
+    ],
 ];

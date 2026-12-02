@@ -2,6 +2,7 @@
 
 namespace Webkul\Inventory\Filament\Clusters\Products\Resources\LotResource\Schemas;
 
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -108,6 +109,29 @@ class LotForm
                             ])
                             ->columns(2),
                     ])->columnSpanFull(),
+                // I7 (user 2026-12-02): a lot's dates, for products that use
+                // expiry dates. Left empty, they are worked out from the
+                // product's days when the lot is saved (Lot::fillExpiryDates()).
+                Section::make(__('inventories::filament/clusters/products/resources/lot.expiry.title'))
+                    ->description(__('inventories::filament/clusters/products/resources/lot.expiry.description'))
+                    ->schema([
+                        DatePicker::make('expiration_date')
+                            ->label(__('inventories::filament/clusters/products/resources/lot.expiry.expiration-date'))
+                            ->native(false),
+                        DatePicker::make('use_date')
+                            ->label(__('inventories::filament/clusters/products/resources/lot.expiry.use-date'))
+                            ->native(false),
+                        DatePicker::make('removal_date')
+                            ->label(__('inventories::filament/clusters/products/resources/lot.expiry.removal-date'))
+                            ->native(false),
+                        DatePicker::make('alert_date')
+                            ->label(__('inventories::filament/clusters/products/resources/lot.expiry.alert-date'))
+                            ->native(false),
+                    ])
+                    ->columns(['default' => 1, 'md' => 2, 'xl' => 4])
+                    ->columnSpanFull()
+                    ->visible(fn (Get $get, $record): bool => (bool) Product::query()->withTrashed()
+                        ->find($get('product_id') ?? $record?->product_id)?->use_expiration_date),
                 Section::make()
                     ->schema(LotResource::getCustomFormFields())
                     ->columns(2),
