@@ -139,6 +139,10 @@ trait HasDashboardFilterBar
         $labels = [];
 
         foreach ($this->dashboardFilterFields() as $name => $field) {
+            if ($name === 'show_usd') {
+                continue;
+            }
+
             $value = data_get($this->filters, $name);
 
             if (blank($value) || $value == $field->getDefaultState()) {

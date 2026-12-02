@@ -2,6 +2,9 @@
 
 return [
     'filters'       => 'Filtros',
+    'show-in-usd'   => 'Mostrar en USD',
+    'estimate-rate' => 'Estimación al tipo de cambio de hoy',
+    'missing-rate' => 'Configure un tipo de cambio para: :currencies.',
     'show-lists'    => 'Mostrar / ocultar listas',
     'show-details'  => 'Mostrar / ocultar detalles',
     'no-chart-data' => 'No hay datos para este período',

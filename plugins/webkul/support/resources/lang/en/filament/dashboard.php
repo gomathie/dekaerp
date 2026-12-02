@@ -2,6 +2,9 @@
 
 return [
     'filters'       => 'Filters',
+    'show-in-usd'   => 'Show in USD',
+    'estimate-rate' => 'Estimate at today’s rate',
+    'missing-rate' => 'Set up an exchange rate for: :currencies.',
     'show-lists'    => 'Show / hide lists',
     'show-details'  => 'Show / hide details',
     'no-chart-data' => 'No data for this period',

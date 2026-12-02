@@ -6,6 +6,7 @@ use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Webkul\Inventory\Models\ValuationLayer;
 use Webkul\Inventory\Settings\WarehouseSettings;
 use Webkul\Product\Filament\Resources\CategoryResource;
 
@@ -18,6 +19,21 @@ class ProductCategoryForm
         $components = $schema->getComponents();
 
         $childComponents = $components[1]->getDefaultChildComponents();
+
+        // FIFO or average cost per category (INV-D2, user 2026-12-02); empty
+        // follows the parent, so the company's root category sets the default.
+        $childComponents[] = Section::make(__('inventories::filament/clusters/configurations/resources/product-category.costing.title'))
+            ->schema([
+                Select::make('cost_method')
+                    ->label(__('inventories::filament/clusters/configurations/resources/product-category.costing.cost-method'))
+                    ->options([
+                        ValuationLayer::AVERAGE => __('inventories::filament/clusters/configurations/resources/product-category.costing.methods.average'),
+                        ValuationLayer::FIFO    => __('inventories::filament/clusters/configurations/resources/product-category.costing.methods.fifo'),
+                    ])
+                    ->placeholder(__('inventories::filament/clusters/configurations/resources/product-category.costing.inherited'))
+                    ->helperText(__('inventories::filament/clusters/configurations/resources/product-category.costing.help'))
+                    ->native(false),
+            ]);
 
         $childComponents[] = Section::make(__('inventories::filament/clusters/configurations/resources/product-category.form.sections.inventory.title'))
             ->schema([

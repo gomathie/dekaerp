@@ -21,6 +21,7 @@ use Webkul\Inventory\Filament\Clusters\Operations\Resources\QuantityResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\ReceiptResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\ReplenishmentResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\ScrapResource;
+use Webkul\Inventory\Filament\Clusters\Operations\Resources\StockCountResource;
 use Webkul\Inventory\Filament\Clusters\Products;
 use Webkul\Inventory\Filament\Clusters\Products\Resources\LotResource;
 use Webkul\Inventory\Filament\Clusters\Products\Resources\PackageResource;
@@ -42,6 +43,7 @@ return [
             DropshipResource::class         => [...$basic, ...$delete],
             QuantityResource::class         => [...$basic, ...$delete],
             ScrapResource::class            => [...$basic, ...$delete],
+            StockCountResource::class       => [...$basic, ...$delete, 'apply'],
             PackageResource::class          => [...$basic, ...$delete],
             LotResource::class              => [...$basic, ...$delete],
             WarehouseResource::class        => [...$basic, ...$delete, ...$restore, ...$forceDelete, ...$reorder],

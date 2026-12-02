@@ -2,6 +2,9 @@
 
 return [
     'filters'       => 'Vichujio',
+    'show-in-usd'   => 'Onyesha kwa USD',
+    'estimate-rate' => 'Makadirio kwa kiwango cha leo',
+    'missing-rate' => 'Weka kiwango cha ubadilishaji kwa: :currencies.',
     'show-lists'    => 'Onyesha / ficha orodha',
     'show-details'  => 'Onyesha / ficha maelezo',
     'no-chart-data' => 'Hakuna data kwa kipindi hiki',

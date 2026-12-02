@@ -2767,6 +2767,14 @@ log named):
   `inventories_valuation_layers` (immutable: corrections are new layers) and
   values a move from `Move::saved` when it becomes done, for the move's own
   company. Journal entries go only through `Account\Services\StockValuationEntry`.
+  *Widened 2026-12-02 (FIFO, user: "continue with FIFO costing"):* a layer's
+  `remaining_quantity` / `remaining_value` (what is left of a FIFO batch)
+  change as goods go out; quantity, unit cost and value still never change.
+  FIFO is chosen per product category (`cost_method`, null follows the
+  parent; nothing set = average), one rule `StockValuation::costMethod()`.
+  The open batches' remaining value must always equal the product's stock
+  value; do not write a remainder anywhere but StockValuation, under the
+  product row lock. Test: inventories `Workflows/FifoCostingTest`.
   A bill for stocked goods in a perpetual company goes to Stock Interim
   (Received) via `Account\Models\Product::$stockInputAccountUsing`; do not
   let it fall back to an expense account, or the cost counts twice. Switching

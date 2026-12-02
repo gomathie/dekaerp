@@ -1,5 +1,23 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, stock counts and cycle counts by ABC class (I5)
+
+- **Why:** inventory plan I5 (user, 2026-12-02: "complete the inventory plan"; decisions I5-D1 a numbered count document, I5-D2 ABC classes worked out from sales, I5-D3 a separate permission to apply). Counting existed only per stock row on the Quantities list: no count sheet, no history, anyone who could count could change stock.
+- **How:** migration `inventories 2026_12_02_000004`: `inventories_stock_counts`, `inventories_stock_count_lines`, product `abc_class` / `abc_class_manual` / `last_counted_at`, and count frequencies on `inventories_company_settings`. `Inventory\Services\StockCounts` holds every rule: `create()` (company's own location and a member as counter, number CNT/<year>/<5> per company via `SequenceService::ensure()`), `fill()` (stock rows of the location and its sub-locations), `recordCount()`, `addLine()`, `submit()`, `apply()` and `cancel()`. `apply()` needs `apply_inventory_stock::count` plus membership of the company, or a Super Admin (`mayApply()`). It locks the count and sets each stock row to what was counted, together with its difference, so `ProductQuantity` books the adjustment move and valuation exactly as the Quantities list does. The difference is taken against stock as it is at apply time. `classify()` and `createCycleCounts()` drive cycle counts, run daily at 07:00 by `inventories:cycle-counts`. Screens: Inventory → Operations → Stock counts (list with Create cycle counts and Count frequency; view with Start, Print count sheet (blind: no expected quantities), Submit, Apply, Cancel; lines with the counted quantity typed in and Add a line). `StockCountPolicy`, Shield `apply` affix. 7 locales.
+- **Benefit:** a count is planned, printed, counted, checked and applied in one place with its history. Only trusted users change stock from a count, and fast movers are counted more often.
+- **Trade-off / risk:** the ABC classification uses delivered quantity × current cost price (moves keep no value), which is close enough to rank products. Uninstalling Inventory now clears counts before locations.
+- **Verification actually run:** pending, see below.
+- **Rollback:** revert. The migration's down drops the tables and columns.
+
+## 2026-12-02, FIFO costing per product category (INV-D2)
+
+- **Why:** user, 2026-12-02: "continue with FIFO costing next"; decisions: per product category; may be changed while there is stock; goods out with no batch left are booked at the last cost and corrected on the next receipt; built generally (no client switches yet). Zoho, Odoo and ERPNext all offer FIFO; DEKA only had average cost.
+- **How:** migration `inventories 2026_12_02_000003`: `products_categories.cost_method` (null follows the parent) and, on `inventories_valuation_layers`, `cost_method`, `remaining_quantity`, `remaining_value`, `batch_layer_id`. `StockValuation::costMethod()` reads the category chain scope-free. In `recordMove()` a FIFO product: `startFifo()` turns stock on hand into one `fifo_start` batch at its average (no value, no entry) the first time; goods out take from the oldest open batches (`consumeBatches()`), the uncovered part at the last cost as a negative remainder; a new batch first covers those (`fillShortfalls()`, one `cost_correction` layer and entry Dr Cost of Goods Sold / Cr Stock Valuation); a customer return comes back at its delivery's cost (`returnedUnitCost()`); the product's cost becomes the open batches' average (`refreshFifoCost()`). Price differences go to the order line's own open batches (`orderLineBatches()`), landed costs to the shipment's (`landFifo()`; `LandedCosts` now passes the orders' receipt layers), and a landed cost reversal takes back only what each batch still holds (`reverseFifo()`). `ValuationLayer`'s guard now allows `remaining_quantity` / `remaining_value` to change; quantity, unit cost and value stay immutable. Inventory → Configuration → Product categories: a "Costing" section. 7 locales. Decisions FIFO-D1 to D7 in `docs/planned/04-inventory-plan.md` §6.7.
+- **Benefit:** companies that sell perishable or price-volatile goods can cost sales at what those goods really cost, as their accountants expect.
+- **Trade-off / risk:** the valuation layer is no longer fully immutable (two bookkeeping columns change, always under the product row lock); a correction for goods sent with no batch is posted when the next receipt arrives, which may be in a later month. Average-cost products are unchanged: every FIFO branch is behind `costMethod()`.
+- **Verification actually run:** pending, see below.
+- **Rollback:** set the categories back to empty (average); the migration's down drops the columns.
+
 ## 2026-12-02, lot and expiry dates (I7)
 
 - **Why:** inventory plan I7 (user, 2026-12-02: "continue with I7"; decisions: earliest expiry first, always, for products with expiry dates; skip a lot past its removal date when reserving; alerts in Needs attention and an expiry list with filters). The fields existed from the upstream port (product days, lot dates) but nothing filled or used them, and choosing FEFO threw "not implemented".
@@ -15,7 +33,7 @@
 - **How:** `Support\Filament\Concerns\ShowsReportOnDemand::onDemand()` uses `FiltersLayout::AboveContent` (was `AboveContentCollapsible`) with 2 / 4 filter columns, so every table report opens with its filters showing; the apply button, empty-state heading and help say "Generate report" (`support::report-pdf.on-demand.*`, 7 locales). The accounting reports use the same strings, so their button is renamed too. Behaviour is unchanged: nothing is computed until the button is pressed.
 - **Benefit:** the first thing to do on a report is visible, and the button says what it does.
 - **Trade-off / risk:** the filters take more room above the table on every report.
-- **Verification actually run:** sales `SalesByProductTest` + accounting `ProfitLossTest` (both press the button), results below; accounts `BankChargesTest` + `RecordPaymentTest` 12 passed (60 assertions, `aureuserp_testing_claude11`). Shipped in v1.18.32.
+- **Verification actually run:** sales `SalesByProductTest` + accounting `ProfitLossTest` (both press the button) 16 passed (79 assertions, `aureuserp_testing_claude11`); accounts `BankChargesTest` + `RecordPaymentTest` 12 passed (60 assertions, `aureuserp_testing_claude11`). Shipped in v1.18.32.
 - **Rollback:** revert.
 
 ## 2026-12-02, bank charges on Record payment (U41)
