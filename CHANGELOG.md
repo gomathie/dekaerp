@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.30 — 2026-12-02
+
+### Features
+
+- **Landed costs: freight, duty and clearing into the cost of your stock.** On a confirmed supplier bill, press **Add to stock cost**, tick the charges and choose the shipment (purchase order) they belong to. The cost is shared between the goods received on that order by their value, so your stock value, average cost and gross margin include what it took to land the goods. The charge moves out of expenses, so it is not counted twice. Resetting or cancelling the bill takes it back. For companies that record stock value as goods move.
+
 # CHANGELOG — v1.18.29 — 2026-12-02
 
 ### Improvements
