@@ -223,7 +223,7 @@ it('creates cycle counts for products due, not for ones already being counted', 
     $this->counts->create($this->company->id, $this->stock->id, productIds: [$busy->id]);
 
     $made = $this->counts->createCycleCounts($this->company->id);
-    $listed = StockCountLine::withoutGlobalScopes()->whereIn('stock_count_id', $made->modelKeys())->pluck('product_id')->all();
+    $listed = StockCountLine::withoutGlobalScopes()->whereIn('stock_count_id', $made->pluck('id')->all())->pluck('product_id')->all();
 
     expect($made)->not->toBeEmpty()
         ->and($made->first()->kind)->toBe(StockCount::CYCLE)
@@ -235,8 +235,7 @@ it('creates cycle counts for products due, not for ones already being counted', 
 it('opens the stock count list and a count', function () {
     [$count] = countOf(10);
 
-    FilamentHelper::actingAs([]);
-    InventoryHelper::actingAsAdmin();
+    FilamentHelper::actingAs(['view_any_inventory_stock::count', 'view_inventory_stock::count']);
 
     Livewire::test(ListStockCounts::class)->assertOk()->assertSee($count->name);
     Livewire::test(ViewStockCount::class, ['record' => $count->id])->assertOk();

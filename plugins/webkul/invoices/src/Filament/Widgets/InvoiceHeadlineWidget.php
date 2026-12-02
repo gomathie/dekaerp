@@ -13,6 +13,7 @@ use Webkul\Invoice\Filament\Clusters\Vendors\Resources\BillResource;
 use Webkul\Invoice\Filament\Pages\Invoices;
 use Webkul\Invoice\Filament\Widgets\Concerns\HasInvoiceDashboardFilters;
 use Webkul\Invoice\Models\Invoice;
+use Webkul\Support\Filament\DashboardCurrency;
 
 /**
  * The Invoices card in the Overview's "At a glance" row (user, 2026-11-11:
@@ -96,8 +97,6 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $currency = current_company()?->currency?->name;
-
         $receivable = $this->open($this->customerInvoices());
         $payable = $this->open($this->vendorBills());
 
@@ -109,7 +108,7 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
 
         return array_values(array_filter([
             $invoiced,
-            Stat::make(__('invoices::filament/pages/overview.headline.to-collect'), compact_money($this->owed($receivable), $currency))
+            Stat::make(__('invoices::filament/pages/overview.headline.to-collect'), DashboardCurrency::displayMoney($this->owed($receivable), $this->pageFilters ?? []))
                 ->url(InvoiceResource::canViewAny() ? InvoiceResource::getUrl('index') : null)
                 ->icon('heroicon-o-arrow-down-tray')
                 ->description($this->withCurrencySplit(trans_choice('invoices::filament/pages/overview.headline.overdue', $overdue = $this->overdue($receivable), ['count' => $overdue]), $receivable))
@@ -118,7 +117,7 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
 
             $billed,
 
-            Stat::make(__('invoices::filament/pages/overview.headline.to-pay'), compact_money($this->owed($payable), $currency))
+            Stat::make(__('invoices::filament/pages/overview.headline.to-pay'), DashboardCurrency::displayMoney($this->owed($payable), $this->pageFilters ?? []))
                 ->url(BillResource::canViewAny() ? BillResource::getUrl('index') : null)
                 ->icon('heroicon-o-arrow-up-tray')
                 ->description($this->withCurrencySplit(trans_choice('invoices::filament/pages/overview.headline.overdue', $overdueBills = $this->overdue($payable), ['count' => $overdueBills]), $payable))
@@ -147,16 +146,23 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
 
         $period = $this->customerInvoices();
 
-        $paid = abs((float) (clone $period)->where($period->qualifyColumn('payment_state'), 'paid')->sum($period->qualifyColumn('amount_total_signed')));
+        $moneyPeriod = DashboardCurrency::whereRateIsUsable(clone $period, 'accounts_account_moves', 'invoice_currency_rate');
+        $paid = abs((float) (clone $moneyPeriod)->where($period->qualifyColumn('payment_state'), 'paid')->sum($period->qualifyColumn('amount_total_signed')));
         $openPeriod = $this->open(clone $period);
-        $overdue = abs((float) (clone $openPeriod)->whereDate($period->qualifyColumn('invoice_date_due'), '<', $today)->sum($period->qualifyColumn('amount_residual_signed')));
-        $notDue = abs((float) (clone $openPeriod)->where(fn (Builder $q) => $q
+        $openMoneyPeriod = DashboardCurrency::whereRateIsUsable(clone $openPeriod, 'accounts_account_moves', 'invoice_currency_rate');
+        $overdue = abs((float) (clone $openMoneyPeriod)->whereDate($period->qualifyColumn('invoice_date_due'), '<', $today)->sum($period->qualifyColumn('amount_residual_signed')));
+        $notDue = abs((float) (clone $openMoneyPeriod)->where(fn (Builder $q) => $q
             ->whereNull($period->qualifyColumn('invoice_date_due'))
             ->orWhereDate($period->qualifyColumn('invoice_date_due'), '>=', $today))
             ->sum($period->qualifyColumn('amount_residual_signed')));
 
         $total = $paid + $notDue + $overdue;
         $share = fn (float $amount): int => $total > 0 ? (int) round($amount / $total * 100) : 0;
+        $detail = implode(' · ', array_filter([
+            DashboardCurrency::estimateLabel($filters),
+            DashboardCurrency::missingRateWarning(DashboardCurrency::missingRateCurrencies($period, 'accounts_account_moves', 'invoice_currency_rate')),
+            DashboardCurrency::unavailableEstimateWarning($filters),
+        ]));
 
         $openNow = fn (): Builder => $this->open(
             Invoice::query()
@@ -191,12 +197,13 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
         }
 
         return [
-            'label' => __('invoices::filament/pages/overview.sections.invoices'),
-            'url'   => InvoiceResource::canViewAny() ? InvoiceResource::getUrl('index') : null,
-            'split' => [
-                ['label' => __($lang.'.paid'), 'value' => compact_money($paid, $currency), 'percent' => $share($paid), 'tone' => 'success'],
-                ['label' => __($lang.'.open'), 'value' => compact_money($notDue, $currency), 'percent' => $share($notDue), 'tone' => 'warning'],
-                ['label' => __($lang.'.overdue'), 'value' => compact_money($overdue, $currency), 'percent' => $share($overdue), 'tone' => 'danger'],
+            'label'  => __('invoices::filament/pages/overview.sections.invoices'),
+            'url'    => InvoiceResource::canViewAny() ? InvoiceResource::getUrl('index') : null,
+            'detail' => $detail,
+            'split'  => [
+                ['label' => __($lang.'.paid'), 'value' => DashboardCurrency::displayMoney($paid, $filters), 'percent' => $share($paid), 'tone' => 'success'],
+                ['label' => __($lang.'.open'), 'value' => DashboardCurrency::displayMoney($notDue, $filters), 'percent' => $share($notDue), 'tone' => 'warning'],
+                ['label' => __($lang.'.overdue'), 'value' => DashboardCurrency::displayMoney($overdue, $filters), 'percent' => $share($overdue), 'tone' => 'danger'],
             ],
             'list' => [
                 'currency' => $currency,
@@ -236,7 +243,9 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
     /** Remaining amount in company currency (bills are signed negative). */
     protected function owed(Builder $query): float
     {
-        return abs((float) (clone $query)->sum($query->qualifyColumn('amount_residual_signed')));
+        $moneyQuery = DashboardCurrency::whereRateIsUsable(clone $query, 'accounts_account_moves', 'invoice_currency_rate');
+
+        return abs((float) $moneyQuery->sum($query->qualifyColumn('amount_residual_signed')));
     }
 
     /**
@@ -247,7 +256,8 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
      */
     protected function withCurrencySplit(string $description, Builder $open): string
     {
-        $split = (clone $open)
+        $moneyOpen = DashboardCurrency::whereRateIsUsable(clone $open, 'accounts_account_moves', 'invoice_currency_rate');
+        $split = (clone $moneyOpen)
             ->toBase()
             ->join('currencies', 'currencies.id', '=', $open->qualifyColumn('currency_id'))
             ->groupBy('currencies.name')
@@ -255,13 +265,13 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
             ->orderByDesc('owed')
             ->pluck('owed', 'code');
 
-        if ($split->count() < 2) {
-            return $description;
-        }
-
-        return $description.' · '.$split
-            ->map(fn ($owed, string $code): string => compact_money((float) $owed, $code))
-            ->implode(' · ');
+        return implode(' · ', array_filter([
+            $description,
+            $split->count() > 1 ? __('support::filament/dashboard.by-currency', ['amounts' => $split->map(fn ($owed, string $code): string => compact_money((float) $owed, $code))->implode(' · ')]) : null,
+            DashboardCurrency::estimateLabel($this->pageFilters ?? []),
+            DashboardCurrency::missingRateWarning(DashboardCurrency::missingRateCurrencies($open, 'accounts_account_moves', 'invoice_currency_rate')),
+            DashboardCurrency::unavailableEstimateWarning($this->pageFilters ?? []),
+        ]));
     }
 
     protected function overdue(Builder $query): int

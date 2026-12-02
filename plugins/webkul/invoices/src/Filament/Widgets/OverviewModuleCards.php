@@ -2,6 +2,7 @@
 
 namespace Webkul\Invoice\Filament\Widgets;
 
+use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\Widget;
 use Webkul\Support\Filament\Contributions\DashboardCardRegistry;
 
@@ -13,6 +14,8 @@ use Webkul\Support\Filament\Contributions\DashboardCardRegistry;
  */
 class OverviewModuleCards extends Widget
 {
+    use InteractsWithPageFilters;
+
     protected string $view = 'invoices::filament.widgets.overview-module-cards';
 
     protected static bool $isLazy = false;
@@ -31,6 +34,6 @@ class OverviewModuleCards extends Widget
      */
     protected function getViewData(): array
     {
-        return ['cards' => DashboardCardRegistry::visible()];
+        return ['cards' => DashboardCardRegistry::visible($this->pageFilters ?? [])];
     }
 }

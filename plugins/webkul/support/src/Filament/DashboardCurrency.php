@@ -4,7 +4,6 @@ namespace Webkul\Support\Filament;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Webkul\Support\Models\Company;
 use Webkul\Support\Models\Currency;
 
 /**
@@ -18,12 +17,12 @@ class DashboardCurrency
         return $query->join('companies as dashboard_currency_companies', 'dashboard_currency_companies.id', '=', $documentTable.'.company_id');
     }
 
-    public static function companyAmountSql(string $documentTable, string $amountColumn, string $rateColumn = 'currency_rate'): string
+    public static function companyAmountSql(string $documentTable, string $amountColumn, string $rateColumn = 'currency_rate', ?string $amountTable = null): string
     {
-        $amount = $documentTable.'.'.$amountColumn;
+        $amount = ($amountTable ?? $documentTable).'.'.$amountColumn;
         $rate = $documentTable.'.'.$rateColumn;
 
-        return 'CASE WHEN '.static::hasUsableRateSql($documentTable, $rateColumn)." THEN CASE WHEN {$documentTable}.currency_id = dashboard_currency_companies.currency_id THEN {$amount} ELSE {$amount} / {$rate} END ELSE NULL END";
+        return 'CASE WHEN '.static::hasUsableRateSql($documentTable, $rateColumn)." THEN CASE WHEN {$documentTable}.currency_id IS NULL OR {$documentTable}.currency_id = dashboard_currency_companies.currency_id THEN {$amount} ELSE {$amount} / {$rate} END ELSE NULL END";
     }
 
     public static function storedCompanyAmountSql(string $documentTable, string $amountColumn, string $rateColumn = 'currency_rate'): string
@@ -33,20 +32,20 @@ class DashboardCurrency
 
     public static function hasUsableRateSql(string $documentTable, string $rateColumn = 'currency_rate'): string
     {
-        return "({$documentTable}.currency_id = dashboard_currency_companies.currency_id OR {$documentTable}.{$rateColumn} > 0)";
+        // Legacy moves without currency_id predate currency-aware totals and store amounts in company currency.
+        return "({$documentTable}.currency_id IS NULL OR {$documentTable}.currency_id = dashboard_currency_companies.currency_id OR COALESCE({$documentTable}.{$rateColumn}, 0) > 0)";
     }
 
     public static function rateIsMissingSql(string $documentTable, string $rateColumn = 'currency_rate'): string
     {
-        $rate = $documentTable.'.'.$rateColumn;
-
-        return "NOT ".static::hasUsableRateSql($documentTable, $rateColumn);
+        return "({$documentTable}.currency_id IS NOT NULL AND {$documentTable}.currency_id <> dashboard_currency_companies.currency_id AND COALESCE({$documentTable}.{$rateColumn}, 0) <= 0)";
     }
 
     public static function whereRateIsUsable(Builder $query, string $documentTable, string $rateColumn = 'currency_rate'): Builder
     {
         static::joinCompany($query, $documentTable);
 
+        // Historical company totals rely on the stored document rate; a missing foreign rate must be excluded instead of silently treating foreign units as base units.
         return $query->whereRaw(static::hasUsableRateSql($documentTable, $rateColumn));
     }
 
@@ -102,6 +101,26 @@ class DashboardCurrency
         return ($filters['show_usd'] ?? false) ? 'USD' : current_company()?->currency?->name;
     }
 
+    public static function displayAmount(float $amount, array $filters): ?float
+    {
+        if (! ($filters['show_usd'] ?? false)) {
+            return $amount;
+        }
+
+        $rate = static::latestUsdRate();
+
+        return $rate === null ? null : $amount * $rate;
+    }
+
+    public static function displayMoney(float $amount, array $filters): string
+    {
+        $displayAmount = static::displayAmount($amount, $filters);
+
+        return $displayAmount === null
+            ? '—'
+            : compact_money($displayAmount, static::displayCurrencyName($filters));
+    }
+
     public static function estimateLabel(array $filters): ?string
     {
         if (! ($filters['show_usd'] ?? false)) {
@@ -115,6 +134,13 @@ class DashboardCurrency
         }
 
         return __('support::filament/dashboard.estimate-rate');
+    }
+
+    public static function unavailableEstimateWarning(array $filters): ?string
+    {
+        return ($filters['show_usd'] ?? false) && static::latestUsdRate() === null
+            ? static::missingRateWarning(['USD'])
+            : null;
     }
 
     /**

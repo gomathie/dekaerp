@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 use Livewire\Attributes\Locked;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\GuardsPurchaseDashboardWidget;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\HasPurchaseDashboardFilters;
+use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Filament\Widgets\DashboardStatsWidget;
 
 class PurchaseStatsWidget extends DashboardStatsWidget
@@ -95,6 +96,10 @@ class PurchaseStatsWidget extends DashboardStatsWidget
 
         $query = $this->scopedToStates($states, $start, $end);
 
+        if ($aggregate === 'sum') {
+            $query = DashboardCurrency::whereRateIsUsable($query, 'purchases_orders');
+        }
+
         $trend = Trend::query($query)
             ->dateColumn('ordered_at')
             ->between(start: $start, end: $end)
@@ -136,8 +141,14 @@ class PurchaseStatsWidget extends DashboardStatsWidget
             $query = $this->purchaseOrders($start, $end);
             $state = $query->qualifyColumn('state');
 
-            $this->periodTotals[$key] = $query->toBase()
-                ->selectRaw("{$state} as state, COUNT(*) as orders, COALESCE(SUM({$query->qualifyColumn('total_cc_amount')}), 0) as amount")
+            $base = $query->toBase();
+
+            DashboardCurrency::joinCompany($base, 'purchases_orders');
+
+            $storedAmount = DashboardCurrency::storedCompanyAmountSql('purchases_orders', 'total_cc_amount');
+
+            $this->periodTotals[$key] = $base
+                ->selectRaw("{$state} as state, COUNT(*) as orders, COALESCE(SUM({$storedAmount}), 0) as amount")
                 ->groupBy($state)
                 ->get()
                 ->mapWithKeys(fn ($row): array => [

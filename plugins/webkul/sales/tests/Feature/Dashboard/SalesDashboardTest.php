@@ -23,7 +23,9 @@ use Webkul\Sale\Filament\Widgets\TopQuotationsTable;
 use Webkul\Sale\Filament\Widgets\TopSalesOrdersTable;
 use Webkul\Sale\Models\Order;
 use Webkul\Security\Models\User;
+use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Models\Company;
+use Webkul\Support\Models\Currency;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/DashboardWidgetGuardHelper.php';
@@ -445,6 +447,54 @@ it('draws the monthly chart from the same invoiced revenue as the revenue figure
     expect($yearly['labels'])->toBe([now()->format('Y')])
         ->and($yearly['datasets'][0]['data'])->toBe([450.0])
         ->and($yearly['datasets'][1]['data'])->toBe([80.0]);
+});
+
+it('keeps historical company totals and excludes foreign invoices without a stored rate', function (): void {
+    $baseCurrency = Currency::factory()->create(['name' => 'XDB']);
+    $foreignCurrency = Currency::factory()->create(['name' => 'XDF']);
+    $company = Company::factory()->create(['currency_id' => $baseCurrency->getKey()]);
+
+    CompanyHelper::actingAsCompanyUser($company, []);
+
+    $insertInvoice = function (Currency $currency, float $signedAmount, ?float $rate) use ($company): void {
+        DB::table('accounts_account_moves')->insert([
+            'company_id'           => $company->getKey(),
+            'currency_id'          => $currency->getKey(),
+            'invoice_currency_rate'=> $rate,
+            'move_type'            => 'out_invoice',
+            'state'                => 'posted',
+            'date'                 => now()->toDateString(),
+            'invoice_date'         => now()->toDateString(),
+            'amount_total_signed'  => $signedAmount,
+            'amount_total'         => $signedAmount,
+            'creator_id'           => auth()->id(),
+            'created_at'           => now(),
+            'updated_at'           => now(),
+        ]);
+    };
+
+    $insertInvoice($baseCurrency, 100, null);
+    $insertInvoice($foreignCurrency, 40, 2);
+    $insertInvoice($foreignCurrency, 900, null);
+
+    $widget = new SaleStatsOverview;
+    $widget->pageFilters = [];
+    $revenue = (fn (): float => $this->invoicedRevenue())->call($widget);
+    $missingCurrencies = DashboardCurrency::missingRateCurrencies(
+        (fn () => $this->invoicedSales())->call($widget),
+        'accounts_account_moves',
+        'invoice_currency_rate',
+    );
+
+    expect($revenue)->toBe(140.0)
+        ->and($missingCurrencies)->toBe(['XDF']);
+
+    DB::table('accounts_account_moves')->where('company_id', $company->getKey())->delete();
+    $insertInvoice($foreignCurrency, 900, null);
+    $unavailableStats = (fn (): array => $this->getStats())->call($widget);
+
+    expect((string) $unavailableStats[2]->getValue())->toBe('—')
+        ->and((string) $unavailableStats[2]->getDescription())->toContain('XDF');
 });
 
 /**

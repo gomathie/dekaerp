@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'cash-account-line' => ':account :amount dans la devise du compte ; total de l’entreprise : :companyAmount (:companyCurrency)',
     'label'             => 'Comptabilité',
     'cash'              => 'Trésorerie (rapprochée)',
     'cash-hint'         => 'Argent rapproché uniquement : un paiement vers une banque compte une fois rapproché d’une ligne de relevé.',
