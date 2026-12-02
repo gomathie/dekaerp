@@ -100,7 +100,7 @@ amount, for a Company Admin and up. Paid now stays out of Confirm.
 
 **Done:** All twelve items are committed on `feature/backlog-b` (parent
 `develop` `cd3212f93`). Not merged and not pushed. The click-through list
-is in `docs/planned/10-flow-simplification-plan.md` under "Handoff before
+is in `docs/completed/flow-simplification-plan.md` under "Handoff before
 merge". Details of each item are in `docs/change-log.md`.
 
 **Verification:** Database `aureuserp_testing_backlog_b`. Small Pest runs

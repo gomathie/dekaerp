@@ -1,5 +1,13 @@
 # Everyday flows in production: audit and improvement plan
 
+**Completed 2026-12-02** (moved from `docs/planned/` as #10).
+`feature/backlog-a` and `feature/backlog-b` were merged into develop
+(`bfa1c130b`, `15be2829d`) and are live (before v1.18.28), as are the
+expenses screen, reminders, Add user, Paid now on bills and the monthly
+summary PDF. *Superseded:* "Not merged and not pushed" in the status below.
+Carried over: Z3 (receipt files from Zoho) as U114 and U41 (bank charges)
+in `docs/ux-findings.md`.
+
 > **Status (2026-11-27): D1–D7 and U95–U100 are built on `feature/backlog-b`.**
 > Not merged and not pushed. The owner tests this branch before merging it.
 > The handoff and the click-through list are under "Handoff before merge"

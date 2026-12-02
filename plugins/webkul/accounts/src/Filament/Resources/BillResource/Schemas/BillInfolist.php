@@ -16,6 +16,7 @@ use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\TextSize;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Filament\Resources\BillResource;
+use Webkul\Account\Filament\Resources\BillResource\Support\BillSchemaRegistry;
 use Webkul\Field\Filament\Infolists\Components\ProgressStepper as InfolistProgressStepper;
 use Webkul\Product\Settings\ProductSettings;
 use Webkul\Support\Filament\Infolists\Components\RepeatableEntry;
@@ -74,6 +75,7 @@ class BillInfolist
                                         TextEntry::make('reference')
                                             ->placeholder('-')
                                             ->label(__('accounts::filament/resources/bill.infolist.section.general.entries.bill-reference')),
+                                        ...BillSchemaRegistry::renderInfolist('general.after'),
                                     ])
                                     ->columns(1),
                                 Group::make()

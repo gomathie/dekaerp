@@ -1622,7 +1622,7 @@ log named):
 • A new user signing in after choosing a password gets a fresh session id, 2026-11-27 (v1.18.0): `AcceptInvitation::create()` calls `session()->regenerate()` after `Auth::guard('web')->login()`. Do not remove it (session fixation). Test: security `CompanyAdministratorInvitationTest`.
 
 • Recurring invoices, plan #10 Z4 (user decisions, 2026-11-26; see
-  `docs/planned/10-flow-simplification-plan.md` and `docs/change-log.md`):
+  `docs/completed/flow-simplification-plan.md` and `docs/change-log.md`):
   - Issue one standard customer invoice draft per template and period.
     `generateDue()` locks the template row (`lockForUpdate`) inside the
     transaction, so concurrent or repeated deliveries run one after another
@@ -2155,6 +2155,12 @@ log named):
     the other money dashboards".
   - Refresh every 5 minutes at most (user). Never Filament's 5-second
     default (Sentry DEKAERP-11). Test: `OverviewTest` polling test.
+
+• The bill shows its purchase order, 2026-12-02 (U111, user): Purchases
+  contributes through Accounts' `BillSchemaRegistry` slot `general.after`;
+  Accounts never references Purchases. Goods received there calls
+  `GoodsReceivedAction::receiveAndReport()` (GoodsReceiver), never a copy.
+  Test: purchases `Workflows/BillOrderLinkTest`.
 
 • Bills and expenses named by when they are paid, 2026-12-02 (U113,
   TRACE365 and HiTrace, user): the menu says "Bills to pay" and
@@ -3007,6 +3013,9 @@ REFERENCES
   landing page, restructure backlog, rebrand. *Updated 2026-11-15:*
   accounting and reports are finished and in `docs/completed/` (both kept
   lean on the user's instruction: fill real gaps, no overkill).
+  *Updated 2026-12-02 (user):* the landing page brief, reports usability
+  and everyday flows moved to `docs/completed/`; planned is now review,
+  dashboards, rebrand, inventory, payroll, CRM, POS (#1–#7).
 • docs/completed/restructure-backlog.md — deferred upstream restructures.
 • Package F, resource structure alignment — **done**: every plugin was
   converted to the split form/infolist/table layout on 2026-11-17, merged
@@ -3027,7 +3036,7 @@ REFERENCES
 • docs/logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
   packages, handoff log.
 • docs/completed/unified-product-resource-plan.md — cross-plugin product-resource plan.
-• docs/planned/07-landing-page-brief.md — public landing-page scope and constraints.
+• docs/completed/landing-page-brief.md — public landing-page scope and constraints.
   The landing page itself is a separate repository, `gomathie/deka-landing`,
   in the sibling folder `DEV PROJECTS/DEKA ERP/deka-landing` (user,
   2026-11-30). Make landing-page changes there; never add it to `dekaerp`.

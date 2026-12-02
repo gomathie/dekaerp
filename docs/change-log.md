@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-02, the purchase order and its goods on the vendor bill (U111)
+
+- **Why:** user, 2026-12-02 ("do the bill to purchase order link next"; decisions: any bill linked to an order, with a Goods received button). A bill that made its own order (OrderFromBill, v1.18.25) did so silently, and a bill made from an order did not say which.
+- **How:** Accounts gets `BillResource\Support\BillSchemaRegistry` (scope `bill`) and a `general.after` slot in `BillInfolist`, as `InvoiceSchemaRegistry` does for invoices, so Accounts never references Purchases. Purchases' `Filament\BillContributions` (registered once from `packageBooted()`) adds: the linked purchase order(s), found through `purchases_order_account_moves` or the bill lines' `purchase_order_line_id`, cancelled left out, read through the orders' own scopes, linked only when `Gate::allows('view')`; "Goods": waiting / received from `GoodsReceiver::hasOpenReceipts()`; and "Goods received", shown only for waiting orders the user may update, calling `GoodsReceivedAction::receiveAndReport()` → `GoodsReceiver::receive()` (module, state and update permission re-checked; lot/serial receipts left open). 7 locales.
+- **Benefit:** the bill says which order it belongs to and whether the goods are in, and the goods can be received from it.
+- **Trade-off / risk:** read-only on bills without an order; no list column.
+- **Verification actually run:** see the release entry.
+- **Rollback:** revert.
+
 ## 2026-12-02, Sales by product: cost, gross margin and margin %
 
 - **Why:** I1 rollout step 5 (user, 2026-12-02: "continue with the next steps"); TRACE365 now books cost of goods sold on delivery and needs to see what each product earns.
@@ -64,7 +73,7 @@
 - **Verification actually run:** inventories `Workflows/StockValuationTest` 9 passed, 42 assertions (`aureuserp_testing_claude11`). Pint; `php -l` on all touched files. Shipped as v1.18.23.
 - **Rollback:** revert the code. The switch itself is data: reverse the opening entry and set the company back to periodic only with the user.
 - **Production data, done 2026-12-02 (user approved: "switch them today anyway", "reconcile the purchase", "yes to both"):** TRACE365 switched through the page as the Super Admin test account (perpetual since 2026-12-01 22:02 UTC; 4 products, 2,725.00). Entries posted in the Inventory Valuation journal: STJ-2026-00001, 2026-07-01, Dr 110100 Stock Valuation 2,725 / Cr 600000 Expenses 2,725 (goods still on hand); STJ-2026-00002, 2026-07-01, Dr 500000 Cost of Goods Sold 1,025 / Cr 600000 Expenses 1,025 (goods sold July–November; created as a draft, checked, then confirmed on screen). The July bills' 3,750 now sits as 2,725 stock and 1,025 cost of goods sold. Verified read-only in the database. "Customer has taken the goods" was already on by default for TRACE365 (global setting, no company override). Gaps seen: backfilled orders' deliveries are cancelled by design; INV/2026/00013's delivery TR365/OUT/00022 is still waiting to be validated; INV/2026/00017 has no sales order.
-- **Production data, re-dated 2026-12-02 (user: "4 June 2026 for all", "date-only database fix", one-time exception to read-only production SQL):** TRACE365 bought the goods in June (their first sale is 2026-06-04), but the purchase had been entered dated 2026-07-01. One guarded transaction (company 2, exact ids, old date checked, row counts asserted, rolled back once on a wrong expected count before the real run) moved only dates to 2026-06-04: moves BILL/2026/00001, BILL/2026/00002 (date, invoice date, due date), PBANK/2026/00011, PBANK/2026/00012, STJ-2026-00001, STJ-2026-00002 and their 14 lines (date, and due date on 6), payments PBANK/2026/20 and /21, partial reconciliations 13 and 14 (`max_date`), purchase orders PO/00001 and PO/00002 (`ordered_at`, `calendar_start_at`). No amount, account or state changed. Not done through the screens: resetting a bill to draft in a perpetual company re-derives its stocked lines' account to Stock Interim, which would have stranded 3,750 there. Verified read-only afterwards: everything dated 2026-06-04, entries balanced, bills posted and paid, 110100 = 2,725, 500000 = 1,025, 600000 = 0. Receipts (TR365/IN/00002, /00004, done 2026-11-22) and the valuation layers keep their dates.
+- **Production data, re-dated 2026-12-02 (user: "4 June 2026 for all", "date-only database fix", one-time exception to read-only production SQL):** TRACE365 bought the goods in June (their first sale is 2026-06-04), but the purchase had been entered dated 2026-07-01. One guarded transaction (company 2, exact ids, old date checked, row counts asserted, rolled back once on a wrong expected count before the real run) moved only dates to 2026-06-04: moves BILL/2026/00001, BILL/2026/00002 (date, invoice date, due date), PBANK/2026/00011, PBANK/2026/00012, STJ-2026-00001, STJ-2026-00002 and their 14 lines (date, and due date on 6), payments PBANK/2026/20 and /21, partial reconciliations 13 and 14 (`max_date`), purchase orders PO/00001 and PO/00002 (`ordered_at`, `calendar_start_at`). No amount, account or state changed. Not done through the screens: resetting a bill to draft in a perpetual company re-derives its stocked lines' account to Stock Interim, which would have stranded 3,750 there. Verified read-only afterwards: everything dated 2026-06-04, entries balanced, bills posted and paid, 110100 = 2,725, 500000 = 1,025, 600000 = 0. Receipts (TR365/IN/00002, /00004, done 2026-11-22) and the valuation layers keep their dates. *Superseded the same day (user: "Yes, date-only fix to 4 June"):* the two receipts were re-dated too, so Stock ageing ages that stock from June: operations 1 and 2 (`scheduled_at`, `closed_at`), their moves 5–8 (`scheduled_at`, `reservation_date`), move lines 5–8 (`scheduled_at`) and the in-stock quantities 1, 6, 10, 12 at location 35 (`incoming_at`), all 2026-06-04 09:00, guarded and counted as before; the supplier-location quantities and the valuation layers (none for these pre-switch receipts) unchanged. Verified read-only: quantities 4/45/10/10 unchanged, all dated 2026-06-04.
 
 ## 2026-12-01, I1 perpetual stock valuation, first slice (off for every company)
 
@@ -638,7 +647,7 @@ for the task/question log this change log is paired with.
 ## 2026-11-27 (unreleased): handover for feature/backlog-b before merge
 
 - **Why:** U95–U100 and plan 10 D1–D7 are committed. The owner tests the branch before merging it, and the plan still said the work was queued.
-- **How:** The handoff and the eleven-step click-through sit at the top of `docs/planned/10-flow-simplification-plan.md`. The mini-fix list marks what this branch built and what it left. `docs/ux-findings.md` and plan 9 no longer call U95–U100 unbuilt. `docs/agent-reminders.md` has the 2026-11-27 entry.
+- **How:** The handoff and the eleven-step click-through sit at the top of `docs/completed/flow-simplification-plan.md`. The mini-fix list marks what this branch built and what it left. `docs/ux-findings.md` and plan 9 no longer call U95–U100 unbuilt. `docs/agent-reminders.md` has the 2026-11-27 entry.
 - **Benefit:** The branch can be tested from one list, and a later reader does not rebuild these items.
 - **Trade-off / risk:** No new code. The screens are still unopened in a browser.
 - **Verification actually run:** Documents only. No test run for this note.
@@ -6601,7 +6610,7 @@ Reconciled by marking superseded claims, not deleting them:
   only. Now documents the per-work-package database and the `-e DB_DATABASE`
   override (`phpunit.xml` sets it without `force="true"`, so the env var wins),
   and keeps the interleaving warning scoped to one database.
-- **`docs/planned/07-landing-page-brief.md`** — "Website and blog pages managed from the
+- **`docs/completed/landing-page-brief.md`** — "Website and blog pages managed from the
   same admin" was false: Blogs and the CMS pages were removed 2026-10-21 and
   `plugins/webkul/website` has no admin resources, only portal actions/pages.
   Replaced with the customer-portal line, correction dated inline.

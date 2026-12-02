@@ -26,6 +26,7 @@ use Webkul\Product\Models\ProductSupplier;
 use Webkul\Purchase\Facades\PurchaseOrder as PurchaseOrderFacade;
 use Webkul\Purchase\Filament\Admin\Pages\Purchases;
 use Webkul\Purchase\Filament\Admin\Widgets\PurchaseHeadlineWidget;
+use Webkul\Purchase\Filament\BillContributions;
 use Webkul\Purchase\Listeners\ComputePurchaseOrderFromMoveListener;
 use Webkul\Purchase\Listeners\ComputePurchaseOrderListener;
 use Webkul\Purchase\Listeners\SyncBillPriceDifferenceListener;
@@ -98,6 +99,9 @@ class PurchaseServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         Livewire::component('order-summary', OrderSummary::class);
+
+        // The purchase order and its goods on the vendor bill view (U111).
+        BillContributions::register();
 
         // The Bills and Purchases tabs on every contact screen (unified
         // contacts, phase 3; user 2026-11-11) need these relations on every
