@@ -6,7 +6,7 @@
 - **How:** Accounts gets `BillResource\Support\BillSchemaRegistry` (scope `bill`) and a `general.after` slot in `BillInfolist`, as `InvoiceSchemaRegistry` does for invoices, so Accounts never references Purchases. Purchases' `Filament\BillContributions` (registered once from `packageBooted()`) adds: the linked purchase order(s), found through `purchases_order_account_moves` or the bill lines' `purchase_order_line_id`, cancelled left out, read through the orders' own scopes, linked only when `Gate::allows('view')`; "Goods": waiting / received from `GoodsReceiver::hasOpenReceipts()`; and "Goods received", shown only for waiting orders the user may update, calling `GoodsReceivedAction::receiveAndReport()` → `GoodsReceiver::receive()` (module, state and update permission re-checked; lot/serial receipts left open). 7 locales.
 - **Benefit:** the bill says which order it belongs to and whether the goods are in, and the goods can be received from it.
 - **Trade-off / risk:** read-only on bills without an order; no list column.
-- **Verification actually run:** see the release entry.
+- **Verification actually run:** purchases `Workflows/BillOrderLinkTest` 3 passed, 12 assertions (`aureuserp_testing_claude11`): order shown with goods received and no button; the waiting goods of an order a bill made received from the bill (stock 0 → 2); nothing on a bill without an order. Two earlier runs failed on test setup only: the order page route is not registered for a plugin installed after the test app boots (`URL::resolveMissingNamedRoutesUsing`, as the expense tests do), and Filament drops an action group whose actions are all hidden, so "no button" is asserted by its label. Pint and `php -l` on every touched file. Shipped in v1.18.29.
 - **Rollback:** revert.
 
 ## 2026-12-02, Sales by product: cost, gross margin and margin %
@@ -15,7 +15,7 @@
 - **How:** `SalesByProduct::rowsQuery()` adds `cost` to both parts: order lines = ordered quantity × `deliveredUnitCostSql()` (delivery and return-in valuation layers of the order's company, joined through `inventories_moves.sale_order_line_id`; `NULL` when Inventory's tables are absent) falling back to `products_products.cost`; invoice lines without an order = signed quantity × cost price; no product = null. Columns Cost, Gross margin, Margin % (toggleable, totals; the margin totals leave out rows without a cost), same three in `SalesByProductExporter` through `marginOf()`/`marginPercentOf()`. 7 locales (`columns.cost`, `gross-margin`, `margin-percent`, `average`). Decision I1-D11 in docs/planned/04-inventory-plan.md.
 - **Benefit:** margin per product, category and month on the existing report, with Show report and exports.
 - **Trade-off / risk:** sales before a company switched, and periodic companies, use today's cost price, which may differ from the cost at the time. Cost figures are visible to everyone who may open the report (`page_sale_sales_by_product`), as the sales amounts already are; no separate cost permission.
-- **Verification actually run:** see the release entry.
+- **Verification actually run:** sales `Dashboard/SalesByProductTest` 7 passed, 52 assertions, with the new "costs a delivered order line at its booked cost and an invoice line at the cost price" (`aureuserp_testing_claude11`); invoices `ExpenseResourceTest` 17 passed, 93 assertions after the "Expenses" rename. Pint; `php -l` on the 7 locale files. Shipped in v1.18.29.
 - **Rollback:** revert.
 
 ## 2026-12-02, "Record a cost": bills and expenses named by when they are paid

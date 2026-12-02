@@ -75,7 +75,9 @@ it('shows the purchase order a bill was made from, with its goods received', fun
         ->assertOk()
         ->assertSee($order->refresh()->name)
         ->assertSee(__('purchases::filament/contributions/bill.goods.received'))
-        ->assertActionHidden(TestAction::make('billGoodsReceived')->schemaComponent('purchaseOrderGoods', 'infolist'));
+        // Nothing waiting: no Goods received button. Filament drops a group
+        // whose actions are all hidden, so the label is what is checked.
+        ->assertDontSee(__('purchases::filament/admin/clusters/orders/resources/order/actions/goods-received.label'));
 });
 
 it('receives the waiting goods of the order a bill made, from the bill', function () {
