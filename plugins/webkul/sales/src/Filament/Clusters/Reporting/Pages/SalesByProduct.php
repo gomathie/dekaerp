@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Webkul\Inventory\Enums\LocationType;
 use Webkul\Inventory\Models\Product as InventoryProduct;
@@ -232,6 +233,39 @@ class SalesByProduct extends Page implements HasTable
                     ->sortable()
                     ->summarize(Summarizer::make()->label(__($lang.'.sum'))->numeric(2)
                         ->using(fn (QueryBuilder $query): float => (float) $query->sum('untaxed'))),
+                // Gross margin (I1 reports, 2026-12-02): cost from the
+                // deliveries' booked cost, else the product's cost price
+                // (rowsQuery()). A row without a cost shows "—" and is left
+                // out of the margin totals rather than counted as pure profit.
+                TextColumn::make('cost')
+                    ->label(__($lang.'.columns.cost'))
+                    ->numeric(2)
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable()
+                    ->summarize(Summarizer::make()->label(__($lang.'.sum'))->numeric(2)
+                        ->using(fn (QueryBuilder $query): float => (float) $query->sum('cost'))),
+                TextColumn::make('gross_margin')
+                    ->label(__($lang.'.columns.gross-margin'))
+                    ->state(fn ($record): ?float => static::marginOf($record->untaxed, $record->cost))
+                    ->numeric(2)
+                    ->placeholder('—')
+                    ->toggleable()
+                    ->summarize(Summarizer::make()->label(__($lang.'.sum'))->numeric(2)
+                        ->using(fn (QueryBuilder $query): float => (float) (clone $query)->whereNotNull('cost')->sum('untaxed')
+                            - (float) (clone $query)->whereNotNull('cost')->sum('cost'))),
+                TextColumn::make('margin_percent')
+                    ->label(__($lang.'.columns.margin-percent'))
+                    ->state(fn ($record): ?float => static::marginPercentOf($record->untaxed, $record->cost))
+                    ->numeric(1)
+                    ->suffix('%')
+                    ->placeholder('—')
+                    ->toggleable()
+                    ->summarize(Summarizer::make()->label(__($lang.'.average'))->numeric(1)->suffix('%')
+                        ->using(fn (QueryBuilder $query): ?float => static::marginPercentOf(
+                            (clone $query)->whereNotNull('cost')->sum('untaxed'),
+                            (clone $query)->whereNotNull('cost')->sum('cost'),
+                        ))),
             ])
             ->groups([
                 Group::make('product_name')->label(__($lang.'.groups.product')),
@@ -435,7 +469,8 @@ class SalesByProduct extends Page implements HasTable
                 ."to_char(line_orders.date_order, 'YYYY-MM') as month, "
                 .'partners_partners.name as customer, countries.name as country, '
                 .'sales_order_lines.product_uom_qty as quantity, '
-                .'sales_order_lines.price_subtotal / COALESCE(NULLIF(line_orders.currency_rate, 0), 1) as untaxed');
+                .'sales_order_lines.price_subtotal / COALESCE(NULLIF(line_orders.currency_rate, 0), 1) as untaxed, '
+                .'sales_order_lines.product_uom_qty * COALESCE('.static::deliveredUnitCostSql().', products_products.cost) as cost');
 
         // Lines without a product (R-5) are listed once, under "No product",
         // from their invoice whether or not an order goes with it (soldLines()).
@@ -451,11 +486,53 @@ class SalesByProduct extends Page implements HasTable
                 ."to_char(direct_moves.invoice_date, 'YYYY-MM') as month, "
                 .'partners_partners.name as customer, countries.name as country, '
                 .DirectInvoices::LINE_QUANTITY_SQL.' as quantity, '
-                .DirectInvoices::lineAmountSql('price_subtotal').' as untaxed', [__('sales::filament/clusters/reporting.by-product.columns.none')]);
+                .DirectInvoices::lineAmountSql('price_subtotal').' as untaxed, '
+                // No delivery goes with these lines: the product's cost
+                // price. A line without a product has no cost (null).
+                .DirectInvoices::LINE_QUANTITY_SQL.' * products_products.cost as cost', [__('sales::filament/clusters/reporting.by-product.columns.none')]);
 
         return OrderLine::query()
             ->withoutGlobalScopes()
             ->fromSub($orderLines->unionAll($invoiceLines), 'sales_order_lines')
             ->select('sales_order_lines.*');
+    }
+
+    /** Sales less cost, or null when the cost is unknown. */
+    public static function marginOf(mixed $untaxed, mixed $cost): ?float
+    {
+        return $cost === null ? null : round((float) $untaxed - (float) $cost, 2);
+    }
+
+    /** Margin as a share of sales, or null when either is missing or sales are zero. */
+    public static function marginPercentOf(mixed $untaxed, mixed $cost): ?float
+    {
+        if ($cost === null || (float) $untaxed == 0.0) {
+            return null;
+        }
+
+        return round(((float) $untaxed - (float) $cost) / (float) $untaxed * 100, 1);
+    }
+
+    /**
+     * Gross margin (I1 reports, 2026-12-02): the unit cost an order line's
+     * deliveries were booked at, from the valuation layers of the order's own
+     * company (perpetual companies), net of customer returns. Null when
+     * nothing was valued (periodic companies, sales before the switch,
+     * Inventory not installed); the caller then uses the product's cost
+     * price. Applied to the ordered quantity, so a part-delivered line is
+     * costed at what its deliveries cost so far.
+     */
+    protected static function deliveredUnitCostSql(): string
+    {
+        if (! Schema::hasTable('inventories_valuation_layers') || ! Schema::hasColumn('inventories_moves', 'sale_order_line_id')) {
+            return 'NULL';
+        }
+
+        return '(SELECT SUM(-sale_layers.value) / NULLIF(SUM(-sale_layers.quantity), 0) '
+            .'FROM inventories_valuation_layers sale_layers '
+            .'JOIN inventories_moves sale_moves ON sale_moves.id = sale_layers.move_id '
+            .'WHERE sale_moves.sale_order_line_id = sales_order_lines.id '
+            .'AND sale_layers.company_id = line_orders.company_id '
+            ."AND sale_layers.kind IN ('delivery', 'return_in'))";
     }
 }
