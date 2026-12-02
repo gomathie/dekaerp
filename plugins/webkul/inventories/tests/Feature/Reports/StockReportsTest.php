@@ -191,7 +191,8 @@ it('values stock at the start, in, out and at the end of the period from the val
         'created_at' => $at,
     ]);
 
-    $layer($companyId, 10, 50, '2026-10-15 10:00:00', ValuationLayer::OPENING);
+    // Booked at the switch, inside the period: still opening stock, not "in".
+    $layer($companyId, 10, 50, '2026-11-02 10:00:00', ValuationLayer::OPENING);
     $layer($companyId, 6, 36, '2026-11-03 10:00:00', ValuationLayer::RECEIPT);
     $layer($companyId, -4, -21, '2026-11-20 10:00:00', ValuationLayer::DELIVERY);
     $layer($companyId, -2, -11, '2026-12-05 10:00:00', ValuationLayer::DELIVERY);

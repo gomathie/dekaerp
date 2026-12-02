@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.27 — 2026-12-02
+
+### Fixes
+
+- **Stock value report:** the stock you held when your company started recording stock value now shows as opening value, not as goods that came in.
+
 # CHANGELOG — v1.18.26 — 2026-12-02
 
 ### Features
