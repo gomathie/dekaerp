@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.26 — 2026-12-02
+
+### Features
+
+- **Inventory › Reporting › Stock value:** for a chosen period, each product's stock value at the start, what came in, what went out at cost (your cost of goods sold) and the value at the end, exactly as recorded in your books. Choose the period, press Show report, then export to Excel or PDF. For companies that record stock value as goods move.
+
 # CHANGELOG — v1.18.25 — 2026-12-02
 
 ### Improvements
