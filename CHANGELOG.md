@@ -10,6 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.31 — 2026-12-02
+
+### Features
+
+- **Duty paid without a bill.** Customs duty or port charges recorded as an **Expense** can now be added to the cost of the shipment they belong to: open the expense and press **Add to stock cost**.
+- **Choose how each charge is shared.** By value, by quantity, by weight or equally. Each charge remembers what you chose last time, so freight can stay "by weight" and duty "by value".
+- **The shipment's cost on the purchase order.** A new **Landed cost** tab shows each freight, duty or clearing charge and, for every item, the goods cost, the landed cost and the total cost per unit.
+
 # CHANGELOG — v1.18.30 — 2026-12-02
 
 ### Features
