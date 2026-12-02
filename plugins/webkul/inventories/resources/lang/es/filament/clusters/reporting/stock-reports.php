@@ -59,4 +59,24 @@ return [
             'forecast' => 'Pronóstico',
         ],
     ],
+
+    'value' => [
+        'title'      => 'Valor del inventario',
+        'subheading' => 'Valor al inicio del periodo, lo que entró, lo que salió al costo y el valor al final, según los libros.',
+        'periodic'   => 'Esta empresa valora el inventario a precio de costo, no con cada movimiento, por eso no hay valores registrados que mostrar. Pida al soporte de DEKA activarlo en Inventario › Configuración › Valoración del inventario.',
+        'period'     => 'Periodo: :from a :until',
+        'from'       => 'Desde',
+        'until'      => 'Hasta',
+
+        'columns' => [
+            'opening-quantity' => 'Cant. inicial',
+            'opening-value'    => 'Valor inicial',
+            'in-quantity'      => 'Cant. entrada',
+            'in-value'         => 'Valor entrada',
+            'out-quantity'     => 'Cant. salida',
+            'out-value'        => 'Valor salida (costo de ventas)',
+            'closing-quantity' => 'Cant. final',
+            'closing-value'    => 'Valor final',
+        ],
+    ],
 ];

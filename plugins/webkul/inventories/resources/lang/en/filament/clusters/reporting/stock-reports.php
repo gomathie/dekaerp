@@ -59,4 +59,24 @@ return [
             'forecast' => 'Forecast',
         ],
     ],
+
+    'value' => [
+        'title'      => 'Stock value',
+        'subheading' => 'Value at the start of the period, what came in, what went out at cost, and value at the end, as recorded in the books.',
+        'periodic'   => 'This company values stock at cost price, not as goods move, so there are no recorded stock values to show. Ask DEKA support to switch it under Inventory › Settings › Stock valuation.',
+        'period'     => 'Period: :from to :until',
+        'from'       => 'From',
+        'until'      => 'Until',
+
+        'columns' => [
+            'opening-quantity' => 'Opening qty',
+            'opening-value'    => 'Opening value',
+            'in-quantity'      => 'In qty',
+            'in-value'         => 'In value',
+            'out-quantity'     => 'Out qty',
+            'out-value'        => 'Out value (cost of goods)',
+            'closing-quantity' => 'Closing qty',
+            'closing-value'    => 'Closing value',
+        ],
+    ],
 ];

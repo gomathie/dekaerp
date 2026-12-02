@@ -59,4 +59,24 @@ return [
             'forecast' => 'Previsão',
         ],
     ],
+
+    'value' => [
+        'title'      => 'Valor do estoque',
+        'subheading' => 'Valor no início do período, o que entrou, o que saiu ao custo e o valor no fim, conforme os livros.',
+        'periodic'   => 'Esta empresa valoriza o estoque pelo preço de custo, não a cada movimento, então não há valores registrados para mostrar. Peça ao suporte DEKA para ativar em Inventário › Configurações › Valorização do estoque.',
+        'period'     => 'Período: :from a :until',
+        'from'       => 'De',
+        'until'      => 'Até',
+
+        'columns' => [
+            'opening-quantity' => 'Qtd. inicial',
+            'opening-value'    => 'Valor inicial',
+            'in-quantity'      => 'Qtd. entrada',
+            'in-value'         => 'Valor entrada',
+            'out-quantity'     => 'Qtd. saída',
+            'out-value'        => 'Valor saída (custo das vendas)',
+            'closing-quantity' => 'Qtd. final',
+            'closing-value'    => 'Valor final',
+        ],
+    ],
 ];
