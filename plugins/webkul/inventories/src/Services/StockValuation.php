@@ -310,6 +310,117 @@ class StockValuation
     }
 
     /**
+     * Record a supplier bill's price difference for one purchase order line
+     * (§6.5, user decision 2026-12-01): the bill paid $difference more (or,
+     * negative, less) than the receipt valued $matchedQuantity units at.
+     *
+     * The part for units still in stock corrects stock value: the layer's
+     * value, and a new average cost. The part for units already sold goes to
+     * Cost of Goods Sold, recorded on the layer as `cost_of_goods_value`,
+     * outside stock value. No separate price-difference account (user). Both
+     * are posted in one entry against Stock Interim (Received), which then
+     * holds exactly what the bill and the receipt still disagree on: nothing.
+     *
+     * Units still in stock are counted as min(on hand, matched): with average
+     * cost the goods from one receipt cannot be told apart from the rest.
+     */
+    public function recordPriceDifference(
+        int $companyId,
+        int $productId,
+        int $orderLineId,
+        float $difference,
+        float $matchedQuantity,
+        CarbonInterface $date,
+        string $label,
+    ): ?ValuationLayer {
+        $difference = round($difference, 2);
+
+        if ($difference == 0.0 || $matchedQuantity <= 0 || ! static::installed()) {
+            return null;
+        }
+
+        $settings = CompanySetting::forCompany($companyId);
+
+        if (! $settings->isPerpetual()) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($companyId, $productId, $orderLineId, $difference, $matchedQuantity, $date, $label, $settings): ValuationLayer {
+            // Same lock as a receipt or delivery: the average must not move
+            // between reading the stock on hand and writing the new cost.
+            Product::query()->withoutGlobalScopes()->whereKey($productId)->lockForUpdate()->first();
+
+            [$onHandQuantity, $onHandValue] = $this->onHand($companyId, $productId);
+
+            $inStock = min(max($onHandQuantity, 0.0), $matchedQuantity);
+            $stockPart = round($difference * $inStock / $matchedQuantity, 2);
+            $soldPart = round($difference - $stockPart, 2);
+
+            $layer = new ValuationLayer([
+                'product_id'             => $productId,
+                'kind'                   => ValuationLayer::PRICE_DIFFERENCE,
+                'quantity'               => 0,
+                'unit_cost'              => 0,
+                'value'                  => $stockPart,
+                'cost_of_goods_value'    => $soldPart,
+                'purchase_order_line_id' => $orderLineId,
+                'description'            => $label,
+                'creator_id'             => auth()->id(),
+            ]);
+            $layer->company_id = $companyId;
+            $layer->save();
+
+            if ($onHandQuantity > 0 && $stockPart != 0.0) {
+                Product::query()->withoutGlobalScopes()->whereKey($productId)
+                    ->update(['cost' => round(($onHandValue + $stockPart) / $onHandQuantity, 4)]);
+            }
+
+            if (Package::isPluginInstalled('accounts') && $settings->valuation_journal_id
+                && $settings->stock_valuation_account_id && $settings->stock_input_account_id && $settings->cost_of_goods_account_id) {
+                $entry = app(StockValuationEntry::class)->postLines(
+                    companyId: $companyId,
+                    journalId: (int) $settings->valuation_journal_id,
+                    date: $date,
+                    amounts: [
+                        [(int) $settings->stock_valuation_account_id, $stockPart],
+                        [(int) $settings->cost_of_goods_account_id, $soldPart],
+                        [(int) $settings->stock_input_account_id, -$difference],
+                    ],
+                    label: $label,
+                    reference: $label,
+                    creatorId: $layer->creator_id,
+                );
+
+                if ($entry) {
+                    $layer->account_move_id = $entry->getKey();
+                    $layer->save();
+                }
+            }
+
+            return $layer;
+        });
+    }
+
+    /**
+     * The price difference already recorded for one purchase order line, in
+     * stock and in cost of goods together, so a recompute posts only what is
+     * still missing.
+     */
+    public function recordedPriceDifference(int $companyId, int $orderLineId): float
+    {
+        if (! static::installed()) {
+            return 0.0;
+        }
+
+        return (float) ValuationLayer::query()->withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->where('purchase_order_line_id', $orderLineId)
+            ->where('kind', ValuationLayer::PRICE_DIFFERENCE)
+            ->selectRaw('COALESCE(SUM(value + cost_of_goods_value), 0) as total')
+            ->value('total');
+    }
+
+    /**
      * The company's stock of one product by its layers: [quantity, value].
      *
      * @return array{0: float, 1: float}

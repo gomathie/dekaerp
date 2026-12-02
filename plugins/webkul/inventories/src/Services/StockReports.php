@@ -226,7 +226,10 @@ class StockReports
                 ."SUM(CASE WHEN {$at} < ? OR {$opening} THEN {$quantity} ELSE 0 END) as opening_quantity, "
                 ."SUM(CASE WHEN {$at} < ? OR {$opening} THEN {$value} ELSE 0 END) as opening_value, "
                 ."SUM(CASE WHEN {$inPeriod} AND {$quantity} > 0 THEN {$quantity} ELSE 0 END) as in_quantity, "
-                ."SUM(CASE WHEN {$inPeriod} AND {$quantity} > 0 THEN {$value} ELSE 0 END) as in_value, "
+                // A bill price difference has no quantity: it corrects the
+                // cost of goods that came in, so it counts with "In", or the
+                // report's opening + in - out would stop equalling closing.
+                ."SUM(CASE WHEN {$inPeriod} AND {$quantity} >= 0 THEN {$value} ELSE 0 END) as in_value, "
                 ."SUM(CASE WHEN {$inPeriod} AND {$quantity} < 0 THEN -{$quantity} ELSE 0 END) as out_quantity, "
                 ."SUM(CASE WHEN {$inPeriod} AND {$quantity} < 0 THEN -{$value} ELSE 0 END) as out_value, "
                 ."SUM({$quantity}) as closing_quantity, "

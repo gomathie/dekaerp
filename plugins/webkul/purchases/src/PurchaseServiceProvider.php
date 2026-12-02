@@ -28,6 +28,7 @@ use Webkul\Purchase\Filament\Admin\Pages\Purchases;
 use Webkul\Purchase\Filament\Admin\Widgets\PurchaseHeadlineWidget;
 use Webkul\Purchase\Listeners\ComputePurchaseOrderFromMoveListener;
 use Webkul\Purchase\Listeners\ComputePurchaseOrderListener;
+use Webkul\Purchase\Listeners\SyncBillPriceDifferenceListener;
 use Webkul\Purchase\Listeners\SyncOrderFromBillListener;
 use Webkul\Purchase\Livewire\Customer\ListProducts;
 use Webkul\Purchase\Livewire\OrderSummary;
@@ -148,6 +149,16 @@ class PurchaseServiceProvider extends PackageServiceProvider
         Event::listen(
             [MoveConfirmed::class, MoveCancelled::class, MoveDrafted::class],
             SyncOrderFromBillListener::class,
+        );
+
+        // A bill that charges more or less than its receipt was valued at:
+        // the difference goes into stock value (or Cost of Goods Sold for
+        // goods already sold) instead of staying in Stock Interim. Registered
+        // after the order-from-bill listener, so a bill that makes its own
+        // order and receipt is compared once both exist.
+        Event::listen(
+            [MoveConfirmed::class, MoveCancelled::class, MoveDrafted::class, OperationDone::class],
+            SyncBillPriceDifferenceListener::class,
         );
 
         $this->contributeProductSchema();

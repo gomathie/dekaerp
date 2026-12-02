@@ -2759,6 +2759,13 @@ log named):
   valuation layers only, never the product's current cost, so its closing
   value agrees with the Stock Valuation account. Test: inventories
   `Reports/StockReportsTest` "values stock at the start, in, out ...".
+  A bill that differs from its receipt (`Purchase\Services\BillPriceDifference`,
+  2026-12-02, I1-D10) corrects stock value for goods on hand and Cost of
+  Goods Sold for goods sold; no price-difference account (user decision).
+  It is recomputed per order line from the records and posts only what is
+  missing; do not turn it into a one-off posting per event, or a re-confirmed
+  or reset bill posts twice. Only bill lines on Stock Interim count. Test:
+  purchases `Workflows/BillPriceDifferenceTest`.
 • Reports run on demand, 2026-12-01 (user): every table report and every
   accounting report computes nothing until "Show report"
   (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden

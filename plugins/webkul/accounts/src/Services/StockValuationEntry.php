@@ -3,6 +3,7 @@
 namespace Webkul\Account\Services;
 
 use Carbon\CarbonInterface;
+use InvalidArgumentException;
 use Webkul\Account\Enums\DisplayType;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
@@ -45,9 +46,48 @@ class StockValuationEntry
             return null;
         }
 
-        if ($amount < 0) {
-            [$debitAccountId, $creditAccountId] = [$creditAccountId, $debitAccountId];
-            $amount = -$amount;
+        return $this->postLines(
+            companyId: $companyId,
+            journalId: $journalId,
+            date: $date,
+            amounts: [[$debitAccountId, $amount], [$creditAccountId, -$amount]],
+            label: $label,
+            reference: $reference,
+            creatorId: $creatorId,
+        );
+    }
+
+    /**
+     * One entry with several lines: each [account id, signed amount], a
+     * positive amount debited, a negative one credited. A bill price
+     * difference splits between stock still on hand and goods already sold,
+     * against Stock Interim, in one entry. Lines that round to zero are left
+     * out; the amounts must balance, or nothing is written.
+     *
+     * @param  array<int, array{0: int, 1: float}>  $amounts
+     */
+    public function postLines(
+        int $companyId,
+        int $journalId,
+        CarbonInterface|string $date,
+        array $amounts,
+        string $label,
+        ?string $reference = null,
+        ?int $creatorId = null,
+    ): ?Move {
+        $amounts = array_values(array_filter(
+            array_map(fn (array $line): array => [(int) $line[0], round((float) $line[1], 2)], $amounts),
+            fn (array $line): bool => $line[1] != 0.0,
+        ));
+
+        if ($amounts === []) {
+            return null;
+        }
+
+        // Unbalanced amounts would post an entry that does not balance:
+        // refuse before writing rather than let the posting check fail half way.
+        if (abs(array_sum(array_column($amounts, 1))) >= 0.005) {
+            throw new InvalidArgumentException('A stock valuation entry must balance.');
         }
 
         $currencyId = Company::query()->withoutGlobalScopes()->whereKey($companyId)->value('currency_id');
@@ -65,8 +105,9 @@ class StockValuationEntry
 
         $move->save();
 
-        $this->line($move, $debitAccountId, $label, $amount, 0.0, $creatorId);
-        $this->line($move, $creditAccountId, $label, 0.0, $amount, $creatorId);
+        foreach ($amounts as [$accountId, $signed]) {
+            $this->line($move, $accountId, $label, max($signed, 0.0), max(-$signed, 0.0), $creatorId);
+        }
 
         return AccountFacade::confirmMove(AccountFacade::computeAccountMove($move->refresh()));
     }
