@@ -2788,7 +2788,12 @@ log named):
   credits the account the charge was booked to, so it is never counted as
   an expense too; a reset or cancelled bill takes its landed costs back
   (`ReverseLandedCostsListener`). Do not let a line be added twice while
-  active. Test: purchases `Workflows/LandedCostTest`.
+  active. Test: purchases `Workflows/LandedCostTest`. An expense (duty paid
+  without a bill) is a source too: its entry and expense line stand in for
+  the bill and bill line, and editing or deleting the expense takes the
+  landed cost back. Shares are stored per order and product
+  (`purchases_landed_cost_allocations`); the order's "Landed cost" tab
+  reads them, never recomputes.
 • Reports run on demand, 2026-12-01 (user): every table report and every
   accounting report computes nothing until "Show report"
   (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden

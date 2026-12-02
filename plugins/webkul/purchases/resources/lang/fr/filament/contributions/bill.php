@@ -25,12 +25,40 @@ return [
         'entry'       => 'Coût d’approche :bill → :orders',
         'reversed'    => 'Coût d’approche de :bill annulé',
 
+        'split-for'           => 'Répartir :charge',
+        'split-label'         => 'Répartir',
+        'description-expense' => 'Ce paiement (droits, frais de port) est réparti entre les marchandises reçues sur les expéditions choisies. Les marchandises encore en stock coûtent plus ; celles déjà vendues s’ajoutent au coût des marchandises vendues.',
+
+        'split' => [
+            'value'    => 'Selon la valeur',
+            'quantity' => 'Selon la quantité',
+            'weight'   => 'Selon le poids',
+            'equal'    => 'À parts égales',
+        ],
+
+        'summary' => [
+            'title'          => 'Coût d’approche',
+            'charge'         => 'Frais',
+            'split'          => 'Réparti',
+            'amount'         => 'Montant',
+            'total'          => 'Coût d’approche total',
+            'product'        => 'Produit',
+            'quantity'       => 'Reçu',
+            'goods-unit'     => 'Marchandise par unité',
+            'landed-unit'    => 'Approche par unité',
+            'total-unit'     => 'Coût par unité',
+            'shipment-total' => 'Total de l’expédition',
+        ],
+
         'errors' => [
-            'not-available' => 'Les coûts d’approche demandent une facture fournisseur confirmée dans une société qui valorise le stock au fil des mouvements.',
-            'not-allowed'   => 'Vous ne pouvez pas modifier cette facture.',
-            'no-lines'      => 'Choisissez au moins un frais de cette facture qui n’est pas encore dans le coût du stock.',
-            'no-orders'     => 'Choisissez une expédition avec des marchandises reçues.',
-            'no-goods'      => 'Les expéditions choisies n’ont aucune marchandise reçue avec une valeur sur laquelle répartir le coût.',
+            'not-available'         => 'Les coûts d’approche demandent une facture fournisseur confirmée dans une société qui valorise le stock au fil des mouvements.',
+            'not-allowed'           => 'Vous ne pouvez pas modifier cette facture.',
+            'no-lines'              => 'Choisissez au moins un frais de cette facture qui n’est pas encore dans le coût du stock.',
+            'no-orders'             => 'Choisissez une expédition avec des marchandises reçues.',
+            'not-available-expense' => 'Les coûts d’approche demandent une dépense comptabilisée dans une société qui valorise le stock au fil des mouvements.',
+            'not-allowed-expense'   => 'Vous ne pouvez pas modifier cette dépense.',
+            'no-weight'             => 'Les expéditions choisies n’ont pas de poids produit. Saisissez les poids sur les produits, ou répartissez autrement.',
+            'no-goods'              => 'Les expéditions choisies n’ont aucune marchandise reçue avec une valeur sur laquelle répartir le coût.',
         ],
     ],
 ];

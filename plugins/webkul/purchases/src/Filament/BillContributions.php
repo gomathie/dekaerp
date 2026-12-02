@@ -76,11 +76,26 @@ class BillContributions
         return TextEntry::make('purchase_landed_costs')
             ->label(__(LandedCosts::LANG.'.applied'))
             ->icon('heroicon-o-truck')
-            ->state(fn (Move $record): array => app(LandedCosts::class)->activeFor($record)
-                ->map(fn (LandedCost $landedCost): string => number_format($landedCost->amount, 2).' → '.$landedCost->orders->pluck('name')->implode(', '))
-                ->all())
+            ->state(fn (Move $record): array => static::appliedLandedCosts((int) $record->company_id, (int) $record->getKey()))
             ->listWithLineBreaks()
-            ->visible(fn (Move $record): bool => static::applies($record) && app(LandedCosts::class)->activeFor($record)->isNotEmpty());
+            ->visible(fn (Move $record): bool => static::applies($record) && app(LandedCosts::class)->activeFor((int) $record->company_id, (int) $record->getKey())->isNotEmpty());
+    }
+
+    /**
+     * "12.50 → PO/00002 (by weight)" per landed cost in force from a
+     * document; shared with the expense view.
+     *
+     * @return list<string>
+     */
+    public static function appliedLandedCosts(int $companyId, int $sourceMoveId): array
+    {
+        $splits = LandedCosts::splitOptions();
+
+        return app(LandedCosts::class)->activeFor($companyId, $sourceMoveId)
+            ->map(fn (LandedCost $landedCost): string => number_format($landedCost->amount, 2)
+                .' → '.$landedCost->orders->pluck('name')->implode(', ')
+                .' ('.($splits[$landedCost->split_method] ?? $landedCost->split_method).')')
+            ->all();
     }
 
     /**
@@ -101,25 +116,27 @@ class BillContributions
                 CheckboxList::make('lines')
                     ->label(__(LandedCosts::LANG.'.lines'))
                     ->options(app(LandedCosts::class)->chargeLines($record)
-                        ->mapWithKeys(fn (MoveLine $line): array => [$line->getKey() => trim(($line->name ?: '—').' · '.number_format((float) $line->balance, 2))])
+                        ->mapWithKeys(fn (MoveLine $line): array => [$line->getKey() => static::chargeLabel($line)])
                         ->all())
                     ->default(app(LandedCosts::class)->chargeLines($record)->modelKeys())
                     ->required(),
-                Select::make('orders')
-                    ->label(__(LandedCosts::LANG.'.orders'))
-                    ->helperText(__(LandedCosts::LANG.'.orders-hint'))
-                    ->multiple()
-                    ->searchable()
-                    ->options(app(LandedCosts::class)->shipmentOptions($record))
-                    ->default(app(LandedCosts::class)->defaultShipments($record))
-                    ->required(),
+                // One split per charge (user 2026-12-02): freight by weight,
+                // duty by value; each starts on what that charge used last.
+                ...app(LandedCosts::class)->chargeLines($record)->map(fn (MoveLine $line): Select => Select::make('splits.'.$line->getKey())
+                    ->label(__(LandedCosts::LANG.'.split-for', ['charge' => static::chargeLabel($line)]))
+                    ->options(LandedCosts::splitOptions())
+                    ->default(app(LandedCosts::class)->defaultSplit($line))
+                    ->selectablePlaceholder(false)
+                    ->required())->all(),
+                static::shipmentSelect((int) $record->company_id, app(LandedCosts::class)->ownOrderIds($record))
+                    ->default(app(LandedCosts::class)->defaultShipments($record)),
             ])
             ->visible(fn (Move $record): bool => static::applies($record)
                 && app(LandedCosts::class)->offered($record)
                 && app(LandedCosts::class)->mayApply($record))
             ->action(function (Move $record, array $data): void {
                 try {
-                    app(LandedCosts::class)->apply($record, (array) ($data['lines'] ?? []), (array) ($data['orders'] ?? []));
+                    app(LandedCosts::class)->apply($record, (array) ($data['lines'] ?? []), (array) ($data['orders'] ?? []), (array) ($data['splits'] ?? []));
                 } catch (ValidationException $exception) {
                     Notification::make()->danger()->body(collect($exception->errors())->flatten()->first())->send();
 
@@ -128,6 +145,23 @@ class BillContributions
 
                 Notification::make()->success()->title(__(LandedCosts::LANG.'.done'))->send();
             });
+    }
+
+    public static function chargeLabel(MoveLine $line): string
+    {
+        return trim(($line->name ?: '—').' · '.number_format((float) $line->balance, 2));
+    }
+
+    /** The shipment picker, shared with the expense view. */
+    public static function shipmentSelect(int $companyId, array $first = []): Select
+    {
+        return Select::make('orders')
+            ->label(__(LandedCosts::LANG.'.orders'))
+            ->helperText(__(LandedCosts::LANG.'.orders-hint'))
+            ->multiple()
+            ->searchable()
+            ->options(app(LandedCosts::class)->shipmentOptions($companyId, $first))
+            ->required();
     }
 
     protected static function linkedOrderEntry(): TextEntry
