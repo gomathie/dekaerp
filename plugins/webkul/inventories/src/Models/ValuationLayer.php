@@ -41,6 +41,13 @@ class ValuationLayer extends Model
      */
     public const PRICE_DIFFERENCE = 'price_difference';
 
+    /**
+     * Freight, duty or clearing added to stock cost (I2): no quantity; split
+     * like a price difference between stock on hand (`value`) and goods
+     * already sold (`cost_of_goods_value`). See StockValuation::recordLandedCost().
+     */
+    public const LANDED_COST = 'landed_cost';
+
     protected $table = 'inventories_valuation_layers';
 
     protected $guarded = ['id'];

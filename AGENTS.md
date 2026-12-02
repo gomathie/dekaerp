@@ -2782,6 +2782,13 @@ log named):
   missing; do not turn it into a one-off posting per event, or a re-confirmed
   or reset bill posts twice. Only bill lines on Stock Interim count. Test:
   purchases `Workflows/BillPriceDifferenceTest`.
+  Landed costs (I2, 2026-12-02, user): one shipment = one purchase order;
+  charges come from a posted supplier bill and are shared by received
+  value (`Purchase\Services\LandedCosts`, the only writer). The entry
+  credits the account the charge was booked to, so it is never counted as
+  an expense too; a reset or cancelled bill takes its landed costs back
+  (`ReverseLandedCostsListener`). Do not let a line be added twice while
+  active. Test: purchases `Workflows/LandedCostTest`.
 • Reports run on demand, 2026-12-01 (user): every table report and every
   accounting report computes nothing until "Show report"
   (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden

@@ -29,6 +29,7 @@ use Webkul\Purchase\Filament\Admin\Widgets\PurchaseHeadlineWidget;
 use Webkul\Purchase\Filament\BillContributions;
 use Webkul\Purchase\Listeners\ComputePurchaseOrderFromMoveListener;
 use Webkul\Purchase\Listeners\ComputePurchaseOrderListener;
+use Webkul\Purchase\Listeners\ReverseLandedCostsListener;
 use Webkul\Purchase\Listeners\SyncBillPriceDifferenceListener;
 use Webkul\Purchase\Listeners\SyncOrderFromBillListener;
 use Webkul\Purchase\Livewire\Customer\ListProducts;
@@ -71,6 +72,7 @@ class PurchaseServiceProvider extends PackageServiceProvider
                 '2026_04_23_043412_add_procurement_group_id_column_in_purchases_order_lines_table_from_purchases',
                 '2026_08_03_130000_seed_purchases_sequences',
                 '2026_11_30_000001_create_purchases_company_settings_table',
+                '2026_12_02_000001_create_purchases_landed_costs_table',
             ])
             ->runsMigrations()
             ->hasSettings([
@@ -164,6 +166,10 @@ class PurchaseServiceProvider extends PackageServiceProvider
             [MoveConfirmed::class, MoveCancelled::class, MoveDrafted::class, OperationDone::class],
             SyncBillPriceDifferenceListener::class,
         );
+
+        // A bill reset or cancelled takes its landed costs back (I2), or
+        // stock value would keep freight and duty the books no longer carry.
+        Event::listen([MoveCancelled::class, MoveDrafted::class], ReverseLandedCostsListener::class);
 
         $this->contributeProductSchema();
     }

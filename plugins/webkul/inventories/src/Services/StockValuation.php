@@ -402,6 +402,195 @@ class StockValuation
     }
 
     /**
+     * Add a landed cost (freight, duty, clearing) to the stock cost of the
+     * goods of one shipment (I2, user 2026-12-02). `$products` maps each
+     * product to [its share of the cost, the quantity received in that
+     * shipment]; the share is split like a price difference: the part for
+     * units still in stock corrects stock value and the average cost, the
+     * part for units already sold goes to Cost of Goods Sold. One entry for
+     * the whole cost: Dr Stock Valuation and Cost of Goods Sold, Cr the
+     * account the charge was first booked to (so it is not counted twice as
+     * an expense). Returns the entry's id, or null when nothing was posted.
+     *
+     * @param  array<int, array{0: float, 1: float}>  $products
+     */
+    public function recordLandedCost(
+        int $companyId,
+        int $landedCostId,
+        array $products,
+        int $creditAccountId,
+        CarbonInterface $date,
+        string $label,
+    ): ?int {
+        $settings = CompanySetting::forCompany($companyId);
+
+        if (! static::installed() || ! $settings->isPerpetual()) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($companyId, $landedCostId, $products, $creditAccountId, $date, $label, $settings): ?int {
+            $layers = [];
+            $stockTotal = 0.0;
+            $soldTotal = 0.0;
+
+            foreach ($products as $productId => [$amount, $receivedQuantity]) {
+                $amount = round((float) $amount, 2);
+
+                if ($amount == 0.0) {
+                    continue;
+                }
+
+                // Same lock as receipts and deliveries: the average must not
+                // move between reading stock on hand and writing the cost.
+                Product::query()->withoutGlobalScopes()->whereKey($productId)->lockForUpdate()->first();
+
+                [$onHandQuantity, $onHandValue] = $this->onHand($companyId, (int) $productId);
+
+                $inStock = $receivedQuantity > 0 ? min(max($onHandQuantity, 0.0), (float) $receivedQuantity) : 0.0;
+                $stockPart = $receivedQuantity > 0 ? round($amount * $inStock / (float) $receivedQuantity, 2) : 0.0;
+                $soldPart = round($amount - $stockPart, 2);
+
+                $layer = new ValuationLayer([
+                    'product_id'          => $productId,
+                    'kind'                => ValuationLayer::LANDED_COST,
+                    'quantity'            => 0,
+                    'unit_cost'           => 0,
+                    'value'               => $stockPart,
+                    'cost_of_goods_value' => $soldPart,
+                    'landed_cost_id'      => $landedCostId,
+                    'description'         => $label,
+                    'creator_id'          => auth()->id(),
+                ]);
+                $layer->company_id = $companyId;
+                $layer->save();
+                $layers[] = $layer;
+
+                if ($onHandQuantity > 0 && $stockPart != 0.0) {
+                    Product::query()->withoutGlobalScopes()->whereKey($productId)
+                        ->update(['cost' => round(($onHandValue + $stockPart) / $onHandQuantity, 4)]);
+                }
+
+                $stockTotal += $stockPart;
+                $soldTotal += $soldPart;
+            }
+
+            return $this->postCostCorrection($layers, $settings, $companyId, $stockTotal, $soldTotal, $creditAccountId, $date, $label);
+        });
+    }
+
+    /**
+     * Take back a landed cost exactly as it was posted (its bill was reset or
+     * cancelled): an opposite layer for each of its layers and one opposite
+     * entry, so stock value, Cost of Goods Sold and the charge's account are
+     * as before. Returns the entry's id, or null when there was nothing.
+     */
+    public function reverseLandedCost(int $companyId, int $landedCostId, int $creditAccountId, CarbonInterface $date, string $label): ?int
+    {
+        if (! static::installed()) {
+            return null;
+        }
+
+        $settings = CompanySetting::forCompany($companyId);
+
+        return DB::transaction(function () use ($companyId, $landedCostId, $creditAccountId, $date, $label, $settings): ?int {
+            $posted = ValuationLayer::query()->withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->where('landed_cost_id', $landedCostId)
+                ->where('kind', ValuationLayer::LANDED_COST)
+                ->get();
+
+            if ($posted->isEmpty()) {
+                return null;
+            }
+
+            $layers = [];
+            $stockTotal = 0.0;
+            $soldTotal = 0.0;
+
+            foreach ($posted->groupBy('product_id') as $productId => $productLayers) {
+                $stockPart = -round((float) $productLayers->sum('value'), 2);
+                $soldPart = -round((float) $productLayers->sum('cost_of_goods_value'), 2);
+
+                if ($stockPart == 0.0 && $soldPart == 0.0) {
+                    continue;
+                }
+
+                Product::query()->withoutGlobalScopes()->whereKey($productId)->lockForUpdate()->first();
+
+                [$onHandQuantity, $onHandValue] = $this->onHand($companyId, (int) $productId);
+
+                $layer = new ValuationLayer([
+                    'product_id'          => $productId,
+                    'kind'                => ValuationLayer::LANDED_COST,
+                    'quantity'            => 0,
+                    'unit_cost'           => 0,
+                    'value'               => $stockPart,
+                    'cost_of_goods_value' => $soldPart,
+                    'landed_cost_id'      => $landedCostId,
+                    'description'         => $label,
+                    'creator_id'          => auth()->id(),
+                ]);
+                $layer->company_id = $companyId;
+                $layer->save();
+                $layers[] = $layer;
+
+                if ($onHandQuantity > 0 && $stockPart != 0.0) {
+                    Product::query()->withoutGlobalScopes()->whereKey($productId)
+                        ->update(['cost' => round(($onHandValue + $stockPart) / $onHandQuantity, 4)]);
+                }
+
+                $stockTotal += $stockPart;
+                $soldTotal += $soldPart;
+            }
+
+            return $this->postCostCorrection($layers, $settings, $companyId, $stockTotal, $soldTotal, $creditAccountId, $date, $label);
+        });
+    }
+
+    /**
+     * One entry for a cost correction that has no quantity (landed cost):
+     * Dr Stock Valuation (stock part), Dr Cost of Goods Sold (sold part),
+     * Cr the given account (the total); negative amounts swap the sides.
+     *
+     * @param  list<ValuationLayer>  $layers
+     */
+    protected function postCostCorrection(array $layers, CompanySetting $settings, int $companyId, float $stockTotal, float $soldTotal, int $creditAccountId, CarbonInterface $date, string $label): ?int
+    {
+        if ($layers === [] || ! Package::isPluginInstalled('accounts') || ! $settings->valuation_journal_id
+            || ! $settings->stock_valuation_account_id || ! $settings->cost_of_goods_account_id) {
+            return null;
+        }
+
+        $stockTotal = round($stockTotal, 2);
+        $soldTotal = round($soldTotal, 2);
+
+        $entry = app(StockValuationEntry::class)->postLines(
+            companyId: $companyId,
+            journalId: (int) $settings->valuation_journal_id,
+            date: $date,
+            amounts: [
+                [(int) $settings->stock_valuation_account_id, $stockTotal],
+                [(int) $settings->cost_of_goods_account_id, $soldTotal],
+                [$creditAccountId, -round($stockTotal + $soldTotal, 2)],
+            ],
+            label: $label,
+            reference: $label,
+            creatorId: auth()->id(),
+        );
+
+        if (! $entry) {
+            return null;
+        }
+
+        foreach ($layers as $layer) {
+            $layer->account_move_id = $entry->getKey();
+            $layer->save();
+        }
+
+        return (int) $entry->getKey();
+    }
+
+    /**
      * The price difference already recorded for one purchase order line, in
      * stock and in cost of goods together, so a recompute posts only what is
      * still missing.
