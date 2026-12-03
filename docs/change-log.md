@@ -1,5 +1,32 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-03, v1.18.35 purchase PDFs always current; dashboard and inventory plans closed
+
+- **Why:** user, 2026-12-03 ("do the three items, ship as hotfix. complete
+  dashboard and inventory at once").
+  - `Purchase\Services\DocumentGenerator` checked `Storage::exists()` on the
+    default disk while writing to and mailing from the public disk.
+  - The dashboard (DB-4 browser check) and inventory plans were still listed
+    as open.
+- **How:**
+  - The generator always renders the order's current PDF. A why comment at
+    the code explains it.
+  - Pointing the check at the right disk would have been worse: a vendor
+    would be mailed the PDF of an order as it was before an edit.
+  - In production the check never matched, so every send already rendered
+    afresh. No behaviour changes there.
+  - The DB-4 check ran on production: 16 views, all 200, no sideways scroll,
+    dark mode applied. The dashboard and inventory plans moved to
+    `docs/completed/`, and the planned queue was renumbered (rebrand #2,
+    payroll #3, CRM #4, POS #5, GRA #6). References were updated in code
+    comments and docs.
+  - HiTrace stays periodic (user): it is an IT service company that sells
+    goods rarely and wants its records to match as they are.
+- **Test:** purchases `Documents/PurchaseDocumentTest`, "renders the order
+  PDF again when sending, never reusing an older file".
+- **Rollback:** restore the `Storage::exists()` check. The docs moves are
+  plain renames.
+
 ## 2026-12-03, v1.18.34 company logo on the pick list and delivery slip
 
 - **Why:** user, 2026-12-03 ("add the logo to the delivery slip and pick
@@ -83,7 +110,7 @@
 - **Trade-off / risk:** a slip printed before anything is validated lists nothing delivered, rather than the quantities still to pick. The destination column is no longer on the pick list. The unused `display_expiration_dates_on_delivery_slips` setting stays unused, so there is not a second switch.
 - **Verification actually run:** database `aureuserp_testing_wp23`. inventories `Workflows/OperationPrintLinesTest`: 2 passed, 19 assertions. The first run failed on the fixtures (the move save put the lines back to draft, and the other-company operation was still the acting company); the retest passed. Pint on the service, both print actions and the test. `php -l` on the 14 touched locale files, no syntax errors.
 - **Rollback:** revert the branch. No migration.
-- **Handoff:** `docs/planned/04-inventory-plan.md` §8.1. Branch `feature/inventory-i10-prints`, implementation commit `fcdfb3a7bd`. I6 should call `OperationPrintLines::rows()` per delivery after merge.
+- **Handoff:** `docs/completed/inventory-plan.md` §8.1. Branch `feature/inventory-i10-prints`, implementation commit `fcdfb3a7bd`. I6 should call `OperationPrintLines::rows()` per delivery after merge.
 ## 2026-12-03, lot and serial import at receipt (I11)
 
 - **Why:** warehouse staff need to enter supplier lot and serial numbers in batches while receiving goods. Existing numbered rows must remain intact, and a receipt can contain more goods than planned.
@@ -96,7 +123,7 @@
 ## 2026-12-03, invoice number format for companies 1 and 2 (production data, user approved)
 
 - **Why:** companies 1 and 2 still had the old default prefix `INV/%(year)/`.
-  GRA E-VAT (D-GRA-9, docs/planned/08-gra-e-vat-plan.md) needs numbers
+  GRA E-VAT (D-GRA-9, docs/planned/06-gra-e-vat-plan.md) needs numbers
   without `/`, and newer companies already default to `INV-%(year)-`
   (`Journal::sequenceDefaults()`).
 - **How:** a one-time production update, approved by the user ("yes, change
@@ -158,7 +185,7 @@
 ## 2026-12-02, FIFO costing per product category (INV-D2)
 
 - **Why:** user, 2026-12-02: "continue with FIFO costing next"; decisions: per product category; may be changed while there is stock; goods out with no batch left are booked at the last cost and corrected on the next receipt; built generally (no client switches yet). Zoho, Odoo and ERPNext all offer FIFO; DEKA only had average cost.
-- **How:** migration `inventories 2026_12_02_000003`: `products_categories.cost_method` (null follows the parent) and, on `inventories_valuation_layers`, `cost_method`, `remaining_quantity`, `remaining_value`, `batch_layer_id`. `StockValuation::costMethod()` reads the category chain scope-free. In `recordMove()` a FIFO product: `startFifo()` turns stock on hand into one `fifo_start` batch at its average (no value, no entry) the first time; goods out take from the oldest open batches (`consumeBatches()`), the uncovered part at the last cost as a negative remainder; a new batch first covers those (`fillShortfalls()`, one `cost_correction` layer and entry Dr Cost of Goods Sold / Cr Stock Valuation); a customer return comes back at its delivery's cost (`returnedUnitCost()`); the product's cost becomes the open batches' average (`refreshFifoCost()`). Price differences go to the order line's own open batches (`orderLineBatches()`), landed costs to the shipment's (`landFifo()`; `LandedCosts` now passes the orders' receipt layers), and a landed cost reversal takes back only what each batch still holds (`reverseFifo()`). `ValuationLayer`'s guard now allows `remaining_quantity` / `remaining_value` to change; quantity, unit cost and value stay immutable. Inventory → Configuration → Product categories: a "Costing" section. 7 locales. Decisions FIFO-D1 to D7 in `docs/planned/04-inventory-plan.md` §6.7.
+- **How:** migration `inventories 2026_12_02_000003`: `products_categories.cost_method` (null follows the parent) and, on `inventories_valuation_layers`, `cost_method`, `remaining_quantity`, `remaining_value`, `batch_layer_id`. `StockValuation::costMethod()` reads the category chain scope-free. In `recordMove()` a FIFO product: `startFifo()` turns stock on hand into one `fifo_start` batch at its average (no value, no entry) the first time; goods out take from the oldest open batches (`consumeBatches()`), the uncovered part at the last cost as a negative remainder; a new batch first covers those (`fillShortfalls()`, one `cost_correction` layer and entry Dr Cost of Goods Sold / Cr Stock Valuation); a customer return comes back at its delivery's cost (`returnedUnitCost()`); the product's cost becomes the open batches' average (`refreshFifoCost()`). Price differences go to the order line's own open batches (`orderLineBatches()`), landed costs to the shipment's (`landFifo()`; `LandedCosts` now passes the orders' receipt layers), and a landed cost reversal takes back only what each batch still holds (`reverseFifo()`). `ValuationLayer`'s guard now allows `remaining_quantity` / `remaining_value` to change; quantity, unit cost and value stay immutable. Inventory → Configuration → Product categories: a "Costing" section. 7 locales. Decisions FIFO-D1 to D7 in `docs/completed/inventory-plan.md` §6.7.
 - **Benefit:** companies that sell perishable or price-volatile goods can cost sales at what those goods really cost, as their accountants expect.
 - **Trade-off / risk:** the valuation layer is no longer fully immutable (two bookkeeping columns change, always under the product row lock); a correction for goods sent with no batch is posted when the next receipt arrives, which may be in a later month. Average-cost products are unchanged: every FIFO branch is behind `costMethod()`.
 - **Verification actually run:** inventories `Workflows/FifoCostingTest` + `Workflows/StockValuationTest`, purchases `Workflows/LandedCostTest` + `Workflows/BillPriceDifferenceTest`: 32 passed (150 assertions, `aureuserp_testing_claude11`). Shipped in v1.18.32 (FIFO and stock counts were committed together, so they ship with it rather than as v1.18.33/34).
@@ -171,7 +198,7 @@
 - **Trade-off / risk:** a shortfall is not ordered when Purchases is off or the approver may not create purchase orders; the request says so. A delivery that cannot be validated is named and left, and the batch stays in progress. Starting a round needs `validate_inventory_pick::batch`, not only the ability to edit the draft.
 - **Verification actually run:** database `aureuserp_testing_wp22`. Combined run of inventories `Workflows/MaterialRequestTest` (8), `Workflows/PickBatchTest` (7) and support `Plugins/MigrationRegistrationTest` (2): 16 passed, 1 failed, 64 assertions. The failure was "starts the batch from its page" (HTTP 403): the test granted view, create, update and validate, and not `view_any_inventory_pick::batch`, which the view page requires. That grant was added. Retest of that one test: 1 passed (6 assertions). Pint fixed `MaterialRequestLine`, `PickBatch` and `MaterialRequestTest`. `php -l` on all 42 new locale files, no syntax errors.
 - **Rollback:** revert the branch. The two migrations drop the new tables.
-- **Handoff:** `docs/planned/04-inventory-plan.md` §7.4. Branch `feature/inventory-i8-i6`. The design commit is `28f86b8afd`. The implementation is still uncommitted.
+- **Handoff:** `docs/completed/inventory-plan.md` §7.4. Branch `feature/inventory-i8-i6`. The design commit is `28f86b8afd`. The implementation is still uncommitted.
 
 ## 2026-12-02, lot and expiry dates (I7)
 
@@ -230,7 +257,7 @@
 ## 2026-12-02, Sales by product: cost, gross margin and margin %
 
 - **Why:** I1 rollout step 5 (user, 2026-12-02: "continue with the next steps"); TRACE365 now books cost of goods sold on delivery and needs to see what each product earns.
-- **How:** `SalesByProduct::rowsQuery()` adds `cost` to both parts: order lines = ordered quantity × `deliveredUnitCostSql()` (delivery and return-in valuation layers of the order's company, joined through `inventories_moves.sale_order_line_id`; `NULL` when Inventory's tables are absent) falling back to `products_products.cost`; invoice lines without an order = signed quantity × cost price; no product = null. Columns Cost, Gross margin, Margin % (toggleable, totals; the margin totals leave out rows without a cost), same three in `SalesByProductExporter` through `marginOf()`/`marginPercentOf()`. 7 locales (`columns.cost`, `gross-margin`, `margin-percent`, `average`). Decision I1-D11 in docs/planned/04-inventory-plan.md.
+- **How:** `SalesByProduct::rowsQuery()` adds `cost` to both parts: order lines = ordered quantity × `deliveredUnitCostSql()` (delivery and return-in valuation layers of the order's company, joined through `inventories_moves.sale_order_line_id`; `NULL` when Inventory's tables are absent) falling back to `products_products.cost`; invoice lines without an order = signed quantity × cost price; no product = null. Columns Cost, Gross margin, Margin % (toggleable, totals; the margin totals leave out rows without a cost), same three in `SalesByProductExporter` through `marginOf()`/`marginPercentOf()`. 7 locales (`columns.cost`, `gross-margin`, `margin-percent`, `average`). Decision I1-D11 in docs/completed/inventory-plan.md.
 - **Benefit:** margin per product, category and month on the existing report, with Show report and exports.
 - **Trade-off / risk:** sales before a company switched, and periodic companies, use today's cost price, which may differ from the cost at the time. Cost figures are visible to everyone who may open the report (`page_sale_sales_by_product`), as the sales amounts already are; no separate cost permission.
 - **Verification actually run:** sales `Dashboard/SalesByProductTest` 7 passed, 52 assertions, with the new "costs a delivered order line at its booked cost and an invoice line at the cost price" (`aureuserp_testing_claude11`); invoices `ExpenseResourceTest` 17 passed, 93 assertions after the "Expenses" rename. Pint; `php -l` on the 7 locale files. Shipped in v1.18.29.
@@ -247,7 +274,7 @@
 
 ## 2026-12-02, perpetual companies: bill price differences go into stock value (I1 step 3)
 
-- **Why:** user decision 2026-12-01 (§6.5 of docs/planned/04-inventory-plan.md), "continue with the next steps": a bill that charges more or less than the receipt was valued at left the gap in Stock Interim (Received) for ever, and stock value and cost of goods sold stayed at the purchase order's price. Also clears the currency-rate gap noted for OrderFromBill (v1.18.25).
+- **Why:** user decision 2026-12-01 (§6.5 of docs/completed/inventory-plan.md), "continue with the next steps": a bill that charges more or less than the receipt was valued at left the gap in Stock Interim (Received) for ever, and stock value and cost of goods sold stayed at the purchase order's price. Also clears the currency-rate gap noted for OrderFromBill (v1.18.25).
 - **How:** `Purchase\Services\BillPriceDifference`, called by `SyncBillPriceDifferenceListener` on `MoveConfirmed`/`MoveCancelled`/`MoveDrafted` (bills and credit notes) and `OperationDone` (receipt after its bill), registered after the order-from-bill listener. Per purchase order line, from the records: matched = min(received layers quantity, billed quantity on Stock Interim); should be = matched × (bill price − receipt cost) in company currency; posts should-be minus `StockValuation::recordedPriceDifference()`. `StockValuation::recordPriceDifference()` splits by min(on hand, matched): stock part corrects the layer value and product average cost, the rest is `cost_of_goods_value`; one `price_difference` layer (quantity 0) and one three-line entry (Stock Valuation, Cost of Goods Sold, Stock Interim) via new `StockValuationEntry::postLines()` (refuses unbalanced amounts; `post()` now uses it). Migration `2026_12_02_000001` adds `purchase_order_line_id` and `cost_of_goods_value` to `inventories_valuation_layers` (registered). Stock value report: zero-quantity layers count with "In", so opening + in − out = closing. A failed correction is reported and recomputed at the next bill or receipt for the line; the bill or receipt itself stays done.
 - **Benefit:** Stock Interim clears; stock value and cost of goods sold follow what suppliers actually charged; a reset bill takes its correction back; running twice posts nothing.
 - **Trade-off / risk:** average cost cannot tell one receipt's units apart, so "still on hand" is the product's stock capped at the matched quantity. Bills booked before a company switched (to an expense account) are ignored by design. Periodic companies unchanged.
@@ -295,7 +322,7 @@
 
 ## 2026-12-01, I1 perpetual stock valuation, first slice (off for every company)
 
-- **Why:** user decisions 2026-12-01 (perpetual valuation; price differences into stock value; TRACE365 first), build decisions I1-D1..D8 in `docs/planned/04-inventory-plan.md` §6.6, taken as the recommended options while the user was away.
+- **Why:** user decisions 2026-12-01 (perpetual valuation; price differences into stock value; TRACE365 first), build decisions I1-D1..D8 in `docs/completed/inventory-plan.md` §6.6, taken as the recommended options while the user was away.
 - **How:** Inventory migration `2026_12_01_000001` creates `inventories_company_settings` (per-company `periodic`/`perpetual`, `perpetual_since`, the three accounts and the journal as ids) and `inventories_valuation_layers` (signed quantity and value per valued movement, unique per move, immutable in the model). `Inventory\Services\StockValuation`: `recordMove()` runs from `Move::saved` when a move becomes done (transfers, counts and scrap alike); a perpetual company's movement into or out of its own internal stock gets a layer at average cost (receipts at the move's purchase price) and an entry through the new `Account\Services\StockValuationEntry` (one builder, explicit PRODUCT lines, DEKA's own posting so lock dates apply); a valued receipt sets the product's `cost` to the new average. `switchToPerpetual()` checks the accounts are the company's own, creates an "Inventory Valuation" journal (STJ), and books opening stock at cost against a chosen opening account. `Account\Models\Product::getAccounts()` asks Inventory (`$stockInputAccountUsing`) so a bill for stocked goods in a perpetual company goes to Stock Interim (Received). Periodic companies (all of them today) return before any further query; the code also does nothing until the tables exist.
 - **Not yet:** a switch screen (staff switch a company after reviewing costs), bill-vs-receipt price differences into stock value, landed costs, FIFO, the stock value report. No company is switched; switching TRACE365 is a production data change that waits for the user.
 - **Benefit:** the engine for correct monthly profit is in place and tested, without changing anything for existing companies.
@@ -332,7 +359,7 @@
 
 ## 2026-12-01, Sales by product matches the TRACE365 sales sheet; I1 decisions
 
-- **Why:** TRACE365 sent their monthly sales sheet (date, product, SKU, quantity, price, revenue, client, country, monthly subtotals, in stock, next-month forecast) and asked for it in DEKA. TRACE365 work ships as a hotfix. Separately the user decided I1: price differences go into stock value, TRACE365 switches first (`docs/planned/04-inventory-plan.md` §6.5).
+- **Why:** TRACE365 sent their monthly sales sheet (date, product, SKU, quantity, price, revenue, client, country, monthly subtotals, in stock, next-month forecast) and asked for it in DEKA. TRACE365 work ships as a hotfix. Separately the user decided I1: price differences go into stock value, TRACE365 switches first (`docs/completed/inventory-plan.md` §6.5).
 - **How:** extended the existing `Sale\...\Reporting\Pages\SalesByProduct` instead of a second report. `rowsQuery()` adds `sku` (`products_products.reference`), `country` (customer's country) and `month` (`to_char(..., 'YYYY-MM')`) on both the order and direct-invoice parts; columns SKU, Country, Unit price (untaxed ÷ quantity, from the row itself); a Month grouping titled "November 2026". New `stockSummary()` under the table: per product in the filtered rows, sold, in stock (internal locations, the Inventory overview's rule, stocked products only, Inventory optional) and the average sold per month over the last three full months (ignores the screen's date filter); capped at 50 products. `ExportTablePdfAction` appends a page's `extraPdfTables()` so the PDF carries the summary. Excel export adds SKU, Country, Unit price. 7 locales.
 - **Benefit:** TRACE365 gets their sheet from DEKA: group by Month, filter the period, export PDF or Excel.
 - **Trade-off / risk:** the "forecast" is a plain three-month average, labelled as such; their own sheet's 50 was a judgement. No schema change. The PDF hook is opt-in by method name; other reports are unchanged.
@@ -341,7 +368,7 @@
 
 ## 2026-12-01, goods default to cost of goods sold (guard rails, part 1)
 
-- **Why:** user question on expenses vs bills (2026-12-01). Goods bought to resell are expensed when billed (no valuation layer), and with no account on the product or category they fell back to the general "Expenses 600000" with office costs, so gross margin could not be read. User decisions: perpetual valuation, designed first (`docs/planned/04-inventory-plan.md` §6); guard rails now.
+- **Why:** user question on expenses vs bills (2026-12-01). Goods bought to resell are expensed when billed (no valuation layer), and with no account on the product or category they fell back to the general "Expenses 600000" with office costs, so gross margin could not be read. User decisions: perpetual valuation, designed first (`docs/completed/inventory-plan.md` §6); guard rails now.
 - **How:** `Account\Models\Product::getAccounts()`: for a product of type Goods with no own or category expense account, the fallback is `Product::goodsCostAccountId()` (the company's first active `expense_direct_cost` account by code) instead of the default expense setting; a company without one keeps the old fallback. Services unchanged. Expenses form account hint: "Buying goods to resell? Use Supplier bills, so they reach stock." (7 locales).
 - **Benefit:** goods purchases and office costs are on separate accounts; gross margin is readable.
 - **Trade-off / risk:** changes the account on new bill lines for goods (posted lines keep theirs, UF-030). Production (read-only, 2026-12-01): 24 goods products, all 7 companies have a direct-cost account. Profit timing is still periodic until §6 is built.
@@ -3030,7 +3057,7 @@ issue after the deploy.
 ## 2026-11-22, dashboard plan started: journal currency fix and honest trends (unreleased)
 
 - **Why:** user, 2026-11-22: "start dashboard". Plan
-  `docs/planned/02-dashboard-improvement-plan.md`, decisions D-DB-1, D-DB-2,
+  `docs/completed/dashboard-improvement-plan.md`, decisions D-DB-1, D-DB-2,
   D-DB-7.
 - **How:** accounting `JournalChartWidget` sums the company-currency
   `_signed` columns (abs, as the other money widgets do); support
@@ -5762,7 +5789,7 @@ readiness tracked per country and per company. The 2026-10-26 plan copied
 statutory rates into company-owned pay components, which let a company lower
 a legal minimum and left statutory updates to be retyped company by company.
 
-**How.** `docs/planned/05-payroll.md` is now the single payroll document. The scope note
+**How.** `docs/planned/03-payroll.md` is now the single payroll document. The scope note
 (`REVIEW all THIS WITH SKILLs + i have.md`) is merged into it, verbatim, as
 Appendix A. The document was reviewed with the `engineering:system-design`,
 `engineering:testing-strategy` and `devil-advocate` skills, after inspecting
@@ -5799,7 +5826,7 @@ conceded:
 The fourth attack, an unnamed practitioner and no shadow-run date, is open
 until the user supplies them.
 
-**Decisions recorded the same day (user, 2026-11-02; `docs/planned/05-payroll.md` §6).**
+**Decisions recorded the same day (user, 2026-11-02; `docs/planned/03-payroll.md` §6).**
 
 - **DP-09:** both Congos, as two separate packages (`CD` and `CG`). Each
   package's currency (CDF or XAF) is activated when that package starts.
@@ -5879,7 +5906,7 @@ Worth recording because it is not obvious and cost the investigation: 168 of the
 provider filling `currency_rates` — rates are typed into the currency form. A
 non-base currency therefore also needs a rate before conversion works.
 
-### `docs/planned/05-payroll.md` — a plan, not a decision
+### `docs/planned/03-payroll.md` — a plan, not a decision
 
 The user asked whether payroll exists (it does not, here or upstream) and then
 for a build plan to pick up later. The document records the evidence —

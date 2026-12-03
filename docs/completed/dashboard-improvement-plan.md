@@ -1,5 +1,19 @@
 # Dashboard improvement plan
 
+> **Completed 2026-12-03** (user: "complete dashboard and inventory at
+> once"). Every DB item is in production.
+> - DB-7 rules 4 to 6 and DB-1's unavailable values shipped in v1.18.32.
+> - The DB-4 browser check was run on production on 2026-12-03. Overview,
+>   Invoices, Sales and Purchases were each checked at 1440 and 390 px, in
+>   light and dark, in the nearly empty "My Company". All 16 views answered
+>   200, none scrolled sideways, and dark mode applied. Every lazy card
+>   filled once scrolled into view.
+> - Two small findings went to `docs/ux-findings.md` instead of this plan:
+>   the Sales-over-time line is not drawn for a company's single sale, and
+>   the "To invoice" icon is faint in dark mode.
+>
+> Was planned #2. *Supersedes the "Still open" notes below.*
+
 > **Status:** Decided 2026-11-19 (all decisions D-DB-1 to D-DB-7 taken).
 > **In progress since 2026-11-22** (user: "start dashboard"); the
 > restructure it waited for merged 2026-11-20. Order of work: DB-7's

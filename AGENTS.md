@@ -2779,7 +2779,7 @@ log named):
   and does not reconstruct historical balances; the PDF must say so. Test:
   accounting `MonthlySummaryTest`.
 
-• Perpetual stock valuation, 2026-12-01 (I1; docs/planned/04-inventory-plan.md
+• Perpetual stock valuation, 2026-12-01 (I1; docs/completed/inventory-plan.md
   §6): a company is periodic unless its `inventories_company_settings` row
   says perpetual; never read the switch through CompanyAwareSettingsRepository.
   `Inventory\Services\StockValuation` is the only writer of

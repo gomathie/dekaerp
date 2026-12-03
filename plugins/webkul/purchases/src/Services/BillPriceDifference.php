@@ -21,7 +21,7 @@ use Webkul\Support\Models\UOM;
 
 /**
  * Supplier bills that differ from the receipt they pay for (I1, user decision
- * 2026-12-01, docs/planned/04-inventory-plan.md §6.5): in a company that
+ * 2026-12-01, docs/completed/inventory-plan.md §6.5): in a company that
  * values stock as it moves, the receipt books the goods at the purchase
  * order's price and the bill at its own; the gap would otherwise stay in
  * Stock Interim (Received) for ever. It goes into stock value for the goods

@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Landed costs (I2, docs/planned/04-inventory-plan.md, user 2026-12-02:
+ * Landed costs (I2, docs/completed/inventory-plan.md, user 2026-12-02:
  * entered from the supplier bill, shared by value, one shipment = one
  * purchase order with its own freight, duty and clearing).
  *

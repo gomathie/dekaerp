@@ -27,9 +27,11 @@ class DocumentGenerator
 
     protected function render(string $path, string $view, $record): string
     {
-        if (! Storage::exists($path)) {
-            Storage::disk('public')->put($path, Pdf::loadView($view, ['records' => [$record]])->output());
-        }
+        // Why: always render. The old "skip if it exists" check looked at the
+        // default disk while the file lives on the public disk, so it never
+        // matched; pointed at the right disk it would mail a vendor the PDF of
+        // an order as it was before it was edited (2026-12-03).
+        Storage::disk('public')->put($path, Pdf::loadView($view, ['records' => [$record]])->output());
 
         return $path;
     }

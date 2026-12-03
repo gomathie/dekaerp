@@ -1,5 +1,17 @@
 # Inventory — Improvement Plan (Odoo / ERPNext comparison)
 
+**Completed 2026-12-03** (user: "complete dashboard and inventory at
+once"). I1 to I8, I10 and I11, FIFO and the company logo on the stock
+prints are in production (v1.18.21 to v1.18.34).
+- I9 (quality checks) and I12 were never started. They wait until a client
+  asks.
+- **HiTrace stays periodic** (user, 2026-12-03). HiTrace is an IT service
+  company that sells goods rarely and wants its records to match as they
+  are. It has no cost prices to enter, and its stock valuation is not
+  switched on. Do not propose the switch again unless HiTrace asks.
+
+Was planned #4. *Supersedes the "in progress" status below.*
+
 Status: **in progress (2026-11-30).** *Superseded:* "decisions accepted (user,
 2026-11-11); not started", and owned by another developer from 2026-11-13.
 Inventory came back to this branch on 2026-11-30 (user). The user asked what Inventory
@@ -658,7 +670,7 @@ actions and the test. `php -l` on the 14 touched locale files, no syntax
 errors. The HTML of both prints was asserted. A browser click-through of
 the PDF download was not done.
 
-**Outside this plugin.** `docs/planned/04-inventory-plan.md`,
+**Outside this plugin.** `docs/completed/inventory-plan.md`,
 `docs/planned/README.md`, `docs/change-log.md`, `CHANGELOG.md`.
 
 **Open.** No product decision is still open. Left for a person: review,

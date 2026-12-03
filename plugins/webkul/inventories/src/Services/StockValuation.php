@@ -24,7 +24,7 @@ use Webkul\Inventory\Models\ValuationLayer;
 use Webkul\PluginManager\Package;
 
 /**
- * Perpetual stock valuation, average cost (I1, docs/planned/04-inventory-plan.md
+ * Perpetual stock valuation, average cost (I1, docs/completed/inventory-plan.md
  * §6; user decisions 2026-12-01, build decisions I1-D1..D8).
  *
  * A company switched to perpetual gets one valuation layer and one journal

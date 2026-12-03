@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Bill price differences (I1, docs/planned/04-inventory-plan.md §6.5, user
+ * Bill price differences (I1, docs/completed/inventory-plan.md §6.5, user
  * decision 2026-12-01: "price difference goes into stock value").
  *
  * A supplier bill that differs from the receipt it pays for is recorded as a

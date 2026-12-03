@@ -6,14 +6,19 @@ When work on one begins, mark its status "in progress" here and in the plan.
 
 | # | Plan | What | Status |
 | --- | --- | --- | --- |
-| 1 | [Comprehensive SaaS review](../completed/comprehensive-review-brief.md) → [plan](01-comprehensive-review-plan.md) | Onboarding, commercial administration, currencies, partners; investor demo | **Nearly done (2026-11-15).** Built and in production: CR-1..CR-7, CR-10, CR-11; CR-3 production acceptance run done 2026-11-14 (role-template failure fixed by hotfixes v1.11.1/v1.11.2). Open: CR-9 investor demo; CR-6 browser check for DRC/Zambia: exchange rates now sync daily from a free public source (in production; written "develop, 2026-11-22"); EUR, ZAR, CDF still need activating; invitation e-mails to check with the user; CR-8 partners after the demo |
-| 2 | [Dashboard improvements](02-dashboard-improvement-plan.md) | Honest, consistent, tenant-scoped dashboard numbers; USD plus local currency; states, hierarchy, phone width | **Mostly done (checked 2026-12-02).** In production: DB-1 to DB-4, DB-6 to DB-9, the one-row period and Filters bar, Accounting overview following the dashboard switches (backlog A, live before v1.18.28). Still open: DB-4 browser check; DB-7 rules 4 and 5 (revenue split by currency, "Show in USD") |
-| 3 | [Rebrand Webkul → 365 Systems](03-rebrand-namespace-plan.md) | Ownership and brand | All decisions accepted 2026-11-13; licence fixed; visible brand (option A) done 2026-11-13. Code rename (B) **unblocked 2026-11-20** (the restructure is merged); not started. |
-| 4 | [Inventory improvements](04-inventory-plan.md) | Gaps against Odoo and ERPNext: dashboard and reports, lot dates, stock valuation, landed costs, count sessions, material requests, batch picking | **In progress** (ours again 2026-11-30). In production by 2026-12-03: I3 late and backorder work, I4 stock reports and Stock value, I1 perpetual valuation (TRACE365 switched), I2 landed costs, I7 lot dates, FIFO costing and I5 stock counts (v1.18.32); I8 material requests, I6 batch picking, I10 pick list and delivery slip, I11 lot and serial import (v1.18.33). Still open: HiTrace switch (needs costs on 19 of 20 goods), I9, I12 |
-| 5 | [Payroll](05-payroll.md) | Multi-country payroll (Ghana, Zambia; Congo pending) | Planning only; all decisions made (DP-13 to DP-18 settled 2026-11-11). Needed by the pilots but the largest plan |
-| 6 | [CRM](06-crm-plan.md) | Phased port of upstream's core (leads, pipeline, teams, won/lost, quotation link) | Decisions accepted 2026-11-11. Waits for upstream CRM to be stable |
-| 7 | [Point of Sale](07-pos-extraction-plan.md) | Point of Sale from upstream | Planning only; first-version scope decided 2026-11-11. Least needed (user, 2026-11-13). Counter sales are partly covered in production (since 2026-11-22): "New direct sale" (walk-in customer, paid now, order and delivery in one save) and a printed receipt |
-| 8 | [GRA E-VAT integration](08-gra-e-vat-plan.md) | Ghana certified invoices (QR, signature) through GRA's VSDC; opt-in per company, never required of unregistered taxpayers | Planning; drafted 2026-12-03, decisions D-GRA-1..12 accepted as recommended the same day; GRA questions Q-GRA-1..10 open |
+| 1 | [Comprehensive SaaS review](../completed/comprehensive-review-brief.md) → [plan](01-comprehensive-review-plan.md) | Onboarding, commercial administration, currencies, partners; investor demo | **Nearly done; investor demo on 2026-12-17 (user, 2026-12-03).** Built and in production: CR-1..CR-7, CR-10, CR-11; CR-3 production acceptance run done 2026-11-14. ZAR and CDF are active in production (checked 2026-12-03); EUR stays off until a client bills in euros. Open: CR-9 deliverables for the demo; billing plans (tiers proposed 2026-12-03, waiting on the user's go-ahead to create them); CR-6 browser check for DRC and Zambia; U21-U30; invitation e-mails to check with the user; CR-8 partners after the demo |
+| 2 | [Rebrand Webkul → 365 Systems](02-rebrand-namespace-plan.md) | Ownership and brand | All decisions accepted 2026-11-13; licence fixed; visible brand (option A) done 2026-11-13. Code rename (B) **unblocked 2026-11-20** (the restructure is merged); not started. |
+| 3 | [Payroll](03-payroll.md) | Multi-country payroll (Ghana, Zambia; Congo pending) | Planning only; all decisions made (DP-13 to DP-18 settled 2026-11-11). Needed by the pilots but the largest plan |
+| 4 | [CRM](04-crm-plan.md) | Phased port of upstream's core (leads, pipeline, teams, won/lost, quotation link) | Decisions accepted 2026-11-11. Waits for upstream CRM to be stable |
+| 5 | [Point of Sale](05-pos-extraction-plan.md) | Point of Sale from upstream | Planning only; first-version scope decided 2026-11-11. Least needed (user, 2026-11-13). Counter sales are partly covered in production (since 2026-11-22): "New direct sale" (walk-in customer, paid now, order and delivery in one save) and a printed receipt |
+| 6 | [GRA E-VAT integration](06-gra-e-vat-plan.md) | Ghana certified invoices (QR, signature) through GRA's VSDC; opt-in per company, never required of unregistered taxpayers | Planning; drafted 2026-12-03, decisions D-GRA-1..12 accepted as recommended the same day; GRA questions Q-GRA-1..10 open |
+
+Moved to completed 2026-12-03 (user: "complete dashboard and inventory at
+once"): Dashboard improvements (was #2; the DB-4 browser check passed on
+production the same day) and Inventory improvements (was #4; I9 and I12 wait
+for a client, and HiTrace stays periodic by decision). Renumbered: rebrand
+#3 → #2, payroll #5 → #3, CRM #6 → #4, point of sale #7 → #5, GRA E-VAT
+#8 → #6.
 
 Moved to completed 2026-12-02 (user: "the landing page is not here ... update to
 done and check all the others"): Landing page brief (was #7; its work lives in
@@ -43,8 +48,8 @@ Reports (shipped in v1.10.0); the rest renumbered. Renumbered again
 *Superseded in part 2026-11-30 (user: "let bring inventory back to our side"):*
 Inventory (#4) is ours again. Payroll (#5) and CRM (#6) stay elsewhere.
 
-**Owned elsewhere (user, 2026-11-13):** Inventory (#4), Payroll (#5) and CRM
-(#6) are built by another developer on a separate branch. Agents on this
+**Owned elsewhere (user, 2026-11-13):** Inventory (then #4), Payroll (now #3) and CRM
+(now #4) are built by another developer on a separate branch. Agents on this
 branch do not start them; keep shared code (products, employees, partners,
 accounting) compatible and note any change there in `docs/change-log.md`.
 
