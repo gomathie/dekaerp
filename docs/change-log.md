@@ -1,5 +1,44 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-03, v1.18.36 new companies get their accounting and set-up again (CR-6, CRITICAL)
+
+- **Why:** found during the CR-6 Zambia and DRC check on production. Two
+  test companies created from the company form (#8 Zambia, #9 DRC) had no
+  chart of accounts, journals or taxes, so they could not invoice; #7, #8 and
+  #9 had no product root category. Root cause: Eloquent names model events
+  after the exact class (`eloquent.created: <class>`). Every plugin listens
+  on `Webkul\Support\Models\Company` (accounts `CompanyObserver`, products,
+  inventories, attendances, plugin-manager grants), while
+  `CompanyOnboarding::create()` and the company page save the subclass
+  `Webkul\Security\Models\Company`. None of those listeners ran. The
+  base-currency guard (D-CR-4, accounts `CompanyObserver::updating()`) was
+  also skipped for saves from the company page.
+- **How:** `Security\Models\Company::fireModelEvent()` fires every model
+  event under the base class name only. Not both: support's own `boot()`
+  listeners are registered under both names (each class boots its own copy),
+  so firing both would create the company partner twice. Plugin grants: the
+  created listener grants the defaults, then the form's module selection
+  replaces them (`CompanyContributions::syncGrants()`), so the chosen
+  modules still win.
+- **Benefit:** every company created by onboarding gets accounting, its root
+  category, inventory and attendance provisioning and its default grants; the
+  company page refuses a base-currency change once entries exist.
+- **Trade-off / risk:** a listener registered on the subclass name alone
+  would now never fire; none exists (searched). Behaviour for companies made
+  through the base model is unchanged.
+- **Verification actually run** (`aureuserp_testing_claude13`): security
+  `SaaSAdministration/CompanyModelEventsTest` (new, 2 tests), accounts
+  `PaymentMethodSetupTest` (5 passed, 11 assertions, includes the new
+  "sets up accounting for a company created through the company page and
+  onboarding") and `CompanyCurrencyGuardTest` (new case "blocks the currency
+  change on the company page model too"); first combined run 19 passed, 1
+  failed (the new setup test: phpunit.xml forces `ACCOUNTING_AUTO_SETUP`
+  off; the test now turns it on for itself). Full SecurityFeature and
+  ProductFeature: see the release note below once run.
+- **Production remediation after deploy:** set up accounting for #8 and #9
+  and create the root category for #7, #8 and #9.
+- **Rollback:** remove `fireModelEvent()` from the security Company model.
+
 ## 2026-12-03, v1.18.35 missing records go to the dashboard; comic error pages
 
 - **Why:** user, 2026-12-03. A production check of the notifications panel
@@ -27,9 +66,17 @@
   - Support 1.27.1.
 - **Benefit:** no dead ends from old notification links. Guests and anyone
   else who reaches an error page sees what happened and what to do next.
-- **Trade-off / risk:** a mistyped `/admin` address now also lands on the
-  dashboard rather than showing a 404. Signed-in staff see the error page only
-  outside `/admin`.
+- **Trade-off / risk:** an `/admin` address that matches no route at all
+  (a typo, or a resource not registered for this installation such as Lots)
+  still shows the new 404 page, not the dashboard. The router answers before
+  the session starts, so the request is not known to be signed in. The page
+  has a "Go to the dashboard" button. Records that no longer exist do
+  redirect.
+- **Verified in production (v1.18.35, 2026-12-03):** the old SO/1
+  notification link goes 302 → `/admin` → `/admin/overview`, and the notice
+  shows at once. A guest's unknown address gets 404 with the new page and
+  drawing. The release check pages all answered 200. Sentry showed no new
+  error.
 - **Tests:** support `Http/RefusedPageRedirectTest` (3 new cases) and
   `Http/ErrorPagesTest` (every code renders, language and RTL, a 500 hides an
   SQL message, a guest's 404 keeps status 404).

@@ -413,3 +413,13 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U120 | Purchase orders, requests for quotation and purchase agreements printed on an older plain layout with no logo, unlike invoices and quotations | Print them on the shared document layout, with the company logo and the Taxes column only when a line is taxed | M | Built 2026-12-03 (`feature/document-logos`) |
 | U121 | Sales dashboard, "Sales over time": a company with a single sale this year (My Company, $10 in December) shows a flat line at 0, while Revenue above says $10. Seen in the DB-4 browser check on production, 2026-12-03 | Draw the month that holds the sale. A single point at the right edge may be drawn with no visible point marker | S | Open |
 | U122 | Sales dashboard in dark mode: the "To invoice" icon in Order activity is barely visible, unlike the other three icons | Give it the same icon colour as the other three | S | Open |
+
+## New companies for Zambia and DRC (CR-6 check on production, 2026-12-03)
+
+| # | Seen | Proposal | Effort | Status |
+|---|---|---|---|---|
+| U123 | Company create form: with the account type set to Test, an empty "Trial days" field stops the submit with no visible message. The button seems to do nothing | Show the field's error under it, or start the field at 14 days | S | Open |
+| U124 | Company create form: no module is ticked, so a Super Admin who forgets to tick them creates a company that can do nothing | Tick the chosen plan's modules, or Starter's for a Test company | S | Open |
+| U125 | Choosing Zambia or DRC as the country left the currency on USD (as U21 for Ghana) | Same proposal as U21: fill the currency from the country while it was not touched by hand | S | Open |
+| U126 | A Super Admin who switches to a new company sees Purchase, Logistics and Employees in the menu although the company was not given them; staff cannot tell from the menu what the client sees | Show staff the client's own menu, or mark modules the company does not have | M | Open |
+| U127 | New companies created from the form had no chart of accounts, journals or taxes, so they could not invoice, and nothing on screen said so | Fixed at the root (company events reached no plugin, see change log 2026-12-03). The company page could still show "Accounting not set up" when a company has no journals | S | Root cause fixed; prompt open |

@@ -58,6 +58,17 @@ it('blocks changing the company currency once journal items exist', function () 
         ->toThrow(ValidationException::class);
 });
 
+it('blocks the currency change on the company page model too', function () {
+    postAnInvoice();
+
+    // The company page saves security's Company subclass. Until 2026-12-03
+    // its events never reached this guard (CR-6).
+    $pageCompany = Webkul\Security\Models\Company::query()->findOrFail($this->company->id);
+
+    expect(fn () => $pageCompany->update(['currency_id' => $this->otherCurrency->id]))
+        ->toThrow(ValidationException::class);
+});
+
 it('keeps the original currency when the change is blocked', function () {
     postAnInvoice();
 
