@@ -1,6 +1,8 @@
 <?php
 
+use Illuminate\Routing\RouteCollection;
 use Webkul\Inventory\Enums\ProductTracking;
+use Webkul\Inventory\Filament\Clusters\Products\Resources\LotResource;
 use Webkul\Inventory\Filament\Widgets\InventoryHeadlineWidget;
 use Webkul\Inventory\Models\Lot;
 use Webkul\Inventory\Models\Product as InventoryProduct;
@@ -129,4 +131,28 @@ it('lists lots with stock that are expiring or expired in needs attention', func
     expect($counts[trans_choice('inventories::filament/widgets/inventory-headline.lots-expiring', 1, ['count' => 1])] ?? null)->toBe(1)
         ->and($counts[trans_choice('inventories::filament/widgets/inventory-headline.lots-expired', 1, ['count' => 1])] ?? null)->toBe(1)
         ->and($items)->not->toBeEmpty();
+});
+
+/**
+ * v1.18.32 (Sentry DEKAERP-2J/2K): with lots switched off when the route
+ * cache was built, the Lots list has no route, and building the expiry link
+ * answered 500 on every dashboard. The items must build without it.
+ */
+it('leaves the expiry items out when the lots list has no route', function () {
+    $base = LotResource::getRouteBaseName();
+    $routes = new RouteCollection;
+
+    foreach (app('router')->getRoutes() as $route) {
+        if (! str_starts_with((string) $route->getName(), $base)) {
+            $routes->add($route);
+        }
+    }
+
+    app('router')->setRoutes($routes);
+
+    // Before the fix this call threw "Route [...lots.index] not defined".
+    $labels = collect(InventoryHeadlineWidget::attention())->pluck('label')->all();
+
+    expect($labels)->not->toContain(trans_choice('inventories::filament/widgets/inventory-headline.lots-expired', 0, ['count' => 0]))
+        ->and($labels)->not->toContain(trans_choice('inventories::filament/widgets/inventory-headline.lots-expiring', 0, ['count' => 0]));
 });

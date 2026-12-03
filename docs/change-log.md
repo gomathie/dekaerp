@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-03, v1.18.32 dashboards outage and fix (Sentry DEKAERP-2J, DEKAERP-2K)
+
+- **Why:** the first v1.18.32 deploy answered 500 on the Overview, Sales and Purchase dashboards (about 11:44 to 12:05 UTC). The I7 lot-expiry item in Needs attention links to the Lots list with `LotResource::getUrl()`. `LotResource::isDiscovered()` registers its routes only while lots are switched on, and production's route cache was built with them off, so the route did not exist and the link threw. `canViewAny()` does not know about registration. Tests switch lots on, so every test passed.
+- **How:** production was rolled back to v1.18.31's tree as a normal commit (no force push; the v1.18.32 migrations only add tables and nullable columns, so v1.18.31 ran on them). `InventoryHeadlineWidget::expiryAttention()` now returns nothing unless `Route::has(LotResource::getRouteBaseName().'.index')`, the same guard `ManageTraceability` already used. Then v1.18.32 was shipped again with the fix.
+- **Benefit:** a dashboard never depends on a route that a setting may have left unregistered.
+- **Trade-off / risk:** while lots are off, no expiry item shows (there are no lots to show).
+- **Verification actually run:** database `aureuserp_testing_claude13`: inventories `Workflows/LotExpiryTest` (new: "leaves the expiry items out when the lots list has no route", which removes the Lots routes before building the items) and `Dashboard/InventoryHeadlineTest`: 16 passed, 52 assertions. The new test was not run against the unfixed code. Production checks after the rollback: Overview, Sales, Purchase, Invoices and Inventory overview answered 200.
+- **Rollback:** revert the guard (not advised).
+
 ## 2026-12-02, dashboard currencies (DB-7 rules 4–6; DB-1 unavailable values)
 
 - **Why:** dashboards could add foreign sales and purchase values as though a missing rate were 1; the Overview hid individual cash-account balances; users also need a clearly marked optional USD estimate.
