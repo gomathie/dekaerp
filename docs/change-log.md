@@ -27,6 +27,49 @@
 - **Verification actually run:** I11 Pest workflow file completed on `aureuserp_testing_wp24`: 7 tests, 24 assertions, no failures, 7 warnings from the existing `Tests\TestCase` bootstrap trying to read the intentionally absent worktree `.env` (1,336.59 seconds). Pint `--dirty --format agent` completed. Sail PHP 8.4 `php -l` passed on all 14 changed locale files; host `php -l` passed on all changed PHP files. No browser run.
 - **Rollback:** revert the importer, receipt action, template, translations, tests and this plan/changelog entry. No migration rollback is required.
 
+## 2026-12-03, invoice number format for companies 1 and 2 (production data, user approved)
+
+- **Why:** companies 1 and 2 still had the old default prefix `INV/%(year)/`.
+  GRA E-VAT (D-GRA-9, docs/planned/08-gra-e-vat-plan.md) needs numbers
+  without `/`, and newer companies already default to `INV-%(year)-`
+  (`Journal::sequenceDefaults()`).
+- **How:** a one-time production update, approved by the user ("yes, change
+  companies 1 and 2 to INV-%(year)-"). The statement:
+  `update sequences set prefix = 'INV-%(year)-' where company_id in (1,2)
+  and scope_type like '%Journal' and prefix = 'INV/%(year)/' and variant = ''`.
+  It changed sequence ids 1 and 11. No code changed. A company can make the
+  same change itself in Settings → Sequences.
+- **All companies (user: "do for all companies"):** after the update,
+  every customer-invoice sequence in production is `INV-%(year)-`. The only
+  three rows are companies 1, 2 and 5. Companies with no row yet get
+  `INV-%(year)-` from `Journal::sequenceDefaults()` when they issue their
+  first invoice. There is no shared (company_id null) invoice sequence.
+- **Credit notes (user: "yes, change credit notes too"):** the same change
+  for credit notes, because GRA's note endpoint receives them too. The
+  statement:
+  `update sequences set prefix = 'RINV-%(year)-' where prefix =
+  'RINV/%(year)/'`. It changed sequence ids 2 (company 1) and 12
+  (company 2). Company 5 already had `RINV-%(year)-` (id 39). The next
+  credit notes will be `RINV-2026-00001` for company 1 and
+  `RINV-2026-00002` for company 2. Rollback: restore `RINV/%(year)/` on
+  ids 2 and 12.
+- **Effect:**
+  - Only new numbers change. Existing invoices keep their numbers.
+  - The counters continue: company 1's next number is `INV-2026-00002`,
+    company 2's is `INV-2026-00018`.
+  - Credit-note and other journal sequences are unchanged.
+- **Rollback:** the same update in reverse, restoring the prefix
+  `INV/%(year)/` on sequence ids 1 and 11.
+
+## 2026-12-03, v1.18.32 dashboards outage and fix (Sentry DEKAERP-2J, DEKAERP-2K)
+
+- **Why:** the first v1.18.32 deploy answered 500 on the Overview, Sales and Purchase dashboards (about 11:44 to 12:05 UTC). The I7 lot-expiry item in Needs attention links to the Lots list with `LotResource::getUrl()`. `LotResource::isDiscovered()` registers its routes only while lots are switched on, and production's route cache was built with them off, so the route did not exist and the link threw. `canViewAny()` does not know about registration. Tests switch lots on, so every test passed.
+- **How:** production was rolled back to v1.18.31's tree as a normal commit (no force push; the v1.18.32 migrations only add tables and nullable columns, so v1.18.31 ran on them). `InventoryHeadlineWidget::expiryAttention()` now returns nothing unless `Route::has(LotResource::getRouteBaseName().'.index')`, the same guard `ManageTraceability` already used. Then v1.18.32 was shipped again with the fix.
+- **Benefit:** a dashboard never depends on a route that a setting may have left unregistered.
+- **Trade-off / risk:** while lots are off, no expiry item shows (there are no lots to show).
+- **Verification actually run:** database `aureuserp_testing_claude13`: inventories `Workflows/LotExpiryTest` (new: "leaves the expiry items out when the lots list has no route", which removes the Lots routes before building the items) and `Dashboard/InventoryHeadlineTest`: 16 passed, 52 assertions. The new test was not run against the unfixed code. Production checks after the rollback: Overview, Sales, Purchase, Invoices and Inventory overview answered 200.
+- **Rollback:** revert the guard (not advised).
+
 ## 2026-12-02, dashboard currencies (DB-7 rules 4–6; DB-1 unavailable values)
 
 - **Why:** dashboards could add foreign sales and purchase values as though a missing rate were 1; the Overview hid individual cash-account balances; users also need a clearly marked optional USD estimate.

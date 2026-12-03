@@ -2165,6 +2165,16 @@ log named):
   second permission rule. Tests: purchases `Documents/PurchaseDocumentTest`,
   invoices `Dashboard/MissingLogoAttentionTest`.
 
+• A link to a resource that registers conditionally checks its route,
+  2026-12-03 (outage, Sentry DEKAERP-2J/2K): resources whose
+  `isDiscovered()` reads a setting (Lots, Packages, Locations, Routes, Work
+  orders and others) have no route when that setting was off as the route
+  cache was built. Any dashboard, attention item or page that links to one
+  checks `Route::has(X::getRouteBaseName().'.index')` first, never only
+  `canViewAny()`. v1.18.32's lot-expiry item took down every dashboard for
+  about 20 minutes. Test: inventories `Workflows/LotExpiryTest` "leaves the
+  expiry items out when the lots list has no route".
+
 • Lot expiry, 2026-12-02 (I7, user): a product with expiry dates always
   goes out earliest-expiry first (`ProductQuantity::resolveRemovalStrategy()`),
   and automatic reservation skips lots past their removal date

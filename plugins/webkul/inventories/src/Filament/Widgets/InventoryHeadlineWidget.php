@@ -5,6 +5,7 @@ namespace Webkul\Inventory\Filament\Widgets;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Route;
 use Webkul\Inventory\Enums\LocationType;
 use Webkul\Inventory\Enums\OperationState;
 use Webkul\Inventory\Enums\OperationType as OperationTypeEnum;
@@ -88,7 +89,12 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
      */
     protected static function expiryAttention(): array
     {
-        if (! LotResource::canViewAny()) {
+        // Why: LotResource registers its routes only while lots are switched
+        // on (isDiscovered()), and the route cache keeps whatever was true when
+        // it was built. canViewAny() does not know that, so getUrl() threw and
+        // every dashboard answered 500 (v1.18.32, Sentry DEKAERP-2J/2K). No
+        // route means no Lots list to send anyone to.
+        if (! Route::has(LotResource::getRouteBaseName().'.index') || ! LotResource::canViewAny()) {
             return [];
         }
 
