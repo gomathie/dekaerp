@@ -33,10 +33,29 @@
   onboarding") and `CompanyCurrencyGuardTest` (new case "blocks the currency
   change on the company page model too"); first combined run 19 passed, 1
   failed (the new setup test: phpunit.xml forces `ACCOUNTING_AUTO_SETUP`
-  off; the test now turns it on for itself). Full SecurityFeature and
-  ProductFeature: see the release note below once run.
-- **Production remediation after deploy:** set up accounting for #8 and #9
-  and create the root category for #7, #8 and #9.
+  off; the test now turns it on for itself). Full ProductFeature: 279
+  passed (650 assertions). Full SecurityFeature: 217 passed, 9 failed, all
+  "relation accounts_company_settings does not exist" on company-page
+  renders. Cause: `Package::isPluginInstalled()` caches the plugin list once
+  per process, and `claude13` still listed Accounts as installed from
+  earlier Accounts runs, so the Accounts company-form contribution
+  registered against a database whose Accounts tables the suite had
+  dropped. After dropping and recreating `claude13`, the four affected
+  files (CompanyCurrenciesForm, CountryCurrencyDefault, TenantImpersonation,
+  CompanyModelEvents) gave 64 passed (220 assertions). Test environment,
+  not the fix; recreate a test database before switching suites on it.
+- **Production remediation (repair migrations, run by the deploy):**
+  accounts `2026_12_03_000001_set_up_accounting_for_companies_created_by_onboarding`
+  (`AccountingSetupService::setUp()` on every company; it skips companies
+  already set up, and is gated by `ACCOUNTING_AUTO_SETUP` like the
+  observer), products `2026_12_03_000001_provision_root_category_for_companies_without_one`
+  (`CompanyCategoryProvisioner`) and inventories
+  `2026_12_03_000001_provision_locations_for_companies_without_them`
+  (`CompanyLocationProvisioner`). All three are idempotent and have tests
+  that run them twice (accounts `PaymentMethodSetupTest`, products
+  `CategoryCompanyScopingTest`, inventories `CompanyLocationProvisioningTest`).
+  Plugins: Security 1.18.3, Accounts 1.30.1, Products 1.9.1, Inventories
+  1.24.2. `down()` does nothing: set-up rows may already carry entries.
 - **Rollback:** remove `fireModelEvent()` from the security Company model.
 
 ## 2026-12-03, v1.18.35 missing records go to the dashboard; comic error pages
