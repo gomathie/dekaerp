@@ -2156,21 +2156,6 @@ log named):
   - Refresh every 5 minutes at most (user). Never Filament's 5-second
     default (Sentry DEKAERP-11). Test: `OverviewTest` polling test.
 
-• Lot expiry, 2026-12-02 (I7, user): a product with expiry dates always
-  goes out earliest-expiry first (`ProductQuantity::resolveRemovalStrategy()`),
-  and automatic reservation skips lots past their removal date
-  (`planReservation()`, `Lot::scopeExpired()`); a lot named on purpose can
-  still be reserved (scrap, return). Expiring/expired are one rule each
-  (`Lot` scopes) for the list views and Needs attention. Test: inventories
-  `Workflows/LotExpiryTest`.
-
-• Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
-  `QuickPayment::withBankCharges()`. Only money received, only a payment
-  that settles what is still due: the register's write-off takes the
-  whole difference, so allowing it on a part payment would write off the
-  rest of the invoice. Do not relax that. The account must be one of the
-  company's expense accounts. Test: accounts `Filament/BankChargesTest`.
-
 • The bill shows its purchase order, 2026-12-02 (U111, user): Purchases
   contributes through Accounts' `BillSchemaRegistry` slot `general.after`;
   Accounts never references Purchases. Goods received there calls
@@ -2767,14 +2752,6 @@ log named):
   `inventories_valuation_layers` (immutable: corrections are new layers) and
   values a move from `Move::saved` when it becomes done, for the move's own
   company. Journal entries go only through `Account\Services\StockValuationEntry`.
-  *Widened 2026-12-02 (FIFO, user: "continue with FIFO costing"):* a layer's
-  `remaining_quantity` / `remaining_value` (what is left of a FIFO batch)
-  change as goods go out; quantity, unit cost and value still never change.
-  FIFO is chosen per product category (`cost_method`, null follows the
-  parent; nothing set = average), one rule `StockValuation::costMethod()`.
-  The open batches' remaining value must always equal the product's stock
-  value; do not write a remainder anywhere but StockValuation, under the
-  product row lock. Test: inventories `Workflows/FifoCostingTest`.
   A bill for stocked goods in a perpetual company goes to Stock Interim
   (Received) via `Account\Models\Product::$stockInputAccountUsing`; do not
   let it fall back to an expense account, or the cost counts twice. Switching
@@ -2818,9 +2795,7 @@ log named):
   (`purchases_landed_cost_allocations`); the order's "Landed cost" tab
   reads them, never recomputes.
 • Reports run on demand, 2026-12-01 (user): every table report and every
-  accounting report computes nothing until "Generate report" (named "Show
-  report" until 2026-12-02, TRACE365; the filters are now always open
-  above the table, never behind a collapsed Filters toggle)
+  accounting report computes nothing until "Show report"
   (`Support\Filament\Concerns\ShowsReportOnDemand`). Exports stay hidden
   until then; a filter change on an accounting report hides the figures
   again. Do not make a report load on opening, and do not add a report

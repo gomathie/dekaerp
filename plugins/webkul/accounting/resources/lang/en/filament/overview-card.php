@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'cash-account-line' => ':account: :amount in account currency; company total: :companyAmount (:companyCurrency)',
     'label'             => 'Accounting',
     'cash'              => 'Cash at bank (reconciled)',
     'cash-hint'         => 'Reconciled money only: a payment into a bank counts once it is matched to a statement line.',

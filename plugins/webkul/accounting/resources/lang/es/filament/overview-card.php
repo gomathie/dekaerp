@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'cash-account-line' => ':account: :amount en la moneda de la cuenta; total de la empresa: :companyAmount (:companyCurrency)',
     'label'             => 'Contabilidad',
     'cash'              => 'Efectivo en banco (conciliado)',
     'cash-hint'         => 'Solo dinero conciliado: un pago al banco cuenta cuando se concilia con una línea del extracto.',

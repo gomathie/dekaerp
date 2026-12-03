@@ -42,16 +42,4 @@ return [
             ],
         ],
     ],
-
-    'costing' => [
-        'title'       => 'Valorisation',
-        'cost-method' => 'Méthode de coût',
-        'inherited'   => 'Comme la catégorie parente (coût moyen si aucune)',
-        'help'        => 'Utilisée quand l’entreprise valorise le stock à chaque mouvement. Un changement s’applique dès le prochain mouvement : le stock en main devient le premier lot à son coût moyen actuel.',
-
-        'methods' => [
-            'average' => 'Coût moyen',
-            'fifo'    => 'Premier entré, premier sorti (FIFO)',
-        ],
-    ],
 ];

@@ -12,7 +12,6 @@ use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Webkul\Sale\Models\OrderLine;
 use Webkul\Support\Filament\Concerns\HasDashboardEmptyState;
-use Webkul\Support\Filament\DashboardCurrency;
 
 class TopProductsTable extends TableWidget
 {
@@ -99,7 +98,7 @@ class TopProductsTable extends TableWidget
                 ->alignEnd(),
             Tables\Columns\TextColumn::make('revenue')
                 ->label(__('sales::filament/widgets/sales-dashboard.top-products.columns.revenue'))
-                ->formatStateUsing(fn ($state): string => DashboardCurrency::displayMoney((float) ($state ?? 0), $this->saleDashboardFilters()))
+                ->formatStateUsing(fn ($state) => money($state ?? 0, current_company()?->currency?->name))
                 ->alignEnd(),
         ];
     }

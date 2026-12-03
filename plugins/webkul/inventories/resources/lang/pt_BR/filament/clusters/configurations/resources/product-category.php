@@ -42,16 +42,4 @@ return [
             ],
         ],
     ],
-
-    'costing' => [
-        'title'       => 'Custeio',
-        'cost-method' => 'Método de custo',
-        'inherited'   => 'Igual à categoria pai (custo médio se nenhuma)',
-        'help'        => 'Usado quando a empresa valoriza o estoque a cada movimentação. A mudança vale a partir da próxima movimentação: o estoque disponível vira o primeiro lote ao custo médio atual.',
-
-        'methods' => [
-            'average' => 'Custo médio',
-            'fifo'    => 'Primeiro a entrar, primeiro a sair (FIFO)',
-        ],
-    ],
 ];

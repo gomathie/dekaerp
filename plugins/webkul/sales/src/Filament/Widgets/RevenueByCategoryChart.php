@@ -4,11 +4,10 @@ namespace Webkul\Sale\Filament\Widgets;
 
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\DB;
-use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
-use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 
 class RevenueByCategoryChart extends DashboardChartWidget
 {
@@ -87,9 +86,6 @@ class RevenueByCategoryChart extends DashboardChartWidget
     protected function getData(): array
     {
         ['labels' => $labels, 'data' => $data] = $this->resolveChartData();
-        $filters = $this->pageFilters ?? [];
-        $rate = ($filters['show_usd'] ?? false) ? DashboardCurrency::latestUsdRate() : 1.0;
-        $data = $rate === null ? [] : array_map(fn (float $amount): float => $amount * $rate, $data);
 
         return [
             'datasets' => [
@@ -100,7 +96,7 @@ class RevenueByCategoryChart extends DashboardChartWidget
                     'borderWidth'     => 0,
                     'hoverOffset'     => 0,
                     // Centre total and "amount · %" legend rows (DB-9).
-                    ...$this->ringDetails($data, DashboardCurrency::displayCurrencyName($filters), __('sales::filament/widgets/sales-dashboard.revenue-by-category.revenue')),
+                    ...$this->ringDetails($data, current_company()?->currency?->name, __('sales::filament/widgets/sales-dashboard.revenue-by-category.revenue')),
                 ],
             ],
             'labels' => $labels,

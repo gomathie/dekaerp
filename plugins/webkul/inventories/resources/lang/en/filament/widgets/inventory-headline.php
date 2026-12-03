@@ -14,7 +14,4 @@ return [
     'late-receipts'    => '{1} 1 receipt late|[2,*] :count receipts late',
     'late-deliveries'  => '{1} 1 delivery late|[2,*] :count deliveries late',
     'no-warehouse'     => 'No warehouse yet: create one to record stock',
-
-    'lots-expiring' => '{1} 1 lot past its alert date|[2,*] :count lots past their alert date',
-    'lots-expired'  => '{1} 1 lot expired|[2,*] :count lots expired',
 ];

@@ -2,10 +2,6 @@
 
 return [
     'filters'       => 'Filtros',
-    'show-in-usd'   => 'Mostrar em USD',
-    'estimate-rate' => 'Estimativa pela cotação de hoje',
-    'missing-rate'  => 'Configure uma cotação para: :currencies.',
-    'by-currency'   => 'Por moeda: :amounts',
     'show-lists'    => 'Mostrar / ocultar listas',
     'show-details'  => 'Mostrar / ocultar detalhes',
     'no-chart-data' => 'Sem dados para este período',

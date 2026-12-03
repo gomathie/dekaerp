@@ -457,13 +457,6 @@ class LandedCosts
             $perProduct[$row['product_id']][1] = ($perProduct[$row['product_id']][1] ?? 0) + $row['quantity'];
         }
 
-        // FIFO products take the cost onto this shipment's own batches.
-        foreach ($this->receiptLayerIds($companyId, $orders->modelKeys()) as $productId => $layerIds) {
-            if (isset($perProduct[$productId])) {
-                $perProduct[$productId][2] = $layerIds;
-            }
-        }
-
         $moveId = app(StockValuation::class)->recordLandedCost(
             companyId: $companyId,
             landedCostId: (int) $landedCost->getKey(),
@@ -530,28 +523,6 @@ class LandedCosts
                     'quantity'   => (float) $row->quantity,
                 ],
             ]);
-    }
-
-    /**
-     * The receipt layers of the orders' goods, per product: under FIFO each
-     * one is a batch that can carry its share of the cost.
-     *
-     * @param  list<int>  $orderIds
-     * @return array<int, list<int>>
-     */
-    protected function receiptLayerIds(int $companyId, array $orderIds): array
-    {
-        return ValuationLayer::query()->withoutGlobalScopes()->toBase()
-            ->join('inventories_moves', 'inventories_moves.id', '=', 'inventories_valuation_layers.move_id')
-            ->join('purchases_order_lines', 'purchases_order_lines.id', '=', 'inventories_moves.purchase_order_line_id')
-            ->where('inventories_valuation_layers.company_id', $companyId)
-            ->whereIn('purchases_order_lines.order_id', $orderIds)
-            ->where('inventories_valuation_layers.kind', ValuationLayer::RECEIPT)
-            ->orderBy('inventories_valuation_layers.id')
-            ->get(['inventories_valuation_layers.id', 'inventories_valuation_layers.product_id'])
-            ->groupBy('product_id')
-            ->map(fn ($rows): array => $rows->pluck('id')->map(fn ($id): int => (int) $id)->all())
-            ->all();
     }
 
     /**

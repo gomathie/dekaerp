@@ -2,10 +2,6 @@
 
 return [
     'filters'       => 'Фильтры',
-    'show-in-usd'   => 'Показывать в USD',
-    'estimate-rate' => 'Оценка по сегодняшнему курсу',
-    'missing-rate'  => 'Настройте курс валют для: :currencies.',
-    'by-currency'   => 'По валютам: :amounts',
     'show-lists'    => 'Показать / скрыть списки',
     'show-details'  => 'Показать / скрыть подробности',
     'no-chart-data' => 'Нет данных за этот период',

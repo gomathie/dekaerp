@@ -369,27 +369,6 @@ class PayAction extends Action
                                 ->searchable()
                                 ->preload()
                                 ->required(),
-                            // U41 (user 2026-12-01, Zoho): the bank kept a fee.
-                            // The amount above is what the customer paid; the
-                            // fee is booked to an expense in the same entry and
-                            // the invoice is settled in full. Every rule is in
-                            // QuickPayment::withBankCharges().
-                            TextInput::make('bank_charges')
-                                ->label(__('accounts::filament/resources/invoice/actions/pay-action.bank-charges.label'))
-                                ->helperText(__('accounts::filament/resources/invoice/actions/pay-action.bank-charges.helper'))
-                                ->numeric()
-                                ->minValue(0)
-                                ->default(0)
-                                ->prefix(fn ($record) => $record->currency->symbol ?? '')
-                                ->live(onBlur: true)
-                                ->visible(fn ($record): bool => (bool) $record?->isInbound(true)),
-                            Select::make('bank_charges_account_id')
-                                ->label(__('accounts::filament/resources/invoice/actions/pay-action.bank-charges.account'))
-                                ->options(fn ($record): array => QuickPayment::bankChargeAccounts((int) $record->company_id))
-                                ->default(fn ($record): ?int => QuickPayment::defaultBankChargeAccountId((int) $record->company_id))
-                                ->searchable()
-                                ->required(fn (Get $get): bool => (float) ($get('bank_charges') ?? 0) > 0)
-                                ->visible(fn (Get $get, $record): bool => (bool) $record?->isInbound(true) && (float) ($get('bank_charges') ?? 0) > 0),
                         ])
                         ->columns(2)
                         ->columnSpanFull(),
@@ -402,9 +381,7 @@ class PayAction extends Action
                     // record only the money still being paid, so the credit
                     // and the new payment are not both the whole invoice.
                     $applyCredit = (bool) ($data['apply_unused_credit'] ?? false);
-                    $bankCharges = (float) ($data['bank_charges'] ?? 0);
-                    $bankChargesAccountId = isset($data['bank_charges_account_id']) ? (int) $data['bank_charges_account_id'] : null;
-                    unset($data['apply_unused_credit'], $data['bank_charges'], $data['bank_charges_account_id']);
+                    unset($data['apply_unused_credit']);
 
                     if ($applyCredit) {
                         QuickPayment::applyUnusedCustomerCredit($record);
@@ -425,10 +402,6 @@ class PayAction extends Action
                         ->filter(fn ($line) => ! $line->reconciled)
                         ->pluck('id')
                         ->toArray();
-
-                    // After any credit was applied, so "settles in full" is
-                    // checked against what is really still due.
-                    $data = QuickPayment::withBankCharges($record, $data, $bankCharges, $bankChargesAccountId);
 
                     $paymentRegister = PaymentRegister::create($data);
 

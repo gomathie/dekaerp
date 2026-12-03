@@ -62,8 +62,6 @@ it('computes cash at bank, lines to reconcile and draft entries', function () {
     $figures = OverviewCard::figures();
 
     expect($figures['cash'])->toBeGreaterThanOrEqual(750.0)
-        ->and($figures['cash_accounts'])->not->toBeEmpty()
-        ->and($figures['cash_accounts'][0])->toHaveKeys(['account', 'currency', 'amount', 'company_amount'])
         ->and($figures['to_reconcile'])->toBeGreaterThanOrEqual(1)
         ->and($figures['drafts'])->toBe($before + 1)
         ->and(OverviewCard::attention()[0]['count'])->toBe($figures['to_reconcile']);

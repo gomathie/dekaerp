@@ -2,10 +2,6 @@
 
 return [
     'filters'       => 'Filtres',
-    'show-in-usd'   => 'Afficher en USD',
-    'estimate-rate' => 'Estimation au taux du jour',
-    'missing-rate'  => 'Configurez un taux de change pour :currencies.',
-    'by-currency'   => 'Par devise : :amounts',
     'show-lists'    => 'Afficher / masquer les listes',
     'show-details'  => 'Afficher / masquer les détails',
     'no-chart-data' => 'Aucune donnée pour cette période',

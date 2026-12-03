@@ -3,7 +3,6 @@
 namespace Webkul\Inventory;
 
 use Filament\Panel;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Support\Facades\DB;
@@ -115,8 +114,6 @@ class InventoryServiceProvider extends PackageServiceProvider
                 '2026_12_01_000001_create_inventories_stock_valuation_tables',
                 '2026_12_02_000001_add_price_difference_to_inventories_valuation_layers',
                 '2026_12_02_000002_add_landed_cost_to_inventories_valuation_layers',
-                '2026_12_02_000003_add_fifo_costing_to_inventories',
-                '2026_12_02_000004_create_inventories_stock_counts_tables',
             ])
             ->runsMigrations()
             ->hasSettings([
@@ -139,9 +136,6 @@ class InventoryServiceProvider extends PackageServiceProvider
             ->hasUninstallCommand(function (UninstallCommand $command) {
                 $command->startWith(function (UninstallCommand $command) {
                     $tables = [
-                        // Counts point at locations (restrict): clear them first.
-                        'inventories_stock_count_lines',
-                        'inventories_stock_counts',
                         'inventories_rules',
                         'inventories_operations',
                         'inventories_product_quantities',
@@ -166,24 +160,14 @@ class InventoryServiceProvider extends PackageServiceProvider
                 $command->endWith(function () {
                     ChatterCleanupService::purgeForModels([Operation::class, Scrap::class]);
 
-                    SequenceService::purge(['inventories.scrap', 'inventories.stock_count'], [OperationType::class]);
+                    SequenceService::purge(['inventories.scrap'], [OperationType::class]);
                 });
             })
-            ->hasCommands([Console\Commands\CreateCycleCounts::class])
             ->icon('inventories');
     }
 
     public function packageBooted(): void
     {
-        $this->app->booted(function (): void {
-            // Package boot may repeat after installation; register once per
-            // application. Cycle counts by ABC class (I5-D2).
-            if ($this->app->runningInConsole() && $this->app->bound(Schedule::class) && ! $this->app->bound('inventories.cycle-counts.scheduled')) {
-                $this->app->instance('inventories.cycle-counts.scheduled', true);
-                $this->app->make(Schedule::class)->command('inventories:cycle-counts')->dailyAt('07:00')->withoutOverlapping();
-            }
-        });
-
         // The Inventory card on the Overview (2026-11-13). Keyed: re-booting replaces it.
         DashboardCardRegistry::card(
             'inventory',

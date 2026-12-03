@@ -48,24 +48,6 @@ class ValuationLayer extends Model
      */
     public const LANDED_COST = 'landed_cost';
 
-    /**
-     * FIFO (INV-D2): the stock on hand when a product starts FIFO costing, as
-     * one batch at its average cost. No quantity or value of its own (they
-     * are already in the earlier layers), so nothing is posted.
-     */
-    public const FIFO_START = 'fifo_start';
-
-    /**
-     * FIFO: goods sent with no batch left were booked at the last cost; when
-     * the next batch arrives, the difference to its real cost moves from
-     * stock value to Cost of Goods Sold (user decision 2026-12-02).
-     */
-    public const COST_CORRECTION = 'cost_correction';
-
-    public const AVERAGE = 'average';
-
-    public const FIFO = 'fifo';
-
     protected $table = 'inventories_valuation_layers';
 
     protected $guarded = ['id'];
@@ -78,20 +60,14 @@ class ValuationLayer extends Model
             'value'     => 'float',
 
             'cost_of_goods_value' => 'float',
-            'remaining_quantity'  => 'float',
-            'remaining_value'     => 'float',
         ];
     }
 
     protected static function booted(): void
     {
         static::updating(function (self $layer): void {
-            // Only the link to its journal entry may be filled in afterwards,
-            // and, for FIFO, what is left of a batch as goods go out: that is
-            // running bookkeeping, while quantity, unit cost and value (the
-            // ledger figures) never change. StockValuation alone writes it,
-            // under the product row lock.
-            if (array_diff(array_keys($layer->getDirty()), ['account_move_id', 'remaining_quantity', 'remaining_value', 'updated_at']) !== []) {
+            // Only the link to its journal entry may be filled in afterwards.
+            if (array_diff(array_keys($layer->getDirty()), ['account_move_id', 'updated_at']) !== []) {
                 throw new LogicException('Valuation layers are not changed after creation; record a new layer instead.');
             }
         });

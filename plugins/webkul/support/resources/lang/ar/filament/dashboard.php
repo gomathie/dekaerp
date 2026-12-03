@@ -2,10 +2,6 @@
 
 return [
     'filters'       => 'عوامل التصفية',
-    'show-in-usd'   => 'العرض بالدولار الأمريكي',
-    'estimate-rate' => 'تقدير بسعر صرف اليوم',
-    'missing-rate'  => 'أضف سعر صرف للعملات التالية: :currencies.',
-    'by-currency'   => 'حسب العملة: :amounts',
     'show-lists'    => 'إظهار / إخفاء القوائم',
     'show-details'  => 'إظهار / إخفاء التفاصيل',
     'no-chart-data' => 'لا توجد بيانات لهذه الفترة',

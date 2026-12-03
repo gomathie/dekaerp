@@ -14,7 +14,6 @@ use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Webkul\Sale\Models\Order;
 use Webkul\Sale\Support\DirectInvoices;
 use Webkul\Support\Filament\Concerns\HasDashboardEmptyState;
-use Webkul\Support\Filament\DashboardCurrency;
 
 class TopCustomersTable extends TableWidget
 {
@@ -66,12 +65,9 @@ class TopCustomersTable extends TableWidget
 
     protected function getTableQuery(): Builder
     {
-        $orders = $this->saleOrders()->toBase();
-
-        DashboardCurrency::joinCompany($orders, 'sales_orders');
-
-        $orders->selectRaw('sales_orders.partner_id as partner_id, 1 as is_sale, '
-            .DashboardCurrency::companyAmountSql('sales_orders', 'amount_total').' as revenue');
+        $orders = $this->saleOrders()
+            ->toBase()
+            ->selectRaw('sales_orders.partner_id as partner_id, 1 as is_sale, CASE WHEN sales_orders.currency_rate > 0 THEN sales_orders.amount_total / sales_orders.currency_rate ELSE sales_orders.amount_total END as revenue');
 
         // Invoices made without an order count for their customer too
         // (directInvoices()). Each invoice is one sale; a credit note lowers
@@ -123,7 +119,7 @@ class TopCustomersTable extends TableWidget
                 ->alignEnd(),
             Tables\Columns\TextColumn::make('revenue')
                 ->label(__('sales::filament/widgets/sales-dashboard.top-customers.columns.revenue'))
-                ->formatStateUsing(fn ($state): string => DashboardCurrency::displayMoney((float) ($state ?? 0), $this->saleDashboardFilters()))
+                ->formatStateUsing(fn ($state) => money($state ?? 0, current_company()?->currency?->name))
                 ->alignEnd(),
         ];
     }

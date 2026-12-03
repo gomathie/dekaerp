@@ -17,9 +17,9 @@ return [
     ],
 
     'on-demand' => [
-        'show'             => 'Tengeneza ripoti',
-        'heading'          => 'Chagua vichujio, kisha tengeneza ripoti',
-        'description'      => 'Weka kipindi na vichujio vingine hapo juu, chagua upangaji ukipenda, kisha bofya Tengeneza ripoti. Hamisha kwa Excel au PDF baada ya kutengenezwa.',
-        'form-description' => 'Weka kipindi na vichujio vingine hapo juu, kisha bofya Tengeneza ripoti. Hamisha kwa Excel au PDF baada ya kutengenezwa. Ukibadilisha kichujio, itengeneze tena.',
+        'show'             => 'Onyesha ripoti',
+        'heading'          => 'Chagua unachotaka kuona, kisha onyesha ripoti',
+        'description'      => 'Weka kipindi na vichujio vingine hapo juu, chagua upangaji ukipenda, kisha bofya Onyesha ripoti. Hamisha kwa Excel au PDF baada ya kuonyeshwa.',
+        'form-description' => 'Weka kipindi na vichujio vingine hapo juu, kisha bofya Onyesha ripoti. Hamisha kwa Excel au PDF baada ya kuonyeshwa. Ukibadilisha kichujio, ionyeshe tena.',
     ],
 ];

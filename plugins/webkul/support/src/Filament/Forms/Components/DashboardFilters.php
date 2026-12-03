@@ -2,7 +2,6 @@
 
 namespace Webkul\Support\Filament\Forms\Components;
 
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 
 /**
@@ -21,15 +20,8 @@ class DashboardFilters
     /**
      * @param  array<int, mixed>  $fields
      */
-    public static function make(array $fields, bool $showUsd = false): Grid
+    public static function make(array $fields): Grid
     {
-        if ($showUsd) {
-            $fields[] = Toggle::make('show_usd')
-                ->label(__('support::filament/dashboard.show-in-usd'))
-                ->default(false)
-                ->live();
-        }
-
         return Grid::make(['default' => 1, 'sm' => 2])
             ->schema($fields)
             ->columnSpanFull();

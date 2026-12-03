@@ -13,7 +13,6 @@ use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Webkul\Support\Filament\Concerns\HasDashboardEmptyState;
-use Webkul\Support\Filament\DashboardCurrency;
 
 class TopQuotationsTable extends TableWidget
 {
@@ -52,20 +51,14 @@ class TopQuotationsTable extends TableWidget
 
     protected function getTableQuery(): Builder
     {
-        // Why: the company join below would otherwise select `*`, so the
-        // company's id, name and currency_id overwrote each quotation's own
-        // and a bare "id" was ambiguous on PostgreSQL.
-        $query = $this->quotations()
-            ->select('sales_orders.*')
+        return $this->quotations()
             ->with(['partner', 'currency'])
-            ->where('amount_total', '>', 0);
-
-        DashboardCurrency::joinCompany($query, 'sales_orders');
-
-        // A missing rate has no company-currency ranking, so such quotations
-        // stay after rows with a usable value instead of being treated 1:1.
-        return $query
-            ->orderByRaw(DashboardCurrency::companyAmountSql('sales_orders', 'amount_total').' DESC NULLS LAST')
+            ->where('amount_total', '>', 0)
+            // Ranked by company-currency value (dashboard plan DB-7,
+            // 2026-11-22), the conversion the other Sales widgets use. Ranked
+            // by own currency, a USD quotation sat below a smaller-looking
+            // cedi one. Each row still shows its own currency.
+            ->orderByRaw('CASE WHEN sales_orders.currency_rate > 0 THEN sales_orders.amount_total / sales_orders.currency_rate ELSE sales_orders.amount_total END DESC')
             ->limit(5);
     }
 

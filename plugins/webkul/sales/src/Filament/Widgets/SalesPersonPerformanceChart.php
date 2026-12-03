@@ -4,12 +4,11 @@ namespace Webkul\Sale\Filament\Widgets;
 
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\DB;
-use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Webkul\Sale\Support\DirectInvoices;
-use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 
 class SalesPersonPerformanceChart extends DashboardChartWidget
 {
@@ -35,15 +34,11 @@ class SalesPersonPerformanceChart extends DashboardChartWidget
 
     protected function getData(): array
     {
-        $revenue = 'SUM('.DashboardCurrency::companyAmountSql('sales_orders', 'amount_total').')';
+        $revenue = 'SUM(CASE WHEN sales_orders.currency_rate > 0 THEN sales_orders.amount_total / sales_orders.currency_rate ELSE sales_orders.amount_total END)';
 
-        $orders = $this->saleOrders()
+        $rows = $this->saleOrders()
             ->whereNotNull('sales_orders.user_id')
-            ->join('users', 'users.id', '=', 'sales_orders.user_id');
-
-        DashboardCurrency::joinCompany($orders, 'sales_orders');
-
-        $rows = $orders
+            ->join('users', 'users.id', '=', 'sales_orders.user_id')
             ->groupBy('users.id', 'users.name')
             ->addSelect('users.id as user_id', 'users.name as name')
             ->selectRaw("{$revenue} as revenue")
@@ -83,9 +78,7 @@ class SalesPersonPerformanceChart extends DashboardChartWidget
             ->take(6)
             ->values();
 
-        $filters = $this->pageFilters ?? [];
-        $rate = ($filters['show_usd'] ?? false) ? DashboardCurrency::latestUsdRate() : 1.0;
-        $values = $rate === null ? [] : $rows->map(fn ($row): float => round((float) $row->revenue * $rate, 2))->all();
+        $values = $rows->map(fn ($row): float => round((float) $row->revenue, 2))->all();
 
         $ramp = $this->chartRamp();
 

@@ -12,7 +12,7 @@ class Category extends BaseCategory
     {
         parent::__construct($attributes);
 
-        $this->mergeFillable(['cost_method']);
+        $this->mergeFillable([]);
 
         $this->mergeCasts([]);
     }

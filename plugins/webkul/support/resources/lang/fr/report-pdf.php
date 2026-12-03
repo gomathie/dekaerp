@@ -17,9 +17,9 @@ return [
     ],
 
     'on-demand' => [
-        'show'             => 'Générer le rapport',
-        'heading'          => 'Choisissez vos filtres, puis générez le rapport',
-        'description'      => 'Réglez la période et les autres filtres ci-dessus, choisissez un regroupement si besoin, puis cliquez sur Générer le rapport. Exportez en Excel ou PDF une fois généré.',
-        'form-description' => 'Réglez la période et les autres filtres ci-dessus, puis cliquez sur Générer le rapport. Exportez en Excel ou PDF une fois généré. Modifier un filtre demande de le générer à nouveau.',
+        'show'             => 'Afficher le rapport',
+        'heading'          => 'Choisissez ce que vous voulez voir, puis affichez le rapport',
+        'description'      => 'Réglez la période et les autres filtres ci-dessus, choisissez un regroupement si besoin, puis cliquez sur Afficher le rapport. Exportez en Excel ou PDF une fois affiché.',
+        'form-description' => 'Réglez la période et les autres filtres ci-dessus, puis cliquez sur Afficher le rapport. Exportez en Excel ou PDF une fois affiché. Modifier un filtre demande de l’afficher à nouveau.',
     ],
 ];

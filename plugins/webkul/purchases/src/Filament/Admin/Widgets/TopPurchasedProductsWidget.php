@@ -11,7 +11,6 @@ use Webkul\Purchase\Filament\Admin\Clusters\Products\Resources\ProductResource;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\GuardsPurchaseDashboardWidget;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\HasPurchaseDashboardFilters;
 use Webkul\Support\Filament\Concerns\HasDashboardEmptyState;
-use Webkul\Support\Filament\DashboardCurrency;
 
 class TopPurchasedProductsWidget extends BaseWidget
 {
@@ -55,21 +54,15 @@ class TopPurchasedProductsWidget extends BaseWidget
     protected function getTableQuery(): Builder
     {
         // Bought only: lines of quotes or cancelled orders were not purchased (DB-2).
-        $query = $this->confirmedPurchaseLines()
+        return $this->confirmedPurchaseLines()
             ->leftJoin('products_products', 'products_products.id', '=', 'purchases_order_lines.product_id')
-            ->leftJoin('purchases_orders', 'purchases_orders.id', '=', 'purchases_order_lines.order_id');
-
-        DashboardCurrency::joinCompany($query, 'purchases_orders');
-
-        $value = 'SUM('.DashboardCurrency::companyAmountSql('purchases_orders', 'price_total', 'currency_rate', 'purchases_order_lines').')';
-
-        return $query
+            ->leftJoin('purchases_orders', 'purchases_orders.id', '=', 'purchases_order_lines.order_id')
             ->groupBy('products_products.id', 'products_products.name')
             ->selectRaw('COALESCE(products_products.id, 0) as id')
             ->addSelect('products_products.name as name')
             ->selectRaw('SUM(purchases_order_lines.product_qty) as total_quantity')
-            ->selectRaw("{$value} as total_value")
-            ->havingRaw("{$value} > 0")
+            ->selectRaw('SUM(CASE WHEN purchases_orders.currency_rate > 0 THEN purchases_order_lines.price_total / purchases_orders.currency_rate ELSE purchases_order_lines.price_total END) as total_value')
+            ->havingRaw('SUM(CASE WHEN purchases_orders.currency_rate > 0 THEN purchases_order_lines.price_total / purchases_orders.currency_rate ELSE purchases_order_lines.price_total END) > 0')
             ->orderByDesc('total_value')
             ->limit(5);
     }
@@ -91,7 +84,7 @@ class TopPurchasedProductsWidget extends BaseWidget
                 ->alignEnd(),
             Tables\Columns\TextColumn::make('total_value')
                 ->label(__('purchases::filament/admin/widgets/purchase-dashboard.top-products.columns.value'))
-                ->formatStateUsing(fn ($state): string => DashboardCurrency::displayMoney((float) ($state ?? 0), $this->dashboardFilters()))
+                ->formatStateUsing(fn ($state) => money($state ?? 0, $this->dashboardCurrency()))
                 ->alignEnd(),
         ];
     }

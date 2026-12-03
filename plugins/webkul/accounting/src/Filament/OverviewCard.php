@@ -33,7 +33,7 @@ class OverviewCard
     }
 
     /**
-     * @return array{cash: float, cash_accounts: list<array{account: string, currency: string, amount: float, company_amount: float}>, to_reconcile: int, drafts: int}
+     * @return array{cash: float, to_reconcile: int, drafts: int}
      */
     public static function figures(): array
     {
@@ -50,29 +50,9 @@ class OverviewCard
             ->whereIn('accounts_account_moves.company_id', $rateMap->companyIds())
             ->value(DB::raw('COALESCE(SUM('.$rateMap->weight('accounts_account_move_lines.balance').'), 0)'));
 
-        $cashAccounts = DB::table('accounts_account_move_lines')
-            ->join('accounts_account_moves', 'accounts_account_moves.id', '=', 'accounts_account_move_lines.move_id')
-            ->join('accounts_accounts', 'accounts_accounts.id', '=', 'accounts_account_move_lines.account_id')
-            ->leftJoin('currencies', 'currencies.id', '=', DB::raw('COALESCE(accounts_account_move_lines.currency_id, accounts_accounts.currency_id, accounts_account_move_lines.company_currency_id)'))
-            ->where('accounts_account_moves.state', MoveState::POSTED)
-            ->where('accounts_accounts.account_type', AccountType::ASSET_CASH)
-            ->whereIn('accounts_account_moves.company_id', $rateMap->companyIds())
-            ->groupBy('accounts_accounts.id', 'accounts_accounts.name', 'currencies.name')
-            ->selectRaw('accounts_accounts.name as account, currencies.name as currency, COALESCE(SUM(accounts_account_move_lines.amount_currency), 0) as amount, COALESCE(SUM('.$rateMap->weight('accounts_account_move_lines.balance').'), 0) as company_amount')
-            ->orderBy('accounts_accounts.name')
-            ->get()
-            ->map(fn ($row): array => [
-                'account'        => (string) $row->account,
-                'currency'       => (string) $row->currency,
-                'amount'         => round((float) $row->amount, 2),
-                'company_amount' => round((float) $row->company_amount, 2),
-            ])
-            ->all();
-
         return [
-            'cash'          => round($cash, 2),
-            'cash_accounts' => $cashAccounts,
-            'to_reconcile'  => BankStatementLine::query()
+            'cash'         => round($cash, 2),
+            'to_reconcile' => BankStatementLine::query()
                 ->whereIn('company_id', $companyIds)
                 ->where('is_reconciled', false)
                 ->count(),
@@ -86,25 +66,16 @@ class OverviewCard
     /**
      * @return array<string, mixed>
      */
-    public static function data(array $filters = []): array
+    public static function data(): array
     {
         $lang = 'accounting::filament/overview-card';
         $figures = static::figures();
-
-        $cashAccountDetails = collect($figures['cash_accounts'])
-            ->map(fn (array $account): string => __('accounting::filament/overview-card.cash-account-line', [
-                'account'         => $account['account'],
-                'amount'          => compact_money($account['amount'], $account['currency']),
-                'companyAmount'   => compact_money($account['company_amount'], current_company()?->currency?->name),
-                'companyCurrency' => current_company()?->currency?->name,
-            ]))
-            ->all();
 
         return [
             'label' => __($lang.'.label'),
             'url'   => Overview::getUrl(),
             'items' => [
-                ['label' => __($lang.'.cash'), 'value' => compact_money($figures['cash'], current_company()?->currency?->name), 'details' => $cashAccountDetails],
+                ['label' => __($lang.'.cash'), 'value' => compact_money($figures['cash'], current_company()?->currency?->name)],
                 ['label' => __($lang.'.to-reconcile'), 'value' => number_format($figures['to_reconcile']), 'tone' => $figures['to_reconcile'] > 0 ? 'warning' : null],
                 ['label' => __($lang.'.drafts'), 'value' => number_format($figures['drafts'])],
             ],

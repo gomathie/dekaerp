@@ -14,7 +14,4 @@ return [
     'late-receipts'    => '{1} 1 recebimento atrasado|[2,*] :count recebimentos atrasados',
     'late-deliveries'  => '{1} 1 entrega atrasada|[2,*] :count entregas atrasadas',
     'no-warehouse'     => 'Nenhum armazém ainda: crie um para registrar estoque',
-
-    'lots-expiring' => '{1} 1 lote passou da data de alerta|[2,*] :count lotes passaram da data de alerta',
-    'lots-expired'  => '{1} 1 lote vencido|[2,*] :count lotes vencidos',
 ];

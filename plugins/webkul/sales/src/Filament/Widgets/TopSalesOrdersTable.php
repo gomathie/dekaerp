@@ -15,7 +15,6 @@ use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Webkul\Sale\Models\Order;
 use Webkul\Support\Filament\Concerns\HasDashboardEmptyState;
-use Webkul\Support\Filament\DashboardCurrency;
 
 class TopSalesOrdersTable extends TableWidget
 {
@@ -60,13 +59,10 @@ class TopSalesOrdersTable extends TableWidget
         // company-scoped; the outer query drops the model's scopes, and is
         // named sales_orders so the partner relation still resolves.
         $orders = $this->saleOrders()
-            ->toBase();
-
-        DashboardCurrency::joinCompany($orders, 'sales_orders');
-
-        $orders->selectRaw('sales_orders.id as id, sales_orders.name as name, sales_orders.partner_id as partner_id, '
+            ->toBase()
+            ->selectRaw('sales_orders.id as id, sales_orders.name as name, sales_orders.partner_id as partner_id, '
                 .'sales_orders.delivery_status as delivery_status, sales_orders.invoice_status as invoice_status, '
-                .DashboardCurrency::companyAmountSql('sales_orders', 'amount_total').' as amount_total');
+                .'CASE WHEN sales_orders.currency_rate > 0 THEN sales_orders.amount_total / sales_orders.currency_rate ELSE sales_orders.amount_total END as amount_total');
 
         $invoices = $this->directInvoices();
 
@@ -109,7 +105,7 @@ class TopSalesOrdersTable extends TableWidget
                 }),
             Tables\Columns\TextColumn::make('amount_total')
                 ->label(__('sales::filament/widgets/sales-dashboard.top-sales-orders.columns.amount'))
-                ->formatStateUsing(fn ($state): string => DashboardCurrency::displayMoney((float) ($state ?? 0), $this->saleDashboardFilters()))
+                ->money(fn () => current_company()?->currency?->name)
                 ->weight(FontWeight::Bold)
                 ->alignEnd(),
         ];

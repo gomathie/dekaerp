@@ -13,7 +13,6 @@ use Webkul\Sale\Enums\OrderState;
 use Webkul\Sale\Models\Order;
 use Webkul\Sale\Models\OrderLine;
 use Webkul\Sale\Support\DirectInvoices;
-use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Filament\DashboardPeriod;
 
 trait HasSaleDashboardFilters
@@ -136,31 +135,9 @@ trait HasSaleDashboardFilters
      */
     protected function invoicedRevenue(?Carbon $start = null, ?Carbon $end = null): float
     {
-        $query = $this->invoicedRevenueDocuments($start, $end);
+        $query = $this->invoicedSales($start, $end);
 
         return (float) $query->sum($query->qualifyColumn('amount_total_signed'));
-    }
-
-    protected function invoicedRevenueDocuments(?Carbon $start = null, ?Carbon $end = null): Builder
-    {
-        return DashboardCurrency::whereRateIsUsable($this->invoicedSales($start, $end), 'accounts_account_moves', 'invoice_currency_rate');
-    }
-
-    /**
-     * @return list<string>
-     */
-    protected function revenueCurrencies(?Carbon $start = null, ?Carbon $end = null): array
-    {
-        $query = $this->invoicedRevenueDocuments($start, $end);
-
-        return $query->toBase()
-            ->join('currencies as dashboard_revenue_currencies', 'dashboard_revenue_currencies.id', '=', $query->qualifyColumn('currency_id'))
-            ->groupBy('dashboard_revenue_currencies.name')
-            ->selectRaw('dashboard_revenue_currencies.name as code, SUM(CASE WHEN '.$query->qualifyColumn('move_type')." = 'out_refund' THEN -{$query->qualifyColumn('amount_total')} ELSE {$query->qualifyColumn('amount_total')} END) as total")
-            ->orderBy('dashboard_revenue_currencies.name')
-            ->get()
-            ->map(fn ($row): string => compact_money((float) $row->total, $row->code))
-            ->all();
     }
 
     protected function quotations(?Carbon $start = null, ?Carbon $end = null): Builder
@@ -185,11 +162,7 @@ trait HasSaleDashboardFilters
     {
         $query = $this->invoicedSales($start, $end);
 
-        return DashboardCurrency::whereRateIsUsable(
-            $query->whereIn($query->qualifyColumn('id'), DirectInvoices::invoices()->select('accounts_account_moves.id')),
-            'accounts_account_moves',
-            'invoice_currency_rate',
-        );
+        return $query->whereIn($query->qualifyColumn('id'), DirectInvoices::invoices()->select('accounts_account_moves.id'));
     }
 
     /**
@@ -265,9 +238,7 @@ trait HasSaleDashboardFilters
     {
         $filters = $this->saleDashboardFilters();
 
-        $query = DirectInvoices::soldLines(
-            DashboardCurrency::whereRateIsUsable($this->invoicedSales($start, $end), 'accounts_account_moves', 'invoice_currency_rate'),
-        );
+        $query = DirectInvoices::soldLines($this->invoicedSales($start, $end));
 
         if (! empty($filters['products'])) {
             $query->whereIn('accounts_account_move_lines.product_id', $filters['products']);
@@ -288,9 +259,7 @@ trait HasSaleDashboardFilters
      */
     protected function orderInvoiceLinesWithoutProduct(?Carbon $start = null, ?Carbon $end = null): Builder
     {
-        return DirectInvoices::orderInvoiceLinesWithoutProduct(
-            DashboardCurrency::whereRateIsUsable($this->invoicedSales($start, $end), 'accounts_account_moves', 'invoice_currency_rate'),
-        );
+        return DirectInvoices::orderInvoiceLinesWithoutProduct($this->invoicedSales($start, $end));
     }
 
     /**
@@ -302,12 +271,9 @@ trait HasSaleDashboardFilters
     {
         $orderLines = $this->confirmedLines()
             ->leftJoin('sales_orders', 'sales_orders.id', '=', 'sales_order_lines.order_id')
-            ->toBase();
-
-        DashboardCurrency::joinCompany($orderLines, 'sales_orders');
-
-        $orderLines->selectRaw('sales_order_lines.product_id as product_id, sales_order_lines.product_uom_qty as quantity, '
-            .DashboardCurrency::companyAmountSql('sales_orders', 'price_total', 'currency_rate', 'sales_order_lines').' as revenue');
+            ->toBase()
+            ->selectRaw('sales_order_lines.product_id as product_id, sales_order_lines.product_uom_qty as quantity, '
+                .'CASE WHEN sales_orders.currency_rate > 0 THEN sales_order_lines.price_total / sales_orders.currency_rate ELSE sales_order_lines.price_total END as revenue');
 
         $invoiceLines = $this->directInvoiceLines()
             ->toBase()

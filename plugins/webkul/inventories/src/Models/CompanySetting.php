@@ -28,9 +28,6 @@ class CompanySetting extends Model
      */
     protected $attributes = [
         'stock_valuation' => self::PERIODIC,
-        'count_days_a'    => 30,
-        'count_days_b'    => 90,
-        'count_days_c'    => 365,
     ];
 
     /**
@@ -49,10 +46,6 @@ class CompanySetting extends Model
             'stock_input_account_id'     => 'integer',
             'cost_of_goods_account_id'   => 'integer',
             'valuation_journal_id'       => 'integer',
-            'count_days_a'               => 'integer',
-            'count_days_b'               => 'integer',
-            'count_days_c'               => 'integer',
-            'abc_classified_at'          => 'immutable_datetime',
         ];
     }
 

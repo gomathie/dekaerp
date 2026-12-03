@@ -4,7 +4,6 @@ namespace Webkul\Support\Filament\Concerns;
 
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\HtmlString;
-use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Filament\DashboardPeriod;
 
 trait BuildsDashboardStats
@@ -69,52 +68,18 @@ trait BuildsDashboardStats
     /**
      * @param  list<float>  $series
      */
-    protected function themedStat(string $label, string $icon, string $color, string $value, float $current, float $previous, array $series = [], ?string $title = null, bool $lowerIsBetter = false, ?float $previousRecords = null, bool $money = false, ?string $baseline = null, array $missingRateCurrencies = [], ?string $detail = null): Stat
+    protected function themedStat(string $label, string $icon, string $color, string $value, float $current, float $previous, array $series = [], ?string $title = null, bool $lowerIsBetter = false, ?float $previousRecords = null, bool $money = false, ?string $baseline = null): Stat
     {
-        $filters = $this->pageFilters ?? [];
-        $showUsd = (bool) ($filters['show_usd'] ?? false);
-        $usdRate = $showUsd ? DashboardCurrency::latestUsdRate() : 1.0;
-
-        if ($money && $showUsd && $usdRate !== null) {
-            $current *= $usdRate;
-            $previous *= $usdRate;
-            $series = array_map(fn (float $amount): float => $amount * $usdRate, $series);
-            $value = compact_money($current, 'USD');
-            $title = money($current, 'USD');
-        } elseif ($money && $showUsd) {
-            $value = '—';
-            $title = null;
-            $current = 0.0;
-            $previous = 0.0;
-            $series = [];
-            $missingRateCurrencies[] = 'USD';
-        }
-
-        $unavailable = $money && $current == 0.0 && $missingRateCurrencies !== [];
-
-        if ($unavailable) {
-            $value = '—';
-        }
-
-        [$change, $trendIcon, $trendColor] = $unavailable
-            ? ['—', 'heroicon-m-minus', 'gray']
-            : $this->statTrend($current, $previous, $lowerIsBetter, $previousRecords, $money);
+        [$change, $trendIcon, $trendColor] = $this->statTrend($current, $previous, $lowerIsBetter, $previousRecords, $money);
 
         // Say what the change is measured against (DB-1, 2026-11-22): "+12%"
         // alone did not say compared with when.
-        $after = implode(' · ', array_filter([
-            $baseline !== null ? __('support::support.trend.vs', ['range' => $baseline]) : null,
-            DashboardCurrency::estimateLabel($filters),
-            DashboardCurrency::missingRateWarning(array_values(array_unique($missingRateCurrencies))),
-            $detail,
-        ]));
-
         $description = $this->trendDescription(
             null,
             $change,
             $trendIcon,
             $trendColor,
-            $after !== '' ? $after : null,
+            $baseline !== null ? __('support::support.trend.vs', ['range' => $baseline]) : null,
         );
 
         $attributes = [

@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'cash-account-line' => ':account: :amount kwa sarafu ya akaunti; jumla ya kampuni: :companyAmount (:companyCurrency)',
     'label'             => 'Uhasibu',
     'cash'              => 'Fedha benkini (zilizolinganishwa)',
     'cash-hint'         => 'Fedha zilizolinganishwa tu: malipo kwenda benki yanahesabiwa yakilinganishwa na mstari wa taarifa.',

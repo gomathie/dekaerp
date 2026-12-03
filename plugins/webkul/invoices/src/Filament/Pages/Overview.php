@@ -218,7 +218,7 @@ class Overview extends BaseDashboard
                     ->live(),
 
                 ...$extraFields,
-            ], showUsd: true),
+            ]),
         ]);
     }
 

@@ -4,7 +4,6 @@ namespace Webkul\Inventory\Services;
 
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -14,7 +13,6 @@ use Webkul\Account\Models\Journal;
 use Webkul\Account\Services\StockValuationEntry;
 use Webkul\Inventory\Enums\LocationType;
 use Webkul\Inventory\Enums\MoveState;
-use Webkul\Inventory\Models\Category;
 use Webkul\Inventory\Models\CompanySetting;
 use Webkul\Inventory\Models\Location;
 use Webkul\Inventory\Models\Move;
@@ -117,21 +115,9 @@ class StockValuation
                 return null;
             }
 
-            $companyId = (int) $move->company_id;
-            $productId = (int) $product->getKey();
-
-            [$onHandQuantity, $onHandValue] = $this->onHand($companyId, $productId);
+            [$onHandQuantity, $onHandValue] = $this->onHand((int) $move->company_id, (int) $product->getKey());
 
             $average = $onHandQuantity > 0 ? $onHandValue / $onHandQuantity : (float) $product->cost;
-
-            $method = $this->costMethod($productId);
-
-            if ($method === ValuationLayer::FIFO) {
-                $this->startFifo($companyId, $productId, $onHandQuantity, $onHandValue, $average);
-            }
-
-            $remainingQuantity = null;
-            $remainingValue = null;
 
             if ($toStock) {
                 $kind = match ($source?->type) {
@@ -140,21 +126,12 @@ class StockValuation
                     default                => ValuationLayer::ADJUSTMENT,
                 };
 
-                $unitCost = match (true) {
-                    $kind === ValuationLayer::RECEIPT && (float) $move->price_unit > 0 => (float) $move->price_unit,
-                    // FIFO: goods a customer returns come back at the cost
-                    // they went out at, so the return undoes that sale's cost.
-                    $method === ValuationLayer::FIFO && $kind === ValuationLayer::RETURN_IN => $this->returnedUnitCost($move) ?? $average,
-                    default                                                                 => $average,
-                };
+                $unitCost = $kind === ValuationLayer::RECEIPT && (float) $move->price_unit > 0
+                    ? (float) $move->price_unit
+                    : $average;
 
                 $value = round($quantity * $unitCost, 4);
                 $signedQuantity = $quantity;
-
-                if ($method === ValuationLayer::FIFO) {
-                    $remainingQuantity = $quantity;
-                    $remainingValue = $value;
-                }
             } else {
                 $kind = match (true) {
                     (bool) $move->is_scraped || $move->scrap_id      => ValuationLayer::SCRAP,
@@ -163,62 +140,30 @@ class StockValuation
                     default                                          => ValuationLayer::ADJUSTMENT,
                 };
 
-                if ($method === ValuationLayer::FIFO) {
-                    [$consumedValue, $shortfall, $lastUnitCost] = $this->consumeBatches($companyId, $productId, $quantity, $average);
-
-                    // No batch left for part of it (user decision 2026-12-02):
-                    // that part is booked at the last cost now and corrected
-                    // when the next batch arrives (fillShortfalls()).
-                    $shortfallValue = round($shortfall * $lastUnitCost, 4);
-                    $value = -round($consumedValue + $shortfallValue, 4);
-                    $unitCost = round(-$value / $quantity, 6);
-
-                    if ($shortfall > 0) {
-                        $remainingQuantity = -$shortfall;
-                        $remainingValue = -$shortfallValue;
-                    }
-                } else {
-                    $unitCost = $average;
-                    $value = -round($quantity * $unitCost, 4);
-                }
-
+                $unitCost = $average;
+                $value = -round($quantity * $unitCost, 4);
                 $signedQuantity = -$quantity;
             }
 
             $layer = new ValuationLayer([
-                'product_id'         => $productId,
-                'move_id'            => $move->getKey(),
-                'kind'               => $kind,
-                'quantity'           => $signedQuantity,
-                'unit_cost'          => $unitCost,
-                'value'              => $value,
-                'cost_method'        => $method,
-                'remaining_quantity' => $remainingQuantity,
-                'remaining_value'    => $remainingValue,
-                'description'        => $move->reference ?: $move->name,
-                'creator_id'         => auth()->id(),
+                'product_id'  => $product->getKey(),
+                'move_id'     => $move->getKey(),
+                'kind'        => $kind,
+                'quantity'    => $signedQuantity,
+                'unit_cost'   => $unitCost,
+                'value'       => $value,
+                'description' => $move->reference ?: $move->name,
+                'creator_id'  => auth()->id(),
             ]);
             // The move's company, never the acting user's.
             $layer->company_id = $move->company_id;
             $layer->save();
 
-            if ($method === ValuationLayer::FIFO) {
-                $this->post($layer, $settings, $doneAt);
-
-                if ($toStock) {
-                    $this->fillShortfalls($layer, $settings, $doneAt);
-                }
-
-                $this->refreshFifoCost($companyId, $productId);
-
-                return $layer;
-            }
-
             if ($toStock) {
                 $newQuantity = $onHandQuantity + $quantity;
 
                 if ($newQuantity > 0) {
-                    Product::query()->withoutGlobalScopes()->whereKey($productId)
+                    Product::query()->withoutGlobalScopes()->whereKey($product->getKey())
                         ->update(['cost' => round(($onHandValue + $value) / $newQuantity, 4)]);
                 }
             }
@@ -227,308 +172,6 @@ class StockValuation
 
             return $layer;
         });
-    }
-
-    /**
-     * The costing method for a product (INV-D2, user 2026-12-02: per product
-     * category): its category's, else the nearest parent's, else average
-     * cost. A company's root category therefore decides for the whole
-     * company. Read scope-free: a move is valued for its own company,
-     * whoever completes it.
-     */
-    public function costMethod(int $productId): string
-    {
-        $categoryId = Product::query()->withoutGlobalScopes()->toBase()->where('id', $productId)->value('category_id');
-        $seen = [];
-
-        // The seen list stops a category loop from running for ever.
-        while ($categoryId && ! isset($seen[$categoryId]) && count($seen) < 50) {
-            $seen[$categoryId] = true;
-
-            $category = Category::query()->withoutGlobalScopes()->toBase()
-                ->where('id', $categoryId)
-                ->first(['parent_id', 'cost_method']);
-
-            if (! $category) {
-                break;
-            }
-
-            if (in_array($category->cost_method, [ValuationLayer::AVERAGE, ValuationLayer::FIFO], true)) {
-                return $category->cost_method;
-            }
-
-            $categoryId = $category->parent_id;
-        }
-
-        return ValuationLayer::AVERAGE;
-    }
-
-    /**
-     * Before the first FIFO movement of a product (new to FIFO, or back from
-     * average cost), the stock on hand becomes one batch at its average cost
-     * (user decision 2026-12-02: the method may change while there is stock;
-     * nothing in the past is revalued). Batches left from an earlier FIFO
-     * period are closed: average cost has mixed them since.
-     */
-    protected function startFifo(int $companyId, int $productId, float $onHandQuantity, float $onHandValue, float $average): void
-    {
-        $lastMethod = ValuationLayer::query()->withoutGlobalScopes()->toBase()
-            ->where('company_id', $companyId)
-            ->where('product_id', $productId)
-            ->orderByDesc('id')
-            ->value('cost_method');
-
-        if ($lastMethod === ValuationLayer::FIFO) {
-            return;
-        }
-
-        ValuationLayer::query()->withoutGlobalScopes()
-            ->where('company_id', $companyId)
-            ->where('product_id', $productId)
-            ->where('remaining_quantity', '!=', 0)
-            ->update(['remaining_quantity' => 0, 'remaining_value' => 0]);
-
-        if (round($onHandQuantity, 4) == 0.0) {
-            return;
-        }
-
-        // No quantity or value of its own: both are already in the earlier
-        // layers. A negative stock starts as goods still waiting for a batch.
-        $start = new ValuationLayer([
-            'product_id'         => $productId,
-            'kind'               => ValuationLayer::FIFO_START,
-            'quantity'           => 0,
-            'unit_cost'          => round($average, 6),
-            'value'              => 0,
-            'cost_method'        => ValuationLayer::FIFO,
-            'remaining_quantity' => round($onHandQuantity, 4),
-            'remaining_value'    => round($onHandValue, 4),
-            'description'        => __('inventories::stock-valuation.fifo-start'),
-            'creator_id'         => auth()->id(),
-        ]);
-        $start->company_id = $companyId;
-        $start->save();
-    }
-
-    /**
-     * Take $quantity from the oldest batches first. Returns the value taken,
-     * the quantity no batch could cover, and the cost per unit to book that
-     * part at: the last batch used, else $fallbackUnitCost (the product's
-     * last cost).
-     *
-     * @return array{0: float, 1: float, 2: float}
-     */
-    protected function consumeBatches(int $companyId, int $productId, float $quantity, float $fallbackUnitCost): array
-    {
-        $left = $quantity;
-        $value = 0.0;
-        $lastUnitCost = null;
-
-        $batches = ValuationLayer::query()->withoutGlobalScopes()
-            ->where('company_id', $companyId)
-            ->where('product_id', $productId)
-            ->where('remaining_quantity', '>', 0)
-            ->orderBy('id')
-            ->get();
-
-        foreach ($batches as $batch) {
-            if ($left <= 0.00005) {
-                break;
-            }
-
-            $unitCost = $batch->remaining_value / $batch->remaining_quantity;
-            $take = min($left, $batch->remaining_quantity);
-            // A whole batch takes its exact remaining value, so rounding never
-            // leaves a few cents behind in an empty batch.
-            $taken = $take >= $batch->remaining_quantity ? $batch->remaining_value : round($take * $unitCost, 4);
-
-            $batch->remaining_quantity = round($batch->remaining_quantity - $take, 4);
-            $batch->remaining_value = round($batch->remaining_value - $taken, 4);
-            $batch->save();
-
-            $value += $taken;
-            $left -= $take;
-            $lastUnitCost = $unitCost;
-        }
-
-        return [round($value, 4), max(round($left, 4), 0.0), (float) ($lastUnitCost ?? $fallbackUnitCost)];
-    }
-
-    /**
-     * A new FIFO batch first covers goods that went out with no batch left
-     * (oldest first). They were booked at the last cost; the difference to
-     * this batch's real cost moves from stock value to Cost of Goods Sold in
-     * one correction layer and entry (user decision 2026-12-02), so the books
-     * end as if the goods had been there.
-     */
-    protected function fillShortfalls(ValuationLayer $batch, CompanySetting $settings, CarbonInterface $date): void
-    {
-        $shortfalls = ValuationLayer::query()->withoutGlobalScopes()
-            ->where('company_id', $batch->company_id)
-            ->where('product_id', $batch->product_id)
-            ->where('remaining_quantity', '<', 0)
-            ->orderBy('id')
-            ->get();
-
-        $difference = 0.0;
-
-        foreach ($shortfalls as $shortfall) {
-            if ($batch->remaining_quantity <= 0.00005) {
-                break;
-            }
-
-            $owed = -$shortfall->remaining_quantity;
-            $take = min($owed, $batch->remaining_quantity);
-
-            $real = $take >= $batch->remaining_quantity
-                ? $batch->remaining_value
-                : round($take * $batch->remaining_value / $batch->remaining_quantity, 4);
-            $booked = $take >= $owed
-                ? -$shortfall->remaining_value
-                : round($take * $shortfall->remaining_value / $shortfall->remaining_quantity, 4);
-
-            $batch->remaining_quantity = round($batch->remaining_quantity - $take, 4);
-            $batch->remaining_value = round($batch->remaining_value - $real, 4);
-            $batch->save();
-
-            $shortfall->remaining_quantity = round($shortfall->remaining_quantity + $take, 4);
-            $shortfall->remaining_value = round($shortfall->remaining_value + $booked, 4);
-            $shortfall->save();
-
-            $difference += $real - $booked;
-        }
-
-        $difference = round($difference, 4);
-
-        if (abs($difference) < 0.005) {
-            return;
-        }
-
-        $correction = new ValuationLayer([
-            'product_id'          => $batch->product_id,
-            'kind'                => ValuationLayer::COST_CORRECTION,
-            'quantity'            => 0,
-            'unit_cost'           => 0,
-            'value'               => -$difference,
-            'cost_of_goods_value' => $difference,
-            'cost_method'         => ValuationLayer::FIFO,
-            'batch_layer_id'      => $batch->getKey(),
-            'description'         => __('inventories::stock-valuation.fifo-correction', ['reference' => (string) $batch->description]),
-            'creator_id'          => auth()->id(),
-        ]);
-        $correction->company_id = $batch->company_id;
-        $correction->save();
-
-        if (Package::isPluginInstalled('accounts') && $settings->valuation_journal_id
-            && $settings->stock_valuation_account_id && $settings->cost_of_goods_account_id) {
-            $entry = app(StockValuationEntry::class)->postLines(
-                companyId: (int) $batch->company_id,
-                journalId: (int) $settings->valuation_journal_id,
-                date: $date,
-                amounts: [
-                    [(int) $settings->stock_valuation_account_id, -round($difference, 2)],
-                    [(int) $settings->cost_of_goods_account_id, round($difference, 2)],
-                ],
-                label: (string) $correction->description,
-                reference: (string) $correction->description,
-                creatorId: $correction->creator_id,
-            );
-
-            if ($entry) {
-                $correction->account_move_id = $entry->getKey();
-                $correction->save();
-            }
-        }
-    }
-
-    /**
-     * FIFO: the product's cost price is what its open batches are worth per
-     * unit, so reports that value stock at cost stay right (as I1-D5 does
-     * for average cost). Unchanged while nothing is in stock.
-     */
-    protected function refreshFifoCost(int $companyId, int $productId): void
-    {
-        $open = ValuationLayer::query()->withoutGlobalScopes()->toBase()
-            ->where('company_id', $companyId)
-            ->where('product_id', $productId)
-            ->where('remaining_quantity', '>', 0)
-            ->selectRaw('COALESCE(SUM(remaining_quantity), 0) as quantity, COALESCE(SUM(remaining_value), 0) as value')
-            ->first();
-
-        if ((float) $open->quantity > 0) {
-            Product::query()->withoutGlobalScopes()->whereKey($productId)
-                ->update(['cost' => round((float) $open->value / (float) $open->quantity, 4)]);
-        }
-    }
-
-    /**
-     * FIFO: the cost per unit a customer return goes back in at, the cost
-     * its delivery went out at; null when the delivery is not known.
-     */
-    protected function returnedUnitCost(Move $move): ?float
-    {
-        if (! $move->origin_returned_move_id) {
-            return null;
-        }
-
-        $unitCost = ValuationLayer::query()->withoutGlobalScopes()->toBase()
-            ->where('company_id', $move->company_id)
-            ->where('move_id', $move->origin_returned_move_id)
-            ->value('unit_cost');
-
-        return $unitCost !== null ? (float) $unitCost : null;
-    }
-
-    /**
-     * Add a cost correction to FIFO batches in proportion to what is left of
-     * each. Returns the share each batch took, by batch id; the last batch
-     * takes the rounding remainder so the shares add up exactly.
-     *
-     * @param  Collection<int, ValuationLayer>  $batches
-     * @return array<int, float>
-     */
-    protected function addToBatches(Collection $batches, float $amount): array
-    {
-        $open = (float) $batches->sum('remaining_quantity');
-        $shares = [];
-
-        if ($open <= 0 || $amount == 0.0) {
-            return $shares;
-        }
-
-        $left = $amount;
-        $lastId = $batches->last()->getKey();
-
-        foreach ($batches as $batch) {
-            $share = $batch->getKey() === $lastId ? round($left, 4) : round($amount * $batch->remaining_quantity / $open, 4);
-            $left -= $share;
-
-            $batch->remaining_value = round($batch->remaining_value + $share, 4);
-            $batch->save();
-
-            $shares[$batch->getKey()] = $share;
-        }
-
-        return $shares;
-    }
-
-    /**
-     * FIFO: the open batches one purchase order line's receipts made.
-     *
-     * @return Collection<int, ValuationLayer>
-     */
-    protected function orderLineBatches(int $companyId, int $productId, int $orderLineId): Collection
-    {
-        return ValuationLayer::query()->withoutGlobalScopes()
-            ->select('inventories_valuation_layers.*')
-            ->join('inventories_moves', 'inventories_moves.id', '=', 'inventories_valuation_layers.move_id')
-            ->where('inventories_valuation_layers.company_id', $companyId)
-            ->where('inventories_valuation_layers.product_id', $productId)
-            ->where('inventories_moves.purchase_order_line_id', $orderLineId)
-            ->where('inventories_valuation_layers.kind', ValuationLayer::RECEIPT)
-            ->where('inventories_valuation_layers.remaining_quantity', '>', 0)
-            ->orderBy('inventories_valuation_layers.id')
-            ->get();
     }
 
     /**
@@ -709,14 +352,7 @@ class StockValuation
 
             [$onHandQuantity, $onHandValue] = $this->onHand($companyId, $productId);
 
-            // FIFO: the goods of this order line can be told apart, so only
-            // what is left of its own batches is still in stock.
-            $fifo = $this->costMethod($productId) === ValuationLayer::FIFO;
-            $batches = $fifo ? $this->orderLineBatches($companyId, $productId, $orderLineId) : collect();
-
-            $inStock = $fifo
-                ? min((float) $batches->sum('remaining_quantity'), $matchedQuantity)
-                : min(max($onHandQuantity, 0.0), $matchedQuantity);
+            $inStock = min(max($onHandQuantity, 0.0), $matchedQuantity);
             $stockPart = round($difference * $inStock / $matchedQuantity, 2);
             $soldPart = round($difference - $stockPart, 2);
 
@@ -727,7 +363,6 @@ class StockValuation
                 'unit_cost'              => 0,
                 'value'                  => $stockPart,
                 'cost_of_goods_value'    => $soldPart,
-                'cost_method'            => $fifo ? ValuationLayer::FIFO : null,
                 'purchase_order_line_id' => $orderLineId,
                 'description'            => $label,
                 'creator_id'             => auth()->id(),
@@ -735,10 +370,7 @@ class StockValuation
             $layer->company_id = $companyId;
             $layer->save();
 
-            if ($fifo) {
-                $this->addToBatches($batches, $stockPart);
-                $this->refreshFifoCost($companyId, $productId);
-            } elseif ($onHandQuantity > 0 && $stockPart != 0.0) {
+            if ($onHandQuantity > 0 && $stockPart != 0.0) {
                 Product::query()->withoutGlobalScopes()->whereKey($productId)
                     ->update(['cost' => round(($onHandValue + $stockPart) / $onHandQuantity, 4)]);
             }
@@ -780,10 +412,7 @@ class StockValuation
      * account the charge was first booked to (so it is not counted twice as
      * an expense). Returns the entry's id, or null when nothing was posted.
      *
-     * Under FIFO the third element lists the shipment's receipt layers (its
-     * batches), and the stock part goes onto what is left of them.
-     *
-     * @param  array<int, array{0: float, 1: float, 2?: list<int>}>  $products
+     * @param  array<int, array{0: float, 1: float}>  $products
      */
     public function recordLandedCost(
         int $companyId,
@@ -804,8 +433,7 @@ class StockValuation
             $stockTotal = 0.0;
             $soldTotal = 0.0;
 
-            foreach ($products as $productId => $row) {
-                [$amount, $receivedQuantity] = $row;
+            foreach ($products as $productId => [$amount, $receivedQuantity]) {
                 $amount = round((float) $amount, 2);
 
                 if ($amount == 0.0) {
@@ -815,15 +443,6 @@ class StockValuation
                 // Same lock as receipts and deliveries: the average must not
                 // move between reading stock on hand and writing the cost.
                 Product::query()->withoutGlobalScopes()->whereKey($productId)->lockForUpdate()->first();
-
-                if ($this->costMethod((int) $productId) === ValuationLayer::FIFO) {
-                    [$stockPart, $soldPart, $productLayers] = $this->landFifo($companyId, (int) $productId, $landedCostId, $amount, (float) $receivedQuantity, $row[2] ?? [], $label);
-                    array_push($layers, ...$productLayers);
-                    $stockTotal += $stockPart;
-                    $soldTotal += $soldPart;
-
-                    continue;
-                }
 
                 [$onHandQuantity, $onHandValue] = $this->onHand($companyId, (int) $productId);
 
@@ -898,19 +517,6 @@ class StockValuation
 
                 Product::query()->withoutGlobalScopes()->whereKey($productId)->lockForUpdate()->first();
 
-                // Posted onto FIFO batches: take back only what those batches
-                // still hold; what has been sold since comes out of Cost of
-                // Goods Sold. Decided by how it was posted, not by today's
-                // method, so a category change cannot strand a batch's value.
-                if ($productLayers->whereNotNull('batch_layer_id')->isNotEmpty()) {
-                    [$fifoStock, $fifoSold, $fifoLayers] = $this->reverseFifo($companyId, (int) $productId, $landedCostId, $productLayers, $label);
-                    array_push($layers, ...$fifoLayers);
-                    $stockTotal += $fifoStock;
-                    $soldTotal += $fifoSold;
-
-                    continue;
-                }
-
                 [$onHandQuantity, $onHandValue] = $this->onHand($companyId, (int) $productId);
 
                 $layer = new ValuationLayer([
@@ -939,116 +545,6 @@ class StockValuation
 
             return $this->postCostCorrection($layers, $settings, $companyId, $stockTotal, $soldTotal, $creditAccountId, $date, $label);
         });
-    }
-
-    /**
-     * FIFO landed cost for one product: the part for units still in the
-     * shipment's batches goes onto those batches (one layer per batch, its
-     * unit cost the uplift per unit, so a reversal knows how much each unit
-     * carries); the rest is Cost of Goods Sold.
-     *
-     * @param  list<int>  $batchIds
-     * @return array{0: float, 1: float, 2: list<ValuationLayer>}
-     */
-    protected function landFifo(int $companyId, int $productId, int $landedCostId, float $amount, float $receivedQuantity, array $batchIds, string $label): array
-    {
-        $batches = ValuationLayer::query()->withoutGlobalScopes()
-            ->where('company_id', $companyId)
-            ->where('product_id', $productId)
-            ->whereIn('id', $batchIds ?: [0])
-            ->where('remaining_quantity', '>', 0)
-            ->orderBy('id')
-            ->get();
-
-        $open = (float) $batches->sum('remaining_quantity');
-        $inStock = $receivedQuantity > 0 ? min($open, $receivedQuantity) : 0.0;
-        $stockPart = $receivedQuantity > 0 ? round($amount * $inStock / $receivedQuantity, 2) : 0.0;
-        $soldPart = round($amount - $stockPart, 2);
-
-        $remaining = $batches->pluck('remaining_quantity', 'id');
-        $layers = [];
-
-        foreach ($this->addToBatches($batches, $stockPart) as $batchId => $share) {
-            $layers[] = $this->landedCostLayer($companyId, $productId, $landedCostId, $share, 0.0, $batchId, $share / (float) $remaining[$batchId], $label);
-        }
-
-        if ($soldPart != 0.0) {
-            $layers[] = $this->landedCostLayer($companyId, $productId, $landedCostId, 0.0, $soldPart, null, 0.0, $label);
-        }
-
-        $this->refreshFifoCost($companyId, $productId);
-
-        return [$stockPart, $soldPart, $layers];
-    }
-
-    /**
-     * Take back a FIFO landed cost: each batch gives back its uplift for the
-     * units it still holds; the rest of what was posted comes out of Cost of
-     * Goods Sold, so the total taken back equals the total posted.
-     *
-     * @param  Collection<int, ValuationLayer>  $posted
-     * @return array{0: float, 1: float, 2: list<ValuationLayer>}
-     */
-    protected function reverseFifo(int $companyId, int $productId, int $landedCostId, Collection $posted, string $label): array
-    {
-        $stockTotal = 0.0;
-        $soldTotal = 0.0;
-        $layers = [];
-
-        foreach ($posted->whereNotNull('batch_layer_id')->groupBy('batch_layer_id') as $batchId => $batchLayers) {
-            $net = round((float) $batchLayers->sum('value'), 4);
-
-            if ($net == 0.0) {
-                continue;
-            }
-
-            $uplift = (float) $batchLayers->firstWhere('unit_cost', '!=', 0)?->unit_cost;
-            $batch = ValuationLayer::query()->withoutGlobalScopes()->where('company_id', $companyId)->find($batchId);
-            $held = $batch && $batch->remaining_quantity > 0 ? round($uplift * $batch->remaining_quantity, 2) : 0.0;
-            $stockBack = $net > 0 ? -min($net, max($held, 0.0)) : -max($net, min($held, 0.0));
-            $soldBack = round(-$net - $stockBack, 2);
-
-            if ($batch && $stockBack != 0.0) {
-                $batch->remaining_value = round($batch->remaining_value + $stockBack, 4);
-                $batch->save();
-            }
-
-            $layers[] = $this->landedCostLayer($companyId, $productId, $landedCostId, $stockBack, $soldBack, (int) $batchId, 0.0, $label);
-            $stockTotal += $stockBack;
-            $soldTotal += $soldBack;
-        }
-
-        $sold = round((float) $posted->whereNull('batch_layer_id')->sum('cost_of_goods_value'), 4);
-
-        if ($sold != 0.0) {
-            $layers[] = $this->landedCostLayer($companyId, $productId, $landedCostId, 0.0, -$sold, null, 0.0, $label);
-            $soldTotal -= $sold;
-        }
-
-        $this->refreshFifoCost($companyId, $productId);
-
-        return [$stockTotal, $soldTotal, $layers];
-    }
-
-    protected function landedCostLayer(int $companyId, int $productId, int $landedCostId, float $value, float $costOfGoods, ?int $batchId, float $unitCost, string $label): ValuationLayer
-    {
-        $layer = new ValuationLayer([
-            'product_id'          => $productId,
-            'kind'                => ValuationLayer::LANDED_COST,
-            'quantity'            => 0,
-            'unit_cost'           => round($unitCost, 6),
-            'value'               => round($value, 4),
-            'cost_of_goods_value' => round($costOfGoods, 4),
-            'cost_method'         => ValuationLayer::FIFO,
-            'batch_layer_id'      => $batchId,
-            'landed_cost_id'      => $landedCostId,
-            'description'         => $label,
-            'creator_id'          => auth()->id(),
-        ]);
-        $layer->company_id = $companyId;
-        $layer->save();
-
-        return $layer;
     }
 
     /**

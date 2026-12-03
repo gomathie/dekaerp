@@ -9,13 +9,13 @@ use Livewire\Livewire;
 use Webkul\Accounting\Filament\OverviewCard;
 use Webkul\Accounting\Filament\Widgets\AccountingHeadlineWidget;
 use Webkul\Accounting\Filament\Widgets\JournalChartWidget;
-use Webkul\Accounting\Livewire\InvoiceSummary;
 use Webkul\Invoice\Filament\Overview\OverviewRegistry;
+use Webkul\Support\Filament\Contributions\DashboardCardRegistry;
+use Webkul\Accounting\Livewire\InvoiceSummary;
 use Webkul\PluginManager\Console\Commands\InstallCommand;
 use Webkul\PluginManager\Console\Commands\UninstallCommand;
 use Webkul\PluginManager\Package;
 use Webkul\PluginManager\PackageServiceProvider;
-use Webkul\Support\Filament\Contributions\DashboardCardRegistry;
 
 class AccountingServiceProvider extends PackageServiceProvider
 {
@@ -58,8 +58,8 @@ class AccountingServiceProvider extends PackageServiceProvider
     {
         DashboardCardRegistry::card(
             'accounting',
-            fn (): bool                     => OverviewCard::visible(),
-            fn (array $filters = []): array => OverviewCard::data($filters),
+            fn (): bool  => OverviewCard::visible(),
+            fn (): array => OverviewCard::data(),
             sort: 5,
         );
 

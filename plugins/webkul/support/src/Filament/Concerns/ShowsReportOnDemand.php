@@ -16,8 +16,7 @@ use Webkul\Support\Filament\Actions\ExportTablePdfAction;
  *
  * Opening a report page used to run its whole query at once, over every
  * record, before anyone had chosen a period. Now the filters sit above the
- * table, always open, their apply button reads "Generate report" (TRACE365,
- * 2026-12-02; it read "Show report" before), and until it is pressed
+ * table, their apply button reads "Show report", and until it is pressed
  * the query matches nothing: no rows, no totals, no export buttons. After
  * that the report behaves as before, and changing a filter and pressing
  * Show report again re-runs it.
@@ -86,11 +85,7 @@ trait ShowsReportOnDemand
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $this->reportShown ? $query : $query->whereRaw('1 = 0'))
             ->deferFilters()
-            // Always open (TRACE365, 2026-12-02: "the filter button is not
-            // easy to find"): the filters are the first thing to fill in,
-            // so they are not hidden behind a collapsed Filters toggle.
-            ->filtersLayout(FiltersLayout::AboveContent)
-            ->filtersFormColumns(['md' => 2, 'xl' => 4])
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
             ->filtersApplyAction(fn (Action $action): Action => $action
                 ->label(__('support::report-pdf.on-demand.show'))
                 ->icon('heroicon-o-play')

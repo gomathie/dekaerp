@@ -2,7 +2,6 @@
 
 namespace Webkul\Inventory\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -155,74 +154,5 @@ class Lot extends Model
         static::creating(function ($lot) {
             $lot->creator_id ??= Auth::id();
         });
-
-        static::saving(function (self $lot): void {
-            $lot->fillExpiryDates();
-        });
-    }
-
-    /**
-     * Lot dates from the product (I7, user 2026-12-02). A product with
-     * "Expiration date" ticked keeps its periods in days: expiration from the
-     * day the lot is created (the receipt), and best-before, removal and alert
-     * that many days before expiration. Dates typed by hand are kept; when the
-     * expiration date is changed, the other three follow it unless they were
-     * changed in the same save. The product is read scope-free: the lot is
-     * created during a receipt, whoever completes it.
-     */
-    public function fillExpiryDates(): void
-    {
-        $product = $this->product_id ? Product::withoutGlobalScopes()->find($this->product_id) : null;
-
-        if (! $product || ! $product->use_expiration_date) {
-            return;
-        }
-
-        if (! $this->expiration_date && ! $this->exists) {
-            $this->expiration_date = now()->addDays((int) $product->expiration_time);
-        }
-
-        if (! $this->expiration_date) {
-            return;
-        }
-
-        $expirationChanged = $this->isDirty('expiration_date');
-
-        foreach (['use_date' => 'use_time', 'removal_date' => 'removal_time', 'alert_date' => 'alert_time'] as $date => $days) {
-            if (! $this->{$date} || ($expirationChanged && ! $this->isDirty($date))) {
-                $this->{$date} = $this->expiration_date->copy()->subDays((int) $product->{$days});
-            }
-        }
-    }
-
-    /**
-     * Lots past their alert date and not yet past removal (I7): the one rule
-     * for the "Expiring soon" list and Needs attention.
-     */
-    public function scopeExpiringSoon(Builder $query): Builder
-    {
-        return $query
-            ->whereNotNull('alert_date')
-            ->where('alert_date', '<=', now())
-            ->where(fn (Builder $q) => $q->whereNull('removal_date')->orWhere('removal_date', '>', now()))
-            ->where(fn (Builder $q) => $q->whereNull('expiration_date')->orWhere('expiration_date', '>', now()));
-    }
-
-    /**
-     * Lots that should leave the shelf: past their removal date, or past
-     * expiration when no removal date is set (I7). The same rule decides
-     * which lots reservation skips (ProductQuantity::planReservation()).
-     */
-    public function scopeExpired(Builder $query): Builder
-    {
-        return $query->whereRaw('COALESCE(inventories_lots.removal_date, inventories_lots.expiration_date) <= ?', [now()]);
-    }
-
-    /** Whether this lot should leave the shelf (same rule as scopeExpired()). */
-    public function isExpired(): bool
-    {
-        $limit = $this->removal_date ?? $this->expiration_date;
-
-        return $limit !== null && $limit->lte(now());
     }
 }

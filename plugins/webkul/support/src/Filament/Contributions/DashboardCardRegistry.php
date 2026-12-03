@@ -42,7 +42,7 @@ class DashboardCardRegistry
      *
      * @return list<array<string, mixed>>
      */
-    public static function visible(array $filters = []): array
+    public static function visible(): array
     {
         $cards = static::$cards;
 
@@ -56,7 +56,7 @@ class DashboardCardRegistry
                     continue;
                 }
 
-                $result[] = ['key' => $key, ...($card['data'])($filters)];
+                $result[] = ['key' => $key, ...($card['data'])()];
             } catch (Throwable $exception) {
                 report($exception);
             }

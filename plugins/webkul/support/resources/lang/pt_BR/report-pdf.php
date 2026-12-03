@@ -17,9 +17,9 @@ return [
     ],
 
     'on-demand' => [
-        'show'             => 'Gerar relatório',
-        'heading'          => 'Escolha os filtros e gere o relatório',
-        'description'      => 'Defina o período e os outros filtros acima, escolha um agrupamento se quiser e clique em Gerar relatório. Exporte para Excel ou PDF depois de gerado.',
-        'form-description' => 'Defina o período e os outros filtros acima e clique em Gerar relatório. Exporte para Excel ou PDF depois de gerado. Ao mudar um filtro, gere-o novamente.',
+        'show'             => 'Mostrar relatório',
+        'heading'          => 'Escolha o que ver e mostre o relatório',
+        'description'      => 'Defina o período e os outros filtros acima, escolha um agrupamento se quiser e clique em Mostrar relatório. Exporte para Excel ou PDF depois de exibido.',
+        'form-description' => 'Defina o período e os outros filtros acima e clique em Mostrar relatório. Exporte para Excel ou PDF depois de exibido. Ao mudar um filtro, mostre-o novamente.',
     ],
 ];

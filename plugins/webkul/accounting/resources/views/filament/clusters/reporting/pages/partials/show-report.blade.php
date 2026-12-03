@@ -1,4 +1,4 @@
-{{-- Reports run on demand (user, 2026-12-01; Support ShowsReportOnDemand): the figures below are computed only after Generate report (named Show report until 2026-12-02), and again after a filter changes. --}}
+{{-- Reports run on demand (user, 2026-12-01; Support ShowsReportOnDemand): the figures below are computed only after Show report, and again after a filter changes. --}}
 <div class="flex flex-wrap items-center gap-3">
     <x-filament::button
         wire:click="showReport"

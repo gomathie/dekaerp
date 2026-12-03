@@ -34,11 +34,6 @@
 > load a user's permissions for the company once per request instead of one
 > query per permission (Sentry DEKAERP-27/28: Quotations 132 queries, 2.8 s),
 > keeping the per-request memory and its flush rule in AGENTS.md.
-> **Dashboard currency work (2026-12-02):** DB-7 rules 4–6 and DB-1's
-> unavailable `—` handling are implemented locally across Accounting,
-> Invoices, Sales and Purchases. Pint and PHP lint pass. Sail tests could not
-> get past I/O on the Windows project mount; the DB-4 browser check remains
-> open because no browser tool is connected.
 > **Method:** the `dashboard-design` workflow in the shared library
 > (`workflows/dashboard-design.md`), adapted 2026-11-18 from the MIT skill
 > `abdiraimov-otabek/dashboard-design-skill`. Nothing was installed.
@@ -146,15 +141,6 @@ by `buildStat()` count the previous records for this. Lower is better
 purchase headline spend. The pinned test was inverted in the same change.
 Still open in DB-1: "—" for unavailable data, the baseline caption
 ("vs 1-31 Oct"), and the Sales top-customers column rename.
-
-*Progress 2026-12-02 (local):* unavailable money totals now show `—` when no
-usable amount remains, and name the missing foreign currency; documents
-without a usable stored rate are excluded from company totals. A Sales
-known-totals test covers base and foreign invoices, the invalid-rate warning
-and the unavailable total. Its Sail run is blocked before migrations by
-Windows-mounted filesystem I/O; see `docs/change-log.md`. The dated baseline
-and Sales column changes were already built. DB-1 implementation is done;
-the new test is not yet verified.
 
 *Progress 2026-11-22 (develop, after v1.16.1):* baseline caption built:
 every tile from `buildStat()` and the Purchases tiles read
@@ -303,9 +289,7 @@ Purchases "To receive"; an empty period names its latest record. One
 deviation: lists are two separate cards per row, not tabbed pairs, because
 merging list widgets would replace their Shield permissions with a new one
 no tenant role holds. Details in `docs/change-log.md`. Still open in DB-4:
-a browser check of Overview, Invoices, Sales and Purchases at 1440 and 390 px,
-light and dark, with an empty company. No browser tool is connected in this
-session, so the check is not claimed.
+a browser check of the three tabs at 1440 and 390 px after release.
 
 *Test bootstrap order dependence (found 2026-11-23, predates DB-4):* the
 "generates the permission name" test that opens a dashboard file fails
@@ -322,12 +306,6 @@ which guards against pages nobody can open in production.
 U19 (Overview tabs cut at 390 px), colour never the only signal (icon or
 sign beside red and green), tabular figures, keyboard focus on chart
 controls, dark mode.
-
-*Checked 2026-12-02 (code review):* trend direction includes an arrow and
-text, numeric dashboard figures use tabular numerals, the period bar and
-Overview controls have visible `:focus-visible` styles, Filament's chart
-filter select has a focus ring, and Overview cards have explicit dark colors.
-Browser contrast and phone layout are not verified (DB-4 remains open).
 
 ### DB-6 Performance sweep
 
@@ -404,7 +382,8 @@ more than one is open ("2 overdue · $9.8K · GH₵61K",
 `InvoiceHeadlineWidget::withCurrencySplit()`), and an open-invoice row in a
 foreign currency shows its own amount and code. Test: invoices
 `InvoiceDashboardTest` "splits money to collect by currency and shows a
-foreign debt in its own currency".
+foreign debt in its own currency". Still open: cash and bank per account
+currency (rule 4), revenue split, missing-rate "—" (rule 5), "Show in USD".
 
 *Checked 2026-11-22 (production, read-only count):* rule 4 has no widget
 to apply to yet. No dashboard shows a cash or bank balance; the Overview
@@ -415,19 +394,6 @@ widget treats a missing or zero `currency_rate` as 1
 sales order without a real rate, and no such invoice or purchase order.
 Rates now arrive daily, so rule 5 waits until that count grows or a client
 reports it.
-
-*Progress 2026-12-02 (local implementation):* the existing Accounting cash
-figure now shows each cash account on its own currency line with the company-
-currency equivalent beside it. A shared Support currency rule handles
-foreign order, invoice and purchase rates; invalid-rate documents are
-excluded from totals, with a warning naming their currency. Revenue and
-receivable/payable totals show currency splits. The existing dashboard filter
-bar has an off-by-default, session-scoped USD estimate switch; it changes
-display values only and captions say today's rate. Invoices, Sales and
-Purchases money cards, charts and Overview panels use the switch. Focused
-Sales and Accounting tests were added, but Sail did not reach migrations or
-Pest output because the Windows bind mount entered I/O wait; verification is
-pending. Per-account cash details render on separate lines for easier scan.
 
 **The rules for every money figure:**
 

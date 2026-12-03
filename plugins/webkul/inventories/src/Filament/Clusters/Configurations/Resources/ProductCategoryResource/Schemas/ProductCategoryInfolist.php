@@ -19,16 +19,6 @@ class ProductCategoryInfolist
 
         $firstGroupChildComponents = $components[0]->getDefaultChildComponents();
 
-        $firstGroupChildComponents[] = Section::make(__('inventories::filament/clusters/configurations/resources/product-category.costing.title'))
-            ->schema([
-                TextEntry::make('cost_method')
-                    ->label(__('inventories::filament/clusters/configurations/resources/product-category.costing.cost-method'))
-                    ->formatStateUsing(fn (?string $state): string => in_array($state, ['average', 'fifo'], true)
-                        ? __('inventories::filament/clusters/configurations/resources/product-category.costing.methods.'.$state)
-                        : __('inventories::filament/clusters/configurations/resources/product-category.costing.inherited'))
-                    ->default(__('inventories::filament/clusters/configurations/resources/product-category.costing.inherited')),
-            ]);
-
         $firstGroupChildComponents[] = Section::make(__('inventories::filament/clusters/configurations/resources/product-category.infolist.sections.inventory.title'))
             ->schema([
                 Section::make(__('inventories::filament/clusters/configurations/resources/product-category.infolist.sections.inventory.subsections.logistics.title'))

@@ -36,18 +36,4 @@ return [
             'plain-body' => 'This payment could not be prepared. Our team has been notified. Please try again in a moment, or contact support.',
         ],
     ],
-
-    'bank-charges' => [
-        'label'   => 'Bank charges',
-        'helper'  => 'What the bank kept. The amount above is what the customer paid; the invoice is settled in full and the charges are booked as an expense.',
-        'account' => 'Bank charges account',
-        'line'    => 'Bank charges',
-
-        'errors' => [
-            'received-only' => 'Bank charges apply to money received from a customer.',
-            'full-only'     => 'Bank charges need the payment to settle the invoice in full (:due). Record a part payment without bank charges.',
-            'too-large'     => 'Bank charges must be less than the amount paid.',
-            'account'       => 'Choose one of the company expense accounts for the bank charges.',
-        ],
-    ],
 ];

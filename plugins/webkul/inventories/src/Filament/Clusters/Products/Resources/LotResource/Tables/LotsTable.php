@@ -47,20 +47,6 @@ class LotsTable
                 TextColumn::make('total_quantity')
                     ->label(__('inventories::filament/clusters/products/resources/lot.table.columns.on-hand-qty'))
                     ->sortable(),
-                // I7 (user 2026-12-02): the dates staff act on, coloured by
-                // the same rules as the Expiring soon and Expired views.
-                TextColumn::make('expiration_date')
-                    ->label(__('inventories::filament/clusters/products/resources/lot.expiry.expiration-date'))
-                    ->date()
-                    ->placeholder('—')
-                    ->sortable()
-                    ->color(fn (Lot $record): ?string => $record->isExpired() ? 'danger' : ($record->alert_date?->lte(now()) ? 'warning' : null)),
-                TextColumn::make('removal_date')
-                    ->label(__('inventories::filament/clusters/products/resources/lot.expiry.removal-date'))
-                    ->date()
-                    ->placeholder('—')
-                    ->sortable()
-                    ->toggleable(),
                 TextColumn::make('created_at')
                     ->label(__('inventories::filament/clusters/products/resources/lot.table.columns.created-at'))
                     ->dateTime()

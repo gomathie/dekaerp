@@ -4,12 +4,11 @@ namespace Webkul\Sale\Filament\Widgets;
 
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Carbon;
-use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
-use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Filament\DashboardPeriod;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
+use Webkul\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
 
 class MonthlySalesChart extends DashboardChartWidget
 {
@@ -29,8 +28,6 @@ class MonthlySalesChart extends DashboardChartWidget
      * rule, which is by month for the year to date the dashboard opens on.
      */
     public ?string $filter = 'auto';
-
-    protected ?float $resolvedUsdRate = null;
 
     /**
      * @return array<string, string>
@@ -64,12 +61,6 @@ class MonthlySalesChart extends DashboardChartWidget
             0.0,
         );
 
-        if (($this->pageFilters['show_usd'] ?? false)) {
-            $this->resolvedUsdRate = DashboardCurrency::latestUsdRate();
-            $data = $this->scaleUsd($data);
-            $previousData = $this->scaleUsd($previousData);
-        }
-
         return [
             'datasets' => [
                 $this->gradientLineDataset($data, __('sales::filament/widgets/sales-dashboard.monthly-sales.revenue')),
@@ -89,17 +80,6 @@ class MonthlySalesChart extends DashboardChartWidget
     }
 
     /**
-     * @param  list<float>  $values
-     * @return list<float>
-     */
-    protected function scaleUsd(array $values): array
-    {
-        return $this->resolvedUsdRate === null
-            ? array_fill(0, count($values), 0.0)
-            : array_map(fn (float $amount): float => round($amount * $this->resolvedUsdRate, 2), $values);
-    }
-
-    /**
      * Invoiced revenue per day from $start to $end, zero-filled, in company
      * currency: one grouped query over the same rows as the Revenue figure.
      *
@@ -107,7 +87,7 @@ class MonthlySalesChart extends DashboardChartWidget
      */
     protected function dailyRevenueSeries(Carbon $start, Carbon $end): array
     {
-        $query = $this->invoicedRevenueDocuments($start, $end);
+        $query = $this->invoicedSales($start, $end);
         $day = 'CAST('.$query->qualifyColumn('invoice_date').' AS date)';
 
         $totals = [];

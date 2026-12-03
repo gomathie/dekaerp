@@ -118,18 +118,4 @@ return [
             ],
         ],
     ],
-
-    'expiry' => [
-        'title'           => 'Expiry dates',
-        'description'     => 'Left empty, they are worked out from the product: expiry from the day the lot is received, the others that many days before it.',
-        'expiration-date' => 'Expiration date',
-        'use-date'        => 'Best before',
-        'removal-date'    => 'Removal date',
-        'alert-date'      => 'Alert date',
-
-        'views' => [
-            'expiring' => 'Expiring soon',
-            'expired'  => 'Expired',
-        ],
-    ],
 ];
