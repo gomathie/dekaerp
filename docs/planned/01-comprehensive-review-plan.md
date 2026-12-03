@@ -401,6 +401,20 @@ otherwise); a field-by-field diff for every model (only logged attributes).
 - Assemble the brief's eight deliverables from CR-1…CR-7 evidence.
 - Demo script: the brief's ten steps, on real features only, with a scorecard
   of measured KPIs (time to provision, steps, first-login time).
+- **Demo date: 2026-12-17** (user, 2026-12-03).
+- **Plans in production, 2026-12-03** (user: "Lower prices for Africa"). All
+  prices are in USD; the yearly price is 10 × monthly (two months free).
+
+  | Plan (code) | Seats | Monthly | Yearly | Modules |
+  |---|---|---|---|---|
+  | Starter (`starter-2026`) | 3 | $12 | $120 | contacts, products, sales, invoices, payments, accounts, accounting |
+  | Growth (`growth-2026`) | 10 | $29 | $290 | Starter + purchases, inventories, barcode |
+  | Business (`business-2026`) | 25 | $59 | $590 | Growth + employees, time-off, attendances, timesheets, projects, recruitments, maintenance |
+  | Enterprise (`enterprise-2026`) | unlimited | $129 | $1,290 | Business + manufacturing, logistics |
+
+  The plans were created through the Super Admin plan screen (`PlanCatalog`,
+  the only writer). The old inactive "Starter (draft)" (`starter`) is left as
+  it was. No company is subscribed yet.
 
 ## 4. Decisions (user, 2026-11-12)
 

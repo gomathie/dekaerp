@@ -26,7 +26,7 @@ use Webkul\Purchase\Models\LandedCostAllocation;
 use Webkul\Purchase\Models\Order;
 
 /**
- * Landed costs (I2, docs/planned/04-inventory-plan.md; user 2026-12-02):
+ * Landed costs (I2, docs/completed/inventory-plan.md; user 2026-12-02):
  * freight, duty and clearing are added to the stock cost of the goods of the
  * shipment they belong to. A shipment is a purchase order: every order
  * carries its own landed costs.

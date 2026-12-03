@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Perpetual stock valuation, first slice (I1, docs/planned/04-inventory-plan.md
+ * Perpetual stock valuation, first slice (I1, docs/completed/inventory-plan.md
  * §6, user decisions 2026-12-01).
  *
  * - inventories_company_settings: one row per company. `stock_valuation` is

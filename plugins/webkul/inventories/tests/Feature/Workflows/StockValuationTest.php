@@ -22,7 +22,7 @@ require_once __DIR__.'/../../../../accounts/tests/Helpers/AccountHelper.php';
 require_once __DIR__.'/../../Helpers/InventoryHelper.php';
 
 /**
- * Perpetual stock valuation, average cost (I1, docs/planned/04-inventory-plan.md
+ * Perpetual stock valuation, average cost (I1, docs/completed/inventory-plan.md
  * §6; user 2026-12-01: "into stock value, TRACE365 first"). A company switched
  * to perpetual values its opening stock, every receipt at its purchase price
  * and every delivery at the running average, with one journal entry each;

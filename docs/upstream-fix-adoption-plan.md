@@ -1191,7 +1191,7 @@ the parent product name is unchanged.
 
 > Hidden from navigation but still opened, and errored, by URL.
 > `ManageReplenishment::mount()` answers 404 as upstream does. Finishing it
-> belongs to the Inventory plan (`docs/planned/04-inventory-plan.md`).
+> belongs to the Inventory plan (`docs/completed/inventory-plan.md`).
 
 ### UF-028 - Contacts Bills tab lists every journal document of the contact
 

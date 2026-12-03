@@ -24,7 +24,7 @@ use Webkul\Support\Enums\SequenceResetFrequency;
 use Webkul\Support\Services\SequenceService;
 
 /**
- * Stock counts (I5, user decisions 2026-12-02, docs/planned/04-inventory-plan.md
+ * Stock counts (I5, user decisions 2026-12-02, docs/completed/inventory-plan.md
  * I5-D1 to I5-D3). Every rule is here; screens and the scheduled command call
  * it and repeat nothing.
  *

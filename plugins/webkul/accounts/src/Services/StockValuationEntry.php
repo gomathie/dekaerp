@@ -13,7 +13,7 @@ use Webkul\Support\Models\Company;
 
 /**
  * The journal entry of one valued stock movement (I1, perpetual valuation,
- * docs/planned/04-inventory-plan.md §6): one account debited, one credited,
+ * docs/completed/inventory-plan.md §6): one account debited, one credited,
  * for the same amount in the company currency, posted on the movement's date
  * in the company's Inventory Valuation journal.
  *

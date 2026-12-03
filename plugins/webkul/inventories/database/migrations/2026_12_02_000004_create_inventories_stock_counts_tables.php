@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stock counts (I5, user decisions 2026-12-02, docs/planned/04-inventory-plan.md
+ * Stock counts (I5, user decisions 2026-12-02, docs/completed/inventory-plan.md
  * I5-D1 to I5-D3).
  *
  * - inventories_stock_counts: a numbered count of one location and its

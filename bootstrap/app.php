@@ -122,7 +122,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Access is still refused: this only changes where the refusal is
         // shown. Never for the dashboard itself, or a refused dashboard would
         // redirect to itself forever, and never for API or Livewire calls.
-        $sendHome = function ($request) {
+        // Widened 2026-12-03 (user): a 404 under /admin too. Notifications
+        // keep the link to their record, so "View" on a record deleted since,
+        // or in another company, showed a bare 404 with no way back. The
+        // notice names neither case, so it tells nothing about another
+        // company's records.
+        $sendHome = function ($request, string $notice = 'support::exceptions.page-not-available') {
             if (! $request->isMethod('GET') || $request->expectsJson() || ! $request->is('admin', 'admin/*') || $request->is('admin/api/*')) {
                 return null;
             }
@@ -138,7 +143,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             Notification::make()
-                ->title(__('support::exceptions.page-not-available'))
+                ->title(__($notice))
                 ->warning()
                 ->send();
 
@@ -154,7 +159,11 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (HttpExceptionInterface $e, $request) use ($sendHome) {
-            return in_array($e->getStatusCode(), [403, 405], true) ? $sendHome($request) : null;
+            return match ($e->getStatusCode()) {
+                403, 405 => $sendHome($request),
+                404      => $sendHome($request, 'support::exceptions.record-not-available'),
+                default  => null,
+            };
         });
 
         $exceptions->render(function (ModelNotFoundException $e, $request) {

@@ -20,7 +20,7 @@ require_once __DIR__.'/../../Helpers/PurchaseHelper.php';
 
 /**
  * Supplier bills that differ from their receipt (I1, user decision
- * 2026-12-01, docs/planned/04-inventory-plan.md §6.5): the difference goes
+ * 2026-12-01, docs/completed/inventory-plan.md §6.5): the difference goes
  * into stock value for goods still on hand and to Cost of Goods Sold for
  * goods already sold, so Stock Interim (Received) clears. Recomputed per
  * order line from the records, so it never posts twice.

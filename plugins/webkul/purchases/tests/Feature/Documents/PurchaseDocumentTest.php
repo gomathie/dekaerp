@@ -6,6 +6,7 @@ use Webkul\Partner\Models\Partner;
 use Webkul\Purchase\Enums\OrderState;
 use Webkul\Purchase\Models\Order;
 use Webkul\Purchase\Models\Requisition;
+use Webkul\Purchase\Services\DocumentGenerator;
 use Webkul\Purchase\Support\PurchaseDocument;
 use Webkul\Support\Models\Company;
 
@@ -103,6 +104,22 @@ it('prints the company logo of the order\'s own company', function (): void {
 
     $html = view('purchases::filament.admin.clusters.orders.orders.actions.print-purchase-order', ['records' => [$order->refresh()->unsetRelation('company')]])->render();
     expect($html)->toContain('src="data:image/png;base64,');
+});
+
+it('renders the order PDF again when sending, never reusing an older file', function (): void {
+    Storage::fake('public');
+    Storage::fake(config('filesystems.default'));
+
+    $order = purchaseDocumentConfirmedOrder();
+    PurchaseHelper::line($order, PurchaseHelper::product(), qty: 1, priceUnit: 50);
+
+    $path = app(DocumentGenerator::class)->purchaseOrderPdf($order->refresh());
+
+    Storage::disk('public')->put($path, 'stale');
+    Storage::disk(config('filesystems.default'))->put($path, 'stale');
+
+    expect(app(DocumentGenerator::class)->purchaseOrderPdf($order))->toBe($path)
+        ->and(Storage::disk('public')->get($path))->toStartWith('%PDF');
 });
 
 it('prints a purchase agreement with its agreed prices', function (): void {

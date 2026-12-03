@@ -2310,6 +2310,12 @@ log named):
     (`bootstrap/app.php`). Access is still refused. Never for `/admin`
     itself (loop), API, JSON, POST or guests. Do not turn this into an
     allow.
+  - *Widened 2026-12-03 (user, v1.18.35):* a 404 too (a notification's View
+    on a record deleted since, or in another company), with its own notice
+    that names neither case. Everything that still renders an error uses
+    `resources/views/errors/deka.blade.php`: self-contained (no Vite,
+    session, database or external font), never the exception message, only
+    Sentry's event id on a 500. Test: support `Http/ErrorPagesTest`.
   - Test: support `Http/RefusedPageRedirectTest`.
 
 • Return guards, 2026-12-01 (upstream #1654 in part): `TransferWorkflow::
@@ -2779,7 +2785,7 @@ log named):
   and does not reconstruct historical balances; the PDF must say so. Test:
   accounting `MonthlySummaryTest`.
 
-• Perpetual stock valuation, 2026-12-01 (I1; docs/planned/04-inventory-plan.md
+• Perpetual stock valuation, 2026-12-01 (I1; docs/completed/inventory-plan.md
   §6): a company is periodic unless its `inventories_company_settings` row
   says perpetual; never read the switch through CompanyAwareSettingsRepository.
   `Inventory\Services\StockValuation` is the only writer of
