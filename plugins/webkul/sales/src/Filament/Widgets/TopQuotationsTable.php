@@ -52,7 +52,11 @@ class TopQuotationsTable extends TableWidget
 
     protected function getTableQuery(): Builder
     {
+        // Why: the company join below would otherwise select `*`, so the
+        // company's id, name and currency_id overwrote each quotation's own
+        // and a bare "id" was ambiguous on PostgreSQL.
         $query = $this->quotations()
+            ->select('sales_orders.*')
             ->with(['partner', 'currency'])
             ->where('amount_total', '>', 0);
 

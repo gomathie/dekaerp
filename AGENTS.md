@@ -2156,6 +2156,15 @@ log named):
   - Refresh every 5 minutes at most (user). Never Filament's 5-second
     default (Sentry DEKAERP-11). Test: `OverviewTest` polling test.
 
+• Printed documents share one layout and logo, 2026-12-03 (user, "logos
+  like Zoho"): invoices, quotations, purchase orders, RFQs and purchase
+  agreements print through `support::pdfs.document`; the logo is read only by
+  `PrintedDocument::logo()` from the document's own company. Do not give a
+  purchase print its own layout again. The Taxes column shows only when a line
+  is taxed. "Add your company logo" asks `CompanyResource::canEdit()`, never a
+  second permission rule. Tests: purchases `Documents/PurchaseDocumentTest`,
+  invoices `Dashboard/MissingLogoAttentionTest`.
+
 • Lot expiry, 2026-12-02 (I7, user): a product with expiry dates always
   goes out earliest-expiry first (`ProductQuantity::resolveRemovalStrategy()`),
   and automatic reservation skips lots past their removal date

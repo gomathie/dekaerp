@@ -189,9 +189,11 @@ it('ranks top quotations by their value in the company currency', function (): v
     $widget = new TopQuotationsTable;
     $widget->pageFilters = [];
 
-    $ids = (fn () => $this->getTableQuery()->pluck('id')->all())->call($widget);
+    $rows = (fn () => $this->getTableQuery()->get())->call($widget);
 
-    expect(array_slice($ids, 0, 2))->toBe([$usd->getKey(), $local->getKey()]);
+    // Loaded models keep the quotation's own id and name, not the joined company's.
+    expect(array_slice($rows->modelKeys(), 0, 2))->toBe([$usd->getKey(), $local->getKey()])
+        ->and($rows->first()->name)->toBe($usd->refresh()->name);
 });
 
 /**
