@@ -75,6 +75,22 @@ it('sets up accounting for a company created through the company page and onboar
         ->and($lines['cash'] ?? 0)->toBeGreaterThan(0);
 });
 
+it('sets up accounting for companies onboarded before the fix, once', function () {
+    // Created while automatic setup is off: the state CR-6 left behind.
+    $company = Company::factory()->create();
+    expect(paymentMethodLinesByJournalType($company->id))->toBe([]);
+
+    config(['app.accounting_auto_setup' => true]);
+
+    $migration = require __DIR__.'/../../../database/migrations/2026_12_03_000001_set_up_accounting_for_companies_created_by_onboarding.php';
+    $migration->up();
+    $journals = DB::table('accounts_journals')->where('company_id', $company->id)->count();
+    $migration->up();
+
+    expect($journals)->toBeGreaterThan(0)
+        ->and(DB::table('accounts_journals')->where('company_id', $company->id)->count())->toBe($journals);
+});
+
 it('backfills manual payment in and out on bank and cash journals that have none, once', function () {
     $company = Company::factory()->create();
     app(AccountingSetupService::class)->setUp($company);

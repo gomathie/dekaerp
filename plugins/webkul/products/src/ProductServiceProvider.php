@@ -46,6 +46,8 @@ class ProductServiceProvider extends PackageServiceProvider
                 '2025_07_28_080116_alter_products_products_table',
                 '2026_04_15_044431_add_columns_in_products_product_suppliers_table',
                 '2026_10_29_120000_add_company_id_to_products_categories_and_tags_tables',
+                // CR-6 repair: companies onboarded before v1.18.36 (2026-12-03).
+                '2026_12_03_000001_provision_root_category_for_companies_without_one',
             ])
             ->hasSeeder('Webkul\\Product\\Database\Seeders\\DatabaseSeeder')
             ->hasCommand(ProductsCompanyBackfill::class)

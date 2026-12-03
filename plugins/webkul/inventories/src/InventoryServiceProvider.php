@@ -119,6 +119,8 @@ class InventoryServiceProvider extends PackageServiceProvider
                 '2026_12_02_000004_create_inventories_stock_counts_tables',
                 '2026_12_02_000005_create_inventories_material_requests_tables',
                 '2026_12_02_000006_create_inventories_pick_batches_tables',
+                // CR-6 repair: companies onboarded before v1.18.36 (2026-12-03).
+                '2026_12_03_000001_provision_locations_for_companies_without_them',
             ])
             ->runsMigrations()
             ->hasSettings([
