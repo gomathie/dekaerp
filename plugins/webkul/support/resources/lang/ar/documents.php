@@ -2,12 +2,15 @@
 
 return [
     'titles' => [
-        'invoice'     => 'فاتورة',
-        'bill'        => 'فاتورة مورد',
-        'credit-note' => 'إشعار دائن',
-        'refund'      => 'استرداد',
-        'quotation'   => 'عرض سعر',
-        'sales-order' => 'أمر بيع',
+        'invoice'               => 'فاتورة',
+        'bill'                  => 'فاتورة مورد',
+        'credit-note'           => 'إشعار دائن',
+        'refund'                => 'استرداد',
+        'quotation'             => 'عرض سعر',
+        'sales-order'           => 'أمر بيع',
+        'purchase-order'        => 'أمر شراء',
+        'request-for-quotation' => 'طلب عرض سعر',
+        'purchase-agreement'    => 'اتفاقية شراء',
     ],
 
     'statuses' => [
@@ -23,6 +26,7 @@ return [
         'rate'     => 'السعر',
         'discount' => 'الخصم',
         'amount'   => 'المبلغ',
+        'taxes'    => 'الضرائب',
     ],
 
     'bill-to'           => 'فاتورة إلى',
