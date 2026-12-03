@@ -1,5 +1,41 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-03, v1.18.35 missing records go to the dashboard; comic error pages
+
+- **Why:** user, 2026-12-03. A production check of the notifications panel
+  found two "View" links that answered a bare 404: SO/1 (company 2) was
+  deleted on 2026-11-20, and notifications keep the link they were created
+  with. The user then asked for "beautiful error pages" and approved a comic
+  mockup (https://claude.ai/artifact/3Z3TKQokPnqyxkFXqrDTgm).
+- **How:**
+  - `bootstrap/app.php`: the refused-page redirect (`$sendHome`) also takes a
+    404, with its own notice, `support::exceptions.record-not-available`, in
+    7 languages. Laravel turns `ModelNotFoundException` into
+    `NotFoundHttpException` before render callbacks run, so one rule covers
+    missing records and unknown addresses. Same guards as before: GET only,
+    signed in, under `/admin`, never the API, JSON or `/admin` itself. The
+    notice says neither "deleted" nor "another company", so it reveals
+    nothing about other tenants.
+  - `resources/views/errors/deka.blade.php` plus one-line views for 401, 403,
+    404, 419, 429, 500 and 503. Self-contained: inline CSS and SVG, system
+    fonts, no Vite, session or database. Copy in `support::errors` (7
+    languages), RTL for Arabic. It never prints the exception message; on a
+    500 it shows only Sentry's event id. Only the fixed SVG drawings are
+    printed unescaped.
+  - The pattern is saved to the shared library as `comic-error-pages`
+    (workflow, skill and a brand-neutral template).
+  - Support 1.27.1.
+- **Benefit:** no dead ends from old notification links. Guests and anyone
+  else who reaches an error page sees what happened and what to do next.
+- **Trade-off / risk:** a mistyped `/admin` address now also lands on the
+  dashboard rather than showing a 404. Signed-in staff see the error page only
+  outside `/admin`.
+- **Tests:** support `Http/RefusedPageRedirectTest` (3 new cases) and
+  `Http/ErrorPagesTest` (every code renders, language and RTL, a 500 hides an
+  SQL message, a guest's 404 keeps status 404).
+- **Rollback:** return the `404` arm of the `match` in `bootstrap/app.php` to
+  `null`, and delete `resources/views/errors/`.
+
 ## 2026-12-03, v1.18.35 purchase PDFs always current; dashboard and inventory plans closed
 
 - **Why:** user, 2026-12-03 ("do the three items, ship as hotfix. complete
