@@ -27,5 +27,9 @@ return [
         'product-barcode'     => 'Código de barras del producto',
         'lot-serial-number'   => 'Número de lote/serie',
         'lot-serial'          => 'Lote/serie:',
+        'source-location'     => 'Desde',
+        'expiry'              => 'Caducidad',
+        'not-reserved'        => 'Sin reservar',
+        'nothing-delivered'   => 'Todavía no se ha entregado nada.',
     ],
 ];

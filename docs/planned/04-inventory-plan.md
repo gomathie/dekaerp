@@ -38,7 +38,8 @@ Inventory is modelled on Odoo and is already broad:
 | I1 stock valuation | **Mostly done (2026-12-02, v1.18.22 to v1.18.29):** average cost, layers and journal entries for receipts, deliveries, returns, counts and scrap; per-company switch (TRACE365 switched, opening dated 4 June); goods invoices always make their delivery; bills without an order receive their goods; bill price differences into stock value; bill shows its purchase order; Stock value report; gross margin on Sales by product. FIFO per product category (2026-12-02, §6.7, unreleased). Left: HiTrace switch (needs cost prices on 19 of 20 goods) |
 | I2 landed costs | **Built 2026-12-02** (user decisions: entered from the supplier bill; shared by value; every shipment, i.e. purchase order, carries its own freight, duty and clearing). "Add to stock cost" on a posted bill, `Purchase\Services\LandedCosts`; reversed when the bill is reset or cancelled. Second slice (same day, user after the industry comparison): from an expense too (duty paid without a bill), split by value, quantity, weight or equally per charge (last method per charge product remembered), and a "Landed cost" tab on the purchase order with cost per unit. Not built: estimated landed cost before the bill (user left it out) |
 | I7 lot dates | **Built 2026-12-02** (user decisions: earliest expiry first always for products with expiry dates; expired lots skipped when reserving, a named lot still allowed; Needs attention plus Expiring soon / Expired views). Lot dates from the product days (`Lot::fillExpiryDates()`), FEFO in `ProductQuantity`, expiry columns and section on lots |
-| I5, I8, I6, I9 to I12 | Not started; order per INV-D1 (I7 was due before I1; I1 went first on TRACE365's need). *Assigned 2026-12-02 (user: "complete the inventory plan and the dashboard plan at once"; I9 and I12 left until a client asks):* I5 count sessions, I10 prints and I11 lot/serial import by Claude (main checkout); I8 material requests and I6 batch picking by a second agent (worktree `feature/inventory-i8-i6`, test database `aureuserp_testing_wp22`); dashboards by a third (`feature/dashboards-db5-db7`, `aureuserp_testing_wp21`). Each ships as a hotfix when green |
+| I10 prints | **Built 2026-12-03** (§8), on `feature/inventory-i10-prints`, not shipped. The pick list shows the shelf, the lot or serial and the expiry, in shelf order. The delivery slip shows the delivered lot and expiry when lots are already shown on the slip, and never an internal shelf. One method: `OperationPrintLines::rows()` |
+| I5, I8, I6, I9 to I12 | Not started; order per INV-D1 (I7 was due before I1; I1 went first on TRACE365's need). *Assigned 2026-12-02 (user: "complete the inventory plan and the dashboard plan at once"; I9 and I12 left until a client asks):* I5 count sessions and I11 lot/serial import by Claude (main checkout); I10 prints moved 2026-12-03 to `feature/inventory-i10-prints` and are built (§8); I8 material requests and I6 batch picking by a second agent (worktree `feature/inventory-i8-i6`, test database `aureuserp_testing_wp22`); dashboards by a third (`feature/dashboards-db5-db7`, `aureuserp_testing_wp21`). Each ships as a hotfix when green |
 | I5 decisions (user, 2026-12-02) | **I5-D1** a numbered count document (CNT/<year>/<5 digits> per company) for a warehouse or location: lines filled from stock, a counter per count, a printable count sheet, submit, then apply all differences at once; history kept. **I5-D2** ABC class worked out monthly from the last 12 months' delivered value (A top 80 %, B next 15 %, C rest), count frequency per class per company (defaults A 30, B 90, C 365 days), a manager may override a product's class. **I5-D3** applying differences needs its own permission ("Apply stock count"), separate from counting |
 | I5, I9 to I12 | Not started on this branch. I5 count sessions, I10 prints and I11 lot import are another agent's package. I9 and I12 wait until a client asks |
 | I8 material requests | **Built 2026-12-02** (§7). Approval is a separate permission and a person may approve their own request. On hand becomes an internal transfer; the shortfall becomes one draft purchase order when Purchases is available |
@@ -64,7 +65,7 @@ this session; verify specifics before building.
 | I7 | **Lot dates**: best-before, removal and alert dates per lot, FEFO removal strategy, expiry alerts | Expiration time on product only | High for food, pharma, agro clients | Small-medium |
 | I8 | **Material request** (ERPNext): internal request for stock that becomes a transfer or purchase | **Built 2026-12-02** on `feature/inventory-i8-i6`: approve permission, own request allowed, stock becomes an internal transfer, the shortfall a draft purchase order when Purchases is available. Reorder rules are unchanged | Medium; common for clients from ERPNext | Medium |
 | I9 | **Quality checks** on receipt (Odoo Quality, ERPNext Quality Inspection) | None | Medium; optional per company | Medium |
-| I10 | **Pick list / delivery slip PDF** with lots and locations | Check existing prints | Medium | Small |
+| I10 | **Pick list / delivery slip PDF** with lots and locations | **Built 2026-12-03** on `feature/inventory-i10-prints` (§8). Existing prints extended: shelf, lot or serial and expiry on the pick list; delivered lot and expiry on the delivery slip; no internal shelf on the customer slip | Medium | Small |
 | I11 | **Serial/batch import** at receipt (paste or file) | Check | Medium | Small |
 | I12 | **Consignment / customer-owned stock** (Odoo owner on quants) | None | Low | Medium |
 
@@ -81,6 +82,10 @@ this session; verify specifics before building.
    on `feature/inventory-i8-i6` (§7). Not a trip; Logistics WP-17 still
    owns shipments and trips and reads `PickBatch::deliveries()`.
 6. **I9** quality, **I10–I12** as clients ask.
+5. **I8** material requests, **I6** batch picking (coordinate with
+   Logistics WP-17).
+6. **I9** quality, **I11–I12** as clients ask. **I10** prints are built
+   on `feature/inventory-i10-prints` (§8), not shipped.
 
 ## 4. Rules any package must keep
 
@@ -472,3 +477,139 @@ drop either list from `hasMigrations()`.
 §7.2 were accepted and built. Left for a person: commit the uncommitted
 work, review, merge, then ship. Do not push `production` from here.
 
+
+## 8. I10 pick list and delivery slip (built, 2026-12-03)
+
+Branch `feature/inventory-i10-prints`, worktree `dekaerp-prints`, test
+database `aureuserp_testing_wp23`. I10-D1 was accepted the same day (expiry
+on the delivery slip whenever that slip already shows the lot). This section
+is what was built. It is not in production until the branch is merged and
+shipped.
+
+The buttons already exist: `PickingOperationAction` and
+`DeliverySlipAction`, on receipts, deliveries, internal transfers and
+dropships. Both render an A4 portrait PDF through DomPDF. This package
+extends those two views. It does not add a print, and it does not touch
+the return slip (still empty) or the label and package prints.
+
+### What is already on the page
+
+The pick list is one row per move line. Columns today: product, quantity,
+destination ("To", plus a package), the lot as a barcode when
+`enable_lots_serial_numbers` is on, and the product barcode. There is no
+source location and no expiry, and the rows are not ordered for a walk.
+
+The delivery slip is one row per move line: product, quantity, and the lot
+name when both `enable_lots_serial_numbers` and `display_on_delivery_slips`
+are on. It already hides internal locations. It has no expiry. A line
+description is printed with `sanitizeHtml()`; that stays as it is. Every
+new value (location, lot name, expiry) is escaped with `{{ }}`.
+
+### One set of rows
+
+`Webkul\Inventory\Services\OperationPrintLines::rows(Operation $operation)`.
+
+Both prints call it. After the I6 branch merges, `PickBatches::pickList()`
+can call the same method once per delivery and keep its own grouping
+(delivery name and customer). This package does not edit I6 files.
+`PickBatches::pickList()` today groups moves by product and source and has
+no lots; the handoff names `rows()` so that wiring is a call, not a second
+query.
+
+Each row is one move line: product, unit, quantity, source location, lot or
+serial name, expiry date or null, whether it is reserved, whether it is
+done, the operation name and the customer. A move that has no lines yet
+becomes one row: the product, the ordered quantity, the move's source
+location, no lot, not reserved.
+
+Lines and lots are read with `withoutGlobalScopes()`, filtered by the
+operation's id and its company. A scoped relation is not used, because it
+returns nothing for a user who cannot see the parent. The service refuses
+unless the signed-in user may view that operation and the operation's
+company is one they may see. Another company's id is refused.
+
+Rows are sorted by source location, then product, then lot, so a picker
+walks the store once.
+
+### Pick list
+
+A4 portrait, the paper the button already uses. This is a PDF for the
+warehouse, not a phone screen, so there is no second layout. Columns, in
+walk order: source location, product, lot or serial, expiry, quantity,
+product barcode. The destination column comes off this list: the walk is
+by the shelf, and the destination is usually the customer area. A package,
+when one is set, stays under the product name.
+
+| Case | What the row shows |
+| --- | --- |
+| Product not tracked | Source location, product, quantity. Lot and expiry blank |
+| Tracked, not reserved yet | The same, and the lot cell says "Not reserved" |
+| Tracked and reserved, no expiry on the product | The lot or serial name. Expiry blank |
+| Tracked, reserved, product uses expiry dates | The lot or serial name and its expiry date |
+| Lots switched off for the company | Lot and expiry columns hidden. Source location still shows |
+| No lines at all | No table |
+
+### Delivery slip
+
+Same A4 portrait PDF. Columns: product, lot or serial, expiry, quantity.
+No internal location name is printed, even though the shared row carries
+one. Only done move lines are included: this is what was delivered. A slip
+printed before anything is done shows "Nothing has been delivered yet"
+instead of the ordered goods.
+
+Lots stay behind the existing switch `display_on_delivery_slips`. An
+untracked product has a blank lot and no expiry.
+
+### I10-D1 (accepted 2026-12-03)
+
+Expiry is on the pick list whenever the product tracks expiry, and on the
+delivery slip whenever that slip already shows the lot
+(`display_on_delivery_slips`). The unused
+`display_expiration_dates_on_delivery_slips` flag stays unused: the
+traceability screen does not offer it, and a second switch would hide the
+date the customer is meant to see.
+
+### 8.1 Handoff (2026-12-03)
+
+Branch `feature/inventory-i10-prints`, worktree `dekaerp-prints`.
+Implementation commit `fcdfb3a7bd`. Nothing is pushed or merged. No
+version bump. The user-facing note stays under `CHANGELOG.md` Unreleased.
+
+**What a picker and a customer see.** The existing Picking operations and
+Delivery slip buttons, on receipts, deliveries, internal transfers and
+dropships. A4 portrait, the paper those buttons already use. The pick list
+columns are shelf, product, lot or serial, expiry, quantity, product
+barcode, sorted by shelf. The delivery slip columns are product, lot or
+serial, expiry, quantity. Only done lines are on the slip. A slip with
+nothing delivered says so. A tracked line with no lot yet says "Not
+reserved". An untracked product has a blank lot and no expiry.
+
+**One method for I6.** `Webkul\Inventory\Services\OperationPrintLines::rows(Operation $operation)`.
+It returns one row per move line (and one row for a move that has no lines
+yet), read with `withoutGlobalScopes()` by the operation's id and company.
+Each row carries `source_location`, `lot`, `expiry`, `done`, `operation`
+and `customer`. The delivery slip view does not print `source_location`.
+After `feature/inventory-i8-i6` merges, `PickBatches::pickList()` can call
+`rows()` once per delivery and keep its own grouping. This branch does not
+edit I6 files.
+
+**Files.** `OperationPrintLines.php`. `PickingOperationAction.php` and
+`DeliverySlipAction.php`. Views `print-picking-operations.blade.php` and
+`print-delivery-slip.blade.php`. Locale keys in `app.php` and new
+`print-lines.php`, seven locales. Test
+`tests/Feature/Workflows/OperationPrintLinesTest.php`.
+
+**Verification.** Database `aureuserp_testing_wp23`.
+`OperationPrintLinesTest`: 2 passed, 19 assertions. The first run failed:
+the delivery slip was empty because saving the move copies its state onto
+the lines, and the other-company fixture was still the acting company.
+Both were test fixtures. The retest passed. Pint on the service, the two
+actions and the test. `php -l` on the 14 touched locale files, no syntax
+errors. The HTML of both prints was asserted. A browser click-through of
+the PDF download was not done.
+
+**Outside this plugin.** `docs/planned/04-inventory-plan.md`,
+`docs/planned/README.md`, `docs/change-log.md`, `CHANGELOG.md`.
+
+**Open.** No product decision is still open. Left for a person: review,
+merge, then ship. Do not push `production` from here.

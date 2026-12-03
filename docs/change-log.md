@@ -1,5 +1,15 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-03, pick list and delivery slip with shelf, lot and expiry (I10)
+
+- **Why:** inventory plan I10. The existing pick list and delivery slip already print a product and, when lots are switched on, a lot name. A picker still had no shelf and no expiry, so the walk was not in shelf order. User, 2026-12-03: show the expiry on the delivery slip whenever that slip already shows the lot.
+- **How:** `OperationPrintLines::rows()` builds one row per move line, read without global scopes by the operation's id and company, and refuses another company's operation. `PickingOperationAction` and `DeliverySlipAction` pass those rows into the existing views. The pick list shows the source shelf, the lot or serial and the expiry, sorted by shelf. The delivery slip shows done lines only, with lot and expiry when `display_on_delivery_slips` is on, and never prints the shelf. Lot names and shelf names are escaped. Seven locales.
+- **Benefit:** a picker walks the store once and can see which lot expires first. The customer slip names what was delivered, including the expiry, without naming an internal shelf.
+- **Trade-off / risk:** a slip printed before anything is validated lists nothing delivered, rather than the quantities still to pick. The destination column is no longer on the pick list. The unused `display_expiration_dates_on_delivery_slips` setting stays unused, so there is not a second switch.
+- **Verification actually run:** database `aureuserp_testing_wp23`. inventories `Workflows/OperationPrintLinesTest`: 2 passed, 19 assertions. The first run failed on the fixtures (the move save put the lines back to draft, and the other-company operation was still the acting company); the retest passed. Pint on the service, both print actions and the test. `php -l` on the 14 touched locale files, no syntax errors.
+- **Rollback:** revert the branch. No migration.
+- **Handoff:** `docs/planned/04-inventory-plan.md` §8.1. Branch `feature/inventory-i10-prints`, implementation commit `fcdfb3a7bd`. I6 should call `OperationPrintLines::rows()` per delivery after merge.
+
 ## 2026-12-02, dashboard currencies (DB-7 rules 4–6; DB-1 unavailable values)
 
 - **Why:** dashboards could add foreign sales and purchase values as though a missing rate were 1; the Overview hid individual cash-account balances; users also need a clearly marked optional USD estimate.

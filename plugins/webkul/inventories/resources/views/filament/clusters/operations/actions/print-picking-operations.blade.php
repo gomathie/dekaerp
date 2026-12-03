@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
+<html lang="{{ app()->getLocale() }}" dir="{{ ($isRtl ?? false) ? 'rtl' : 'ltr' }}">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <style type="text/css">
@@ -301,51 +301,57 @@
             </table>
 
             <!-- Items Table -->
-            @if (! $record->moveLines->isEmpty())
+            @php
+                $rows = collect($printRows[$record->getKey()] ?? []);
+                $showLots = settings(\Webkul\Inventory\Settings\TraceabilitySettings::class)->enable_lots_serial_numbers;
+            @endphp
+
+            @if ($rows->isNotEmpty())
                 <table class="items-table">
                     <thead>
                         <tr>
+                            <th>{{ __('inventories::app.documents.source-location') }}</th>
                             <th>{{ __('inventories::app.documents.product') }}</th>
                             <th>{{ __('inventories::app.documents.quantity') }}</th>
-                            <th>{{ __('inventories::app.documents.to') }}</th>
-                            
-                            @if (settings(\Webkul\Inventory\Settings\TraceabilitySettings::class)->enable_lots_serial_numbers)
+
+                            @if ($showLots)
                                 <th>{{ __('inventories::app.documents.lot-serial-number') }}</th>
+                                <th>{{ __('inventories::app.documents.expiry') }}</th>
                             @endif
-                            
+
                             <th>{{ __('inventories::app.documents.product-barcode') }}</th>
                         </tr>
                     </thead>
 
                     <tbody>
-                        @foreach ($record->moveLines as $item)
+                        @foreach ($rows as $item)
                             <tr>
-                                <td>{{ $item->product->name }}</td>
-                                <td>{{ number_format($item->qty) }} {{ $item->uom->name }}</td>
+                                <td>{{ $item['source_location'] }}</td>
                                 <td>
-                                    {{ $item->destinationLocation->full_name }}
-                                    
-                                    @if ($item->result_package_id)
-                                        - {{ $item->resultPackage->name }}
+                                    {{ $item['product'] }}
+
+                                    @if (filled($item['package']))
+                                        <br>{{ $item['package'] }}
                                     @endif
                                 </td>
+                                <td>{{ number_format($item['quantity']) }} {{ $item['uom'] }}</td>
 
-                                @if (settings(\Webkul\Inventory\Settings\TraceabilitySettings::class)->enable_lots_serial_numbers)
+                                @if ($showLots)
                                     <td>
-                                        @if ($item->lot)
-                                        <div class="barcode-container">
-                                            {!! DNS1D::getBarcodeHTML($item->lot->name, 'C128', 1.5, 33) !!}
-                                            <div class="barcode-text">{{ $item->lot->name }}</div>
-                                        </div>
+                                        @if (filled($item['lot']))
+                                            {{ $item['lot'] }}
+                                        @elseif ($item['tracked'])
+                                            {{ __('inventories::app.documents.not-reserved') }}
                                         @endif
                                     </td>
+                                    <td>{{ $item['expiry'] }}</td>
                                 @endif
 
                                 <td>
-                                    @if ($item->product->barcode)
+                                    @if (filled($item['barcode']))
                                         <div class="barcode-container">
-                                            {!! DNS1D::getBarcodeHTML($item->product->barcode, 'C128', 1.5, 33) !!}
-                                            <div class="barcode-text">{{ $item->product->barcode }}</div>
+                                            {!! DNS1D::getBarcodeHTML($item['barcode'], 'C128', 1.5, 33) !!}
+                                            <div class="barcode-text">{{ $item['barcode'] }}</div>
                                         </div>
                                     @endif
                                 </td>

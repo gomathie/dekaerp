@@ -27,5 +27,9 @@ return [
         'product-barcode'     => 'Product Barcode',
         'lot-serial-number'   => 'Lot/Serial Number',
         'lot-serial'          => 'Lot/Serial:',
+        'source-location'     => 'From',
+        'expiry'              => 'Expiry',
+        'not-reserved'        => 'Not reserved',
+        'nothing-delivered'   => 'Nothing has been delivered yet.',
     ],
 ];
