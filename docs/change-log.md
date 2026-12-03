@@ -36,6 +36,26 @@
 - **Rollback:** return the `404` arm of the `match` in `bootstrap/app.php` to
   `null`, and delete `resources/views/errors/`.
 
+## 2026-12-03, production data: four subscription plans for the investor demo
+
+- **Why:** user, 2026-12-03 ("create plans according to standards of an
+  upcoming ERP in production", choice "Lower prices for Africa"), for the
+  2026-12-17 investor demo.
+- **How:** created through the Super Admin plan screen, so `PlanCatalog`
+  checked the actor and wrote the rows. Plans 2 to 5:
+  - Starter: 3 seats, $12/$120.
+  - Growth: 10 seats, $29/$290.
+  - Business: 25 seats, $59/$590.
+  - Enterprise: unlimited seats, $129/$1,290.
+  
+  Every plan has a monthly price and a yearly price; prices are in USD. The
+  modules are in `docs/planned/01-comprehensive-review-plan.md` CR-9.
+- **Verification:** a read-only SQL query on `platform_billing_plans` and
+  `platform_billing_prices` showed each plan with its modules (7, 10, 17 and
+  19), its seat limit and both prices.
+- **Rollback:** deactivate each plan on the plan screen. A plan that a
+  subscription uses must stay, so do not delete it.
+
 ## 2026-12-03, v1.18.35 purchase PDFs always current; dashboard and inventory plans closed
 
 - **Why:** user, 2026-12-03 ("do the three items, ship as hotfix. complete
