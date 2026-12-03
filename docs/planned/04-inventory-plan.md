@@ -26,7 +26,7 @@ Inventory is modelled on Odoo and is already broad:
 | API | v1 API for products, lots, quantities, operations |
 | Barcode | Separate barcode app |
 
-## 1a. Progress (2026-11-30)
+## 1a. Progress (2026-12-02)
 
 | Item | State |
 | --- | --- |
@@ -39,11 +39,12 @@ Inventory is modelled on Odoo and is already broad:
 | I2 landed costs | **Built 2026-12-02** (user decisions: entered from the supplier bill; shared by value; every shipment, i.e. purchase order, carries its own freight, duty and clearing). "Add to stock cost" on a posted bill, `Purchase\Services\LandedCosts`; reversed when the bill is reset or cancelled. Second slice (same day, user after the industry comparison): from an expense too (duty paid without a bill), split by value, quantity, weight or equally per charge (last method per charge product remembered), and a "Landed cost" tab on the purchase order with cost per unit. Not built: estimated landed cost before the bill (user left it out) |
 | I7 lot dates | **Built 2026-12-02** (user decisions: earliest expiry first always for products with expiry dates; expired lots skipped when reserving, a named lot still allowed; Needs attention plus Expiring soon / Expired views). Lot dates from the product days (`Lot::fillExpiryDates()`), FEFO in `ProductQuantity`, expiry columns and section on lots |
 | I5, I9 to I12 | Not started on this branch. I5 count sessions, I10 prints and I11 lot import are another agent's package. I9 and I12 wait until a client asks |
-| I8 material requests | **Design written 2026-12-02** (§7). Waiting on I8-D1 to I8-D3 before building |
-| I6 batch picking | **Design written 2026-12-02** (§7). Waiting on I6-D1 and I6-D2 before building. Must not block Logistics WP-17 |
+| I8 material requests | **Built 2026-12-02** (§7). Approval is a separate permission and a person may approve their own request. On hand becomes an internal transfer; the shortfall becomes one draft purchase order when Purchases is available |
+| I6 batch picking | **Built 2026-12-02** (§7). One warehouse, ready deliveries, any customers. Validating uses `TransferWorkflow`. No trip. Logistics reads `PickBatch::deliveries()` |
 
-The product form's "value at cost" is quantity times the product's cost
-field. It is not a valuation: no layers and no journal entries until I1.
+*Superseded 2026-12-02:* the product form's "value at cost" used to be
+quantity times the cost field, with no layers. I1 now keeps layers and
+journal entries for companies that record stock value as goods move.
 
 ## 2. Gaps against Odoo Inventory and ERPNext Stock
 
@@ -57,9 +58,9 @@ this session; verify specifics before building.
 | I3 | **Inventory dashboard**: operation cards (to receive, to deliver, late, backorders) | No dashboard or widgets in Inventory | High; also a section on the combined Overview | Small |
 | I4 | **Stock reports**: stock ageing, valuation, forecasted / projected quantity, stock balance per warehouse, slow movers | Only moves and quantities | High | Medium (ageing/forecast small; valuation needs I1) |
 | I5 | **Physical count workflow**: count sheets per location, assign counters, apply all differences at once, scheduled cycle counts by ABC class (Odoo); Stock Reconciliation (ERPNext) | Counted quantity per line, no count session or schedule | Medium-high | Medium |
-| I6 | **Batch / wave picking**: group deliveries into one picking round | None | Medium (warehouses with many small orders); overlaps Logistics WP-17 trip from several deliveries | Medium |
+| I6 | **Batch / wave picking**: group deliveries into one picking round | **Built 2026-12-02** on `feature/inventory-i8-i6`: one warehouse, reserved deliveries, any customers, one pick list. Validating uses `TransferWorkflow`. Not a trip (no vehicle or dock). Logistics reads `PickBatch::deliveries()` | Medium (warehouses with many small orders); overlaps Logistics WP-17 trip from several deliveries | Medium |
 | I7 | **Lot dates**: best-before, removal and alert dates per lot, FEFO removal strategy, expiry alerts | Expiration time on product only | High for food, pharma, agro clients | Small-medium |
-| I8 | **Material request** (ERPNext): internal request for stock that becomes a transfer or purchase | None (reorder points only) | Medium; common for clients from ERPNext | Medium |
+| I8 | **Material request** (ERPNext): internal request for stock that becomes a transfer or purchase | **Built 2026-12-02** on `feature/inventory-i8-i6`: approve permission, own request allowed, stock becomes an internal transfer, the shortfall a draft purchase order when Purchases is available. Reorder rules are unchanged | Medium; common for clients from ERPNext | Medium |
 | I9 | **Quality checks** on receipt (Odoo Quality, ERPNext Quality Inspection) | None | Medium; optional per company | Medium |
 | I10 | **Pick list / delivery slip PDF** with lots and locations | Check existing prints | Medium | Small |
 | I11 | **Serial/batch import** at receipt (paste or file) | Check | Medium | Small |
@@ -74,8 +75,9 @@ this session; verify specifics before building.
    real-time vs periodic) and the `display_type` / journal rules in
    AGENTS.md.
 4. **I5** count sessions and cycle counts.
-5. **I8** material requests, **I6** batch picking (coordinate with
-   Logistics WP-17).
+5. **I8** material requests, **I6** batch picking. **Built 2026-12-02**
+   on `feature/inventory-i8-i6` (§7). Not a trip; Logistics WP-17 still
+   owns shipments and trips and reads `PickBatch::deliveries()`.
 6. **I9** quality, **I10–I12** as clients ask.
 
 ## 4. Rules any package must keep
@@ -184,13 +186,13 @@ inventory first (products, quantities, costs per company).
 | I1-D11 | Gross margin on Sales by product (§6.4 step 5): a row's cost is the ordered quantity × the unit cost its deliveries were booked at (delivery and customer-return layers of the order's company, net), else the product's current cost price; invoice lines without an order use the cost price; a line without a product has no cost and is left out of the margin totals (2026-12-02) | The booked cost matches Cost of Goods Sold in the ledger; sales before a company switched, and periodic companies, have no layers, so the cost price is the only figure there is |
 | I1-D10 | Bill price differences (§6.5) are recomputed per purchase order line from the records: matched = min(received, billed) quantity; difference = matched × (bill price − receipt cost) in company currency, minus what is already recorded. Units still on hand (min(on hand, matched)) correct stock value and the average cost; the rest goes to Cost of Goods Sold. One `price_difference` layer (no quantity) and one three-line entry against Stock Interim per correction. Runs on bill post, cancel and reset, and on a receipt completed after its bill. Only bill lines booked to Stock Interim count (2026-12-02) | Running it again never posts twice, a reset bill takes its correction back, and a currency rate difference between receipt and bill is cleared too. With average cost the goods of one receipt cannot be told apart, so "still on hand" is the product's stock, capped at the matched quantity |
 
-## 7. I8 material requests and I6 batch picking (design, 2026-12-02)
+## 7. I8 material requests and I6 batch picking (built, 2026-12-02)
 
 Branch `feature/inventory-i8-i6`, worktree `dekaerp-requests`, test database
 `aureuserp_testing_wp22`. INV-D5 already placed material requests in
-Inventory. This section is the build design. Rows marked **open** wait for
-the user; the recommended option is what will be built if they accept it.
-Nothing in this section is built yet.
+Inventory. The five decisions below were accepted the same day (the
+recommended option in each row) and this section is what was built. It is
+not in production until the branch is merged and shipped.
 
 Logistics WP-17 (gap G4) builds a shipment from one inventory delivery and a
 trip from several. A pick batch is a warehouse walk, not a trip. This package
@@ -247,7 +249,7 @@ A fulfilled or refused request is not edited and not deleted. Cancelling does
 not cancel the transfer or the purchase order: those are their own documents
 once they exist, so a fulfilled request cannot be cancelled.
 
-**Stock split (recommended, I8-D2).** On hand is the product's quantity in
+**Stock split (I8-D2, built).** On hand is the product's quantity in
 the source warehouse's internal locations, read through `ProductQuantity`
 for that company. For each line, transfer quantity = min(asked, on hand),
 purchase quantity = the rest. Lines for the same request become **one**
@@ -280,15 +282,15 @@ that still runs.
 | Delete a draft | `delete` (draft only) |
 | Approve or refuse | `approve_inventory_material::request` |
 
-**Screen.** Inventory › Operations › Material requests (split resource:
+**Screen.** Inventory › Transfers › Material requests (split resource:
 form, infolist, table). List filters: status, warehouse, destination,
-requester. Tabs: All, Draft, Waiting, Fulfilled, Refused. The view shows
-each line's quantity on hand and the split the approval would make, then
-Approve or Refuse. User text is escaped.
+requester. Saved views: Draft, Waiting, Fulfilled, Refused. After approval
+each line shows how much moved and how much was ordered. Approve asks for
+the vendor only when a purchase order can be raised. User text is escaped.
 
-**Open**
+**Accepted 2026-12-02** (the recommended option in each row)
 
-| ID | Question | Recommendation |
+| ID | Question | Decision |
 | --- | --- | --- |
 | I8-D1 | Does a request need approval, and by whom? | **Yes.** Submitting does not move stock. Fulfilling or refusing needs `approve_inventory_material::request`. A person who holds it may approve their own request, so a one-person warehouse is not blocked |
 | I8-D2 | Stock covers only part of the request? | **Split it.** On hand becomes one internal transfer; the shortfall becomes one draft purchase order when Purchases is available and the approver may create one. Otherwise the shortfall stays on the request and is explained |
@@ -319,14 +321,13 @@ combined pick list. Validating the batch validates each delivery through
 | Column | Notes |
 | --- | --- |
 | `pick_batch_id`, `operation_id` | The delivery. Company copied from the batch |
-| unique `(operation_id)` where the batch is `draft` or `in_progress` | A delivery is in one open batch at a time. A done or cancelled batch releases it |
+| `open_operation_id` | Set to the delivery while the batch is open. Unique, so a delivery is in one open batch. Cleared with a query update when the batch is done or cancelled, so the membership hook does not put it back |
 
 **Who may join.** An outgoing delivery (`OperationType::OUTGOING`) of this
 company and this warehouse, not done and not cancelled, and not already in
 an open batch. Receipts, internal transfers and dropships stay out: this is
-a picking round for deliveries. Recommended (I6-D2): only `assigned`
-(stock reserved). A confirmed delivery that is still short is not a round
-someone can walk.
+a picking round for deliveries. I6-D2, built: only `assigned`
+(stock reserved). A confirmed delivery that is still short is refused.
 
 **Statuses**
 
@@ -348,12 +349,12 @@ progress until every one of its deliveries is done, then it becomes done.
 keeps working. The batch does not copy moves or stock.
 
 **Logistics.** No trip, vehicle or dock column. The read Logistics WP-17
-needs is `PickBatch::operations()` (and the pivot). A listener or a later
-Logistics service reads it scope-free, by the batch id or the operation id,
-and by `company_id`, the way `ShipmentFromOrder` reads an order. Inventory
-does not reference Logistics. A delivery may be in an open pick batch and
-later on a trip: the two groupings answer different questions (who walks,
-who drives) and neither blocks the other.
+needs is `PickBatch::deliveries()`: scope-free, limited to the batch's
+company, moves included. `operations()` stays company-scoped for the form.
+A listener reads `deliveries()` by the batch, the way `ShipmentFromOrder`
+reads an order. Inventory does not reference Logistics. A delivery may be
+in an open pick batch and later on a trip: the two groupings answer
+different questions (who walks, who drives) and neither blocks the other.
 
 **Who may do what**
 
@@ -373,13 +374,14 @@ company check.
 filters: warehouse, status, picker. The view lists the deliveries and a
 combined pick list: grouped by product and source location, each row naming
 the delivery and its customer. Actions: add deliveries (only eligible ones),
-start, validate, cancel. Print of the combined list is a page on this
-resource. I10 owns the delivery-slip PDF; this print is the batch's own
-list so the round can be walked without waiting for I10.
+start, validate, cancel. The pick list is shown on the batch and in a print
+view on that page. It is not its own Shield page. I10 owns the delivery-slip
+PDF; this list is the batch's own so the round can be walked without waiting
+for I10.
 
-**Open**
+**Accepted 2026-12-02** (the recommended option in each row)
 
-| ID | Question | Recommendation |
+| ID | Question | Decision |
 | --- | --- | --- |
 | I6-D1 | May one batch mix customers? | **Yes.** Same warehouse, any customers. The pick list shows which delivery and which customer each quantity is for |
 | I6-D2 | Which deliveries count as ready? | **Reserved only** (`assigned`). Short deliveries stay on the deliveries list until stock is reserved |
@@ -387,15 +389,68 @@ list so the round can be walked without waiting for I10.
 ### 7.3 Shared build rules
 
 - Migrations `2026_12_02_000005` (material requests) and `2026_12_02_000006`
-  (pick batches). The other inventory agent is adding `000003` (FIFO) and
-  `000004` (count sessions) in the main checkout. Register only these two
-  new lines in `InventoryServiceProvider::hasMigrations()`, and keep theirs
-  when both lists meet. Run support `Plugins/MigrationRegistrationTest`.
-- New resources use the split layout. Both are resources, so Shield names
-  the permissions from `resources.manage`. No new page permission unless a
-  page is added; if one is, assert `page_inventory_<page_snake>`.
+  (pick batches) are registered in `InventoryServiceProvider::hasMigrations()`.
+  The other inventory agent is adding `000003` (FIFO) and `000004` (count
+  sessions) in the main checkout. This branch does not list those two. Keep
+  all four lines when the lists meet. Support `Plugins/MigrationRegistrationTest`
+  passed on this branch.
+- Both screens are split Filament resources. Shield names the permissions
+  from `resources.manage`, including `approve` and `validate`. The pick list
+  is a view on the batch, not its own page, so there is no new
+  `page_inventory_*` permission.
 - Seven locales. User-entered notes are escaped on the way out.
 - Services are the only writers of these tables' state changes. Forms do
   not mass-assign `state`, `name`, `company_id`, `operation_id` or
   `purchase_order_id`.
+
+### 7.4 Handoff (2026-12-03)
+
+Branch `feature/inventory-i8-i6`, worktree `dekaerp-requests`. The only
+commit is `28f86b8afd` ("docs(inventory): record the material request and
+batch picking design"). The implementation and the later doc updates are
+uncommitted. Nothing is pushed or merged. No version bump.
+
+**I8.** `MaterialRequest`, `MaterialRequestLine`, `MaterialRequestState`,
+`MaterialRequests`, `MaterialRequestPolicy`, `MaterialRequestResource` and
+its form, infolist, table and pages, `MaterialRequestFactory`, migration
+`2026_12_02_000005`. Permission `approve_inventory_material::request`, plus
+the usual view, create, update and delete names. Tests:
+`inventories/tests/Feature/Workflows/MaterialRequestTest.php` (8).
+
+**I6.** `PickBatch`, `PickBatchOperation`, `PickBatchState`, `PickBatches`,
+`PickBatchPolicy`, `PickBatchResource` and its form, infolist, table and
+pages, `resources/views/pick-list.blade.php`, `PickBatchFactory`, migration
+`2026_12_02_000006`. Permission `validate_inventory_pick::batch`. The view
+page also needs `view_any_inventory_pick::batch`. Tests:
+`inventories/tests/Feature/Workflows/PickBatchTest.php` (7). Logistics reads
+`PickBatch::deliveries()` and does not share a table.
+
+Both migrations are listed in `InventoryServiceProvider::hasMigrations()`.
+Shield entries are in `inventories/config/filament-shield.php`. Seven
+locales each for the two enums, the two error files and the two Filament
+resource files.
+
+**Verification.** Database `aureuserp_testing_wp22`. Combined run of the two
+workflow files and support `Plugins/MigrationRegistrationTest`: 16 passed,
+1 failed, 64 assertions. The failure was the pick-batch page returning 403
+because the test had not granted `view_any`. After that grant, the retest
+"starts the batch from its page" passed: 1 test, 6 assertions. Pint fixed
+`MaterialRequestLine`, `PickBatch` and `MaterialRequestTest`. `php -l` on
+all 42 new locale files, no syntax errors. The screens were exercised by
+those Livewire tests, not by a browser click-through.
+
+**Outside this plugin.** `docs/change-log.md` (2026-12-02 entry),
+`CHANGELOG.md` (Unreleased, user language), `docs/planned/README.md`
+(inventory row), and `docs/logistics-plan.md` (G4, WP-17, O7: this is a
+warehouse walk, not a trip). `AGENTS.md` was not given a protected-decision
+line; this section is the record. The worktree `.env` holds a throwaway
+`APP_KEY` for page renders and is gitignored.
+
+**On merge.** Keep this branch's `000005` and `000006` and the other
+inventory branch's `000003` (FIFO) and `000004` (count sessions). Do not
+drop either list from `hasMigrations()`.
+
+**Open.** No product decision is still open. The five choices in §7.1 and
+§7.2 were accepted and built. Left for a person: commit the uncommitted
+work, review, merge, then ship. Do not push `production` from here.
 
