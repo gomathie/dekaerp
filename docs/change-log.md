@@ -8,7 +8,7 @@
 - **Trade-off / risk:** a slip printed before anything is validated lists nothing delivered, rather than the quantities still to pick. The destination column is no longer on the pick list. The unused `display_expiration_dates_on_delivery_slips` setting stays unused, so there is not a second switch.
 - **Verification actually run:** database `aureuserp_testing_wp23`. inventories `Workflows/OperationPrintLinesTest`: 2 passed, 19 assertions. The first run failed on the fixtures (the move save put the lines back to draft, and the other-company operation was still the acting company); the retest passed. Pint on the service, both print actions and the test. `php -l` on the 14 touched locale files, no syntax errors.
 - **Rollback:** revert the branch. No migration.
-- **Handoff:** `docs/planned/04-inventory-plan.md` §8.1. Branch `feature/inventory-i10-prints`. I6 should call `OperationPrintLines::rows()` per delivery after merge.
+- **Handoff:** `docs/planned/04-inventory-plan.md` §8.1. Branch `feature/inventory-i10-prints`, implementation commit `fcdfb3a7bd`. I6 should call `OperationPrintLines::rows()` per delivery after merge.
 
 ## 2026-12-02, dashboard currencies (DB-7 rules 4–6; DB-1 unavailable values)
 

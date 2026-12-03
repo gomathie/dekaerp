@@ -295,9 +295,9 @@ date the customer is meant to see.
 
 ### 8.1 Handoff (2026-12-03)
 
-Branch `feature/inventory-i10-prints`, worktree `dekaerp-prints`. Nothing
-is pushed or merged. No version bump. The user-facing note stays under
-`CHANGELOG.md` Unreleased.
+Branch `feature/inventory-i10-prints`, worktree `dekaerp-prints`.
+Implementation commit `fcdfb3a7bd`. Nothing is pushed or merged. No
+version bump. The user-facing note stays under `CHANGELOG.md` Unreleased.
 
 **What a picker and a customer see.** The existing Picking operations and
 Delivery slip buttons, on receipts, deliveries, internal transfers and
