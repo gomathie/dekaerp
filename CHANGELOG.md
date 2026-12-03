@@ -10,9 +10,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
-- **Dashboard currencies.** Totals stay in your company currency, with clear currency breakdowns and an optional USD estimate. Cash accounts show their own currency beside the company total, and amounts with missing exchange rates are left out and flagged.
-
-# CHANGELOG — v1.18.32 — 2026-12-02
+# CHANGELOG — v1.18.32 — 2026-12-03
 
 ### Features
 
@@ -23,6 +21,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Improvements
 
+- **Dashboard currencies.** Totals stay in your company currency, with clear currency breakdowns and an optional USD estimate. Cash accounts show their own currency beside the company total, and amounts with missing exchange rates are left out and flagged.
 - **Reports are easier to start.** The filters are now always open at the top of every report, and the button is called **Generate report**. Choose your filters, press it, and the figures appear.
 
 # CHANGELOG — v1.18.31 — 2026-12-02

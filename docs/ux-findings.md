@@ -402,3 +402,12 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U115 | TRACE365 (2026-12-02): on the reports the Filters button is hard to find, and "Show report" does not read as the step that makes the report | Filters always open above the table, in columns, and the button renamed "Generate report" (all report pages, one trait) | S | **Built** 2026-12-02 |
 | U114 | Receipts and attachments of Zoho-imported expenses and bills stay in Zoho (plan "Everyday flows" Z3, carried over 2026-12-02 when that plan moved to completed) | After an import is checked, a second read-only pass downloads each receipt or attachment from Zoho and attaches it to the imported entry | M | Open |
 | U113 | TRACE365 and HiTrace staff could not choose between "Supplier bills (pay later)" and "Expenses (paid now)": electricity "comes from a supplier", so it looked like a supplier bill (2026-12-02) | Name them by whether the cost is still owed ("Bills to pay", "Expenses"; "Paid expenses" for one release, then plain "Expenses" by the user's choice) and add "Record a cost", which asks "goods for stock?" and "paid already?" and opens the right form | S | **Built** 2026-12-02 |
+
+## Stock counts, FIFO and printed logos (2026-12-03, code review; no browser tool connected)
+
+| # | Seen | Proposal | Effort | Status |
+|---|---|---|---|---|
+| U117 | Stock counts: after **Submit**, the counter cannot see which lines differ most from the expected quantity until the reviewer opens the count | A "Differences" view on the count, sorted by value of the difference, for the person who applies it | S | Open |
+| U118 | FIFO: the product category's **Costing** choice gives no hint that stock already on hand becomes the first batch at today's average cost | One line of help under the field saying what happens to stock on hand when the choice changes | S | Open |
+| U119 | 4 of 7 production companies print invoices and orders with no logo; nothing told them a logo was missing | "Add your company logo" in Needs attention for whoever may edit the company, linking to the company page | S | Built 2026-12-03 (`feature/document-logos`) |
+| U120 | Purchase orders, requests for quotation and purchase agreements printed on an older plain layout with no logo, unlike invoices and quotations | Print them on the shared document layout, with the company logo and the Taxes column only when a line is taxed | M | Built 2026-12-03 (`feature/document-logos`) |
