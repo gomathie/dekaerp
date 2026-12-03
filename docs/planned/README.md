@@ -13,6 +13,7 @@ When work on one begins, mark its status "in progress" here and in the plan.
 | 5 | [Payroll](05-payroll.md) | Multi-country payroll (Ghana, Zambia; Congo pending) | Planning only; all decisions made (DP-13 to DP-18 settled 2026-11-11). Needed by the pilots but the largest plan |
 | 6 | [CRM](06-crm-plan.md) | Phased port of upstream's core (leads, pipeline, teams, won/lost, quotation link) | Decisions accepted 2026-11-11. Waits for upstream CRM to be stable |
 | 7 | [Point of Sale](07-pos-extraction-plan.md) | Point of Sale from upstream | Planning only; first-version scope decided 2026-11-11. Least needed (user, 2026-11-13). Counter sales are partly covered in production (since 2026-11-22): "New direct sale" (walk-in customer, paid now, order and delivery in one save) and a printed receipt |
+| 8 | [GRA E-VAT integration](08-gra-e-vat-plan.md) | Ghana certified invoices (QR, signature) through GRA's VSDC; opt-in per company, never required of unregistered taxpayers | Planning; drafted 2026-12-03, decisions D-GRA-1..12 accepted as recommended the same day; GRA questions Q-GRA-1..10 open |
 
 Moved to completed 2026-12-02 (user: "the landing page is not here ... update to
 done and check all the others"): Landing page brief (was #7; its work lives in
