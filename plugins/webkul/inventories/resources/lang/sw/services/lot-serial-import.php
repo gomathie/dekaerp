@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'errors' => [
+        'already-in-stock'       => 'Nambari ya mfululizo ya :line tayari ipo stoo.',
+        'below-picked-quantity'  => 'Uingizaji wa :line ni chini ya kiasi kilichochaguliwa kwenye stakabadhi.',
+        'closed'                 => 'Stakabadhi :line imefungwa.',
+        'company'                => 'Bidhaa ya :line si ya kampuni ya stakabadhi hii.',
+        'conflicting-expiration' => 'Kundi la :line lina tarehe tofauti za mwisho wa matumizi.',
+        'duplicate'              => 'Nambari imejirudia kwa :line.',
+        'duplicate-existing'     => 'Nambari ya :line tayari ipo kwenye stakabadhi hii.',
+        'empty'                  => 'Weka angalau nambari moja ya kundi au mfululizo kwa :line.',
+        'expiration-date'        => 'Tarehe ya mwisho wa matumizi si sahihi kwa :line. Tumia YYYY-MM-DD.',
+        'file-size'              => 'Faili ya :line imezidi kikomo cha 2 MiB.',
+        'file-type'              => 'Faili ya :line lazima iwe CSV, XLS au XLSX sahihi.',
+        'formula'                => 'Fomula haziruhusiwi kwa :line.',
+        'headings'               => 'Faili ya :line lazima iwe na vichwa number, quantity na expiration_date.',
+        'line-not-found'         => 'Chagua mstari unaofuatiliwa wa stakabadhi hii.',
+        'lot-creation-disabled'  => 'Kundi au mfululizo wa :line haupo na aina hii ya stakabadhi haiwezi kuunda.',
+        'max-rows'               => 'Uingizaji wa :line una kikomo cha mistari 500 yenye data.',
+        'not-allowed'            => 'Huna ruhusa ya kusasisha stakabadhi :line.',
+        'not-receipt'            => 'Mstari :line si wa stakabadhi inayoingia.',
+        'one-source'             => 'Bandika mistari au pakia faili kwa :line, si vyote viwili.',
+        'receipt-company'        => 'Stakabadhi :line haiko kwenye kampuni inayotumika sasa.',
+        'row'                    => 'Data ya kundi au mfululizo si sahihi kwa :line.',
+        'row-number'             => '(mstari :row)',
+        'serial-quantity'        => 'Kiasi cha nambari ya mfululizo ya :line lazima kiwe 1.',
+        'tracking-disabled'      => 'Ufuatiliaji wa kundi na mfululizo umezimwa kwa :line.',
+        'unreadable'             => 'Faili ya :line haikuweza kusomwa.',
+        'untracked'              => 'Mstari :line hautumii ufuatiliaji wa kundi au mfululizo.',
+    ],
+];

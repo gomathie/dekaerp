@@ -10,6 +10,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+- **Import lot and serial numbers on a receipt.** Paste a list or upload a spreadsheet, download a template, and add supplier numbers to the selected receipt line. Existing numbers stay in place. The import allows over-receipt and shows how far the received quantity is above plan.
 - **Dashboard currencies.** Totals stay in your company currency, with clear currency breakdowns and an optional USD estimate. Cash accounts show their own currency beside the company total, and amounts with missing exchange rates are left out and flagged.
 
 # CHANGELOG — v1.18.32 — 2026-12-02

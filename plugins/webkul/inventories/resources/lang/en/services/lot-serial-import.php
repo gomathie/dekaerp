@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'errors' => [
+        'already-in-stock'       => 'Serial :line is already in stock.',
+        'below-picked-quantity'  => 'Import for :line is below the quantity already picked on the receipt.',
+        'closed'                 => 'Receipt :line is closed.',
+        'company'                => 'The product for :line does not belong to this receipt company.',
+        'conflicting-expiration' => 'Lot :line has conflicting expiration dates.',
+        'duplicate'              => 'Duplicate number for :line.',
+        'duplicate-existing'     => 'Number for :line is already on this receipt.',
+        'empty'                  => 'Enter at least one lot or serial number for :line.',
+        'expiration-date'        => 'Invalid expiration date for :line. Use YYYY-MM-DD.',
+        'file-size'              => 'The file for :line exceeds the 2 MiB limit.',
+        'file-type'              => 'The file for :line must be a valid CSV, XLS, or XLSX spreadsheet.',
+        'formula'                => 'Formula values are not allowed for :line.',
+        'headings'               => 'The file for :line must have the headings number, quantity, expiration_date.',
+        'line-not-found'         => 'Choose a tracked receipt line belonging to this receipt.',
+        'lot-creation-disabled'  => 'The lot or serial number for :line does not exist and this receipt type cannot create it.',
+        'max-rows'               => 'The import for :line is limited to 500 non-empty rows.',
+        'not-allowed'            => 'You are not allowed to update receipt :line.',
+        'not-receipt'            => 'Line :line is not on an incoming receipt.',
+        'one-source'             => 'Enter pasted rows or upload a file for :line, but not both.',
+        'row'                    => 'Invalid lot or serial data for :line.',
+        'row-number'             => '(row :row)',
+        'receipt-company'        => 'Receipt :line is outside the active company.',
+        'serial-quantity'        => 'Serial number for :line must have quantity 1.',
+        'tracking-disabled'      => 'Lot and serial tracking is disabled for :line.',
+        'unreadable'             => 'The file for :line could not be read.',
+        'untracked'              => 'Line :line does not use lot or serial tracking.',
+    ],
+];
