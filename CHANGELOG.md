@@ -10,6 +10,16 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.33 — 2026-12-03
+
+### Features
+
+- **Material requests.** In Inventory, under Transfers, someone can ask for products for a location. An approver sends what is in stock as an internal transfer and, when Purchases is available, prepares a draft purchase order for the rest.
+- **Batch picking.** Several ready deliveries from the same warehouse can be picked together. One pick list shows each delivery and its customer. Validating the batch validates those deliveries.
+- **Pick list and delivery slip.** The pick list now shows the shelf, and the lot or serial with its expiry date, in shelf order. The delivery slip shows the lots that were delivered and their expiry dates. It does not show internal shelf names.
+- **Import lot and serial numbers on a receipt.** Paste a list or upload a spreadsheet, download a template, and add supplier numbers to the selected receipt line. Existing numbers stay in place. The import allows over-receipt and shows how far the received quantity is above plan.
+- **Your logo on purchase orders.** Purchase orders, requests for quotation and purchase agreements now print on the same layout as invoices and quotations, with your company logo, and show a Taxes column only when a line is taxed. If your company has no logo yet, **Needs attention** on the Overview reminds whoever can edit the company and links to where you add it.
+
 # CHANGELOG — v1.18.32 — 2026-12-03
 
 ### Features

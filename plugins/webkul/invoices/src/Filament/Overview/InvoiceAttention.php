@@ -8,6 +8,8 @@ use Webkul\Account\Enums\MoveType;
 use Webkul\Invoice\Filament\Clusters\Customers\Resources\InvoiceResource;
 use Webkul\Invoice\Filament\Clusters\Vendors\Resources\BillResource;
 use Webkul\Invoice\Models\Invoice;
+use Webkul\Partner\Models\Partner;
+use Webkul\Security\Filament\Resources\CompanyResource;
 use Webkul\Support\Filament\DashboardAccess;
 
 /**
@@ -79,7 +81,49 @@ class InvoiceAttention
                 'url'   => $billUrl,
                 'tone'  => 'info',
             ],
+            ...static::missingLogo(),
         ];
+    }
+
+    /**
+     * "Add your company logo" (user, 2026-12-03: logos on documents, like
+     * Zoho). 4 of 7 production companies printed without one and nothing
+     * told them. Shown only to someone who may open the company's edit page,
+     * the only person who can act on it: asked through that page's own rule
+     * (`CompanyResource::canEdit()`), so the link never leads to a refusal.
+     * The logo is the company contact's picture, which
+     * `PrintedDocument::logo()` prints.
+     *
+     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     */
+    protected static function missingLogo(): array
+    {
+        $company = current_company();
+
+        if (! $company || ! auth()->check() || ! class_exists(CompanyResource::class)) {
+            return [];
+        }
+
+        $record = CompanyResource::getModel()::query()->find($company->getKey());
+
+        if (! $record || ! CompanyResource::canEdit($record)) {
+            return [];
+        }
+
+        // Read past the scopes by the company's own key: the company's contact
+        // may be filed under the company itself, which a scoped read can miss.
+        $logo = Partner::withoutGlobalScopes()->whereKey($company->partner_id)->value('avatar');
+
+        if (filled($logo)) {
+            return [];
+        }
+
+        return [[
+            'label' => __('invoices::filament/pages/overview.attention.missing-logo'),
+            'count' => 1,
+            'url'   => CompanyResource::getUrl('edit', ['record' => $record]),
+            'tone'  => 'info',
+        ]];
     }
 
     /**

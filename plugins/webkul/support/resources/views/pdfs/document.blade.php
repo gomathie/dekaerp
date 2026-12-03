@@ -18,6 +18,11 @@
     // The rich-text editor saves an empty note as "<p></p>": that printed a
     // "Notes" heading with nothing under it.
     $hasNotes = trim(strip_tags((string) ($document['notes'] ?? ''))) !== '';
+    // Purchase documents keep a Taxes column when a line carries a tax
+    // (TRACE365, user 2026-11-30); invoices and quotations list taxes in the
+    // totals instead and leave it off.
+    $showTaxes = ! empty($document['show_taxes']);
+    $columnCount = 5 + ($document['show_discount'] ? 1 : 0) + ($showTaxes ? 1 : 0);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
@@ -159,6 +164,10 @@
                     <th class="end" style="width: 9%;">{{ $labels('columns.discount') }}</th>
                 @endif
 
+                @if ($showTaxes)
+                    <th style="width: 13%;">{{ $labels('columns.taxes') }}</th>
+                @endif
+
                 <th class="end" style="width: 17%;">{{ $labels('columns.amount') }}</th>
             </tr>
         </thead>
@@ -187,11 +196,15 @@
                         <td class="end">{{ $line['discount'] }}</td>
                     @endif
 
+                    @if ($showTaxes)
+                        <td>{{ $line['taxes'] ?? '' }}</td>
+                    @endif
+
                     <td class="end">{{ $line['amount'] }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $document['show_discount'] ? 6 : 5 }}" class="muted">{{ $labels('no-lines') }}</td>
+                    <td colspan="{{ $columnCount }}" class="muted">{{ $labels('no-lines') }}</td>
                 </tr>
             @endforelse
         </tbody>

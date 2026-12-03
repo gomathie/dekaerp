@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'errors' => [
+        'already-in-stock'       => 'O número de série de :line já está em estoque.',
+        'below-picked-quantity'  => 'A importação de :line é menor que a quantidade já separada no recebimento.',
+        'closed'                 => 'O recebimento :line está fechado.',
+        'company'                => 'O produto de :line não pertence à empresa deste recebimento.',
+        'conflicting-expiration' => 'O lote de :line tem datas de validade diferentes.',
+        'duplicate'              => 'Número duplicado para :line.',
+        'duplicate-existing'     => 'O número de :line já está neste recebimento.',
+        'empty'                  => 'Informe ao menos um número de lote ou série para :line.',
+        'expiration-date'        => 'Data de validade inválida para :line. Use AAAA-MM-DD.',
+        'file-size'              => 'O arquivo de :line excede o limite de 2 MiB.',
+        'file-type'              => 'O arquivo de :line deve ser uma planilha CSV, XLS ou XLSX válida.',
+        'formula'                => 'Fórmulas não são permitidas para :line.',
+        'headings'               => 'O arquivo de :line deve conter number, quantity e expiration_date.',
+        'line-not-found'         => 'Selecione uma linha rastreável deste recebimento.',
+        'lot-creation-disabled'  => 'O lote ou série de :line não existe e este tipo de recebimento não pode criá-lo.',
+        'max-rows'               => 'A importação de :line está limitada a 500 linhas preenchidas.',
+        'not-allowed'            => 'Você não tem permissão para atualizar o recebimento :line.',
+        'not-receipt'            => 'A linha :line não pertence a um recebimento de entrada.',
+        'one-source'             => 'Cole as linhas ou envie um arquivo para :line, mas não ambos.',
+        'receipt-company'        => 'O recebimento :line não pertence à empresa ativa.',
+        'row'                    => 'Dados de lote ou série inválidos para :line.',
+        'row-number'             => '(linha :row)',
+        'serial-quantity'        => 'O número de série de :line deve ter quantidade 1.',
+        'tracking-disabled'      => 'O rastreamento de lote e série está desativado para :line.',
+        'unreadable'             => 'Não foi possível ler o arquivo de :line.',
+        'untracked'              => 'A linha :line não usa rastreamento de lote ou série.',
+    ],
+];

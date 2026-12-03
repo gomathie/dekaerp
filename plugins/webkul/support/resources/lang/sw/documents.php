@@ -2,12 +2,15 @@
 
 return [
     'titles' => [
-        'invoice'     => 'Ankara',
-        'bill'        => 'Bili',
-        'credit-note' => 'Hati ya mkopo',
-        'refund'      => 'Marejesho',
-        'quotation'   => 'Nukuu ya bei',
-        'sales-order' => 'Oda ya mauzo',
+        'invoice'               => 'Ankara',
+        'bill'                  => 'Bili',
+        'credit-note'           => 'Hati ya mkopo',
+        'refund'                => 'Marejesho',
+        'quotation'             => 'Nukuu ya bei',
+        'sales-order'           => 'Oda ya mauzo',
+        'purchase-order'        => 'Oda ya ununuzi',
+        'request-for-quotation' => 'Ombi la nukuu ya bei',
+        'purchase-agreement'    => 'Makubaliano ya ununuzi',
     ],
 
     'statuses' => [
@@ -23,6 +26,7 @@ return [
         'rate'     => 'Bei',
         'discount' => 'Punguzo',
         'amount'   => 'Kiasi',
+        'taxes'    => 'Kodi',
     ],
 
     'bill-to'           => 'Mlipaji',

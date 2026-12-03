@@ -27,5 +27,9 @@ return [
         'product-barcode'     => 'Msimbopau wa bidhaa',
         'lot-serial-number'   => 'Nambari ya kundi/mfululizo',
         'lot-serial'          => 'Kundi/Mfululizo:',
+        'source-location'     => 'Mahali',
+        'expiry'              => 'Muda wa kuisha',
+        'not-reserved'        => 'Haijahifadhiwa',
+        'nothing-delivered'   => 'Hakuna kilichowasilishwa bado.',
     ],
 ];
