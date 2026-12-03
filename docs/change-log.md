@@ -18,7 +18,7 @@
 - **Verification actually run:** inventories
   `Workflows/OperationPrintLinesTest` on `aureuserp_testing_claude13`.
   The new test is "prints the company logo on the pick list and the delivery
-  slip". Results are in the release entry.
+  slip". Result: 3 passed, 23 assertions (444 s).
 - **Rollback:** revert the two view changes. There is no migration.
 
 ## 2026-12-03, v1.18.33 release (I8/I6 material requests and batch picking, I10, I11, logos)
