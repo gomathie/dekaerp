@@ -2,12 +2,15 @@
 
 return [
     'titles' => [
-        'invoice'     => 'Invoice',
-        'bill'        => 'Bill',
-        'credit-note' => 'Credit note',
-        'refund'      => 'Refund',
-        'quotation'   => 'Quotation',
-        'sales-order' => 'Sales order',
+        'invoice'               => 'Invoice',
+        'bill'                  => 'Bill',
+        'credit-note'           => 'Credit note',
+        'refund'                => 'Refund',
+        'quotation'             => 'Quotation',
+        'sales-order'           => 'Sales order',
+        'purchase-order'        => 'Purchase order',
+        'request-for-quotation' => 'Request for quotation',
+        'purchase-agreement'    => 'Purchase agreement',
     ],
 
     'statuses' => [
@@ -23,6 +26,7 @@ return [
         'rate'     => 'Rate',
         'discount' => 'Disc.',
         'amount'   => 'Amount',
+        'taxes'    => 'Taxes',
     ],
 
     'bill-to'           => 'Bill to',

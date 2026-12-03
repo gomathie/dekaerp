@@ -2,12 +2,15 @@
 
 return [
     'titles' => [
-        'invoice'     => 'Fatura',
-        'bill'        => 'Fatura de fornecedor',
-        'credit-note' => 'Nota de crédito',
-        'refund'      => 'Reembolso',
-        'quotation'   => 'Cotação',
-        'sales-order' => 'Pedido de venda',
+        'invoice'               => 'Fatura',
+        'bill'                  => 'Fatura de fornecedor',
+        'credit-note'           => 'Nota de crédito',
+        'refund'                => 'Reembolso',
+        'quotation'             => 'Cotação',
+        'sales-order'           => 'Pedido de venda',
+        'purchase-order'        => 'Pedido de compra',
+        'request-for-quotation' => 'Solicitação de cotação',
+        'purchase-agreement'    => 'Acordo de compra',
     ],
 
     'statuses' => [
@@ -23,6 +26,7 @@ return [
         'rate'     => 'Preço',
         'discount' => 'Desc.',
         'amount'   => 'Valor',
+        'taxes'    => 'Impostos',
     ],
 
     'bill-to'           => 'Faturar para',

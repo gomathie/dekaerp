@@ -2,12 +2,15 @@
 
 return [
     'titles' => [
-        'invoice'     => 'Счёт',
-        'bill'        => 'Счёт поставщика',
-        'credit-note' => 'Кредит-нота',
-        'refund'      => 'Возврат',
-        'quotation'   => 'Коммерческое предложение',
-        'sales-order' => 'Заказ на продажу',
+        'invoice'               => 'Счёт',
+        'bill'                  => 'Счёт поставщика',
+        'credit-note'           => 'Кредит-нота',
+        'refund'                => 'Возврат',
+        'quotation'             => 'Коммерческое предложение',
+        'sales-order'           => 'Заказ на продажу',
+        'purchase-order'        => 'Заказ на закупку',
+        'request-for-quotation' => 'Запрос коммерческого предложения',
+        'purchase-agreement'    => 'Соглашение о закупке',
     ],
 
     'statuses' => [
@@ -23,6 +26,7 @@ return [
         'rate'     => 'Цена',
         'discount' => 'Скидка',
         'amount'   => 'Сумма',
+        'taxes'    => 'Налоги',
     ],
 
     'bill-to'           => 'Плательщик',

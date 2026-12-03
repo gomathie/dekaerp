@@ -2,12 +2,15 @@
 
 return [
     'titles' => [
-        'invoice'     => 'Facture',
-        'bill'        => 'Facture fournisseur',
-        'credit-note' => 'Avoir',
-        'refund'      => 'Remboursement',
-        'quotation'   => 'Devis',
-        'sales-order' => 'Bon de commande',
+        'invoice'               => 'Facture',
+        'bill'                  => 'Facture fournisseur',
+        'credit-note'           => 'Avoir',
+        'refund'                => 'Remboursement',
+        'quotation'             => 'Devis',
+        'sales-order'           => 'Bon de commande',
+        'purchase-order'        => 'Bon de commande fournisseur',
+        'request-for-quotation' => 'Demande de prix',
+        'purchase-agreement'    => 'Accord d’achat',
     ],
 
     'statuses' => [
@@ -23,6 +26,7 @@ return [
         'rate'     => 'Prix',
         'discount' => 'Remise',
         'amount'   => 'Montant',
+        'taxes'    => 'Taxes',
     ],
 
     'bill-to'           => 'Facturer à',
