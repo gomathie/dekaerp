@@ -14,4 +14,7 @@ return [
     'late-receipts'    => '{1} 1 réception en retard|[2,*] :count réceptions en retard',
     'late-deliveries'  => '{1} 1 livraison en retard|[2,*] :count livraisons en retard',
     'no-warehouse'     => 'Aucun entrepôt : créez-en un pour enregistrer le stock',
+
+    'lots-expiring' => '{1} 1 lot a atteint sa date d’alerte|[2,*] :count lots ont atteint leur date d’alerte',
+    'lots-expired'  => '{1} 1 lot expiré|[2,*] :count lots expirés',
 ];

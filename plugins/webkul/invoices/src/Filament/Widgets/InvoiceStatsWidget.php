@@ -45,6 +45,7 @@ class InvoiceStatsWidget extends BaseWidget
                 'primary',
                 fn (?Carbon $start, ?Carbon $end): Builder => $this->customerInvoicesNet($start, $end),
                 money: true,
+                rateColumn: 'invoice_currency_rate',
             ),
             $this->buildStat(
                 __('invoices::filament/widgets/invoice-dashboard.invoice-stats.count'),

@@ -12,6 +12,7 @@ use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\VendorResource;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\GuardsPurchaseDashboardWidget;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\HasPurchaseDashboardFilters;
 use Webkul\Support\Filament\Concerns\HasDashboardEmptyState;
+use Webkul\Support\Filament\DashboardCurrency;
 
 class TopVendorsWidget extends BaseWidget
 {
@@ -50,14 +51,20 @@ class TopVendorsWidget extends BaseWidget
     protected function getTableQuery(): Builder
     {
         // Spend only: a quote or a cancelled order is not money spent (DB-2).
-        return $this->confirmedPurchaseOrders()
-            ->leftJoin('partners_partners', 'partners_partners.id', '=', 'purchases_orders.partner_id')
+        $query = $this->confirmedPurchaseOrders()
+            ->leftJoin('partners_partners', 'partners_partners.id', '=', 'purchases_orders.partner_id');
+
+        DashboardCurrency::joinCompany($query, 'purchases_orders');
+
+        $amount = DashboardCurrency::storedCompanyAmountSql('purchases_orders', 'total_cc_amount');
+
+        return $query
             ->groupBy('partners_partners.id', 'partners_partners.name')
             ->selectRaw('COALESCE(partners_partners.id, 0) as id')
             ->addSelect('partners_partners.name as name')
             ->selectRaw('COUNT(purchases_orders.id) as orders_count')
-            ->selectRaw('SUM(purchases_orders.total_cc_amount) as total_spent')
-            ->havingRaw('SUM(purchases_orders.total_cc_amount) > 0')
+            ->selectRaw("SUM({$amount}) as total_spent")
+            ->havingRaw("SUM({$amount}) > 0")
             ->orderByDesc('total_spent')
             ->limit(5);
     }
@@ -76,7 +83,7 @@ class TopVendorsWidget extends BaseWidget
                 ->alignEnd(),
             Tables\Columns\TextColumn::make('total_spent')
                 ->label(__('purchases::filament/admin/widgets/purchase-dashboard.top-vendors.columns.amount'))
-                ->formatStateUsing(fn ($state) => money($state ?? 0, $this->dashboardCurrency()))
+                ->formatStateUsing(fn ($state): string => DashboardCurrency::displayMoney((float) ($state ?? 0), $this->dashboardFilters()))
                 ->weight(FontWeight::Bold)
                 ->alignEnd(),
         ];

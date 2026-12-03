@@ -117,7 +117,7 @@ class SalesDashboard extends BaseDashboard
                         ->preload()
                         ->options(fn () => Category::pluck('name', 'id')),
                     ...static::sectionFilterFields(),
-                ]),
+                ], showUsd: true),
             ]);
     }
 

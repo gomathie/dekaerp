@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Webkul\Purchase\Enums\OrderState;
 use Webkul\Purchase\Models\OrderLine;
 use Webkul\Purchase\Models\PurchaseOrder;
+use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Filament\DashboardPeriod;
 
 trait HasPurchaseDashboardFilters
@@ -133,6 +134,6 @@ trait HasPurchaseDashboardFilters
 
     protected function dashboardCurrency(): ?string
     {
-        return current_company()?->currency?->name;
+        return DashboardCurrency::displayCurrencyName($this->pageFilters ?? []);
     }
 }

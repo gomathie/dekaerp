@@ -118,4 +118,18 @@ return [
             ],
         ],
     ],
+
+    'expiry' => [
+        'title'           => 'Datas de validade',
+        'description'     => 'Se ficarem vazias, são calculadas pelo produto: a validade a partir do dia em que o lote é recebido e as outras tantos dias antes.',
+        'expiration-date' => 'Data de validade',
+        'use-date'        => 'Consumir de preferência antes',
+        'removal-date'    => 'Data de retirada',
+        'alert-date'      => 'Data de alerta',
+
+        'views' => [
+            'expiring' => 'Vencendo em breve',
+            'expired'  => 'Vencidos',
+        ],
+    ],
 ];

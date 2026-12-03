@@ -36,4 +36,18 @@ return [
             'plain-body' => 'No se pudo preparar este pago. Nuestro equipo ha sido avisado. Inténtelo de nuevo en un momento o contacte con soporte.',
         ],
     ],
+
+    'bank-charges' => [
+        'label'   => 'Comisiones bancarias',
+        'helper'  => 'Lo que retuvo el banco. El importe de arriba es lo que pagó el cliente; la factura queda saldada y las comisiones se registran como gasto.',
+        'account' => 'Cuenta de comisiones bancarias',
+        'line'    => 'Comisiones bancarias',
+
+        'errors' => [
+            'received-only' => 'Las comisiones bancarias aplican a cobros de clientes.',
+            'full-only'     => 'Las comisiones bancarias requieren un pago que salde la factura (:due). Registre un pago parcial sin comisiones.',
+            'too-large'     => 'Las comisiones deben ser menores que el importe pagado.',
+            'account'       => 'Elija una cuenta de gastos de la empresa para las comisiones bancarias.',
+        ],
+    ],
 ];

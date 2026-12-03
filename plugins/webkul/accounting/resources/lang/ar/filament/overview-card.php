@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'cash-account-line' => ':account: :amount بعملة الحساب؛ إجمالي الشركة: :companyAmount (:companyCurrency)',
     'label'             => 'المحاسبة',
     'cash'              => 'النقد في البنك (المسوّى)',
     'cash-hint'         => 'المبالغ المسوّاة فقط: تُحتسب الدفعة إلى البنك بعد مطابقتها بسطر من الكشف.',

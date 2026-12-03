@@ -17,9 +17,9 @@ return [
     ],
 
     'on-demand' => [
-        'show'             => 'Mostrar informe',
-        'heading'          => 'Elija qué ver y muestre el informe',
-        'description'      => 'Indique el período y los demás filtros arriba, elija una agrupación si la necesita y pulse Mostrar informe. Exporte a Excel o PDF una vez mostrado.',
-        'form-description' => 'Indique el período y los demás filtros arriba y pulse Mostrar informe. Exporte a Excel o PDF una vez mostrado. Al cambiar un filtro, vuelva a mostrarlo.',
+        'show'             => 'Generar informe',
+        'heading'          => 'Elija sus filtros y genere el informe',
+        'description'      => 'Indique el período y los demás filtros arriba, elija una agrupación si la necesita y pulse Generar informe. Exporte a Excel o PDF una vez generado.',
+        'form-description' => 'Indique el período y los demás filtros arriba y pulse Generar informe. Exporte a Excel o PDF una vez generado. Al cambiar un filtro, vuelva a generarlo.',
     ],
 ];

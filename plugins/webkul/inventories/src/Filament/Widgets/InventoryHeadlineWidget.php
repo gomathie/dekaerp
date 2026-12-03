@@ -5,13 +5,16 @@ namespace Webkul\Inventory\Filament\Widgets;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Route;
 use Webkul\Inventory\Enums\LocationType;
 use Webkul\Inventory\Enums\OperationState;
 use Webkul\Inventory\Enums\OperationType as OperationTypeEnum;
 use Webkul\Inventory\Filament\Clusters\Configurations\Resources\WarehouseResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\DeliveryResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\ReceiptResource;
+use Webkul\Inventory\Filament\Clusters\Products\Resources\LotResource;
 use Webkul\Inventory\Filament\Pages\Overview;
+use Webkul\Inventory\Models\Lot;
 use Webkul\Inventory\Models\Operation;
 use Webkul\Inventory\Models\OrderPoint;
 use Webkul\Inventory\Models\ProductQuantity;
@@ -58,7 +61,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
     public static function attention(): array
     {
         if (! DeliveryResource::canViewAny()) {
-            return [...static::warehouseAttention(), ...static::lateAttention()];
+            return [...static::warehouseAttention(), ...static::lateAttention(), ...static::expiryAttention()];
         }
 
         $ready = Operation::query()
@@ -73,7 +76,46 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
             'tone'  => 'warning',
         ]];
 
-        return [...static::warehouseAttention(), ...$items, ...static::lateAttention()];
+        return [...static::warehouseAttention(), ...$items, ...static::lateAttention(), ...static::expiryAttention()];
+    }
+
+    /**
+     * Lots nearing or past expiry in Needs attention (I7, user 2026-12-02),
+     * counted only where stock is still on hand, linking to the Lots list's
+     * Expiring soon and Expired views. One rule each (Lot scopes). Only for
+     * someone who may open the Lots list.
+     *
+     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     */
+    protected static function expiryAttention(): array
+    {
+        // Why: LotResource registers its routes only while lots are switched
+        // on (isDiscovered()), and the route cache keeps whatever was true when
+        // it was built. canViewAny() does not know that, so getUrl() threw and
+        // every dashboard answered 500 (v1.18.32, Sentry DEKAERP-2J/2K). No
+        // route means no Lots list to send anyone to.
+        if (! Route::has(LotResource::getRouteBaseName().'.index') || ! LotResource::canViewAny()) {
+            return [];
+        }
+
+        $onHand = fn (Builder $query): Builder => $query->whereHas('quantities', fn (Builder $quantities) => $quantities
+            ->where('quantity', '>', 0)
+            ->whereHas('location', fn (Builder $location) => $location->where('type', LocationType::INTERNAL)));
+
+        $items = [];
+
+        foreach ([['expiring', 'expiringSoon', 'lots-expiring', 'warning'], ['expired', 'expired', 'lots-expired', 'danger']] as [$view, $scope, $key, $tone]) {
+            $count = Lot::query()->{$scope}()->where($onHand)->count();
+
+            $items[] = [
+                'label' => trans_choice("inventories::filament/widgets/inventory-headline.{$key}", $count, ['count' => $count]),
+                'count' => $count,
+                'url'   => LotResource::getUrl('index', ['activeTableView' => $view]),
+                'tone'  => $tone,
+            ];
+        }
+
+        return $items;
     }
 
     /**
