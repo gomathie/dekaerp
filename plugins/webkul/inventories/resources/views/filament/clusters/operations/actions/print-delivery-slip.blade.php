@@ -111,6 +111,12 @@
             <!-- Header Section -->
             <div class="header">
                 <div class="left-info">
+                    @php
+                        $companyLogo = \Webkul\Support\Support\PrintedDocument::logo($record->company);
+                    @endphp
+                    @if ($companyLogo)
+                        <img src="{{ $companyLogo }}" alt="{{ $record->company->name }}" style="max-height: 64px; max-width: 210px; margin-bottom: 8px;">
+                    @endif
                     <div style="font-size: 28px; color: #1a4587; margin-bottom: 10px;">{{ $record->company->name }}</div>
 
                     @if ($record->company->partner)

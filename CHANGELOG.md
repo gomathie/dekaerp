@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.34 — 2026-12-03
+
+### Improvements
+
+- **Your logo on the pick list and delivery slip.** Pick lists and delivery slips now show your company logo above the company name, like invoices and purchase orders.
+- **Invoice and credit note numbers without slashes.** New invoices are numbered like INV-2026-00018 and credit notes like RINV-2026-00002, instead of INV/2026/00018. Existing documents keep their numbers. You can change the format under Settings → Sequences.
+
 # CHANGELOG — v1.18.33 — 2026-12-03
 
 ### Features
