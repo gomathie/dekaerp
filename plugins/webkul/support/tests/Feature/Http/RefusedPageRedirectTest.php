@@ -4,6 +4,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -18,7 +19,7 @@ require_once __DIR__.'/../../Helpers/TestBootstrapHelper.php';
  * now lands on the dashboard with a notice. Access is still refused; only
  * where the refusal is shown changes.
  */
-function renderRefusal(Throwable $e, string $path, string $method = 'GET', array $headers = []): Symfony\Component\HttpFoundation\Response
+function renderRefusal(Throwable $e, string $path, string $method = 'GET', array $headers = []): Response
 {
     $request = Request::create($path, $method, server: collect($headers)->mapWithKeys(fn ($v, $k) => ['HTTP_'.strtoupper(str_replace('-', '_', $k)) => $v])->all());
 
