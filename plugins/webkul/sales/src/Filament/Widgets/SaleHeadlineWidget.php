@@ -15,6 +15,7 @@ use Webkul\Sale\Filament\Pages\SalesDashboard;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Webkul\Sale\Models\Order;
 use Webkul\Support\Filament\Concerns\BuildsDashboardStats;
+use Webkul\Support\Filament\DashboardCurrency;
 
 /**
  * The Sales card in the Overview's "At a glance" row (user, 2026-11-11).
@@ -136,8 +137,6 @@ class SaleHeadlineWidget extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $currency = current_company()?->currency?->name;
-
         $revenue = $this->revenueBetween();
 
         // Trend against the period of the same length just before (user,
@@ -152,8 +151,18 @@ class SaleHeadlineWidget extends StatsOverviewWidget
         // owns them, and only for someone that widget admits.
         $middle = $this->borrowedStats(SaleStatsOverview::class, [1, 3]);
 
+        $showUsd = (bool) (($this->pageFilters ?? [])['show_usd'] ?? false);
+        $missingCurrencies = DashboardCurrency::missingRateCurrencies($this->invoicedSales(), 'accounts_account_moves', 'invoice_currency_rate');
+        $currencySplit = $this->revenueCurrencies();
+        $description = implode(' · ', array_filter([
+            count($currencySplit) > 1 ? __('support::filament/dashboard.by-currency', ['amounts' => implode(' · ', $currencySplit)]) : null,
+            DashboardCurrency::estimateLabel($this->pageFilters ?? []),
+            DashboardCurrency::missingRateWarning($missingCurrencies),
+            DashboardCurrency::unavailableEstimateWarning($this->pageFilters ?? []),
+        ]));
+
         return [
-            Stat::make(__('invoices::filament/pages/overview.headline.revenue'), compact_money($revenue, $currency))
+            Stat::make(__('invoices::filament/pages/overview.headline.revenue'), DashboardCurrency::displayMoney($revenue, $this->pageFilters ?? []))
                 ->url(OrderResource::canViewAny() ? OrderResource::getUrl('index') : null)
                 ->icon('heroicon-o-banknotes')
                 // The trend as a pill with its arrow (DB-9, 2026-11-24).
@@ -164,7 +173,10 @@ class SaleHeadlineWidget extends StatsOverviewWidget
                     $trendColor,
                     // Name the compared dates, as the module dashboards do (U70):
                     // "vs previous period" did not say which period.
-                    __('support::support.trend.vs', ['range' => $this->baselineLabel()]),
+                    implode(' · ', array_filter([
+                        __('support::support.trend.vs', ['range' => $this->baselineLabel()]),
+                        $description !== '' ? $description : null,
+                    ])),
                 ))
                 ->chart($this->dailyRevenue())
                 ->color('success')
@@ -202,6 +214,13 @@ class SaleHeadlineWidget extends StatsOverviewWidget
 
         $conversion = $this->conversionRate();
         $previousConversion = $this->conversionRate($previousStart, $previousEnd);
+        $revenueCurrencies = $this->revenueCurrencies();
+        $revenueDetail = implode(' · ', array_filter([
+            count($revenueCurrencies) > 1 ? __('support::filament/dashboard.by-currency', ['amounts' => implode(' · ', $revenueCurrencies)]) : null,
+            DashboardCurrency::estimateLabel($filters),
+            DashboardCurrency::missingRateWarning(DashboardCurrency::missingRateCurrencies($this->invoicedSales(), 'accounts_account_moves', 'invoice_currency_rate')),
+            DashboardCurrency::unavailableEstimateWarning($filters),
+        ]));
 
         $lang = 'invoices::filament/pages/overview.board';
 
@@ -211,7 +230,8 @@ class SaleHeadlineWidget extends StatsOverviewWidget
             'metrics' => [
                 [
                     'label'    => __('invoices::filament/pages/overview.headline.revenue'),
-                    'value'    => compact_money($revenue, current_company()?->currency?->name),
+                    'value'    => DashboardCurrency::displayMoney($revenue, $filters),
+                    'detail'   => $revenueDetail,
                     'trend'    => $this->trendOf($revenue, $this->revenueBetween($previousStart, $previousEnd)),
                     'viz'      => ['type' => 'line', 'values' => $this->dailyRevenue() ?? []],
                 ],
@@ -282,7 +302,7 @@ class SaleHeadlineWidget extends StatsOverviewWidget
      */
     protected function dailyRevenue(): ?array
     {
-        $query = $this->invoicedSales();
+        $query = $this->invoicedRevenueDocuments();
         $day = 'DATE('.$query->qualifyColumn('invoice_date').')';
 
         $series = $query->toBase()

@@ -54,6 +54,7 @@
         .dark .ovb-trend--up { color: var(--success-400); } .dark .ovb-trend--down { color: var(--danger-400); }
         .ovb-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
         .ovb-metric { min-width: 0; padding: 0.125rem 1rem; border-left: 1px solid var(--ovb-line); }
+        .ovb-detail { margin-top: 0.375rem; font-size: 0.75rem; line-height: 1.4; color: var(--ovb-muted); }
         .ovb-metric:first-child { padding-left: 0; border-left: 0; }
         @media (max-width: 560px) { .ovb-metrics { grid-template-columns: 1fr; gap: 0.875rem; } .ovb-metric { padding: 0; border-left: 0; } }
         .ovb-viz { margin-top: 0.625rem; height: 2.125rem; }
@@ -64,6 +65,7 @@
         .ovb-gauge b { position: absolute; top: -0.375rem; width: 2px; height: 1.125rem; border-radius: 2px; background: currentColor; }
         .ovb-split { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
         .ovb-split .ovb-val { font-size: 1.3125rem; }
+        .ovb-split-detail { margin: 0.5rem 0 0; font-size: 0.75rem; line-height: 1.4; color: var(--ovb-muted); }
         .ovb-pct { margin-top: 0.125rem; font-size: 0.75rem; color: var(--ovb-muted); font-variant-numeric: tabular-nums; }
         .ovb-stack { display: flex; gap: 4px; height: 0.5rem; margin: 0.75rem 0 1rem; }
         .ovb-stack span { border-radius: 9999px; min-width: 4px; }
@@ -133,6 +135,9 @@
                                                     <span class="ovb-trend ovb-trend--{{ $metric['trend']['direction'] }}">{{ ['up' => '↗', 'down' => '↘', 'flat' => '→'][$metric['trend']['direction']] }} {{ $metric['trend']['text'] }}</span>
                                                 @endif
                                             </div>
+                                            @if (filled($metric['detail'] ?? null))
+                                                <p class="ovb-detail">{{ $metric['detail'] }}</p>
+                                            @endif
 
                                             @php($viz = $metric['viz'] ?? null)
                                             @if (($viz['type'] ?? null) === 'line' && ($points = $sparkline($viz['values'])))
@@ -222,6 +227,9 @@
                                     @endif
                                 @endforeach
                             </div>
+                            @if (filled($invoices['detail'] ?? null))
+                                <p class="ovb-split-detail">{{ $invoices['detail'] }}</p>
+                            @endif
 
                             <div class="ovb-tabs" role="group" aria-label="{{ __('invoices::filament/pages/overview.board.show') }}">
                                 @foreach ($invoices['list']['tabs'] as $key => $tab)

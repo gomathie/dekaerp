@@ -3,10 +3,11 @@
 namespace Webkul\Purchase\Filament\Admin\Widgets;
 
 use Illuminate\Contracts\Support\Htmlable;
+use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\QuotationResource;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\GuardsPurchaseDashboardWidget;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\HasPurchaseDashboardFilters;
+use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Filament\Widgets\DashboardChartWidget;
-use Webkul\Purchase\Filament\Admin\Clusters\Orders\Resources\QuotationResource;
 
 class VendorSpendChart extends DashboardChartWidget
 {
@@ -39,12 +40,16 @@ class VendorSpendChart extends DashboardChartWidget
         // Spend only: a quote or a cancelled order is not money spent (DB-2).
         $query = $this->confirmedPurchaseOrders();
 
+        DashboardCurrency::joinCompany($query, 'purchases_orders');
+
+        $amount = DashboardCurrency::storedCompanyAmountSql('purchases_orders', 'total_cc_amount');
+
         $rows = $query
             ->leftJoin('partners_partners', 'partners_partners.id', '=', 'purchases_orders.partner_id')
             ->groupBy('partners_partners.id', 'partners_partners.name')
             ->addSelect('partners_partners.name as name')
-            ->selectRaw('SUM(purchases_orders.total_cc_amount) as total_purchased')
-            ->havingRaw('SUM(purchases_orders.total_cc_amount) > 0')
+            ->selectRaw("SUM({$amount}) as total_purchased")
+            ->havingRaw("SUM({$amount}) > 0")
             ->orderByDesc('total_purchased')
             ->get();
 
@@ -62,6 +67,10 @@ class VendorSpendChart extends DashboardChartWidget
             $labels[] = __('purchases::filament/admin/widgets/purchase-dashboard.other');
             $data[] = $other;
         }
+
+        $filters = $this->dashboardFilters();
+        $rate = ($filters['show_usd'] ?? false) ? DashboardCurrency::latestUsdRate() : 1.0;
+        $data = $rate === null ? [] : array_map(fn (float $amount): float => $amount * $rate, $data);
 
         $ramp = $this->chartRamp();
 

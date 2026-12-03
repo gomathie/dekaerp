@@ -111,7 +111,7 @@ class Invoices extends BaseDashboard
                     ->live(),
 
                 ...static::sectionFilterFields(),
-            ]),
+            ], showUsd: true),
         ]);
     }
 

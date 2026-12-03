@@ -36,4 +36,18 @@ return [
             'plain-body' => 'Malipo haya hayakuweza kuandaliwa. Timu yetu imearifiwa. Tafadhali jaribu tena baada ya muda mfupi, au wasiliana na huduma kwa wateja.',
         ],
     ],
+
+    'bank-charges' => [
+        'label'   => 'Ada za benki',
+        'helper'  => 'Kiasi benki ilichokata. Kiasi kilicho juu ni alicholipa mteja; ankara inalipwa kikamilifu na ada zinarekodiwa kama gharama.',
+        'account' => 'Akaunti ya ada za benki',
+        'line'    => 'Ada za benki',
+
+        'errors' => [
+            'received-only' => 'Ada za benki ni kwa pesa zilizopokelewa kutoka kwa mteja.',
+            'full-only'     => 'Ada za benki zinahitaji malipo yanayomaliza ankara yote (:due). Rekodi malipo ya sehemu bila ada za benki.',
+            'too-large'     => 'Ada za benki lazima ziwe chini ya kiasi kilicholipwa.',
+            'account'       => 'Chagua akaunti ya gharama ya kampuni kwa ada za benki.',
+        ],
+    ],
 ];

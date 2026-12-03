@@ -117,7 +117,7 @@ class Purchases extends BaseDashboard
                     ->live(),
 
                 ...static::sectionFilterFields(),
-            ]),
+            ], showUsd: true),
         ]);
     }
 

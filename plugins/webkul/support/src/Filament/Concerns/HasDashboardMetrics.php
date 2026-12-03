@@ -7,6 +7,7 @@ use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Filament\DashboardPeriod;
 
 /**
@@ -31,22 +32,34 @@ trait HasDashboardMetrics
         return 'amount_total';
     }
 
-    protected function buildStat(string $label, string $icon, string $color, Closure $queryFactory, bool $money = false, bool $abs = false, bool $lowerIsBetter = false): Stat
+    protected function buildStat(string $label, string $icon, string $color, Closure $queryFactory, bool $money = false, bool $abs = false, bool $lowerIsBetter = false, ?string $rateColumn = null): Stat
     {
         [$start, $end] = $this->periodRange();
 
         [$previousStart, $previousEnd] = $this->previousPeriodRange();
 
-        $current = $this->aggregate($queryFactory($start, $end), $money);
+        $currentQuery = $queryFactory($start, $end);
+        $missingRateCurrencies = $money && $rateColumn !== null
+            ? DashboardCurrency::missingRateCurrencies($currentQuery, $currentQuery->getModel()->getTable(), $rateColumn)
+            : [];
+        $previousQuery = $queryFactory($previousStart, $previousEnd);
 
-        $previous = $this->aggregate($queryFactory($previousStart, $previousEnd), $money);
+        if ($money && $rateColumn !== null) {
+            $table = $currentQuery->getModel()->getTable();
+            $currentQuery = DashboardCurrency::whereRateIsUsable($currentQuery, $table, $rateColumn);
+            $previousQuery = DashboardCurrency::whereRateIsUsable($previousQuery, $table, $rateColumn);
+        }
+
+        $current = $this->aggregate($currentQuery, $money);
+
+        $previous = $this->aggregate($previousQuery, $money);
 
         // The small-base rule (D-DB-1) counts records, which a money total
         // does not tell: one extra count for money tiles only.
-        $previousRecords = $money ? (float) $queryFactory($previousStart, $previousEnd)->count() : $previous;
+        $previousRecords = $money ? (float) $previousQuery->count() : $previous;
 
         // The sparkline groups like the charts (by day, week or month).
-        $series = DashboardPeriod::rollUp($this->dailyBuckets($queryFactory($start, $end), $money), $start, $end)['values'];
+        $series = DashboardPeriod::rollUp($this->dailyBuckets($currentQuery, $money), $start, $end)['values'];
 
         if ($abs) {
             $current = abs($current);
@@ -60,7 +73,7 @@ trait HasDashboardMetrics
 
         $title = $money ? money($current, $this->dashboardCurrency()) : null;
 
-        return $this->themedStat($label, $icon, $color, $value, $current, $previous, $series, $title, $lowerIsBetter, $previousRecords, $money, $this->baselineLabel());
+        return $this->themedStat($label, $icon, $color, $value, $current, $previous, $series, $title, $lowerIsBetter, $previousRecords, $money, $this->baselineLabel(), $missingRateCurrencies);
     }
 
     protected function aggregate(Builder $query, bool $money): float
@@ -151,6 +164,6 @@ trait HasDashboardMetrics
 
     protected function dashboardCurrency(): ?string
     {
-        return current_company()?->currency?->name;
+        return DashboardCurrency::displayCurrencyName($this->pageFilters ?? []);
     }
 }

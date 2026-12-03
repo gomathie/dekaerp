@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Livewire\Attributes\Locked;
 use Webkul\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Webkul\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
+use Webkul\Support\Filament\DashboardCurrency;
 use Webkul\Support\Filament\Widgets\DashboardStatsWidget;
 
 class SaleStatsOverview extends DashboardStatsWidget
@@ -36,7 +37,7 @@ class SaleStatsOverview extends DashboardStatsWidget
 
         [$previousStart, $previousEnd] = $this->previousPeriodRange();
 
-        $currency = current_company()?->currency?->name;
+        $currency = DashboardCurrency::displayCurrencyName($this->pageFilters ?? []);
 
         $quotations = $this->quotations()->count();
         $previousQuotations = $this->quotations($previousStart, $previousEnd)->count();
@@ -49,6 +50,11 @@ class SaleStatsOverview extends DashboardStatsWidget
 
         $revenue = $this->invoicedRevenue();
         $previousRevenue = $this->invoicedRevenue($previousStart, $previousEnd);
+        $missingRevenueCurrencies = DashboardCurrency::missingRateCurrencies($this->invoicedSales(), 'accounts_account_moves', 'invoice_currency_rate');
+        $revenueCurrencies = $this->revenueCurrencies();
+        $revenueSplit = count($revenueCurrencies) > 1
+            ? __('support::filament/dashboard.by-currency', ['amounts' => implode(' · ', $revenueCurrencies)])
+            : null;
 
         $average = $orders > 0 ? $revenue / $orders : 0;
         $previousAverage = $previousOrders > 0 ? $previousRevenue / $previousOrders : 0;
@@ -93,27 +99,34 @@ class SaleStatsOverview extends DashboardStatsWidget
                 __('sales::filament/widgets/sales-dashboard.stats.total-revenue'),
                 'heroicon-o-banknotes',
                 'success',
-                compact_money($revenue, $currency),
+                DashboardCurrency::displayMoney($revenue, $this->pageFilters ?? []),
                 $revenue,
                 $previousRevenue,
                 $revenueSeries,
-                money($revenue, $currency),
+                $revenue === 0.0 && $missingRevenueCurrencies !== [] ? null : money((float) DashboardCurrency::displayAmount($revenue, $this->pageFilters ?? []), $currency),
                 previousRecords: (float) $previousOrders,
                 money: true,
                 baseline: $this->baselineLabel(),
+                missingRateCurrencies: $missingRevenueCurrencies,
+                detail: $revenueSplit,
             ),
             $this->themedStat(
                 __('sales::filament/widgets/sales-dashboard.stats.average-revenue'),
                 'heroicon-o-chart-bar',
                 'warning',
-                compact_money($average, $currency),
+                DashboardCurrency::displayMoney($average, $this->pageFilters ?? []),
                 $average,
                 $previousAverage,
                 $averageSeries,
-                money($average, $currency),
+                $average === 0.0 && $missingRevenueCurrencies !== [] ? null : money((float) DashboardCurrency::displayAmount($average, $this->pageFilters ?? []), $currency),
                 previousRecords: (float) $previousOrders,
                 money: true,
                 baseline: $this->baselineLabel(),
+                missingRateCurrencies: $missingRevenueCurrencies,
+                detail: implode(' · ', array_filter([
+                    DashboardCurrency::estimateLabel($this->pageFilters ?? []),
+                    DashboardCurrency::unavailableEstimateWarning($this->pageFilters ?? []),
+                ])),
             ),
         ];
     }
@@ -129,7 +142,7 @@ class SaleStatsOverview extends DashboardStatsWidget
      */
     protected function invoicedRevenueSeries(Carbon $start, Carbon $end): array
     {
-        $query = $this->invoicedSales($start, $end);
+        $query = $this->invoicedRevenueDocuments($start, $end);
         $day = 'CAST('.$query->getQuery()->getGrammar()->wrap($query->qualifyColumn('invoice_date')).' AS date)';
 
         $totals = $query->toBase()

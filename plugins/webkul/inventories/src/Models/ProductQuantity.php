@@ -456,6 +456,13 @@ class ProductQuantity extends Model
 
     public static function resolveRemovalStrategy(Product $product, Location $location): string
     {
+        // I7 (user 2026-12-02): a product with expiry dates always goes out
+        // earliest-expiry first, whatever the category or location says, so
+        // nobody has to set it up and old stock is not left to expire.
+        if ($product->use_expiration_date) {
+            return ProductRemoval::FEFO->value;
+        }
+
         if ($strategy = $product->category?->removal_strategy) {
             return static::normalizeRemovalStrategy($strategy);
         }
@@ -480,6 +487,9 @@ class ProductQuantity extends Model
             'fifo'    => 'incoming_at ASC, id',
             'lifo'    => 'incoming_at DESC, id DESC',
             'closest' => null,
+            // Earliest removal (else expiration) date first; stock without a
+            // lot or a date last, then first in first out.
+            'fefo'    => '(SELECT COALESCE(fefo_lots.removal_date, fefo_lots.expiration_date) FROM inventories_lots fefo_lots WHERE fefo_lots.id = inventories_product_quantities.lot_id) ASC NULLS LAST, incoming_at ASC, id',
             default   => throw new \RuntimeException(__('inventories::system.product-quantity.removal-strategy-not-implemented', ['strategy' => $strategy])),
         };
     }
@@ -576,10 +586,21 @@ class ProductQuantity extends Model
 
         $shortfalls = static::shortfallsPerBucket($stocks, $rounding);
 
+        // I7 (user 2026-12-02): automatic reservation never takes a lot past
+        // its removal date (Lot::scopeExpired()); someone who names the lot
+        // can still take it, to scrap it or send it back to the supplier.
+        $expiredLotIds = $isReserving && ! $lot && $product->use_expiration_date
+            ? Lot::withoutGlobalScopes()->whereIn('id', $stocks->pluck('lot_id')->filter()->unique())->expired()->pluck('id')->all()
+            : [];
+
         $plan = [];
 
         foreach ($stocks as $stock) {
             if ($isReserving) {
+                if ($stock->lot_id && in_array($stock->lot_id, $expiredLotIds, true)) {
+                    continue;
+                }
+
                 $spare = $stock->quantity - $stock->reserved_quantity;
 
                 if (float_compare($spare, 0.0, precisionRounding: $rounding) <= 0) {

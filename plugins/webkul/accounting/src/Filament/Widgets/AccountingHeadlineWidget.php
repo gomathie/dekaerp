@@ -33,10 +33,10 @@ class AccountingHeadlineWidget extends StatsOverviewWidget
      */
     public function headlineStats(array $filters): array
     {
-        return $this->getStats();
+        return $this->getStats($filters);
     }
 
-    protected function getStats(): array
+    protected function getStats(array $filters = []): array
     {
         $lang = 'accounting::filament/overview-card';
         $figures = OverviewCard::figures();

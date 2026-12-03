@@ -48,6 +48,7 @@ class BillStatsWidget extends BaseWidget
                 abs: true,
                 // Costs: a rise is shown red (D-DB-2).
                 lowerIsBetter: true,
+                rateColumn: 'invoice_currency_rate',
             ),
             $this->buildStat(
                 __('invoices::filament/widgets/invoice-dashboard.bill-stats.count'),

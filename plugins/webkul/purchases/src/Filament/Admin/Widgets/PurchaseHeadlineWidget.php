@@ -14,6 +14,7 @@ use Webkul\Purchase\Filament\Admin\Pages\Purchases;
 use Webkul\Purchase\Filament\Admin\Widgets\Concerns\HasPurchaseDashboardFilters;
 use Webkul\Purchase\Models\PurchaseOrder;
 use Webkul\Support\Filament\Concerns\BuildsDashboardStats;
+use Webkul\Support\Filament\DashboardCurrency;
 
 /**
  * The Purchases card in the Overview's "At a glance" row (user, 2026-11-11).
@@ -128,7 +129,7 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
         // total_cc_amount is already in company currency, and is what
         // PurchaseStatsWidget sums. purchases_orders has no amount_total
         // (that is Sales): using it 500'd the Overview (Sentry DEKAERP-12).
-        $spend = (float) (clone $confirmed)->sum('total_cc_amount');
+        $spend = $this->companySpend(clone $confirmed);
 
         $orders = (clone $confirmed)->count();
 
@@ -136,11 +137,21 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
         // 2026-11-13). The same states as $confirmed, on the earlier dates.
         [$previousStart, $previousEnd] = $this->previousPeriodRange();
 
-        $previousSpend = (float) $this->confirmedPurchaseOrders($previousStart, $previousEnd)
-            ->sum('total_cc_amount');
+        $previousSpend = $this->companySpend($this->confirmedPurchaseOrders($previousStart, $previousEnd));
+
+        $filters = $this->dashboardFilters();
+        $displaySpend = DashboardCurrency::displayAmount($spend, $filters);
+        $displayPreviousSpend = DashboardCurrency::displayAmount($previousSpend, $filters);
+        $missingCurrencies = DashboardCurrency::missingRateCurrencies($confirmed, 'purchases_orders');
+
+        if (($filters['show_usd'] ?? false) && $displaySpend === null) {
+            $missingCurrencies[] = 'USD';
+        }
 
         // Spend is a cost: a rise is shown red (D-DB-2).
-        [$change, $trendIcon, $trendColor] = $this->statTrend($spend, $previousSpend, lowerIsBetter: true, money: true);
+        [$change, $trendIcon, $trendColor] = $displaySpend === null || $displayPreviousSpend === null
+            ? ['—', 'heroicon-m-minus', 'gray']
+            : $this->statTrend($displaySpend, $displayPreviousSpend, lowerIsBetter: true, money: true);
 
         $openRequests = $this->purchaseOrders()
             ->whereIn('state', [OrderState::DRAFT->value, OrderState::SENT->value, OrderState::TO_APPROVE->value])
@@ -158,7 +169,7 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
             ->count();
 
         return [
-            Stat::make(__('invoices::filament/pages/overview.headline.spend'), compact_money($spend, $currency))
+            Stat::make(__('invoices::filament/pages/overview.headline.spend'), $displaySpend === null ? '—' : compact_money($displaySpend, $currency))
                 ->url(PurchaseOrderResource::canViewAny() ? PurchaseOrderResource::getUrl('index') : null)
                 ->icon('heroicon-o-shopping-cart')
                 // Its own key: "orders" says "sales" since sales started
@@ -171,7 +182,11 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
                     $trendColor,
                     // Name the compared dates, as the module dashboards do (U70):
                     // "vs previous period" did not say which period.
-                    __('support::support.trend.vs', ['range' => $this->baselineLabel()]),
+                    implode(' · ', array_filter([
+                        __('support::support.trend.vs', ['range' => $this->baselineLabel()]),
+                        DashboardCurrency::estimateLabel($filters),
+                        DashboardCurrency::missingRateWarning(array_values(array_unique($missingCurrencies))),
+                    ])),
                 ))
                 ->chart($this->dailySpend(clone $confirmed))
                 ->color('primary')
@@ -218,18 +233,26 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
         $currency = $this->dashboardCurrency();
 
         $confirmed = $this->confirmedPurchaseOrders();
-        $spend = (float) (clone $confirmed)->sum('total_cc_amount');
+        $spend = $this->companySpend(clone $confirmed);
 
         [$previousStart, $previousEnd] = $this->previousPeriodRange();
-        $previousSpend = (float) $this->confirmedPurchaseOrders($previousStart, $previousEnd)->sum('total_cc_amount');
+        $previousSpend = $this->companySpend($this->confirmedPurchaseOrders($previousStart, $previousEnd));
 
-        [$text, $icon] = $this->statTrend($spend, $previousSpend, lowerIsBetter: true, money: true);
+        $filters = $this->dashboardFilters();
+        $displaySpend = DashboardCurrency::displayAmount($spend, $filters);
+        $displayPreviousSpend = DashboardCurrency::displayAmount($previousSpend, $filters);
+
+        [$text, $icon] = $displaySpend === null || $displayPreviousSpend === null
+            ? ['—', 'heroicon-m-minus']
+            : $this->statTrend($displaySpend, $displayPreviousSpend, lowerIsBetter: true, money: true);
 
         $openRequests = $this->purchaseOrders()
             ->whereIn('state', [OrderState::DRAFT->value, OrderState::SENT->value, OrderState::TO_APPROVE->value])
             ->count();
 
-        $bySupplier = (clone $confirmed)->toBase()
+        $spendOrders = DashboardCurrency::whereRateIsUsable(clone $confirmed, 'purchases_orders');
+
+        $bySupplier = (clone $spendOrders)->toBase()
             ->join('partners_partners', 'partners_partners.id', '=', $confirmed->qualifyColumn('partner_id'))
             ->selectRaw('partners_partners.name as name, SUM('.$confirmed->qualifyColumn('total_cc_amount').') as total')
             ->groupBy('partners_partners.name')
@@ -250,7 +273,7 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
 
         foreach ($breakdown as &$item) {
             $item['percent'] = $spend > 0 ? (int) round($item['amount'] / $spend * 100) : 0;
-            $item['value'] = compact_money($item['amount'], $currency);
+            $item['value'] = DashboardCurrency::displayMoney($item['amount'], $filters);
         }
 
         unset($item);
@@ -261,7 +284,7 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
             'metrics' => [
                 [
                     'label' => __('invoices::filament/pages/overview.headline.spend'),
-                    'value' => compact_money($spend, $currency),
+                    'value' => DashboardCurrency::displayMoney($spend, $filters),
                     'trend' => ['text' => $text, 'direction' => str_contains($icon, 'down') ? 'down' : (str_contains($icon, 'up') ? 'up' : 'flat')],
                     'viz'   => ['type' => 'line', 'values' => $this->dailySpend(clone $confirmed) ?? []],
                 ],
@@ -281,6 +304,8 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
 
     protected function dailySpend(Builder $confirmed): ?array
     {
+        $confirmed = DashboardCurrency::whereRateIsUsable($confirmed, 'purchases_orders');
+
         $day = 'DATE('.$confirmed->qualifyColumn('ordered_at').')';
 
         $series = $confirmed->toBase()
@@ -291,6 +316,19 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
             ->map(fn ($total): float => round((float) $total, 2))
             ->all();
 
+        if (($this->dashboardFilters()['show_usd'] ?? false) && ($rate = DashboardCurrency::latestUsdRate()) === null) {
+            return null;
+        }
+
+        if (($this->dashboardFilters()['show_usd'] ?? false) && $rate !== 1.0) {
+            $series = array_map(fn (float $amount): float => $amount * $rate, $series);
+        }
+
         return count($series) > 1 ? $series : null;
+    }
+
+    protected function companySpend(Builder $orders): float
+    {
+        return (float) DashboardCurrency::whereRateIsUsable($orders, 'purchases_orders')->sum('total_cc_amount');
     }
 }

@@ -17,9 +17,9 @@ return [
     ],
 
     'on-demand' => [
-        'show'             => 'Show report',
-        'heading'          => 'Choose what to see, then show the report',
-        'description'      => 'Set the period and other filters above, pick a grouping if you want one, and click Show report. Export to Excel or PDF once it is shown.',
-        'form-description' => 'Set the period and other filters above, then click Show report. Export to Excel or PDF once it is shown. Changing a filter asks you to show it again.',
+        'show'             => 'Generate report',
+        'heading'          => 'Choose your filters, then generate the report',
+        'description'      => 'Set the period and other filters above, pick a grouping if you want one, and click Generate report. Export to Excel or PDF once it is generated.',
+        'form-description' => 'Set the period and other filters above, then click Generate report. Export to Excel or PDF once it is generated. Changing a filter asks you to generate it again.',
     ],
 ];

@@ -118,4 +118,18 @@ return [
             ],
         ],
     ],
+
+    'expiry' => [
+        'title'           => 'Tarehe za kuisha muda',
+        'description'     => 'Zikiachwa wazi, zinahesabiwa kutoka kwa bidhaa: kuisha muda kuanzia siku kundi linapopokelewa, nyingine siku hizo kabla yake.',
+        'expiration-date' => 'Tarehe ya kuisha muda',
+        'use-date'        => 'Bora kutumia kabla',
+        'removal-date'    => 'Tarehe ya kuondoa',
+        'alert-date'      => 'Tarehe ya tahadhari',
+
+        'views' => [
+            'expiring' => 'Yanakaribia kuisha',
+            'expired'  => 'Yameisha muda',
+        ],
+    ],
 ];

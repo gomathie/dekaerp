@@ -26,6 +26,8 @@
         .ov-mod dd[data-tone="danger"] { color: var(--danger-600); }
         .ov-mod dd[data-tone="warning"] { color: var(--warning-600); }
         .ov-mod dd[data-tone="success"] { color: var(--success-600); }
+        .ov-mod__item-details { display: grid; gap: 0.1875rem; margin-top: 0.25rem; font-size: 0.6875rem; line-height: 1.35; font-weight: 400; color: rgb(113 113 122); white-space: normal; }
+        .dark .ov-mod__item-details { color: rgb(161 161 170); }
         .dark .ov-mod dd[data-tone="danger"] { color: var(--danger-400); }
         .dark .ov-mod dd[data-tone="warning"] { color: var(--warning-400); }
         .dark .ov-mod dd[data-tone="success"] { color: var(--success-400); }
@@ -54,7 +56,16 @@
                     @foreach ($card['items'] as $item)
                         <div>
                             <dt>{{ $item['label'] }}</dt>
-                            <dd @if ($item['tone'] ?? null) data-tone="{{ $item['tone'] }}" @endif>{{ $item['value'] }}</dd>
+                            <dd @if ($item['tone'] ?? null) data-tone="{{ $item['tone'] }}" @endif>
+                                {{ $item['value'] }}
+                                @if (filled($item['details'] ?? null))
+                                    <span class="ov-mod__item-details">
+                                        @foreach ($item['details'] as $detail)
+                                            <span>{{ $detail }}</span>
+                                        @endforeach
+                                    </span>
+                                @endif
+                            </dd>
                         </div>
                     @endforeach
                 </dl>

@@ -10,6 +10,20 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.32 — 2026-12-03
+
+### Features
+
+- **Bank charges when a customer pays.** When the money that reaches your bank is less than the invoice because the bank kept a fee, open **Record payment**, then **More options**, and type the **Bank charges**. The invoice is marked paid in full, your bank account shows what really arrived, and the fee is booked as a bank fees expense. Use it only when the customer paid the whole invoice.
+- **Lot and expiry dates.** For products with expiry dates, each new lot gets its expiry, best-before, removal and alert dates worked out from the product's days (you can still type the supplier's dates). Stock now always goes out earliest expiry first, and a lot past its removal date is no longer picked for a customer by itself. Lots that are expiring soon or have expired, with stock on hand, show in **Needs attention** on the Inventory dashboard, and the Lots list has **Expiring soon** and **Expired** views.
+- **FIFO costing.** Companies that value stock continuously can now cost each product category first in, first out: goods sold are costed at what the oldest goods on hand cost. Choose it under **Costing** on the product category. Stock already on hand becomes the first batch at its average cost. If goods go out before any batch is left, they are costed at the last cost and corrected when the next goods arrive. Categories with nothing set keep average cost.
+- **Stock counts.** Under **Inventory → Operations → Stock counts**, create a numbered count for a location: it lists the stock there and in the places under it. Press **Start counting**, print the **count sheet** (it does not show the expected quantities), enter what you counted, add goods you found that were not listed, then **Submit**. Only people given the separate permission to apply counts can press **Apply to stock**, which changes all lines at once against the stock as it is at that moment. **Create cycle counts** plans counts for products that are due. Products are ranked A, B or C from the last 12 months of deliveries, and each class has its own count frequency, which you set under **Count frequency**.
+
+### Improvements
+
+- **Dashboard currencies.** Totals stay in your company currency, with clear currency breakdowns and an optional USD estimate. Cash accounts show their own currency beside the company total, and amounts with missing exchange rates are left out and flagged.
+- **Reports are easier to start.** The filters are now always open at the top of every report, and the button is called **Generate report**. Choose your filters, press it, and the figures appear.
+
 # CHANGELOG — v1.18.31 — 2026-12-02
 
 ### Features
