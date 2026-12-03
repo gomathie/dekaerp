@@ -1,5 +1,26 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-03, v1.18.34 company logo on the pick list and delivery slip
+
+- **Why:** user, 2026-12-03 ("add the logo to the delivery slip and pick
+  list"). The I10 work extended both prints but left the logo out (it was a
+  follow-up in the logos entry below).
+- **How:** `print-delivery-slip` and `print-picking-operations` read the logo
+  through `Support\Support\PrintedDocument::logo()`. That is the one reader
+  every print uses: it reads the record company's own folder and checks the
+  file type and size. Each print shows the logo above the company name, only
+  when one exists. The views use the block form of `@php`, because the
+  one-line `@php(...)` form swallowed the later `@php ... @endphp` block in
+  the pick list. The first test run failed with "Undefined variable
+  $address".
+- **Benefit:** every printed document now carries the company logo.
+- **Risk:** none known; a missing or unreadable logo prints without one.
+- **Verification actually run:** inventories
+  `Workflows/OperationPrintLinesTest` on `aureuserp_testing_claude13`.
+  The new test is "prints the company logo on the pick list and the delivery
+  slip". Results are in the release entry.
+- **Rollback:** revert the two view changes. There is no migration.
+
 ## 2026-12-03, v1.18.33 release (I8/I6 material requests and batch picking, I10, I11, logos)
 
 - **What shipped:** the four branches below, merged on

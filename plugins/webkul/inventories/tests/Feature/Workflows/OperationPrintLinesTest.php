@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Webkul\Inventory\Enums\MoveState;
 use Webkul\Inventory\Enums\ProductTracking;
@@ -8,6 +9,7 @@ use Webkul\Inventory\Models\Move;
 use Webkul\Inventory\Models\MoveLine;
 use Webkul\Inventory\Services\OperationPrintLines;
 use Webkul\Inventory\Settings\TraceabilitySettings;
+use Webkul\Partner\Models\Partner;
 use Webkul\PluginManager\Support\PluginAccess;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
@@ -139,6 +141,40 @@ it('prints the shelf, lot and expiry on the pick list and hides the shelf on the
         ->not->toContain('<script>');
 
     expect(substr_count($slip, '2027-03-15'))->toBe(1);
+});
+
+it('prints the company logo on the pick list and the delivery slip', function (): void {
+    $warehouse = InventoryHelper::warehouse();
+    $product = InventoryHelper::product(['name' => 'LOGO-SOAP', 'tracking' => ProductTracking::QTY]);
+    $operation = InventoryHelper::delivery($warehouse, [[$product, 1]]);
+
+    $render = function () use ($operation): array {
+        $delivery = Delivery::withoutGlobalScopes()->findOrFail($operation->id);
+        $data = [
+            'records'   => [$delivery],
+            'printRows' => [$delivery->id => app(OperationPrintLines::class)->rows($delivery)],
+        ];
+
+        return [
+            view('inventories::filament.clusters.operations.actions.print-picking-operations', $data)->render(),
+            view('inventories::filament.clusters.operations.actions.print-delivery-slip', $data)->render(),
+        ];
+    };
+
+    [$pick, $slip] = $render();
+    expect($pick)->not->toContain('src="data:image/')
+        ->and($slip)->not->toContain('src="data:image/');
+
+    // A 1×1 PNG, so the logo check reads a real image type from the bytes.
+    Storage::fake('public');
+    Storage::disk('public')->put('company-logos/logo.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='));
+    Partner::withoutGlobalScopes()
+        ->whereKey(InventoryHelper::company()->partner_id)
+        ->update(['avatar' => 'company-logos/logo.png']);
+
+    [$pick, $slip] = $render();
+    expect($pick)->toContain('src="data:image/png;base64,')
+        ->and($slip)->toContain('src="data:image/png;base64,');
 });
 
 it('refuses another company\'s operation by id', function (): void {
