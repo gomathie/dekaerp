@@ -57,6 +57,40 @@ it('gives a newly set-up company payment methods on its bank and cash journals',
         ->and($lines['cash'] ?? 0)->toBeGreaterThan(0);
 });
 
+it('sets up accounting for a company created through the company page and onboarding', function () {
+    // CR-6, 2026-12-03: onboarding saves security's Company subclass, whose
+    // events never reached the accounts observer, so new clients got no
+    // journals. Created here exactly as CompanyOnboarding::create() does.
+    // phpunit.xml turns automatic setup off for every other test.
+    config(['app.accounting_auto_setup' => true]);
+
+    $company = Webkul\Security\Models\Company::query()->create([
+        'name'        => 'Page-created Company',
+        'currency_id' => AccountHelper::company()->currency_id,
+    ]);
+
+    $lines = paymentMethodLinesByJournalType($company->id);
+
+    expect($lines['bank'] ?? 0)->toBeGreaterThan(0)
+        ->and($lines['cash'] ?? 0)->toBeGreaterThan(0);
+});
+
+it('sets up accounting for companies onboarded before the fix, once', function () {
+    // Created while automatic setup is off: the state CR-6 left behind.
+    $company = Company::factory()->create();
+    expect(paymentMethodLinesByJournalType($company->id))->toBe([]);
+
+    config(['app.accounting_auto_setup' => true]);
+
+    $migration = require __DIR__.'/../../../database/migrations/2026_12_03_000001_set_up_accounting_for_companies_created_by_onboarding.php';
+    $migration->up();
+    $journals = DB::table('accounts_journals')->where('company_id', $company->id)->count();
+    $migration->up();
+
+    expect($journals)->toBeGreaterThan(0)
+        ->and(DB::table('accounts_journals')->where('company_id', $company->id)->count())->toBe($journals);
+});
+
 it('backfills manual payment in and out on bank and cash journals that have none, once', function () {
     $company = Company::factory()->create();
     app(AccountingSetupService::class)->setUp($company);

@@ -1519,6 +1519,18 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Security's Company fires its events under support's Company name,
+  2026-12-03 (CR-6, CRITICAL): Eloquent names events after the exact class,
+  and every plugin observes `Webkul\Support\Models\Company`, while onboarding
+  and the company page save the subclass. Without
+  `Security\Models\Company::fireModelEvent()` new companies got no accounting,
+  root category, inventory set-up or grants, and the D-CR-4 currency guard
+  was skipped. Fire the base name only, never both (support's boot listeners
+  would run twice). Do not remove it, and do not register a listener on the
+  subclass name. Any new Company subclass needs the same. Tests: security
+  `SaaSAdministration/CompanyModelEventsTest`, accounts
+  `PaymentMethodSetupTest` and `CompanyCurrencyGuardTest`.
+
 • Never write a Blade directive word inside a Blade view's comments or
   script, 2026-11-30 (outage): the topbar's JavaScript comment said
   "@assets runs once per page"; Blade compiled it as a second @assets

@@ -146,6 +146,8 @@ class AccountServiceProvider extends PackageServiceProvider
                 '2026_11_26_100001_create_accounts_expenses_table',
                 '2026_11_26_100002_add_amount_includes_tax_to_accounts_expenses',
                 '2026_11_28_211147_add_invoice_reminders',
+                // CR-6 repair: companies onboarded before v1.18.36 (2026-12-03).
+                '2026_12_03_000001_set_up_accounting_for_companies_created_by_onboarding',
             ])
             ->runsMigrations()
             ->hasCommands([SendInvoiceReminders::class, CheckTaxDistributionLines::class])

@@ -264,6 +264,14 @@ the browser acceptance below.
   configured and used on an invoice; a base-currency change after posting
   asks for confirmation and is audited.
 
+**Acceptance run on production, 2026-12-03 (in progress):** test
+companies #8 "CR6 Test Zambia Ltd" (ZMW + USD, ZAR) and #9 "CR6 Test DRC SARL" (CDF +
+USD; EUR is inactive in production, so not offered) created from the company
+form. Both came out with no journals or taxes: a CRITICAL defect, company
+events from the company form reached no plugin (fixed v1.18.36, change log
+2026-12-03). UX findings U123–U127. Still to do after the hotfix: set up
+accounting for #8 and #9, then post an invoice in each permitted currency.
+
 ### CR-7 — Provisioning status and recovery (P1)
 
 - A visible company lifecycle, separate from subscription state: Draft →

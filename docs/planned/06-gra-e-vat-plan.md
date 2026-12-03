@@ -302,7 +302,9 @@ client); the inventory endpoint (no documented purpose beyond reporting).
 ZRA's Smart Invoice also certifies through a VSDC with similar stamps. The
 provider enum, connection, submission and stamp design above is meant to
 take `zra_smart_invoice` as a second provider without new tables. Not part
-of this plan.
+of this plan. *Updated 2026-12-03:* planned in `07-zra-smart-invoice-plan.md`;
+Zambia adds a self-hosted VSDC, item registration and stock reporting, so
+it needs one extra plugin table (`fiscal_product_codes`).
 
 ## 14. Questions for GRA (Q-GRA)
 

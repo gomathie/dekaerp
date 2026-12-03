@@ -12,6 +12,7 @@ When work on one begins, mark its status "in progress" here and in the plan.
 | 4 | [CRM](04-crm-plan.md) | Phased port of upstream's core (leads, pipeline, teams, won/lost, quotation link) | Decisions accepted 2026-11-11. Waits for upstream CRM to be stable |
 | 5 | [Point of Sale](05-pos-extraction-plan.md) | Point of Sale from upstream | Planning only; first-version scope decided 2026-11-11. Least needed (user, 2026-11-13). Counter sales are partly covered in production (since 2026-11-22): "New direct sale" (walk-in customer, paid now, order and delivery in one save) and a printed receipt |
 | 6 | [GRA E-VAT integration](06-gra-e-vat-plan.md) | Ghana certified invoices (QR, signature) through GRA's VSDC; opt-in per company, never required of unregistered taxpayers | Planning; drafted 2026-12-03, decisions D-GRA-1..12 accepted as recommended the same day; GRA questions Q-GRA-1..10 open |
+| 7 | [ZRA Smart Invoice integration](07-zra-smart-invoice-plan.md) | Zambia certified invoices through ZRA's VSDC; the second provider of the GRA plan's `fiscal-invoicing` plugin | Planning; drafted 2026-12-03 while the user was away. D-ZRA-1..8 are recommendations awaiting the user; ZRA's current spec still to be read in a browser (Z0); questions Q-ZRA-1..10 open |
 
 Moved to completed 2026-12-03 (user: "complete dashboard and inventory at
 once"): Dashboard improvements (was #2; the DB-4 browser check passed on

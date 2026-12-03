@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.36 — 2026-12-03
+
+### Fixes
+
+- **New companies are ready to invoice again.** A company created from the company page now gets its chart of accounts, journals, taxes, product categories and stock set-up straight away, as before.
+
 # CHANGELOG — v1.18.35 — 2026-12-03
 
 ### Improvements
