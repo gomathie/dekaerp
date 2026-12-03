@@ -4,6 +4,8 @@ namespace Webkul\Inventory\Filament\Clusters\Operations\Actions\Print;
 
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
+use Webkul\Inventory\Models\Operation;
+use Webkul\Inventory\Services\OperationPrintLines;
 
 class DeliverySlipAction extends Action
 {
@@ -18,9 +20,12 @@ class DeliverySlipAction extends Action
 
         $this
             ->label(__('inventories::filament/clusters/operations/actions/print/delivery-slip.label'))
-            ->action(function ($record) {
+            ->action(function (Operation $record) {
+                $rows = app(OperationPrintLines::class)->rows($record);
+
                 $pdf = Pdf::loadView('inventories::filament.clusters.operations.actions.print-delivery-slip', [
-                    'records'  => [$record],
+                    'records'   => [$record],
+                    'printRows' => [$record->getKey() => $rows],
                 ]);
 
                 $pdf->setPaper('a4', 'portrait');

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
+<html lang="{{ app()->getLocale() }}" dir="{{ ($isRtl ?? false) ? 'rtl' : 'ltr' }}">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <style type="text/css">
@@ -231,41 +231,57 @@
             </table>
 
             <!-- Items Table -->
-            @if (! $record->moveLines->isEmpty())
+            @php
+                $showLots = settings(\Webkul\Inventory\Settings\TraceabilitySettings::class)->enable_lots_serial_numbers
+                    && settings(\Webkul\Inventory\Settings\TraceabilitySettings::class)->display_on_delivery_slips;
+                $rows = collect($printRows[$record->getKey()] ?? [])->where('done', true)->values();
+            @endphp
+
+            @if ($rows->isNotEmpty())
                 <table class="items-table">
                     <thead>
                         <tr>
                             <th>{{ __('inventories::app.documents.product') }}</th>
 
-                            @if (settings(\Webkul\Inventory\Settings\TraceabilitySettings::class)->enable_lots_serial_numbers && settings(\Webkul\Inventory\Settings\TraceabilitySettings::class)->display_on_delivery_slips)
+                            @if ($showLots)
                                 <th>{{ __('inventories::app.documents.lot-serial-number') }}</th>
+                                <th>{{ __('inventories::app.documents.expiry') }}</th>
                             @endif
 
                             <th>{{ __('inventories::app.documents.quantity') }}</th>
                         </tr>
                     </thead>
-                    
+
                     <tbody>
-                        @foreach ($record->moveLines as $item)
+                        @foreach ($rows as $item)
                             <tr>
                                 <td>
-                                    {{ $item->product->name }}
+                                    {{ $item['product'] }}
 
-                                    @if (filled($item->picking_description))
+                                    @if (filled($item['description']))
                                         <br>
-                                        {!! str($item->picking_description)->sanitizeHtml() !!}
+                                        {!! str($item['description'])->sanitizeHtml() !!}
                                     @endif
                                 </td>
 
-                                @if (settings(\Webkul\Inventory\Settings\TraceabilitySettings::class)->enable_lots_serial_numbers && settings(\Webkul\Inventory\Settings\TraceabilitySettings::class)->display_on_delivery_slips)
-                                    <td>{{ $item->lot?->name }}</td>
+                                @if ($showLots)
+                                    <td>
+                                        @if (filled($item['lot']))
+                                            {{ $item['lot'] }}
+                                        @elseif ($item['tracked'])
+                                            {{ __('inventories::app.documents.not-reserved') }}
+                                        @endif
+                                    </td>
+                                    <td>{{ $item['expiry'] }}</td>
                                 @endif
-                                
-                                <td>{{ number_format($item->qty) }} {{ $item->uom->name }}</td>
+
+                                <td>{{ number_format($item['quantity']) }} {{ $item['uom'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
+            @else
+                <p>{{ __('inventories::app.documents.nothing-delivered') }}</p>
             @endif
 
             <div class="note">

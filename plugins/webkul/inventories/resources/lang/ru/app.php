@@ -27,5 +27,9 @@ return [
         'product-barcode'     => 'Штрихкод товара',
         'lot-serial-number'   => 'Номер партии/серийный номер',
         'lot-serial'          => 'Партия/серийный номер:',
+        'source-location'     => 'Откуда',
+        'expiry'              => 'Срок годности',
+        'not-reserved'        => 'Не зарезервировано',
+        'nothing-delivered'   => 'Пока ничего не отгружено.',
     ],
 ];

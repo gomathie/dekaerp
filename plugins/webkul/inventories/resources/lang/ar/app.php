@@ -27,5 +27,9 @@ return [
         'product-barcode'     => 'باركود المنتج',
         'lot-serial-number'   => 'الدفعة/الرقم التسلسلي',
         'lot-serial'          => 'الدفعة/التسلسل:',
+        'source-location'     => 'من',
+        'expiry'              => 'تاريخ الانتهاء',
+        'not-reserved'        => 'غير محجوز',
+        'nothing-delivered'   => 'لم يُسلَّم شيء بعد.',
     ],
 ];

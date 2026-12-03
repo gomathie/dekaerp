@@ -10,6 +10,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+- **Pick list and delivery slip.** The pick list now shows the shelf, and the lot or serial with its expiry date, in shelf order. The delivery slip shows the lots that were delivered and their expiry dates. It does not show internal shelf names.
 - **Dashboard currencies.** Totals stay in your company currency, with clear currency breakdowns and an optional USD estimate. Cash accounts show their own currency beside the company total, and amounts with missing exchange rates are left out and flagged.
 
 # CHANGELOG — v1.18.32 — 2026-12-02
