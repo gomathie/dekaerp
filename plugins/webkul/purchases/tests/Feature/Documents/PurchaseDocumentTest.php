@@ -4,6 +4,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 use Webkul\Partner\Models\Partner;
 use Webkul\Purchase\Enums\OrderState;
+use Webkul\Purchase\Models\Order;
 use Webkul\Purchase\Models\Requisition;
 use Webkul\Purchase\Support\PurchaseDocument;
 use Webkul\Support\Models\Company;
@@ -25,6 +26,18 @@ beforeEach(function (): void {
     PurchaseHelper::actingAsAdmin();
 });
 
+/**
+ * A confirmed order needs a receipt type: with Inventory installed, adding a
+ * line to it plans the receipt, which reads the order's operation type.
+ */
+function purchaseDocumentConfirmedOrder(): Order
+{
+    return PurchaseHelper::order([
+        'state'             => OrderState::PURCHASE,
+        'operation_type_id' => InventoryHelper::warehouse()->in_type_id,
+    ]);
+}
+
 /** A 1×1 PNG, so the logo check reads a real image type from the bytes. */
 function purchaseDocumentLogo(Company $company): void
 {
@@ -36,7 +49,7 @@ function purchaseDocumentLogo(Company $company): void
 
 it('prints a purchase order with a Taxes column and the tax rows when a line carries a tax', function (): void {
     $tax = PurchaseHelper::tax(15);
-    $order = PurchaseHelper::order(['state' => OrderState::PURCHASE]);
+    $order = purchaseDocumentConfirmedOrder();
     PurchaseHelper::line($order, PurchaseHelper::product(), qty: 2, priceUnit: 100, taxes: [$tax]);
     $order = PurchaseHelper::compute($order)->refresh();
 
@@ -57,7 +70,7 @@ it('prints a purchase order with a Taxes column and the tax rows when a line car
 });
 
 it('prints a purchase order without tax as the total alone and no Taxes column', function (): void {
-    $order = PurchaseHelper::order(['state' => OrderState::PURCHASE]);
+    $order = purchaseDocumentConfirmedOrder();
     PurchaseHelper::line($order, PurchaseHelper::product(), qty: 1, priceUnit: 500);
     $order = PurchaseHelper::compute($order)->refresh();
 
@@ -80,7 +93,7 @@ it('titles the request for quotation print as a request for quotation', function
 });
 
 it('prints the company logo of the order\'s own company', function (): void {
-    $order = PurchaseHelper::order(['state' => OrderState::PURCHASE]);
+    $order = purchaseDocumentConfirmedOrder();
     PurchaseHelper::line($order, PurchaseHelper::product(), qty: 1, priceUnit: 50);
 
     $html = view('purchases::filament.admin.clusters.orders.orders.actions.print-purchase-order', ['records' => [$order->refresh()]])->render();
