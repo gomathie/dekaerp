@@ -9,6 +9,14 @@
 - **Verification actually run:** database `aureuserp_testing_wp23`. inventories `Workflows/OperationPrintLinesTest`: 2 passed, 19 assertions. The first run failed on the fixtures (the move save put the lines back to draft, and the other-company operation was still the acting company); the retest passed. Pint on the service, both print actions and the test. `php -l` on the 14 touched locale files, no syntax errors.
 - **Rollback:** revert the branch. No migration.
 - **Handoff:** `docs/planned/04-inventory-plan.md` §8.1. Branch `feature/inventory-i10-prints`, implementation commit `fcdfb3a7bd`. I6 should call `OperationPrintLines::rows()` per delivery after merge.
+## 2026-12-03, lot and serial import at receipt (I11)
+
+- **Why:** warehouse staff need to enter supplier lot and serial numbers in batches while receiving goods. Existing numbered rows must remain intact, and a receipt can contain more goods than planned.
+- **How:** add the receipt-view import action with paste, CSV/XLS/XLSX upload and downloadable templates. `Inventory\Services\LotSerialImporter` validates the complete batch before writes, reuses product lots, appends tracked move lines, applies supplier expiry dates through the existing I7 lot hook, and reports over-receipt quantity without validating the receipt. It checks company membership, current company, Inventory entitlement, receipt update permission and receipt state. No schema change.
+- **Benefit:** staff can assign numbers to open receipts in one operation while keeping existing receipt numbers and expiry-date behavior.
+- **Trade-off / risk:** uploaded rows are limited to 500 and files to 2 MiB; serial imports reject numbers already in stock. The UI has not been browser-checked.
+- **Verification actually run:** I11 Pest workflow file completed on `aureuserp_testing_wp24`: 7 tests, 24 assertions, no failures, 7 warnings from the existing `Tests\TestCase` bootstrap trying to read the intentionally absent worktree `.env` (1,336.59 seconds). Pint `--dirty --format agent` completed. Sail PHP 8.4 `php -l` passed on all 14 changed locale files; host `php -l` passed on all changed PHP files. No browser run.
+- **Rollback:** revert the importer, receipt action, template, translations, tests and this plan/changelog entry. No migration rollback is required.
 
 ## 2026-12-02, dashboard currencies (DB-7 rules 4–6; DB-1 unavailable values)
 

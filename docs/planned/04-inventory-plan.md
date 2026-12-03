@@ -40,6 +40,7 @@ Inventory is modelled on Odoo and is already broad:
 | I7 lot dates | **Built 2026-12-02** (user decisions: earliest expiry first always for products with expiry dates; expired lots skipped when reserving, a named lot still allowed; Needs attention plus Expiring soon / Expired views). Lot dates from the product days (`Lot::fillExpiryDates()`), FEFO in `ProductQuantity`, expiry columns and section on lots |
 | I10 prints | **Built 2026-12-03** (§8), on `feature/inventory-i10-prints`, not shipped. The pick list shows the shelf, the lot or serial and the expiry, in shelf order. The delivery slip shows the delivered lot and expiry when lots are already shown on the slip, and never an internal shelf. One method: `OperationPrintLines::rows()` |
 | I5, I8, I6, I9 to I12 | Not started; order per INV-D1 (I7 was due before I1; I1 went first on TRACE365's need). *Assigned 2026-12-02 (user: "complete the inventory plan and the dashboard plan at once"; I9 and I12 left until a client asks):* I5 count sessions and I11 lot/serial import by Claude (main checkout); I10 prints moved 2026-12-03 to `feature/inventory-i10-prints` and are built (§8); I8 material requests and I6 batch picking by a second agent (worktree `feature/inventory-i8-i6`, test database `aureuserp_testing_wp22`); dashboards by a third (`feature/dashboards-db5-db7`, `aureuserp_testing_wp21`). Each ships as a hotfix when green |
+| I5, I8, I6, I9 to I12 | I11 lot/serial import built 2026-12-03 on `feature/inventory-i11-lot-import`; 7 focused Pest tests passed with 24 assertions on `aureuserp_testing_wp24` (7 `.env` bootstrap warnings). I5, I8, I6 and I10 remain in progress on parallel worktrees; I9 and I12 remain deferred until a client asks. Each ships as a hotfix when green |
 | I5 decisions (user, 2026-12-02) | **I5-D1** a numbered count document (CNT/<year>/<5 digits> per company) for a warehouse or location: lines filled from stock, a counter per count, a printable count sheet, submit, then apply all differences at once; history kept. **I5-D2** ABC class worked out monthly from the last 12 months' delivered value (A top 80 %, B next 15 %, C rest), count frequency per class per company (defaults A 30, B 90, C 365 days), a manager may override a product's class. **I5-D3** applying differences needs its own permission ("Apply stock count"), separate from counting |
 | I5, I9 to I12 | Not started on this branch. I5 count sessions, I10 prints and I11 lot import are another agent's package. I9 and I12 wait until a client asks |
 | I8 material requests | **Built 2026-12-02** (§7). Approval is a separate permission and a person may approve their own request. On hand becomes an internal transfer; the shortfall becomes one draft purchase order when Purchases is available |
@@ -68,6 +69,53 @@ this session; verify specifics before building.
 | I10 | **Pick list / delivery slip PDF** with lots and locations | **Built 2026-12-03** on `feature/inventory-i10-prints` (§8). Existing prints extended: shelf, lot or serial and expiry on the pick list; delivered lot and expiry on the delivery slip; no internal shelf on the customer slip | Medium | Small |
 | I11 | **Serial/batch import** at receipt (paste or file) | Check | Medium | Small |
 | I12 | **Consignment / customer-owned stock** (Odoo owner on quants) | None | Low | Medium |
+
+### I11 design before implementation (2026-12-03)
+
+On an open receipt's View page, add an **Import lot/serial numbers** header
+action. The action selects one tracked product move on that receipt, then
+accepts either pasted rows or a CSV/XLS/XLSX file, plus a downloadable example
+file. One shared column definition drives parsing and the template: `Number`,
+`Quantity`, `Expiration date`. A number alone is valid; quantity defaults to 1
+for serials and to 1 for lots. Lot quantities may be fractional where the
+product UOM permits it. A typed supplier expiration date is passed through the
+existing `Lot::fillExpiryDates()` path; if omitted, I7 derives dates from the
+product settings. For serials, every row represents exactly one unit.
+
+Paste accepts one number per line with optional quantity and date separated
+by a tab or comma. Files use the same headings and columns. Cap both paths at
+500 non-empty rows and 2 MiB per upload; determine file type from content,
+read uploads from private temporary storage, and remove the temporary copy
+after parsing. Escape row values in feedback, refuse spreadsheet formula
+triggers, and validate the complete batch before any write. A refusal names
+the receipt line and row; a valid batch writes all its move lines and lots in
+one transaction or writes nothing. It never completes/validates the receipt.
+
+Imports append to the line's existing tracking rows. Over-receipt quantities
+are allowed, matching the existing ability to receive more than ordered, and
+the success result reports how far the imported and recorded total exceeds
+the receipt line quantity. Existing lot names for
+the same product and company are reused. A duplicate serial in the pasted or
+uploaded batch, or a serial already present in company stock, is refused.
+Untracked products, completed/cancelled receipts and cross-company receipts
+are refused by the service as well as the UI. The action is hidden when the
+receipt is not editable; the service repeats company membership, Inventory
+entitlement and receipt update permission checks.
+
+**Decisions (user, 2026-12-03):** over-receipt is allowed and clearly
+indicated in the result; imports append and preserve existing numbers.
+
+### I11 status (2026-12-03)
+
+Built on `feature/inventory-i11-lot-import`; no schema change. The receipt
+view provides paste and CSV/XLS/XLSX import plus downloadable templates in all
+seven locales. Imports append, preserve existing numbered rows, allow and
+report over-receipt, honor supplier expiry dates and the I7 defaults, and
+leave the receipt open. Seven focused Pest tests passed with 24 assertions
+and no failures on `aureuserp_testing_wp24` (1,336.59 seconds); they emitted
+seven warnings from the existing test bootstrap trying to read this worktree's
+absent `.env`. Sail PHP 8.4 syntax checks passed on all 14 changed locale
+files. The UI was reviewed in code but not browser-tested.
 
 ## 3. Recommended order
 
