@@ -1014,7 +1014,7 @@ without approval.
 | G1 | Driver licence categories and expiry. Vehicle insurance details | `license_expires_at` only. No vehicle documents | **Documents with expiry** for vehicles (insurance, roadworthiness, permit, other) and drivers (licence, medical). An expiry alert widget. Dispatch **warns or blocks** an assignment with an expired document (D17). ERPNext only stores the dates | WP-14 |
 | G2 | Vehicle Log (fuel, odometer, service) and expense claim | Trip odometer start and end only | **Fuel entries** (litres, price, odometer, station, receipt). Each creates an `Expense` (Fuel category), so costs keep the one approval and billing path (WP-8). Consumption per vehicle (L/100 km) in Reports | WP-15 |
 | G3 | "Notify customers" on a Delivery Trip, by email | Nothing customer-facing | **Notifications** at dispatch, out for delivery, delivered and failed, with ETA. Email first, SMS or WhatsApp through a vendor-agnostic provider (D16). **A public tracking page** by token in the URL fragment, the same lesson as WP-5b §0b | WP-16 |
-| G4 | Trip built from Delivery Notes | Shipments come from Sales orders (D1) only | **From inventory deliveries:** a shipment from an Inventory delivery operation, and a trip from several. Delivered state written back as an event. Read scope-free, by key, as `ShipmentFromOrder` does | WP-17 |
+| G4 | Trip built from Delivery Notes | Shipments come from Sales orders (D1) only. Inventory batch picking (I6, built 2026-12-02 on `feature/inventory-i8-i6`) is a warehouse walk, not this trip: no vehicle, dock or stop. Logistics reads `PickBatch::deliveries()` scope-free | **From inventory deliveries:** a shipment from an Inventory delivery operation, and a trip from several. Delivered state written back as an event. Read scope-free, by key, as `ShipmentFromOrder` does. Do not reuse the pick-batch tables as the trip | WP-17 |
 | G5 | Route optimisation and ETA (Google Maps) | Manual stop order. No distance | **Stop ordering** with a per-stop lock, as in ERPNext. Distance and ETA through a `RoutingProvider` contract with a manual fallback (kilometres entered). `total_distance_km` on the trip. Provider choice is D18 | WP-18 |
 | G6 | Shipping Rule | Prices typed on each charge | **Rate cards** per company: service type, zone or route, and weight, volume or flat bands, with validity dates. They fill charges and still allow editing. Sales quotation pricing stays as D1 | WP-19 |
 | G7 | Parcel templates, Packing Slip | Package types without default sizes | Package types gain default dimensions and weight, so lines fill from the template. **Packing list PDF** beside the waybill (WP-6) | WP-20 |
@@ -1408,6 +1408,10 @@ No change to Sales, Inventory, or the GPS client.
   - Inventory files are untouched where an extension point exists. Otherwise
     the Logistics side gets a picker, the same as the sales order picker in
     §2a.
+  - Batch picking (inventory I6, built 2026-12-02) is not this trip. A
+    delivery may be in an open pick batch and later on a trip. The read is
+    `Webkul\Inventory\Models\PickBatch::deliveries()`: scope-free, that
+    batch's company, moves included. It does not authorize the caller.
 - **WP-18 Routing:**
   - `Stop.is_locked` and `distance_km`, `Trip.total_distance_km`.
   - `RoutingProvider` contract with a `ManualRoutingProvider`.
@@ -1446,7 +1450,7 @@ building.
 | O4 | **Driver history and "future driver"** | Who drove which vehicle when, for fines and incidents | WP-14: an assignment log on the vehicle |
 | O5 | **Vehicle cost analysis**: cost per vehicle by type and month | A total cost of ownership report: fuel, services, contracts and subcontracting against revenue, per vehicle | WP-11 follow-up report, after WP-15 |
 | O6 | **Delivery methods with pricing rules:** fixed, or rules on weight, volume, quantity or price, with destination country, state or postal-code conditions, and a free-over threshold | Confirms the WP-19 shape. Adds the **free-over threshold** and **destination conditions** as zone definitions | WP-19 |
-| O7 | **Batch and wave transfers with dispatch:** a batch with vehicle, dock and capacity check, built from several delivery orders | The same idea as WP-17's "add to trip" in bulk. Adds a **loading dock** field and the loading order | WP-17 |
+| O7 | **Batch and wave transfers with dispatch:** a batch with vehicle, dock and capacity check, built from several delivery orders | The same idea as WP-17's "add to trip" in bulk. Adds a **loading dock** field and the loading order. Inventory I6 (built 2026-12-02) is only the warehouse walk and the pick list; it has no vehicle, dock or capacity, so this row is still open | WP-17 |
 | O8 | **Packages:** package types with maximum weight and dimensions. "Put in pack" | Package types gain maximum weight, and lines warn when exceeded | WP-20 |
 | O9 | **SMS confirmation and tracking link** sent when a delivery is validated | Confirms D16. The tracking link is the WP-16 page | WP-16 |
 | O10 | **Signature on the delivery order** at validation | Already better in DEKA (D8 per-stop proof of delivery). No change | — |

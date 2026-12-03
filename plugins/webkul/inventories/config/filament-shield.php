@@ -16,7 +16,9 @@ use Webkul\Inventory\Filament\Clusters\Operations;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\DeliveryResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\DropshipResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\InternalResource;
+use Webkul\Inventory\Filament\Clusters\Operations\Resources\MaterialRequestResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\OperationResource;
+use Webkul\Inventory\Filament\Clusters\Operations\Resources\PickBatchResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\QuantityResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\ReceiptResource;
 use Webkul\Inventory\Filament\Clusters\Operations\Resources\ReplenishmentResource;
@@ -44,6 +46,8 @@ return [
             QuantityResource::class         => [...$basic, ...$delete],
             ScrapResource::class            => [...$basic, ...$delete],
             StockCountResource::class       => [...$basic, ...$delete, 'apply'],
+            MaterialRequestResource::class  => [...$basic, ...$delete, 'approve'],
+            PickBatchResource::class        => [...$basic, ...$delete, 'validate'],
             PackageResource::class          => [...$basic, ...$delete],
             LotResource::class              => [...$basic, ...$delete],
             WarehouseResource::class        => [...$basic, ...$delete, ...$restore, ...$forceDelete, ...$reorder],

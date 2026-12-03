@@ -11,6 +11,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 ## Unreleased
 
 - **Dashboard currencies.** Totals stay in your company currency, with clear currency breakdowns and an optional USD estimate. Cash accounts show their own currency beside the company total, and amounts with missing exchange rates are left out and flagged.
+- **Material requests.** In Inventory, under Transfers, someone can ask for products for a location. An approver sends what is in stock as an internal transfer and, when Purchases is available, prepares a draft purchase order for the rest.
+- **Batch picking.** Several ready deliveries from the same warehouse can be picked together. One pick list shows each delivery and its customer. Validating the batch validates those deliveries.
 
 # CHANGELOG — v1.18.32 — 2026-12-02
 

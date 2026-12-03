@@ -117,6 +117,8 @@ class InventoryServiceProvider extends PackageServiceProvider
                 '2026_12_02_000002_add_landed_cost_to_inventories_valuation_layers',
                 '2026_12_02_000003_add_fifo_costing_to_inventories',
                 '2026_12_02_000004_create_inventories_stock_counts_tables',
+                '2026_12_02_000005_create_inventories_material_requests_tables',
+                '2026_12_02_000006_create_inventories_pick_batches_tables',
             ])
             ->runsMigrations()
             ->hasSettings([
