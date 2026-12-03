@@ -1,5 +1,50 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-03, v1.18.33 release (I8/I6 material requests and batch picking, I10, I11, logos)
+
+- **What shipped:** the four branches below, merged on
+  `integrate/2026-12-03` together with develop.
+  - `feature/inventory-i8-i6`: material requests and batch picking.
+  - `feature/inventory-i10-prints`: pick list and delivery slip.
+  - `feature/inventory-i11-lot-import`: lot and serial import at receipt.
+  - `feature/document-logos`: logos on purchase prints and the
+    missing-logo reminder.
+  - Production commit `1a1caefff`.
+- **Integration run 1** (database `aureuserp_testing_claude12`): 11 files
+  were run.
+  - support `MigrationRegistrationTest`
+  - inventories `MaterialRequestTest`, `PickBatchTest`,
+    `OperationPrintLinesTest`, `LotSerialImportTest`, `StockCountTest`
+  - purchases `PurchaseDocumentTest`
+  - invoices `MissingLogoAttentionTest`, `DraftInvoiceAttentionTest`
+  - accounts `PrintedDocumentTest`
+  - sales `QuotationDocumentTest`
+
+  Result: 7 failed, 52 passed, 190 assertions. The failures had two
+  causes:
+  1. **Setup (4 failures):** `MissingAppKeyException`. The integration
+     worktree has no `.env`, so there was no `APP_KEY`.
+  2. **Test (3 failures):** `PurchaseDocumentTest` created confirmed
+     orders without an operation type. With Inventory installed, adding a
+     line plans the receipt, and `ReceiptPlanner` reads the operation type.
+     The tests now use a warehouse's receipt type, as
+     `PurchaseHelper::confirmedOrder()` does. No product code changed.
+- **Integration run 2** (`aureuserp_testing_claude12`, `APP_KEY` passed
+  in, 2,894 s): 46 passed, 172 assertions, 0 failed. It ran the four
+  failing inventory, purchases and accounts files, plus
+  `LotExpiryTest` (which covers the merged v1.18.32 Lots route fix).
+  The warnings come only from the missing worktree `.env`.
+- **Production check** after the deploy:
+  - Every checked page answered 200, including the new material requests
+    (list and create) and pick batches pages, deliveries, and purchase
+    order create.
+  - Lots answered 404 by design, because lot tracking is off.
+  - What's New shows 1.18.33.
+- **Sentry:** no DEKA ERP issues before or after the release.
+- **Rollback:** a commit on production with the v1.18.32 tree
+  (`git commit-tree 45eb1b1f2^{tree} -p 1a1caefff`). There is no
+  migration to reverse.
+
 ## 2026-12-03, company logo on purchase prints and a missing-logo reminder (A + C)
 
 - **Why:** user, 2026-12-03: company logos on documents, like Zoho ("do all three, go ahead with A, B and C"). Invoices and quotations already printed the logo through `support::pdfs.document`; purchase orders, requests for quotation and purchase agreements still printed an older plain layout. Production check: 4 of 7 companies have no logo, and nothing told them.
