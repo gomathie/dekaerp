@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.35 — 2026-12-03
+
+### Fixes
+
+- **Purchase orders sent to suppliers are always up to date.** Each time you send a purchase order or a request for quotation, the attached PDF is made fresh from the order as it is now.
+
 # CHANGELOG — v1.18.34 — 2026-12-03
 
 ### Improvements
