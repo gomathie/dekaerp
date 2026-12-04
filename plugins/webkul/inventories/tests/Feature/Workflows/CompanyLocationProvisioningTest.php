@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Validation\ValidationException;
 use Webkul\Inventory\Enums\LocationType;
 use Webkul\Inventory\Models\Location;
 use Webkul\PluginManager\Support\PluginAccess;
@@ -45,4 +46,29 @@ it('gives a company created through the company page its virtual locations, and 
     $migration->up();
 
     expect(virtualLocationCount($company->id))->toBe(3);
+});
+
+it('skips a company that refuses the write and repairs the others', function () {
+    // The v1.18.36 deploy failed because a read-only company (trial ended)
+    // refused the repair's writes. Stand in for the platform-billing guard,
+    // which throws the same ValidationException from a saving hook.
+    $readOnly = Company::query()->create(['name' => 'Read-only Ltd']);
+    $writable = Company::query()->create(['name' => 'Writable Ltd']);
+
+    Location::withoutGlobalScope(CompanyScope::class)
+        ->whereIn('company_id', [$readOnly->id, $writable->id])
+        ->whereIn('type', [LocationType::INVENTORY, LocationType::PRODUCTION])
+        ->forceDelete();
+
+    Location::saving(function (Location $location) use ($readOnly): void {
+        if ((int) $location->company_id === $readOnly->id) {
+            throw ValidationException::withMessages(['company_id' => 'read-only']);
+        }
+    });
+
+    $migration = require __DIR__.'/../../../database/migrations/2026_12_03_000001_provision_locations_for_companies_without_them.php';
+    $migration->up();
+
+    expect(virtualLocationCount($readOnly->id))->toBe(0)
+        ->and(virtualLocationCount($writable->id))->toBe(3);
 });

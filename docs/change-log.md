@@ -56,6 +56,19 @@
   `CategoryCompanyScopingTest`, inventories `CompanyLocationProvisioningTest`).
   Plugins: Security 1.18.3, Accounts 1.30.1, Products 1.9.1, Inventories
   1.24.2. `down()` does nothing: set-up rows may already carry entries.
+- **First deploy failed (2026-12-04), fixed before it went live:** `migrate`
+  stopped at the inventories repair with "This company is read-only because
+  its subscription needs attention". Company #7 is a test account whose trial
+  ended on 2026-11-28, and the platform-billing `CompanyReadOnlyWriteGuard`
+  refuses writes with no user (protected decision; not relaxed). The failed
+  migration rolled back; production stayed on v1.18.35. Each repair now runs
+  a company in its own savepoint and skips a company that refuses the write
+  (`ValidationException`), logging its id. #7 keeps no root category or
+  locations until it is writable again; then run
+  `CompanyCategoryProvisioner` and `CompanyLocationProvisioner` for it (it
+  already has its accounting). Test: inventories
+  `CompanyLocationProvisioningTest` "skips a company that refuses the write
+  and repairs the others".
 - **Rollback:** remove `fireModelEvent()` from the security Company model.
 
 ## 2026-12-03, v1.18.35 missing records go to the dashboard; comic error pages
