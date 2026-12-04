@@ -171,19 +171,30 @@ class Currency extends Model
         return true;
     }
 
+    /**
+     * A company's rates are units of the currency per one unit of the
+     * company's own currency, so that currency is always 1 (as canConvertTo()
+     * says). Shared rows (no company) are per unit of the installation's base
+     * currency, a different scale: a shared CDF row of 2,260.96 divided a CDF
+     * company's USD rate and booked USD 100 as 519 million CDF (2026-12-04,
+     * CR-6 DRC check). The company's own rows therefore come first, and a
+     * shared row is read only when the company has none for that currency.
+     */
     protected function resolveRate(self $currency, ?Company $company, string $date): float
     {
-        $rate = $currency->rates()
-            ->where(function ($query) use ($company) {
-                $query->whereNull('company_id');
+        if ($company && (int) $company->currency_id === (int) $currency->id) {
+            return 1.0;
+        }
 
-                if ($company) {
-                    $query->orWhere('company_id', $company->id);
-                }
-            })
+        $latest = fn ($query) => $query
             ->whereDate('name', '<=', $date)
+            ->where('rate', '>', 0)
             ->orderByDesc('name')
             ->value('rate');
+
+        $rate = $company ? $latest($currency->rates()->where('company_id', $company->id)) : null;
+
+        $rate ??= $latest($currency->rates()->whereNull('company_id'));
 
         return $rate > 0 ? (float) $rate : 1.0;
     }

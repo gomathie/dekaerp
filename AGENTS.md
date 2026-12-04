@@ -1533,6 +1533,11 @@ log named):
   rounds to 12. Four decimals stored a CDF company's USD rate (~0.00044)
   as 0 and booked the invoice 1:1. Never narrow a rate column or round a
   stored rate below 12. Test: accounts `Workflows/CurrencyRatePrecisionTest`.
+  *Widened 2026-12-04 (v1.18.39):* `Currency::resolveRate()` returns 1 for
+  the company's own currency and reads the company's own rate rows before
+  shared ones. Shared rows are on the base-currency scale; mixing them
+  booked USD 100 as 519 million CDF. Do not go back to "latest of shared
+  or company". Same test file.
 
 • Head office warehouse, 2026-12-04 (user, option C; v1.18.37): a company
   with Inventory and **no** warehouse (soft-deleted ones count) gets
