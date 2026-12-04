@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.39 — 2026-12-04
+
+### Fixes
+
+- **Correct amounts for invoices in another currency.** A company's own currency always counts at exactly one, so an invoice in another currency is converted with the company's own exchange rate.
+
 # CHANGELOG — v1.18.38 — 2026-12-04
 
 ### Fixes

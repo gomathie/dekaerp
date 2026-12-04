@@ -164,7 +164,8 @@ it('updates a currency rate for authorized users', function () {
     $this->patchJson(currencyRateRoute('update', $currency, $rate), ['rate' => 1.25])
         ->assertOk()
         ->assertJsonPath('message', 'Currency rate updated successfully.')
-        ->assertJsonPath('data.rate', '1.250000');
+        // Twelve decimals since v1.18.38 (rates of weak currencies were stored as 0).
+        ->assertJsonPath('data.rate', '1.250000000000');
 
     $this->assertDatabaseHas('currency_rates', [
         'id'   => $rate->id,

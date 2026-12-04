@@ -1,5 +1,39 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-04, v1.18.39 a company's own currency is always rate 1 (hotfix)
+
+- **Why:** found by the end-to-end check of v1.18.38. A new USD invoice in
+  DRC test company #9 (CDF) stored rate 0.000000192396 and booked USD 100
+  as 519,761,325.60 CDF. `Currency::resolveRate()` read the latest row of
+  shared (no company) **or** company rates. Shared rows are per unit of the
+  installation's base currency; company rows are per unit of the company's
+  own currency. A shared CDF row (2,260.96, entered 2026-11-14) was used
+  as the CDF company's own rate, so `getConversionRate()` divided the
+  correct USD rate (0.000435) by 2,260.96. Before v1.18.38 the four-decimal
+  column hid this by storing 0 (booked 1:1, also wrong).
+- **How:** `resolveRate()` returns 1 for the company's own currency (the
+  rule `canConvertTo()` already stated), and reads the company's own rows
+  first, a shared row only when the company has none for that currency.
+- **Production impact (read-only):** only #9 has a rate row for its own
+  currency; every company has daily synced rows newer than the shared
+  ones, so no client conversion changed. Test invoices #434 (booked 1:1)
+  and #435 (booked 519M CDF) in test company #9 are wrong and should be
+  reset and confirmed again, or cancelled.
+- **Also noted:** since v1.18.38 the currency-rate API returns `rate` as a
+  12-decimal string ("1.234567000000"); the value is unchanged.
+- **Verification actually run** (Sail, `aureuserp_testing_claude13`):
+  accounts CurrencyRatePrecisionTest, CurrencyTest, SaleCurrencyQuestionTest,
+  InvoiceCurrencySwitchTest, Filament/InvoiceResourceTest,
+  Filament/PaymentsReceivedListTest and support ExchangeRateSyncTest,
+  API/V1/CurrencyRateTest: 71 passed, 2 failed. The two failures were in the
+  tests themselves, not the code. The new test's "shared" rows had been
+  stamped with the company by the model, so they are now inserted directly.
+  The API test still expected six decimals from before v1.18.38. After both
+  fixes, the two files passed: 12 tests, 60 assertions. Not run before
+  shipping: the rate-related tests in accounting, invoices, purchases and
+  sales (run afterwards, see the follow-up).
+- **Rollback:** revert `resolveRate()`; the v1.18.38 columns stay.
+
 ## 2026-12-04, v1.18.38 exchange rates kept to twelve decimals (hotfix)
 
 - **Why:** the CR-6 DRC check on production (after v1.18.37) posted a USD
