@@ -1,5 +1,43 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-04, v1.18.38 exchange rates kept to twelve decimals (hotfix)
+
+- **Why:** the CR-6 DRC check on production (after v1.18.37) posted a USD
+  100 invoice in test company #9, whose currency is CDF. A stored rate is
+  units of the document currency per unit of the company currency, so it
+  was about 0.00044; `accounts_account_moves.invoice_currency_rate` is
+  `decimal(15,4)` and stored 0.0000, and the invoice was booked 1:1 (100
+  CDF, about USD 0.04). Even the rate table (`currency_rates.rate`,
+  `decimal(15,6)`, rounded to 6 by `ExchangeRateSync`) kept only three
+  significant digits for CDF. `sales_orders.currency_rate` (15,4) and
+  `purchases_orders.currency_rate` (15,6) had the same limit.
+- **How:** one migration per owning plugin widens each column to
+  `decimal(24,12)` with its other attributes kept (support, accounts,
+  sales, purchases; all named in `hasMigrations`). `CurrencyRate` casts
+  `decimal:12`, `ExchangeRateSync` rounds to 12, and the currency form's
+  rate field accepts 12 decimals. Stored rates are not recomputed: posted
+  entries keep their own rate (D-CR-4).
+- **Benefit:** a company whose currency is weak against the document
+  currency (CDF, and similar) is booked at the real rate.
+- **Production impact checked (read-only, before the fix):** the only
+  foreign-currency documents are the two CR-6 test invoices (#433 Zambia,
+  rate 0.0473, about 0.1% off; #434 DRC, rate 0) and one TRACE365 sales
+  order in GHS with rate 0.0000 from before v1.16.13. No client invoice
+  was mis-booked. #434 stays wrong in test company #9; reset and confirm it
+  again to rebook it.
+- **Trade-off / risk:** an `ALTER COLUMN TYPE` rewrites the four tables
+  during `migrate` (hundreds of rows today). `down()` narrows back and
+  rounds.
+- **Verification actually run** (`aureuserp_testing_claude13`, recreated):
+  Pint and `php -l` on every changed file; accounts
+  `CurrencyRatePrecisionTest` (new), `CurrencyTest`,
+  `SaleCurrencyQuestionTest`, `InvoiceCurrencySwitchTest`, support
+  `ExchangeRateSyncTest` (expectations moved from 6 to 12 decimals on
+  purpose, noted in the test) and `MigrationRegistrationTest`, sales
+  `QuotationSaleCurrencyTest`: 37 passed, 156 assertions.
+- **Rollback:** roll back the four migrations; nothing else depends on
+  the extra decimals.
+
 ## 2026-12-04, v1.18.37 Head office warehouse and typed invoice items (hotfix, HiTrace)
 
 ### Head office warehouse for companies with Inventory (user, option C)

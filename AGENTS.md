@@ -1526,6 +1526,14 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Exchange rates keep twelve decimals, 2026-12-04 (v1.18.38, CR-6 DRC
+  check): `currency_rates.rate`, `accounts_account_moves.invoice_currency_rate`,
+  `sales_orders.currency_rate` and `purchases_orders.currency_rate` are
+  `decimal(24,12)`, `CurrencyRate` casts `decimal:12`, `ExchangeRateSync`
+  rounds to 12. Four decimals stored a CDF company's USD rate (~0.00044)
+  as 0 and booked the invoice 1:1. Never narrow a rate column or round a
+  stored rate below 12. Test: accounts `Workflows/CurrencyRatePrecisionTest`.
+
 • Head office warehouse, 2026-12-04 (user, option C; v1.18.37): a company
   with Inventory and **no** warehouse (soft-deleted ones count) gets
   "Head office" (HQ), one-step, through

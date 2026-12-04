@@ -9,6 +9,13 @@
 - The currency chips on a new invoice offered only the company currency;
   for a company selling in USD as well, the choice must be made in the
   currency field. Worth showing the company's other active currencies.
+- A posted invoice in another currency shows no warning when the rate
+  used is zero or missing (#434 was booked 1:1 with nothing on screen).
+  The posting summary could refuse or warn on a rate of 0.
+- A mistyped admin address (for example /admin/inventory) shows the 404
+  page rather than the dashboard notice: the route is matched before the
+  session starts, so the signed-in redirect cannot apply. The page's
+  "Go to the dashboard" button covers it.
 - A new company with Inventory had no warehouse, so nothing could be
   delivered; v1.18.37 adds "Head office" by default. Nothing on the
   Inventory dashboard said why Receipts and Deliveries were empty.

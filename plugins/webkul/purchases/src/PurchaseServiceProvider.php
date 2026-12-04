@@ -75,6 +75,8 @@ class PurchaseServiceProvider extends PackageServiceProvider
                 '2026_11_30_000001_create_purchases_company_settings_table',
                 '2026_12_02_000001_create_purchases_landed_costs_table',
                 '2026_12_02_000002_add_expenses_and_allocations_to_purchases_landed_costs',
+                // Order rate kept to 12 decimals: weak company currencies (2026-12-04).
+                '2026_12_04_000001_widen_purchases_orders_currency_rate_precision',
             ])
             ->runsMigrations()
             ->hasSettings([
