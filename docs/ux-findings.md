@@ -1,5 +1,18 @@
 # UX findings
 
+## New invoice in a Zambia and a DRC test company (2026-12-04, CR-6 check)
+
+- Typing an item that is not a product stopped the form with a server
+  error (DEKAERP-2N, fixed in v1.18.37). Before the error the total read
+  $0.00 while a price was already entered, so the page looked frozen
+  rather than broken.
+- The currency chips on a new invoice offered only the company currency;
+  for a company selling in USD as well, the choice must be made in the
+  currency field. Worth showing the company's other active currencies.
+- A new company with Inventory had no warehouse, so nothing could be
+  delivered; v1.18.37 adds "Head office" by default. Nothing on the
+  Inventory dashboard said why Receipts and Deliveries were empty.
+
 ## Chatter on an invoice, HiTrace (2026-12-01, production note on INV-2026-00001)
 
 - The chatter opens from an icon-only button with a count badge beside the

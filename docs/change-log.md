@@ -1,5 +1,61 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-04, v1.18.37 Head office warehouse and typed invoice items (hotfix, HiTrace)
+
+### Head office warehouse for companies with Inventory (user, option C)
+
+- **Why:** HiTrace (company 5) had Inventory and 20 stocked products but no
+  warehouse, so no Receipts, Deliveries or stock locations; companies 3, 4
+  and 6 were the same. Creating a warehouse is what creates those, and
+  nothing created one by default. User decision 2026-12-04: name
+  "Head office", code "HQ", for every company with Inventory.
+- **How:** `Inventory\Services\CompanyWarehouseProvisioner` (one rule):
+  creates the warehouse, one-step receipts and deliveries, only when the
+  company has the Inventory grant (`PluginEntitlement::enabledForCompany`)
+  and has **no** warehouse at all, soft-deleted ones included (a company
+  that deleted its warehouse chose to). Triggers: plugin-manager fires
+  `PluginEntitlementService::GRANTS_CHANGED_EVENT` after commit whenever a
+  company's grants are set (new company defaults, the company form, the
+  Plugins page "Companies" action); inventories'
+  `Listeners\ProvisionWarehouseOnGrant` listens (registered once per
+  application) and skips a read-only company with a log line, reporting any
+  other failure without undoing the grant. Backfill: migration
+  `2026_12_04_000001_provision_head_office_warehouse_for_companies_with_inventory`,
+  each company in its own transaction, read-only companies skipped and
+  logged. Switch: `config('app.inventory_auto_warehouse')`
+  (`INVENTORY_AUTO_WAREHOUSE`, default on), forced off in `phpunit.xml`
+  because hundreds of tests create companies and count warehouses.
+- **Benefit:** a company with Inventory can receive and deliver from day
+  one; HiTrace gets its warehouse on deploy.
+- **Trade-off / risk:** the event is not fired for a plugin's first
+  install (grants for all companies are written in bulk); a company
+  granted Inventory that way gets its warehouse from the next grant change
+  or by hand. Read-only company #7 is skipped until it is writable.
+- **Verification actually run** (`aureuserp_testing_claude13`, recreated):
+  `php -l` and Pint on every changed PHP file; inventories
+  `CompanyWarehouseProvisioningTest` (new, 5 tests) and
+  `CompanyLocationProvisioningTest`, support `MigrationRegistrationTest`,
+  plugin-manager `CompanyModulesTest` and
+  `DefaultPluginGrantCharacterizationTest`: 21 passed, 80 assertions. Sales
+  `InvoiceGoodsOptionsTest`: 4 passed, 30 assertions. Production read-only
+  check before release: companies 3, 4, 5 and 6 have Inventory and no
+  warehouse; #7 also (read-only, will be skipped and logged); #8 and #9
+  have no Inventory grant; no existing location barcode in 3 to 6.
+- **Rollback:** set `INVENTORY_AUTO_WAREHOUSE=false`; created warehouses
+  stay (they may hold stock), and the migration's `down()` is a no-op.
+
+### Typed item on an invoice with goods options (Sentry DEKAERP-2N)
+
+- **Why:** found by the CR-6 Zambia/DRC invoice check on production. Typing
+  a description that is not a product turns the line into
+  `typed:<text>` until `startTypedLine()` handles it; Sales'
+  `InvoiceContributions::sellsGoods()` read every line's `product_id` into a
+  `whereIn` on products and PostgreSQL refused the string (500).
+- **How:** `sellsGoods()` keeps numeric ids only.
+- **Test:** sales `InvoiceGoodsOptionsTest` "turns a typed item into a
+  line without a product on an invoice with goods options".
+- **Rollback:** revert the one-line filter.
+
 ## 2026-12-03, v1.18.36 new companies get their accounting and set-up again (CR-6, CRITICAL)
 
 - **Why:** found during the CR-6 Zambia and DRC check on production. Two

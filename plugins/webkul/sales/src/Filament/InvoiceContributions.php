@@ -341,7 +341,11 @@ class InvoiceContributions
         $lines = $get('products');
 
         $productIds = is_array($lines)
-            ? collect($lines)->pluck('product_id')->filter()->all()
+            // Only real ids: while a typed line is being started its item box
+            // holds "typed:<text>" (HasLinesWithoutProduct::TYPED_LINE_PREFIX),
+            // and PostgreSQL refused it as a bigint, so the whole form update
+            // failed (Sentry DEKAERP-2N, 2026-12-04).
+            ? collect($lines)->pluck('product_id')->filter(fn ($id): bool => is_numeric($id))->values()->all()
             : ($record
                 ? MoveLine::withoutGlobalScopes()->where('move_id', $record->getKey())->whereNotNull('product_id')->pluck('product_id')->all()
                 : []);

@@ -21,7 +21,7 @@ return [
     | (VersionMatchesChangelogTest). It was hard-coded at 1.5.0 in
     | HasFilamentDefaults while production ran 1.7.0 (2026-11-12).
     */
-    'version' => env('APP_VERSION', '1.18.36'),
+    'version' => env('APP_VERSION', '1.18.37'),
 
     /*
     | Set up accounting (chart, journals, taxes, payment methods) for a company
@@ -30,6 +30,15 @@ return [
     | settings. Off in phpunit.xml so tests keep fresh, un-set-up companies.
     */
     'accounting_auto_setup' => (bool) env('ACCOUNTING_AUTO_SETUP', true),
+
+    /*
+    | Give a company a "Head office" warehouse (code HQ) when it gets the
+    | Inventory module (user, 2026-12-04): without a warehouse a company has
+    | no Receipts or Deliveries. Off in phpunit.xml, because a second
+    | warehouse switches on multi-warehouse settings in every inventory test
+    | that builds its own.
+    */
+    'inventory_auto_warehouse' => (bool) env('INVENTORY_AUTO_WAREHOUSE', true),
 
     /*
     |--------------------------------------------------------------------------
