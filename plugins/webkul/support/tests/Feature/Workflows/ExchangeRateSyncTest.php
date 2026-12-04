@@ -51,8 +51,10 @@ it('stores rates per company in units per one unit of that company\'s currency',
     $this->artisan('currencies:sync-rates', ['--company' => [$ghana->getKey()]])->assertSuccessful();
 
     // 1 GHS = 1/15.5 USD; 1 GHS = 0.92/15.5 EUR.
-    expect((float) exchangeRateFor($ghana, 'USD')->rate)->toBe(round(1 / 15.5, 6))
-        ->and((float) exchangeRateFor($ghana, 'EUR')->rate)->toBe(round(0.92 / 15.5, 6))
+    // Twelve decimals since 2026-12-04 (was six): a weak company currency
+    // (CDF) has rates near 0.0004, where six kept three significant digits.
+    expect((float) exchangeRateFor($ghana, 'USD')->rate)->toBe(round(1 / 15.5, 12))
+        ->and((float) exchangeRateFor($ghana, 'EUR')->rate)->toBe(round(0.92 / 15.5, 12))
         ->and(exchangeRateFor($ghana, 'GHS'))->toBeNull()
         ->and(exchangeRateFor($ghana, 'USD')->creator_id)->toBeNull();
 
@@ -82,7 +84,7 @@ it('never overwrites a rate typed by hand, and updates its own on a second run',
     expect(CurrencyRate::query()->where('company_id', $ghana->getKey())->where('currency_id', $usd->getKey())->count())->toBe(1)
         ->and((float) exchangeRateFor($ghana, 'USD')->rate)->toBe(0.07)
         ->and(CurrencyRate::query()->where('company_id', $ghana->getKey())->whereNull('creator_id')->count())->toBe(1)
-        ->and((float) exchangeRateFor($ghana, 'EUR')->rate)->toBe(round(0.92 / 16.0, 6));
+        ->and((float) exchangeRateFor($ghana, 'EUR')->rate)->toBe(round(0.92 / 16.0, 12));
 });
 
 it('writes nothing and fails when the source answers with an error', function () {

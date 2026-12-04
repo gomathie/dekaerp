@@ -123,11 +123,12 @@ class CurrencyForm
                                     ]))
                                     ->required()
                                     ->numeric()
-                                    ->step(0.000001)
+                                    ->step(0.000000000001)
                                     // Units per base currency: a currency stronger than the
                                     // base (EUR, GBP per USD) is below 1. minValue(1) refused
                                     // them (2026-11-14, EUR 0.9084). Any positive rate is valid.
-                                    ->minValue(0.000001)
+                                    // Twelve decimals like the column (2026-12-04).
+                                    ->minValue(0.000000000001)
                                     ->default(1.000000)
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(function ($state, callable $set) {

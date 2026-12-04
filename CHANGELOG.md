@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.38 — 2026-12-04
+
+### Fixes
+
+- **Exact exchange rates for every currency.** Exchange rates are now kept to twelve decimal places. Companies whose own currency has a very small value against the currency they invoice in (for example Congolese francs against US dollars) now get the correct amount in their books.
+
 # CHANGELOG — v1.18.37 — 2026-12-04
 
 ### Improvements

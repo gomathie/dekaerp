@@ -148,6 +148,8 @@ class AccountServiceProvider extends PackageServiceProvider
                 '2026_11_28_211147_add_invoice_reminders',
                 // CR-6 repair: companies onboarded before v1.18.36 (2026-12-03).
                 '2026_12_03_000001_set_up_accounting_for_companies_created_by_onboarding',
+                // Invoice rate kept to 12 decimals: weak company currencies (2026-12-04).
+                '2026_12_04_000001_widen_invoice_currency_rate_precision',
             ])
             ->runsMigrations()
             ->hasCommands([SendInvoiceReminders::class, CheckTaxDistributionLines::class])

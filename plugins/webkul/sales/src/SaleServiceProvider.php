@@ -88,6 +88,8 @@ class SaleServiceProvider extends PackageServiceProvider
                 '2026_11_26_000002_create_sales_zoho_import_runs_table',
                 '2026_11_26_210000_add_outcome_to_sales_orders_table',
                 '2026_12_01_000001_create_sales_product_forecasts_table',
+                // Order rate kept to 12 decimals: weak company currencies (2026-12-04).
+                '2026_12_04_000001_widen_sales_orders_currency_rate_precision',
             ])
             ->runsMigrations()
             ->hasSettings([

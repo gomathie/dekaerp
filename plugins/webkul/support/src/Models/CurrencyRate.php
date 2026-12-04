@@ -24,7 +24,8 @@ class CurrencyRate extends Model
 
     protected $casts = [
         'name' => 'date',
-        'rate' => 'decimal:6',
+        // Twelve decimals, like the column (2026-12-04, weak currencies).
+        'rate' => 'decimal:12',
     ];
 
     public function currency()

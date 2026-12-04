@@ -98,6 +98,8 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_11_30_000001_create_support_company_mail_servers_table',
                 // D16: encrypted provider settings per company; no vendor columns.
                 '2026_11_30_000002_create_support_company_sms_providers_table',
+                // Rates kept to 12 decimals: weak company currencies (2026-12-04).
+                '2026_12_04_000001_widen_currency_rates_rate_precision',
             ])
             ->runsMigrations()
             ->hasSettings([

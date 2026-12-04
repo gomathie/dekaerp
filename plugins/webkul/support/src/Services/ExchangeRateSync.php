@@ -111,7 +111,10 @@ class ExchangeRateSync
                         'name'        => $date,
                         'creator_id'  => null,
                     ],
-                    ['rate' => round($perBaseUnit / $perCompanyUnit, 6)],
+                    // Twelve decimals (2026-12-04): a weak company currency
+                    // (CDF) gives rates near 0.0004, where six kept only
+                    // three significant digits.
+                    ['rate' => round($perBaseUnit / $perCompanyUnit, 12)],
                 );
 
                 $written++;
