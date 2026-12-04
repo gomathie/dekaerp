@@ -10,6 +10,16 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.37 — 2026-12-04
+
+### Improvements
+
+- **Every company with Inventory starts with a warehouse.** Companies that use Inventory now get a "Head office" warehouse (code HQ) with Receipts, Deliveries and Internal transfers ready to use. Companies that had Inventory but no warehouse get one now. You can rename it under Inventory › Configuration › Warehouses.
+
+### Fixes
+
+- **Typing an item name on an invoice works again.** Typing a description that is not a product into the item box of a customer invoice no longer shows an error.
+
 # CHANGELOG — v1.18.36 — 2026-12-03
 
 ### Fixes

@@ -1144,6 +1144,13 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
   the old data (v1.18.17 shipped UF-003 this way; v1.18.18 fixed it). Run
   support `Plugins/MigrationRegistrationTest` whenever you add one, and after a
   data migration ships, confirm it with a read-only production query.
+• **A data migration that writes tenant rows must survive a read-only
+  company** (2026-12-04). `migrate` runs with no user, and platform-billing's
+  `CompanyReadOnlyWriteGuard` refuses every no-user write into a company
+  whose trial ended or invoice is overdue (protected; do not relax it). The
+  first v1.18.36 deploy failed on test company #7 this way. Run each company
+  in its own `DB::transaction()` and catch `ValidationException`: skip and log
+  the id, never force. Pattern: the three CR-6 `2026_12_03_000001_*` repairs.
 • New plugin namespace: regenerate the autoloader as root, without scripts:
     docker run --rm -v "$(pwd -W):/var/www/html" -w /var/www/html --entrypoint composer sail-8.4/app dump-autoload --no-scripts
   With scripts, `package:discover` hangs for 300 s (no DB network).
@@ -1518,6 +1525,16 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
+
+• Head office warehouse, 2026-12-04 (user, option C; v1.18.37): a company
+  with Inventory and **no** warehouse (soft-deleted ones count) gets
+  "Head office" (HQ), one-step, through
+  `Inventory\Services\CompanyWarehouseProvisioner` only. Triggered by
+  plugin-manager's `GRANTS_CHANGED_EVENT` (after commit) and the
+  `2026_12_04_000001` backfill. Never re-create a warehouse a company
+  deleted, never gate it in `register()`, and never let it undo a grant or
+  force a read-only company. `INVENTORY_AUTO_WAREHOUSE` stays forced off in
+  `phpunit.xml`. Test: inventories `Workflows/CompanyWarehouseProvisioningTest`.
 
 • Security's Company fires its events under support's Company name,
   2026-12-03 (CR-6, CRITICAL): Eloquent names events after the exact class,

@@ -7,6 +7,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Webkul\Chatter\Services\ChatterCleanupService;
@@ -18,6 +19,7 @@ use Webkul\Inventory\Filament\Clusters\Products\Resources\ProductResource\Suppor
 use Webkul\Inventory\Filament\Pages\Overview;
 use Webkul\Inventory\Filament\Widgets\InventoryHeadlineWidget;
 use Webkul\Inventory\Filament\Widgets\OperationTypeCardWidget;
+use Webkul\Inventory\Listeners\ProvisionWarehouseOnGrant;
 use Webkul\Inventory\Models\Move;
 use Webkul\Inventory\Models\MoveLine;
 use Webkul\Inventory\Models\Operation;
@@ -33,6 +35,7 @@ use Webkul\PluginManager\Console\Commands\InstallCommand;
 use Webkul\PluginManager\Console\Commands\UninstallCommand;
 use Webkul\PluginManager\Package;
 use Webkul\PluginManager\PackageServiceProvider;
+use Webkul\PluginManager\Services\PluginEntitlementService;
 use Webkul\Product\Filament\Resources\ProductResource\Support\ProductSchemaRegistry;
 use Webkul\Product\Models\Product;
 use Webkul\Security\Models\User;
@@ -121,6 +124,8 @@ class InventoryServiceProvider extends PackageServiceProvider
                 '2026_12_02_000006_create_inventories_pick_batches_tables',
                 // CR-6 repair: companies onboarded before v1.18.36 (2026-12-03).
                 '2026_12_03_000001_provision_locations_for_companies_without_them',
+                // "Head office" warehouse for companies with Inventory (2026-12-04).
+                '2026_12_04_000001_provision_head_office_warehouse_for_companies_with_inventory',
             ])
             ->runsMigrations()
             ->hasSettings([
@@ -249,6 +254,16 @@ class InventoryServiceProvider extends PackageServiceProvider
         }
 
         Company::observe(CompanyObserver::class);
+
+        // A company given Inventory gets its "Head office" warehouse
+        // (2026-12-04). Marked on the application, not a static flag: boot
+        // repeats within one application, and a rebuilt test application
+        // needs the listener again.
+        if (! $this->app->bound('inventories.grants-listener')) {
+            $this->app->instance('inventories.grants-listener', true);
+
+            Event::listen(PluginEntitlementService::GRANTS_CHANGED_EVENT, [ProvisionWarehouseOnGrant::class, 'handle']);
+        }
 
         UOM::observe(UOMObserver::class);
 

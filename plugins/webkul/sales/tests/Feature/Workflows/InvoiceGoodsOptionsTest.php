@@ -79,6 +79,24 @@ it('offers the sales order and goods boxes on an invoice that sells goods', func
         ->assertFormFieldVisible('goods_delivered_now');
 });
 
+/**
+ * Sentry DEKAERP-2N (2026-12-04, CR-6 Zambia check): typing an item that is
+ * not a product puts "typed:<text>" in the item box until the line becomes a
+ * line without a product. The goods check sent that text to the database as
+ * a product id, PostgreSQL refused it, and the whole form update failed.
+ */
+it('turns a typed item into a line without a product on an invoice with goods options', function () {
+    $invoice = draftInvoiceSelling(SaleHelper::product(['type' => ProductType::GOODS]));
+
+    $component = Livewire::test(EditInvoice::class, ['record' => $invoice->id]);
+    $key = array_key_first($component->get('data.products'));
+
+    $component->set("data.products.{$key}.product_id", 'typed:Consulting hours')
+        ->assertOk()
+        ->assertSet("data.products.{$key}.without_product", true)
+        ->assertSet("data.products.{$key}.name", 'Consulting hours');
+});
+
 it('shows none of the goods options on an invoice of services only', function () {
     $invoice = draftInvoiceSelling(SaleHelper::product(['type' => ProductType::SERVICE, 'is_storable' => false]));
 

@@ -5,6 +5,7 @@ namespace Webkul\PluginManager\Services;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Webkul\PluginManager\Models\Plugin;
@@ -42,6 +43,15 @@ use Webkul\Support\Models\Company;
  */
 class PluginEntitlementService
 {
+    /**
+     * Fired after a company's grants change, with the company id, once the
+     * write has committed. Lets a plugin set a company up for a module it was
+     * just given (Inventories: its "Head office" warehouse, 2026-12-04)
+     * without plugin-manager naming that plugin. Not fired for a plugin's
+     * first install: its own seeders set up the existing data.
+     */
+    public const GRANTS_CHANGED_EVENT = 'plugin-manager.company-grants.changed';
+
     /**
      * The configured default set for a new company, as plugin ids.
      *
@@ -121,6 +131,8 @@ class PluginEntitlementService
         ], $missing));
 
         PluginAccess::flush();
+
+        $this->announceGrantsChanged($companyId);
 
         return count($missing);
     }
@@ -392,6 +404,8 @@ class PluginEntitlementService
 
         PluginAccess::flush();
 
+        $this->announceGrantsChanged((int) $company->getKey());
+
         app(SecurityAuditLogger::class)->record(
             'plugin.entitlement.updated',
             $company,
@@ -560,6 +574,11 @@ class PluginEntitlementService
             ->where('is_installed', true)
             ->get(['id', 'name'])
             ->keyBy(fn (Plugin $plugin): int => (int) $plugin->getKey());
+    }
+
+    protected function announceGrantsChanged(int $companyId): void
+    {
+        DB::afterCommit(fn () => Event::dispatch(self::GRANTS_CHANGED_EVENT, [$companyId]));
     }
 
     /**
