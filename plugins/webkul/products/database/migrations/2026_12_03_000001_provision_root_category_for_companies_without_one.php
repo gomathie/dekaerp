@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Webkul\Product\Services\CompanyCategoryProvisioner;
 use Webkul\Support\Models\Company;
 
@@ -10,6 +13,10 @@ use Webkul\Support\Models\Company;
  * have no root category and the product form's required category opens
  * empty. provision() finds an existing root instead of adding one, so this
  * is safe to re-run.
+ *
+ * A company that refuses the write (a read-only company: the platform-billing
+ * guard refuses writes with no user, a protected decision) is skipped and
+ * logged, never forced. The v1.18.36 deploy failed on exactly that.
  */
 return new class extends Migration
 {
@@ -21,7 +28,14 @@ return new class extends Migration
             ->whereNull('deleted_at')
             ->orderBy('id')
             ->each(function (Company $company) use ($provisioner): void {
-                $provisioner->provision($company);
+                try {
+                    DB::transaction(fn () => $provisioner->provision($company));
+                } catch (ValidationException) {
+                    Log::warning('CR-6 repair skipped a company that refused the write.', [
+                        'company_id' => $company->getKey(),
+                        'repair'     => 'root product category',
+                    ]);
+                }
             });
     }
 

@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Webkul\Account\Services\AccountingSetupService;
 use Webkul\Support\Models\Company;
 
@@ -27,7 +30,17 @@ return new class extends Migration
             ->whereNull('deleted_at')
             ->orderBy('id')
             ->each(function (Company $company) use ($service): void {
-                $service->setUp($company);
+                // A read-only company refuses writes with no user (platform
+                // billing guard, protected); skip and log it, never force it.
+                // The v1.18.36 deploy failed on exactly that.
+                try {
+                    DB::transaction(fn () => $service->setUp($company));
+                } catch (ValidationException) {
+                    Log::warning('CR-6 repair skipped a company that refused the write.', [
+                        'company_id' => $company->getKey(),
+                        'repair'     => 'accounting setup',
+                    ]);
+                }
             });
     }
 
