@@ -73,6 +73,64 @@ lawyer should confirm the wording before investors see it.
    never merge upstream wholesale). Record this in
    `docs/upstream-fix-adoption-plan.md`.
 
+## 4a. Execution, started 2026-12-05 (v1.19.0 begins here)
+
+User, 2026-12-05: "Start the rebrand namespace to completion, step by step
+and be pushing; the start of the rebrand namespace should be the beginning
+of the new release." Recommendations decided as below; the user was away.
+
+**Production inventory (read-only, 2026-12-05).** Stored `Webkul\` class
+names exist only in these columns:
+
+| Column | Rows | Classes |
+| --- | --- | --- |
+| `chatter_messages.messageable_type` | ~1,630 | 20 models (Move, Payment, Operation, Partner, User, ...) |
+| `chatter_messages.causer_type` | 633 | User |
+| `chatter_followers.followable_type` | 561 | 12 models |
+| `sequences.scope_type` | 92 | Journal, OperationType |
+| `notifications.notifiable_type` | 7 | User |
+| `model_has_roles.model_type` | 1 | User |
+| `table_view_favorites.filterable_type` | 1 | a Filament page class (not a model) |
+| `sales_zoho_import_records.record_type` | 500 | Move, Payment, Partner, Product, Account, Tax, Order |
+| `notifications.type` | 7 | ChatterDatabaseNotification |
+| `exports.exporter` | 1 | SalesByProductExporter |
+
+*Corrected the same day:* the first pass listed seven columns. A second,
+case-insensitive scan of every text and JSON column in the public schema
+found the last three. `sales_zoho_import_records.record_type` is the one
+that matters: the Zoho import's skip of known ids reads it, so leaving it
+behind would make HiTrace's records look new. `sales_zoho_import_runs.message`
+(2 rows) mentions a class in old error text and stays as written.
+None in `notifications.data`, `settings.payload`, `jobs`/`failed_jobs`,
+`chatter_messages.properties`, `failed_import_rows`, `custom_fields`,
+`table_views`, `personal_access_tokens`, `model_has_permissions`.
+Sessions are not stored in the database.
+
+**Decision RB-D7 (recommendation, 2026-12-05): skip C, do B with one
+rewrite migration.** C (a morph map) was recommended before this
+inventory. It does not remove B's data step (the favorites row stores a
+page class, which no morph map covers) and it changes the write path of
+every polymorphic relation. With ten small columns, one migration that
+rewrites `Webkul\` to `Systems365\` in the same release is simpler and
+fully reversible (`down()` rewrites back). A fallback autoloader aliases
+any `Webkul\X` still asked for (a cached or queued value) to
+`Systems365\X`, so a straggler loads instead of failing. *Supersedes the
+C step of RB-D1; the user may restore it.*
+
+**Steps** (each its own commit; only a green full run reaches production):
+
+| # | Step | Ships to production |
+| --- | --- | --- |
+| R1 | This inventory and decision (docs) | yes, with v1.19.0 |
+| R2 | Rename script (namespaces, `use` lines, quoted class strings, `plugins/webkul` paths, composer autoload and package names), run on branch `feature/rebrand-namespace` | no, branch only |
+| R3 | Rewrite migration for the ten columns + fallback autoloader + guard test that no `Webkul\` string remains in code or those columns | no, branch only |
+| R4 | Full suite, one suite at a time per database; fix fallout | no |
+| R5 | Deploy in a quiet hour: drain queue, `optimize:clear`, migrate; read-only check that no `Webkul\` remains in the ten columns; Sentry watch | yes (v1.19.x) |
+
+Why not straight to production: the plan itself (§4 B3) requires every
+suite green and a smoke run first, and one missed class name breaks
+records silently.
+
 ## 5. Not doing
 
 Rewriting git history, removing Webkul from commit authorship, or deleting
