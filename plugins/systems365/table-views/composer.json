@@ -1,0 +1,30 @@
+{
+    "name": "365systems/table-views",
+    "description": "",
+    "version": "1.8.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\TableViews\\TableViewsServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\TableViews\\": "src/",
+            "Systems365\\TableViews\\Database\\Factories\\": "database/factories/",
+            "Systems365\\TableViews\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\TableViews\\Tests\\": "tests/"
+        }
+    }
+}

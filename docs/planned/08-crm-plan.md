@@ -31,7 +31,7 @@ forecast. Everything stays per company.
 | Per-company module switch | `company_plugin` + `PluginEntitlement` | CRM on or off per company |
 | Mail | app SMTP, later per-company SMTP (D16 in `docs/planned/07-logistics-plan.md`) | Lead email and inbound email |
 
-## 3. Upstream AureusERP CRM (checked 2026-11-11, `aureuserp/aureuserp`, `plugins/webkul/crm`)
+## 3. Upstream AureusERP CRM (checked 2026-11-11, `aureuserp/aureuserp`, `plugins/systems365/crm`)
 
 A port of Odoo CRM, under active change (latest commits 2026-11-03 to
 2026-11-05). Uses `BelongsToCompany`, `HasOwnershipScope`, chatter, and
@@ -97,7 +97,7 @@ waits.** Heavy work goes to the queue; every list and board is paged and
 indexed. If one part (most likely bulk email or SMS campaigns) ever outgrows
 that, only that part moves to its own worker or service.
 
-Review of upstream `plugins/webkul/crm` at `aureuserp/master` (last CRM
+Review of upstream `plugins/systems365/crm` at `aureuserp/master` (last CRM
 commit 3b06067e2, 2026-11-05) found five problems. Each is a **required fix
 in the port, with a test named after it**:
 

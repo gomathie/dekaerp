@@ -54,7 +54,7 @@ return [
     |
     */
 
-    'auth_provider_model' => 'Webkul\\Security\\Models\\User',
+    'auth_provider_model' => 'Systems365\\Security\\Models\\User',
 
     /*
     |--------------------------------------------------------------------------

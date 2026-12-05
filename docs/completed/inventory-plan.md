@@ -569,7 +569,7 @@ new value (location, lot name, expiry) is escaped with `{{ }}`.
 
 ### One set of rows
 
-`Webkul\Inventory\Services\OperationPrintLines::rows(Operation $operation)`.
+`Systems365\Inventory\Services\OperationPrintLines::rows(Operation $operation)`.
 
 Both prints call it. After the I6 branch merges, `PickBatches::pickList()`
 can call the same method once per delivery and keep its own grouping
@@ -646,7 +646,7 @@ serial, expiry, quantity. Only done lines are on the slip. A slip with
 nothing delivered says so. A tracked line with no lot yet says "Not
 reserved". An untracked product has a blank lot and no expiry.
 
-**One method for I6.** `Webkul\Inventory\Services\OperationPrintLines::rows(Operation $operation)`.
+**One method for I6.** `Systems365\Inventory\Services\OperationPrintLines::rows(Operation $operation)`.
 It returns one row per move line (and one row for a move that has no lines
 yet), read with `withoutGlobalScopes()` by the operation's id and company.
 Each row carries `source_location`, `lot`, `expiry`, `done`, `operation`

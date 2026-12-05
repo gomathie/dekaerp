@@ -108,7 +108,7 @@ narrowing, manager visibility, and the lateness/overtime/absence arithmetic.
 **2026-11-11 — banner tests: 4 of 5, the fifth a missing import.**
 `DashboardBannerTest` passed the greeting, the keyed registry, the visibility
 gate and the no-employee case. The clock-in/out case failed with
-`Target class [Webkul\Attendance\Models\ScheduleReader] does not exist`:
+`Target class [Systems365\Attendance\Models\ScheduleReader] does not exist`:
 `Attendance::displayTimezone()` had been changed mid-run to use
 `ScheduleReader` before its `use` statement was added, so the unimported name
 resolved inside the model's own namespace. The import is in; the file is
@@ -325,10 +325,10 @@ the shared workflow library was updated with the same app-scoped registration
 lesson. The latter is outside this repository.
 
 - **Current file scope:** `docs/completed/attendance-plan.md`,
-  `plugins/webkul/attendances/**`, `plugins/webkul/support/src/Filament/Contributions/**`,
-  `plugins/webkul/support/src/SupportPlugin.php`,
-  `plugins/webkul/support/resources/views/dashboard-banner.blade.php`,
-  `plugins/webkul/support/resources/lang/*/dashboard-banner.php`, and
+  `plugins/systems365/attendances/**`, `plugins/systems365/support/src/Filament/Contributions/**`,
+  `plugins/systems365/support/src/SupportPlugin.php`,
+  `plugins/systems365/support/resources/views/dashboard-banner.blade.php`,
+  `plugins/systems365/support/resources/lang/*/dashboard-banner.php`, and
   `AGENTS.md` (project-memory trap). Nothing outside the plan's allowance was
   edited.
 
@@ -392,7 +392,7 @@ lesson. The latter is outside this repository.
   the clock control once attendance exists. `support` is the base plugin, so it
   may not reference `attendances`; the banner is therefore shared and the clock
   is contributed.
-- **How:** `Webkul\Support\Filament\Contributions\DashboardBannerRegistry`
+- **How:** `Systems365\Support\Filament\Contributions\DashboardBannerRegistry`
   (keyed sections, so a repeated `packageBooted()` replaces rather than
   duplicates, plus a location resolver);
   `DashboardBannerContributions::register()` registers one `PAGE_START` render

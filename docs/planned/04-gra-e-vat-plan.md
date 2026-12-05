@@ -55,7 +55,7 @@ Concretely:
 ## 3. Where it lives (architecture)
 
 - **D-GRA-4** A new plugin, `fiscal-invoicing` (namespace
-  `Webkul\FiscalInvoicing`), depending on `accounts`. It is provider-based,
+  `Systems365\FiscalInvoicing`), depending on `accounts`. It is provider-based,
   not "GRA"-named in its tables (project rule: vendor-agnostic
   integrations): a `provider` enum with one case today, `gra_evat`, and an
   encrypted options bag. Zambia's ZRA Smart Invoice also uses a VSDC and is

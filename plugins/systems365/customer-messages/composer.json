@@ -1,0 +1,31 @@
+{
+    "name": "365systems/customer-messages",
+    "description": "Messages to customers by SMS and email, one at a time or in bulk, now or scheduled",
+    "version": "1.0.0",
+    "authors": [
+        {
+            "name": "DEKA ERP",
+            "email": "support@dekaerp.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\CustomerMessage\\CustomerMessageServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\CustomerMessage\\": "src/",
+            "Systems365\\CustomerMessage\\Database\\Factories\\": "database/factories/",
+            "Systems365\\CustomerMessage\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\CustomerMessage\\Tests\\": "tests/"
+        }
+    }
+}

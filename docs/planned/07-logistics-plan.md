@@ -51,7 +51,7 @@ package.
   next run (see `docs/running-tests.md`). Each test takes about a minute.
 - **Host PHP is too old.** Run `php -l`, artisan and Pest in the Sail image.
 - **Company scoping is a security boundary.** Every operational model uses
-  `Webkul\Support\Traits\BelongsToCompany`. Never query around `CompanyScope`
+  `Systems365\Support\Traits\BelongsToCompany`. Never query around `CompanyScope`
   without a written reason.
 - **No existing table, model, migration or public API is changed**, except
   the files listed in section 3.3.
@@ -73,26 +73,26 @@ package.
 | --- | --- |
 | Stack | Laravel **13.21.1**, Filament **5.7.3**, Filament Shield 4.2.0, PHP ≥ 8.4.1 (vendor), Postgres (Supabase) |
 | Plugin registration | `bootstrap/providers.php` (there is **no** `bootstrap/plugins.php`). `wikimedia/composer-merge-plugin` merges `plugins/*/*/composer.json` |
-| Plugin template | `plugins/webkul/maintenance` (newest small plugin). **It has no tests**, so use `accounts/tests` as the testing template |
-| Provider | `extends Webkul\PluginManager\PackageServiceProvider`, `configureCustomPackage()` with `->hasMigrations([...explicit list...])->runsMigrations()->hasSeeder()->hasSettings()->hasDependencies()->hasInstallCommand()->hasUninstallCommand()->icon()` |
+| Plugin template | `plugins/systems365/maintenance` (newest small plugin). **It has no tests**, so use `accounts/tests` as the testing template |
+| Provider | `extends Systems365\PluginManager\PackageServiceProvider`, `configureCustomPackage()` with `->hasMigrations([...explicit list...])->runsMigrations()->hasSeeder()->hasSettings()->hasDependencies()->hasInstallCommand()->hasUninstallCommand()->icon()` |
 | Filament plugin | `{Name}Plugin implements Filament\Contracts\Plugin`; `register()` returns early unless `Package::isPluginInstalled('logistics')`, then `discoverResources/Pages/Clusters/Widgets` for the `admin` panel |
 | Uninstall | `UninstallCommand` **drops the plugin's tables** and deletes its migration rows, then runs `endWith` |
 | Company scoping | `BelongsToCompany` → `CompanyScope` + auto `company_id` from `CompanyContext`. Invariant test pattern: `support/tests/Feature/Workflows/CompanyScopingInvariantsTest.php` + `CompanyScopeHelper` |
-| Ownership | `Webkul\Security\Traits\HasOwnershipScope` (optional) |
+| Ownership | `Systems365\Security\Traits\HasOwnershipScope` (optional) |
 | Permissions | Plugin `config/filament-shield.php` lists permission prefixes per resource (custom prefixes allowed, e.g. `reorder`). Policies call `$user->can('<prefix>_logistics_<model>')` |
-| Audit | `Webkul\Chatter\Traits\HasChatter`, `HasLogActivity`; clean-up `ChatterCleanupService::purgeForModels()` |
-| Sequences | `Webkul\Support\Services\SequenceService::next('logistics.shipment', $companyId, [...defaults])`; `purge()` on uninstall |
-| Custom fields | `Webkul\Field\Traits\HasCustomFields` |
-| Customers, carriers | `Webkul\Partner\Models\Partner` (`partners_partners`); `account_type` is individual, company or address |
-| Employees | `Webkul\Employee\Models\Employee` (user, partner, company) |
-| Products | `Webkul\Product` `ProductType::SERVICE` for charge types |
-| Invoices | No generic API. Pattern: `plugins/webkul/sales/src/Services/Invoicer.php`: `Move::create([... move_type OUT_INVOICE ...])` → lines → `->taxes()->sync()` → `AccountFacade::computeAccountMove()`; link through a pivot (`sales_order_invoices`) |
+| Audit | `Systems365\Chatter\Traits\HasChatter`, `HasLogActivity`; clean-up `ChatterCleanupService::purgeForModels()` |
+| Sequences | `Systems365\Support\Services\SequenceService::next('logistics.shipment', $companyId, [...defaults])`; `purge()` on uninstall |
+| Custom fields | `Systems365\Field\Traits\HasCustomFields` |
+| Customers, carriers | `Systems365\Partner\Models\Partner` (`partners_partners`); `account_type` is individual, company or address |
+| Employees | `Systems365\Employee\Models\Employee` (user, partner, company) |
+| Products | `Systems365\Product` `ProductType::SERVICE` for charge types |
+| Invoices | No generic API. Pattern: `plugins/systems365/sales/src/Services/Invoicer.php`: `Move::create([... move_type OUT_INVOICE ...])` → lines → `->taxes()->sync()` → `AccountFacade::computeAccountMove()`; link through a pivot (`sales_order_invoices`) |
 | Vendor bills | Same, with `MoveType::IN_INVOICE` |
 | PDFs | `barryvdh/laravel-dompdf`; invoice print view `customers.invoice.preview` (`accounts/resources/views/invoice`) |
 | Files | Tenant S3 disk with `companies/{id}/` prefix; `SecureStorageController` checks the company |
 | Settings | Spatie settings via `hasSettings([...])->runsSettings()` (see `accounts`, `inventories`) |
-| Navigation | `Webkul\Support\Enums\NavigationGroup` enum (Maintenance has a case); clusters for sub-areas |
-| Tests | Pest; helpers in `plugins/webkul/support/tests/Helpers` (`TestBootstrapHelper::ensurePluginInstalled`, `FilamentHelper::actingAs`, `CompanyHelper`); suites are listed by hand in `phpunit.xml` |
+| Navigation | `Systems365\Support\Enums\NavigationGroup` enum (Maintenance has a case); clusters for sub-areas |
+| Tests | Pest; helpers in `plugins/systems365/support/tests/Helpers` (`TestBootstrapHelper::ensurePluginInstalled`, `FilamentHelper::actingAs`, `CompanyHelper`); suites are listed by hand in `phpunit.xml` |
 | Not present | No vehicle/fleet model (Maintenance `Equipment` is a generic asset), no expenses module, no driver/licence data |
 | Name clash | Inventory already has `Delivery`, `Receipt`, `Operation` (warehouse pickings). Logistics uses **Shipment / Trip / Stop / Proof of delivery** |
 | Install is global | The `plugins` table has no company column, and nothing enables a plugin per company. Installing Logistics installs it for **every** company |
@@ -212,7 +212,7 @@ New resources from WP-3 onward use the layout above.
 
 - The switch is `logistics_company_settings.is_enabled`, one row per company,
   default off (D12). No support-plugin settings change is needed (see section 2).
-- `Webkul\Logistics\Support\LogisticsAccess` provides `enabledFor(int $companyId)`,
+- `Systems365\Logistics\Support\LogisticsAccess` provides `enabledFor(int $companyId)`,
   `enabledForCurrent()` (true if any of the user's active companies has it
   enabled) and `ensureEnabled(int $companyId)`, which throws
   `LogisticsNotEnabledException`.
@@ -266,7 +266,7 @@ action on the settings page:
 ### Companies created after install
 
 Nothing happens unless D12 = "on by default". In that case,
-`Webkul\Logistics\Observers\CompanyObserver::created()`
+`Systems365\Logistics\Observers\CompanyObserver::created()`
 (`ShouldHandleEventsAfterCommit`, guarded by
 `Package::isPluginInstalled('logistics')` and `Schema::hasTable`) runs the
 provisioner, following the Inventories pattern. Otherwise the company is
@@ -294,7 +294,7 @@ global and is blocked while any company has shipments (D4).
 
 ## 3. Change surface
 
-### 3.1 New plugin: `plugins/webkul/logistics/`
+### 3.1 New plugin: `plugins/systems365/logistics/`
 
 ```
 composer.json
@@ -314,7 +314,7 @@ tests/Feature/  tests/Helpers/
 
 ### 3.2 Namespace
 
-`Webkul\Logistics\` → `src/`; factories, seeders and tests follow the
+`Systems365\Logistics\` → `src/`; factories, seeders and tests follow the
 Maintenance `composer.json`. Translation namespace: `logistics::`.
 Permission suffix: `_logistics_<model>`.
 
@@ -324,7 +324,7 @@ Permission suffix: `_logistics_<model>`.
 | --- | --- | --- |
 | `bootstrap/providers.php` | WP-1 | register `LogisticsServiceProvider` |
 | `phpunit.xml` | WP-1 | add the `LogisticsFeature` suite |
-| `plugins/webkul/support/src/Enums/NavigationGroup.php` | WP-1 | add a `Logistics` case |
+| `plugins/systems365/support/src/Enums/NavigationGroup.php` | WP-1 | add a `Logistics` case |
 | `lang/{en,ar,es,fr,pt_BR}/admin.php` | WP-1 | `navigation.logistics` label (the enum reads `admin.navigation.*`) |
 | `resources/svg/logistics.svg`, `public/svg/logistics.svg` | WP-1 | new icon |
 | ~~`UninstallCommand.php`~~ | — | **Not changed.** It already runs `startWith` before dropping tables, from both the console and the Plugins page, so the D4 guard lives in the plugin (`UninstallGuard`, override with `LOGISTICS_ALLOW_UNINSTALL_WITH_DATA`) |
@@ -512,7 +512,7 @@ WP-0 → WP-1 ─┬─ WP-2 ─┬─ WP-4 ──┬─ WP-10
 ## 6. Work packages
 
 Each package lists what it **owns**. Files are relative to
-`plugins/webkul/logistics/` unless they start with `/`. A package may read
+`plugins/systems365/logistics/` unless they start with `/`. A package may read
 any file but must only write the files it owns.
 
 ### WP-1a — Starter kit (easy; no decisions needed)
@@ -592,7 +592,7 @@ plus the existing files in 3.3 marked WP-1.
 
 **Steps**
 1. Confirm the decisions in section 4 are answered. If any is still pending, set WP-1 to blocked and stop.
-2. Create `composer.json` modelled on Maintenance. Run `composer dump-autoload` in the Sail container and confirm `Webkul\Logistics\` resolves.
+2. Create `composer.json` modelled on Maintenance. Run `composer dump-autoload` in the Sail container and confirm `Systems365\Logistics\` resolves.
 3. Write **every** migration from section 2, one per table, dated `2026_10_01_0000NN_`. Use foreign keys with `nullOnDelete()` for optional links and `cascadeOnDelete()` for child rows. Add indexes on `company_id`, `state`, date columns and reference numbers. Every `down()` drops only its own table.
 4. Write all enums (with `HasLabel` and `HasColor` where the UI shows them) and the `ShipmentState::allowedTransitions()` map from section 2.
 5. Write all models with their relations, casts, `BelongsToCompany` (Company tables), chatter and log-activity traits, and `HasCustomFields` on Shipment and Vehicle. Sequence names are assigned in `creating` hooks via `SequenceService::next()`. Recalculating totals belongs to WP-2 and WP-7, so leave those as stub methods.
@@ -1413,7 +1413,7 @@ No change to Sales, Inventory, or the GPS client.
     §2a.
   - Batch picking (inventory I6, built 2026-12-02) is not this trip. A
     delivery may be in an open pick batch and later on a trip. The read is
-    `Webkul\Inventory\Models\PickBatch::deliveries()`: scope-free, that
+    `Systems365\Inventory\Models\PickBatch::deliveries()`: scope-free, that
     batch's company, moves included. It does not authorize the caller.
 - **WP-18 Routing:**
   - `Stop.is_locked` and `distance_km`, `Trip.total_distance_km`.
@@ -1577,10 +1577,10 @@ Requests for other packages:
 ### WP-6 - Waybill and delivery-note PDF - 2026-09-21 - Codex
 
 Files created:
-- `plugins/webkul/logistics/src/Filament/Clusters/Operations/Resources/ShipmentResource/Actions/PrintWaybillAction.php`
-- `plugins/webkul/logistics/resources/views/pdf/waybill.blade.php`
-- `plugins/webkul/logistics/resources/lang/en/documents/waybill.php`
-- `plugins/webkul/logistics/tests/Feature/Documents/WaybillTest.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Operations/Resources/ShipmentResource/Actions/PrintWaybillAction.php`
+- `plugins/systems365/logistics/resources/views/pdf/waybill.blade.php`
+- `plugins/systems365/logistics/resources/lang/en/documents/waybill.php`
+- `plugins/systems365/logistics/tests/Feature/Documents/WaybillTest.php`
 
 Files modified:
 - `docs/logistics-plan.md`
@@ -1591,9 +1591,9 @@ Migrations / tables:
   existing per-company `logistics.waybill` sequence.
 
 Reused components:
-- `Webkul\Support\Traits\PDFHandler` and Dompdf, matching the Accounts invoice
+- `Systems365\Support\Traits\PDFHandler` and Dompdf, matching the Accounts invoice
   print path.
-- `Webkul\Logistics\Support\LogisticsSequences` for company-scoped numbering.
+- `Systems365\Logistics\Support\LogisticsSequences` for company-scoped numbering.
 - Existing `ShipmentPolicy::view` / `view_logistics_shipment` permission.
 
 Design notes for later packages:
@@ -1614,7 +1614,7 @@ Tests added / results (command + pass count):
 Existing suites run / results:
 - `docker compose run --rm --no-deps -e DB_DATABASE=aureuserp_testing_wp6 laravel.test php artisan test --testsuite=LogisticsFeature`: **60 passed** (293 assertions).
 - `docker compose run --rm --no-deps laravel.test vendor/bin/pint --dirty --format agent`: passed.
-- `docker compose run --rm --no-deps laravel.test vendor/bin/pint --format agent plugins/webkul/logistics/src/Filament/Clusters/Operations/Resources/ShipmentResource/Actions/PrintWaybillAction.php plugins/webkul/logistics/resources/lang/en/documents/waybill.php plugins/webkul/logistics/tests/Feature/Documents/WaybillTest.php`: passed.
+- `docker compose run --rm --no-deps laravel.test vendor/bin/pint --format agent plugins/systems365/logistics/src/Filament/Clusters/Operations/Resources/ShipmentResource/Actions/PrintWaybillAction.php plugins/systems365/logistics/resources/lang/en/documents/waybill.php plugins/systems365/logistics/tests/Feature/Documents/WaybillTest.php`: passed.
 - Dedicated local database: `aureuserp_testing_wp6`; no test run used the
   parallel agent's database.
 
@@ -1629,7 +1629,7 @@ Risks:
 Requests for other packages:
 - WP-2 owner: in
   `ShipmentResource/Pages/ViewShipment.php`, add this import:
-  `use Webkul\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\PrintWaybillAction;`
+  `use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\PrintWaybillAction;`
 - WP-2 owner: add this exact line to `getHeaderActions()`:
   `PrintWaybillAction::make(),`
 - WP-12: translate `resources/lang/en/documents/waybill.php`.
@@ -1637,17 +1637,17 @@ Requests for other packages:
 ### WP-3 - Vehicles and drivers - 2026-09-21 - Codex
 
 Files created:
-- `plugins/webkul/logistics/src/Filament/Clusters/Fleet/Resources/VehicleResource.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Fleet/Resources/VehicleResource/Pages/{ListVehicles,CreateVehicle,ViewVehicle,EditVehicle}.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Fleet/Resources/VehicleResource/Schemas/{VehicleForm,VehicleInfolist}.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Fleet/Resources/VehicleResource/Tables/VehiclesTable.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Fleet/Resources/DriverResource.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Fleet/Resources/DriverResource/Pages/{ListDrivers,CreateDriver,ViewDriver,EditDriver}.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Fleet/Resources/DriverResource/Schemas/{DriverForm,DriverInfolist}.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Fleet/Resources/DriverResource/Tables/DriversTable.php`
-- `plugins/webkul/logistics/src/Services/FleetImporter.php`
-- `plugins/webkul/logistics/resources/lang/en/filament/clusters/fleet/resources/{vehicle,driver}.php`
-- `plugins/webkul/logistics/tests/Feature/Fleet/{FleetResourceTest,FleetImporterTest}.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Fleet/Resources/VehicleResource.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Fleet/Resources/VehicleResource/Pages/{ListVehicles,CreateVehicle,ViewVehicle,EditVehicle}.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Fleet/Resources/VehicleResource/Schemas/{VehicleForm,VehicleInfolist}.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Fleet/Resources/VehicleResource/Tables/VehiclesTable.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Fleet/Resources/DriverResource.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Fleet/Resources/DriverResource/Pages/{ListDrivers,CreateDriver,ViewDriver,EditDriver}.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Fleet/Resources/DriverResource/Schemas/{DriverForm,DriverInfolist}.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Fleet/Resources/DriverResource/Tables/DriversTable.php`
+- `plugins/systems365/logistics/src/Services/FleetImporter.php`
+- `plugins/systems365/logistics/resources/lang/en/filament/clusters/fleet/resources/{vehicle,driver}.php`
+- `plugins/systems365/logistics/tests/Feature/Fleet/{FleetResourceTest,FleetImporterTest}.php`
 
 Files modified:
 - `docs/logistics-plan.md`
@@ -1657,8 +1657,8 @@ Migrations / tables:
 - None. WP-1 already created `logistics_vehicles` and `logistics_drivers`; WP-3 uses the existing `unique(company_id, registration_no)` index.
 
 Model and permission names:
-- Models: `Webkul\Logistics\Models\Vehicle`, `Webkul\Logistics\Models\Driver`.
-- Resources: `Webkul\Logistics\Filament\Clusters\Fleet\Resources\VehicleResource`, `Webkul\Logistics\Filament\Clusters\Fleet\Resources\DriverResource`.
+- Models: `Systems365\Logistics\Models\Vehicle`, `Systems365\Logistics\Models\Driver`.
+- Resources: `Systems365\Logistics\Filament\Clusters\Fleet\Resources\VehicleResource`, `Systems365\Logistics\Filament\Clusters\Fleet\Resources\DriverResource`.
 - Permissions reused from WP-1 Shield config: `view_any/view/create/update/delete/delete_any/restore/restore_any/force_delete/force_delete_any_logistics_vehicle` and the same affixes for `logistics_driver`.
 
 Reused components:
@@ -1695,27 +1695,27 @@ Requests for other packages:
 ### WP-1a - Starter kit - 2026-09-17 - Codex
 
 Files created:
-- `plugins/webkul/logistics/composer.json`
-- `plugins/webkul/logistics/src/Enums/ShipmentState.php`
-- `plugins/webkul/logistics/src/Enums/TripState.php`
-- `plugins/webkul/logistics/src/Enums/StopType.php`
-- `plugins/webkul/logistics/src/Enums/StopState.php`
-- `plugins/webkul/logistics/src/Enums/ShipmentEventType.php`
-- `plugins/webkul/logistics/src/Enums/ShipmentEventSource.php`
-- `plugins/webkul/logistics/src/Enums/TransportMode.php`
-- `plugins/webkul/logistics/src/Enums/ShipmentPriority.php`
-- `plugins/webkul/logistics/src/Enums/VehicleOwnership.php`
-- `plugins/webkul/logistics/src/Enums/ExpenseState.php`
-- `plugins/webkul/logistics/resources/lang/en/enums/shipment-state.php`
-- `plugins/webkul/logistics/resources/lang/en/enums/trip-state.php`
-- `plugins/webkul/logistics/resources/lang/en/enums/stop-type.php`
-- `plugins/webkul/logistics/resources/lang/en/enums/stop-state.php`
-- `plugins/webkul/logistics/resources/lang/en/enums/shipment-event-type.php`
-- `plugins/webkul/logistics/resources/lang/en/enums/shipment-event-source.php`
-- `plugins/webkul/logistics/resources/lang/en/enums/transport-mode.php`
-- `plugins/webkul/logistics/resources/lang/en/enums/shipment-priority.php`
-- `plugins/webkul/logistics/resources/lang/en/enums/vehicle-ownership.php`
-- `plugins/webkul/logistics/resources/lang/en/enums/expense-state.php`
+- `plugins/systems365/logistics/composer.json`
+- `plugins/systems365/logistics/src/Enums/ShipmentState.php`
+- `plugins/systems365/logistics/src/Enums/TripState.php`
+- `plugins/systems365/logistics/src/Enums/StopType.php`
+- `plugins/systems365/logistics/src/Enums/StopState.php`
+- `plugins/systems365/logistics/src/Enums/ShipmentEventType.php`
+- `plugins/systems365/logistics/src/Enums/ShipmentEventSource.php`
+- `plugins/systems365/logistics/src/Enums/TransportMode.php`
+- `plugins/systems365/logistics/src/Enums/ShipmentPriority.php`
+- `plugins/systems365/logistics/src/Enums/VehicleOwnership.php`
+- `plugins/systems365/logistics/src/Enums/ExpenseState.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/shipment-state.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/trip-state.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/stop-type.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/stop-state.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/shipment-event-type.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/shipment-event-source.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/transport-mode.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/shipment-priority.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/vehicle-ownership.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/expense-state.php`
 - `resources/svg/logistics.svg`
 - `public/svg/logistics.svg`
 
@@ -1726,13 +1726,13 @@ Migrations / tables:
 - None.
 
 Reused components:
-- Mirrored `plugins/webkul/maintenance/composer.json`.
+- Mirrored `plugins/systems365/maintenance/composer.json`.
 - Mirrored enum label/options/color style from Maintenance and Sales enum patterns.
 - Mirrored the maintenance icon frame and color constraints.
 
 Tests added / results (command + pass count):
 - None added.
-- A) `docker run --rm -v "${PWD}:/app" -w /app --entrypoint sh sail-8.4/app -c 'for f in $(find plugins/webkul/logistics -name "*.php"); do php -l "$f" | grep -v "^No syntax errors" ; done; echo lint-done'`
+- A) `docker run --rm -v "${PWD}:/app" -w /app --entrypoint sh sail-8.4/app -c 'for f in $(find plugins/systems365/logistics -name "*.php"); do php -l "$f" | grep -v "^No syntax errors" ; done; echo lint-done'`
   - Result: failed to execute because Docker Desktop Linux engine was unavailable: `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.`
 - B) Created `storage/app/wp1a-check.php` with the requested content, then ran `docker run --rm -v "${PWD}:/app" -w /app --entrypoint php sail-8.4/app storage/app/wp1a-check.php`
   - Result: failed to execute for the same Docker engine error above.
@@ -1743,7 +1743,7 @@ Tests added / results (command + pass count):
   - SVG comparison: `same`
 - D) `git status --short`
   - Output included two permission warnings for `C:\Users\gomat/.config/git/ignore`.
-  - Untracked paths shown: `.claude/`, `docs/logistics-plan.md`, `plugins/webkul/logistics/`, `public/svg/logistics.svg`, `resources/svg/logistics.svg`.
+  - Untracked paths shown: `.claude/`, `docs/logistics-plan.md`, `plugins/systems365/logistics/`, `public/svg/logistics.svg`, `resources/svg/logistics.svg`.
   - Note: `.claude/` was already present before WP-1a and was not touched.
 
 Existing suites run / results:
@@ -1779,49 +1779,49 @@ Reviewer verification (2026-09-17, Docker still unavailable, so host PHP 8.3 was
 > after the English edit.
 
 Files created:
-- `plugins/webkul/logistics/resources/lang/ar/enums/expense-state.php`
-- `plugins/webkul/logistics/resources/lang/ar/enums/shipment-event-source.php`
-- `plugins/webkul/logistics/resources/lang/ar/enums/shipment-event-type.php`
-- `plugins/webkul/logistics/resources/lang/ar/enums/shipment-priority.php`
-- `plugins/webkul/logistics/resources/lang/ar/enums/shipment-state.php`
-- `plugins/webkul/logistics/resources/lang/ar/enums/stop-state.php`
-- `plugins/webkul/logistics/resources/lang/ar/enums/stop-type.php`
-- `plugins/webkul/logistics/resources/lang/ar/enums/transport-mode.php`
-- `plugins/webkul/logistics/resources/lang/ar/enums/trip-state.php`
-- `plugins/webkul/logistics/resources/lang/ar/enums/vehicle-ownership.php`
-- `plugins/webkul/logistics/resources/lang/es/enums/expense-state.php`
-- `plugins/webkul/logistics/resources/lang/es/enums/shipment-event-source.php`
-- `plugins/webkul/logistics/resources/lang/es/enums/shipment-event-type.php`
-- `plugins/webkul/logistics/resources/lang/es/enums/shipment-priority.php`
-- `plugins/webkul/logistics/resources/lang/es/enums/shipment-state.php`
-- `plugins/webkul/logistics/resources/lang/es/enums/stop-state.php`
-- `plugins/webkul/logistics/resources/lang/es/enums/stop-type.php`
-- `plugins/webkul/logistics/resources/lang/es/enums/transport-mode.php`
-- `plugins/webkul/logistics/resources/lang/es/enums/trip-state.php`
-- `plugins/webkul/logistics/resources/lang/es/enums/vehicle-ownership.php`
-- `plugins/webkul/logistics/resources/lang/fr/enums/expense-state.php`
-- `plugins/webkul/logistics/resources/lang/fr/enums/shipment-event-source.php`
-- `plugins/webkul/logistics/resources/lang/fr/enums/shipment-event-type.php`
-- `plugins/webkul/logistics/resources/lang/fr/enums/shipment-priority.php`
-- `plugins/webkul/logistics/resources/lang/fr/enums/shipment-state.php`
-- `plugins/webkul/logistics/resources/lang/fr/enums/stop-state.php`
-- `plugins/webkul/logistics/resources/lang/fr/enums/stop-type.php`
-- `plugins/webkul/logistics/resources/lang/fr/enums/transport-mode.php`
-- `plugins/webkul/logistics/resources/lang/fr/enums/trip-state.php`
-- `plugins/webkul/logistics/resources/lang/fr/enums/vehicle-ownership.php`
-- `plugins/webkul/logistics/resources/lang/pt_BR/enums/expense-state.php`
-- `plugins/webkul/logistics/resources/lang/pt_BR/enums/shipment-event-source.php`
-- `plugins/webkul/logistics/resources/lang/pt_BR/enums/shipment-event-type.php`
-- `plugins/webkul/logistics/resources/lang/pt_BR/enums/shipment-priority.php`
-- `plugins/webkul/logistics/resources/lang/pt_BR/enums/shipment-state.php`
-- `plugins/webkul/logistics/resources/lang/pt_BR/enums/stop-state.php`
-- `plugins/webkul/logistics/resources/lang/pt_BR/enums/stop-type.php`
-- `plugins/webkul/logistics/resources/lang/pt_BR/enums/transport-mode.php`
-- `plugins/webkul/logistics/resources/lang/pt_BR/enums/trip-state.php`
-- `plugins/webkul/logistics/resources/lang/pt_BR/enums/vehicle-ownership.php`
+- `plugins/systems365/logistics/resources/lang/ar/enums/expense-state.php`
+- `plugins/systems365/logistics/resources/lang/ar/enums/shipment-event-source.php`
+- `plugins/systems365/logistics/resources/lang/ar/enums/shipment-event-type.php`
+- `plugins/systems365/logistics/resources/lang/ar/enums/shipment-priority.php`
+- `plugins/systems365/logistics/resources/lang/ar/enums/shipment-state.php`
+- `plugins/systems365/logistics/resources/lang/ar/enums/stop-state.php`
+- `plugins/systems365/logistics/resources/lang/ar/enums/stop-type.php`
+- `plugins/systems365/logistics/resources/lang/ar/enums/transport-mode.php`
+- `plugins/systems365/logistics/resources/lang/ar/enums/trip-state.php`
+- `plugins/systems365/logistics/resources/lang/ar/enums/vehicle-ownership.php`
+- `plugins/systems365/logistics/resources/lang/es/enums/expense-state.php`
+- `plugins/systems365/logistics/resources/lang/es/enums/shipment-event-source.php`
+- `plugins/systems365/logistics/resources/lang/es/enums/shipment-event-type.php`
+- `plugins/systems365/logistics/resources/lang/es/enums/shipment-priority.php`
+- `plugins/systems365/logistics/resources/lang/es/enums/shipment-state.php`
+- `plugins/systems365/logistics/resources/lang/es/enums/stop-state.php`
+- `plugins/systems365/logistics/resources/lang/es/enums/stop-type.php`
+- `plugins/systems365/logistics/resources/lang/es/enums/transport-mode.php`
+- `plugins/systems365/logistics/resources/lang/es/enums/trip-state.php`
+- `plugins/systems365/logistics/resources/lang/es/enums/vehicle-ownership.php`
+- `plugins/systems365/logistics/resources/lang/fr/enums/expense-state.php`
+- `plugins/systems365/logistics/resources/lang/fr/enums/shipment-event-source.php`
+- `plugins/systems365/logistics/resources/lang/fr/enums/shipment-event-type.php`
+- `plugins/systems365/logistics/resources/lang/fr/enums/shipment-priority.php`
+- `plugins/systems365/logistics/resources/lang/fr/enums/shipment-state.php`
+- `plugins/systems365/logistics/resources/lang/fr/enums/stop-state.php`
+- `plugins/systems365/logistics/resources/lang/fr/enums/stop-type.php`
+- `plugins/systems365/logistics/resources/lang/fr/enums/transport-mode.php`
+- `plugins/systems365/logistics/resources/lang/fr/enums/trip-state.php`
+- `plugins/systems365/logistics/resources/lang/fr/enums/vehicle-ownership.php`
+- `plugins/systems365/logistics/resources/lang/pt_BR/enums/expense-state.php`
+- `plugins/systems365/logistics/resources/lang/pt_BR/enums/shipment-event-source.php`
+- `plugins/systems365/logistics/resources/lang/pt_BR/enums/shipment-event-type.php`
+- `plugins/systems365/logistics/resources/lang/pt_BR/enums/shipment-priority.php`
+- `plugins/systems365/logistics/resources/lang/pt_BR/enums/shipment-state.php`
+- `plugins/systems365/logistics/resources/lang/pt_BR/enums/stop-state.php`
+- `plugins/systems365/logistics/resources/lang/pt_BR/enums/stop-type.php`
+- `plugins/systems365/logistics/resources/lang/pt_BR/enums/transport-mode.php`
+- `plugins/systems365/logistics/resources/lang/pt_BR/enums/trip-state.php`
+- `plugins/systems365/logistics/resources/lang/pt_BR/enums/vehicle-ownership.php`
 
 Files modified:
-- `plugins/webkul/logistics/resources/lang/en/enums/shipment-event-type.php`
+- `plugins/systems365/logistics/resources/lang/en/enums/shipment-event-type.php`
 - `docs/logistics-plan.md`
 
 Migrations / tables:
@@ -1833,7 +1833,7 @@ Reused components:
 
 Tests added / results (command + pass count):
 - None added.
-- A) `Get-ChildItem plugins/webkul/logistics/resources/lang -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName } | Select-String -NotMatch "^No syntax errors"; "lint-done"`
+- A) `Get-ChildItem plugins/systems365/logistics/resources/lang -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName } | Select-String -NotMatch "^No syntax errors"; "lint-done"`
   - Full output:
     ```text
     lint-done
@@ -1841,11 +1841,11 @@ Tests added / results (command + pass count):
 - B) `php storage/app/wp12-enums-check.php`
   - Full output:
     ```text
-    warning: plugins/webkul/logistics/resources/lang/es/enums/shipment-priority.php: 'normal' is identical to English ('Normal')
-    warning: plugins/webkul/logistics/resources/lang/pt_BR/enums/shipment-priority.php: 'normal' is identical to English ('Normal')
-    warning: plugins/webkul/logistics/resources/lang/es/enums/transport-mode.php: 'multimodal' is identical to English ('Multimodal')
-    warning: plugins/webkul/logistics/resources/lang/fr/enums/transport-mode.php: 'multimodal' is identical to English ('Multimodal')
-    warning: plugins/webkul/logistics/resources/lang/pt_BR/enums/transport-mode.php: 'multimodal' is identical to English ('Multimodal')
+    warning: plugins/systems365/logistics/resources/lang/es/enums/shipment-priority.php: 'normal' is identical to English ('Normal')
+    warning: plugins/systems365/logistics/resources/lang/pt_BR/enums/shipment-priority.php: 'normal' is identical to English ('Normal')
+    warning: plugins/systems365/logistics/resources/lang/es/enums/transport-mode.php: 'multimodal' is identical to English ('Multimodal')
+    warning: plugins/systems365/logistics/resources/lang/fr/enums/transport-mode.php: 'multimodal' is identical to English ('Multimodal')
+    warning: plugins/systems365/logistics/resources/lang/pt_BR/enums/transport-mode.php: 'multimodal' is identical to English ('Multimodal')
     OK (5 warnings)
     ```
   - Cleanup: deleted `storage/app/wp12-enums-check.php`.
@@ -1858,7 +1858,7 @@ Existing suites run / results:
 - None. This slice explicitly forbids Artisan, Pest/phpunit, Composer, NPM and database commands.
 
 Deviations from the plan:
-- The repository-required `php vendor/bin/pint --dirty --format agent plugins/webkul/logistics/resources/lang` run reformatted the dirty WP-1a enum classes and all English enum label files despite the supplied path. Those out-of-scope formatting-only changes were restored by hand; only the new locale files retain formatter changes, plus the two requested English label values.
+- The repository-required `php vendor/bin/pint --dirty --format agent plugins/systems365/logistics/resources/lang` run reformatted the dirty WP-1a enum classes and all English enum label files despite the supplied path. Those out-of-scope formatting-only changes were restored by hand; only the new locale files retain formatter changes, plus the two requested English label values.
 
 Risks:
 - WP-12 remains open for translation files introduced by later work packages; this handoff covers only the current enum slice.
@@ -1872,7 +1872,7 @@ Unsure terms:
 ### WP-12 (foundation slice) - 2026-09-17 - Codex
 
 Files created:
-- 100 files: each of the following 25 paths was created under `plugins/webkul/logistics/resources/lang/{ar,es,fr,pt_BR}/`:
+- 100 files: each of the following 25 paths was created under `plugins/systems365/logistics/resources/lang/{ar,es,fr,pt_BR}/`:
   - `enums/capacity-check.php`
   - `enums/expense-paid-by.php`
   - `enums/proof-capture-channel.php`
@@ -1912,7 +1912,7 @@ Reused components:
 
 Tests added / results (command + pass count):
 - None added.
-- A) `Get-ChildItem plugins/webkul/logistics/resources/lang -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName } | Select-String -NotMatch "^No syntax errors"; "lint-done"`
+- A) `Get-ChildItem plugins/systems365/logistics/resources/lang -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName } | Select-String -NotMatch "^No syntax errors"; "lint-done"`
   - Full output:
     ```text
     lint-done
@@ -1921,19 +1921,19 @@ Tests added / results (command + pass count):
   - Full output:
     ```text
     English files: 35
-    warning: plugins/webkul/logistics/resources/lang/es/enums/shipment-priority.php: 'normal' identical to English ('Normal')
-    warning: plugins/webkul/logistics/resources/lang/pt_BR/enums/shipment-priority.php: 'normal' identical to English ('Normal')
-    warning: plugins/webkul/logistics/resources/lang/es/enums/transport-mode.php: 'multimodal' identical to English ('Multimodal')
-    warning: plugins/webkul/logistics/resources/lang/fr/enums/transport-mode.php: 'multimodal' identical to English ('Multimodal')
-    warning: plugins/webkul/logistics/resources/lang/pt_BR/enums/transport-mode.php: 'multimodal' identical to English ('Multimodal')
-    warning: plugins/webkul/logistics/resources/lang/pt_BR/filament/clusters/configurations/pages/manage-company-settings.php: 'sections.status' identical to English ('Status')
-    warning: plugins/webkul/logistics/resources/lang/fr/filament/clusters/configurations/resources/common.php: 'fields.code' identical to English ('Code')
-    warning: plugins/webkul/logistics/resources/lang/fr/filament/clusters/configurations/resources/common.php: 'columns.code' identical to English ('Code')
-    warning: plugins/webkul/logistics/resources/lang/fr/filament/clusters/configurations.php: 'navigation.title' identical to English ('Configuration')
-    warning: plugins/webkul/logistics/resources/lang/fr/filament/clusters/finance.php: 'navigation.title' identical to English ('Finance')
-    warning: plugins/webkul/logistics/resources/lang/pt_BR/models/expense.php: 'log-attributes.state' identical to English ('Status')
-    warning: plugins/webkul/logistics/resources/lang/pt_BR/models/shipment.php: 'log-attributes.state' identical to English ('Status')
-    warning: plugins/webkul/logistics/resources/lang/pt_BR/models/trip.php: 'log-attributes.state' identical to English ('Status')
+    warning: plugins/systems365/logistics/resources/lang/es/enums/shipment-priority.php: 'normal' identical to English ('Normal')
+    warning: plugins/systems365/logistics/resources/lang/pt_BR/enums/shipment-priority.php: 'normal' identical to English ('Normal')
+    warning: plugins/systems365/logistics/resources/lang/es/enums/transport-mode.php: 'multimodal' identical to English ('Multimodal')
+    warning: plugins/systems365/logistics/resources/lang/fr/enums/transport-mode.php: 'multimodal' identical to English ('Multimodal')
+    warning: plugins/systems365/logistics/resources/lang/pt_BR/enums/transport-mode.php: 'multimodal' identical to English ('Multimodal')
+    warning: plugins/systems365/logistics/resources/lang/pt_BR/filament/clusters/configurations/pages/manage-company-settings.php: 'sections.status' identical to English ('Status')
+    warning: plugins/systems365/logistics/resources/lang/fr/filament/clusters/configurations/resources/common.php: 'fields.code' identical to English ('Code')
+    warning: plugins/systems365/logistics/resources/lang/fr/filament/clusters/configurations/resources/common.php: 'columns.code' identical to English ('Code')
+    warning: plugins/systems365/logistics/resources/lang/fr/filament/clusters/configurations.php: 'navigation.title' identical to English ('Configuration')
+    warning: plugins/systems365/logistics/resources/lang/fr/filament/clusters/finance.php: 'navigation.title' identical to English ('Finance')
+    warning: plugins/systems365/logistics/resources/lang/pt_BR/models/expense.php: 'log-attributes.state' identical to English ('Status')
+    warning: plugins/systems365/logistics/resources/lang/pt_BR/models/shipment.php: 'log-attributes.state' identical to English ('Status')
+    warning: plugins/systems365/logistics/resources/lang/pt_BR/models/trip.php: 'log-attributes.state' identical to English ('Status')
     OK (13 warnings)
     ```
   - Cleanup: deleted `storage/app/wp12-lang-check.php`.
@@ -1963,7 +1963,7 @@ Unsure terms:
 
 ### WP-1 - Foundation - 2026-09-17 - Claude
 
-Files created (plugins/webkul/logistics/):
+Files created (plugins/systems365/logistics/):
 - `config/logistics.php`, `config/filament-shield.php`
 - `database/migrations/2026_10_01_000001` … `000019` (19 `create_logistics_*_table`)
 - `database/seeders/` (DatabaseSeeder + service, vehicle, package types, expense categories)
@@ -1984,7 +1984,7 @@ Files created (plugins/webkul/logistics/):
 Files modified:
 - `bootstrap/providers.php` (register the provider)
 - `phpunit.xml` (`LogisticsFeature` suite)
-- `plugins/webkul/support/src/Enums/NavigationGroup.php` (`Logistics` case + `icon-logistics`)
+- `plugins/systems365/support/src/Enums/NavigationGroup.php` (`Logistics` case + `icon-logistics`)
 - `lang/{en,ar,es,fr,pt_BR}/admin.php` (`navigation.logistics`)
 - `docs/logistics-plan.md`, `docs/change-log.md`, `docs/agent-reminders.md`, `AGENTS.md`
 
@@ -2089,7 +2089,7 @@ green. All three broke far more than Logistics; see `docs/change-log.md`
    is filled by a **column default**, so a model created in memory carried null
    and lost every permission. 19 Logistics tests failed on this. Fixed with a
    model-level `$attributes` default matching the schema.
-3. Permission name lookups read the fork's `Webkul\Security\PermissionRegistrar`
+3. Permission name lookups read the fork's `Systems365\Security\PermissionRegistrar`
    while every flush site cleared Spatie's — two unrelated classes, two caches.
    A permission created after the cache warmed was invisible and `can()`
    returned false. This was the last failing test, which is the only one that
@@ -2100,7 +2100,7 @@ Requests for other packages:
 - WP-12: the English file `filament/clusters/operations/resources/shipment.php`
   needs translating.
 - WP-4/5/6/7: call `ShipmentWorkflow`, never assign `state`.
-- Recommended, not done: make `Webkul\Security\PermissionRegistrar` extend
+- Recommended, not done: make `Systems365\Security\PermissionRegistrar` extend
   Spatie's and alias the container binding, so one instance serves both names.
   Not done here because `AssignRoleCommand` and `CreateRoleCommand` type-hint
   Spatie's class, so it needs a full-suite run behind it.
@@ -2331,12 +2331,12 @@ Requests: none.
 Status: `review`. Test database `aureuserp_testing_wp9`.
 
 Files created:
-- `plugins/webkul/logistics/tests/Feature/Sales/ShipmentFromOrderTest.php`
+- `plugins/systems365/logistics/tests/Feature/Sales/ShipmentFromOrderTest.php`
 
 Files modified:
-- `plugins/webkul/logistics/src/Services/ShipmentFromOrder.php`
-- `plugins/webkul/logistics/src/LogisticsServiceProvider.php`
-- `plugins/webkul/logistics/src/Models/Shipment.php`
+- `plugins/systems365/logistics/src/Services/ShipmentFromOrder.php`
+- `plugins/systems365/logistics/src/LogisticsServiceProvider.php`
+- `plugins/systems365/logistics/src/Models/Shipment.php`
 - `docs/logistics-plan.md`, `docs/change-log.md`
 
 (`src/Services/ShipmentFromOrder.php` and `src/Listeners/CreateShipmentFromOrder.php`
@@ -2348,7 +2348,7 @@ Migrations / tables:
   deployment that has no Sales.
 
 Reused components:
-- `Webkul\Sale\Events\OrderConfirmed`, already dispatched by
+- `Systems365\Sale\Events\OrderConfirmed`, already dispatched by
   `OrderWorkflow::confirm()`. **No Sales file was edited.**
 - `LogisticsAccess::enabledFor()` for the per-company switch.
 - `InheritsParentCompany` on the charges, so each charge takes the shipment's
@@ -2441,14 +2441,14 @@ verification it could not run, plus two defects that verification exposed.
 WP-8a's owner became unavailable, so the user asked for it to be finished here.
 
 Files modified:
-- `plugins/webkul/logistics/src/Services/ExpenseApproval.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Finance/Resources/ExpenseResource/Pages/ViewExpense.php`
-- `plugins/webkul/logistics/tests/Feature/Expenses/ApprovalTest.php`
-- `plugins/webkul/logistics/resources/lang/en/exceptions.php`
-- `plugins/webkul/logistics/resources/lang/en/filament/clusters/finance/resources/expense.php`
+- `plugins/systems365/logistics/src/Services/ExpenseApproval.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Finance/Resources/ExpenseResource/Pages/ViewExpense.php`
+- `plugins/systems365/logistics/tests/Feature/Expenses/ApprovalTest.php`
+- `plugins/systems365/logistics/resources/lang/en/exceptions.php`
+- `plugins/systems365/logistics/resources/lang/en/filament/clusters/finance/resources/expense.php`
 
 Files created:
-- `plugins/webkul/logistics/src/Exceptions/ReceiptRequired.php`
+- `plugins/systems365/logistics/src/Exceptions/ReceiptRequired.php`
 
 Defect 1 - the approval test could never have passed.
 `ApprovalTest`'s form test granted only `create_logistics_expense`. Filament's
@@ -2511,11 +2511,11 @@ Requests for other packages:
 Status: `review`. Test database `aureuserp_testing_wp10`.
 
 Files created:
-- `plugins/webkul/logistics/src/Filament/Pages/Dashboard.php`
-- `plugins/webkul/logistics/resources/lang/en/filament/pages/dashboard.php`
+- `plugins/systems365/logistics/src/Filament/Pages/Dashboard.php`
+- `plugins/systems365/logistics/resources/lang/en/filament/pages/dashboard.php`
 
 Files modified:
-- `plugins/webkul/logistics/tests/Feature/Dashboard/WidgetsTest.php`
+- `plugins/systems365/logistics/tests/Feature/Dashboard/WidgetsTest.php`
 - `docs/logistics-plan.md`, `docs/change-log.md`, `AGENTS.md`
 
 (The three widgets and their seven tests were built earlier on this branch;
@@ -2525,7 +2525,7 @@ Migrations / tables:
 - None.
 
 Reused components:
-- `Webkul\Project\Filament\Pages\Dashboard` as the pattern: `BaseDashboard`,
+- `Systems365\Project\Filament\Pages\Dashboard` as the pattern: `BaseDashboard`,
   `HasPageShield`, `$routePath`, `NavigationGroup::Dashboard`, `getWidgets()`.
 - `LogisticsAccess::enabledForCurrent()` for the per-company switch.
 - Each widget's own `canView()`, so the page never decides which widgets a
@@ -2592,19 +2592,19 @@ below should be what that review examines, not a substitute for it.
 Test database `aureuserp_testing_wp5b`.
 
 Files created:
-- `plugins/webkul/logistics/src/Services/StopLinkService.php`
-- `plugins/webkul/logistics/src/Http/Controllers/StopLinkController.php`
-- `plugins/webkul/logistics/src/Exceptions/StopLinkUnavailable.php`
-- `plugins/webkul/logistics/routes/web.php`
-- `plugins/webkul/logistics/resources/views/stop-link/{layout,show,done,expired}.blade.php`
-- `plugins/webkul/logistics/resources/lang/en/stop-link.php`
+- `plugins/systems365/logistics/src/Services/StopLinkService.php`
+- `plugins/systems365/logistics/src/Http/Controllers/StopLinkController.php`
+- `plugins/systems365/logistics/src/Exceptions/StopLinkUnavailable.php`
+- `plugins/systems365/logistics/routes/web.php`
+- `plugins/systems365/logistics/resources/views/stop-link/{layout,show,done,expired}.blade.php`
+- `plugins/systems365/logistics/resources/lang/en/stop-link.php`
 - `.../ShipmentResource/Actions/SendStopLinkAction.php`
-- `plugins/webkul/logistics/tests/Feature/StopLinks/StopLinkTest.php`
+- `plugins/systems365/logistics/tests/Feature/StopLinks/StopLinkTest.php`
 
 Files modified:
-- `plugins/webkul/logistics/src/LogisticsServiceProvider.php` (hasRoutes, rate limiter)
+- `plugins/systems365/logistics/src/LogisticsServiceProvider.php` (hasRoutes, rate limiter)
 - `.../ShipmentResource/Pages/ViewShipment.php` (the action)
-- `plugins/webkul/support/tests/Helpers/TestBootstrapHelper.php` (see below)
+- `plugins/systems365/support/tests/Helpers/TestBootstrapHelper.php` (see below)
 
 Migrations / tables:
 - None. `logistics_stop_links` was created in WP-1.
@@ -2785,24 +2785,24 @@ shipment's own company prefix.
 Status: `review`. Test database `aureuserp_testing_wp11`.
 
 Files created:
-- `plugins/webkul/logistics/src/Filament/Clusters/Reporting/Pages/ReportPage.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Reporting/Pages/DateRange.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Reporting/Pages/ShipmentRegister.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Reporting/Pages/DeliveryPerformance.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Reporting/Pages/ShipmentProfitability.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Reporting/Pages/TripHistory.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Reporting/Pages/VehicleTripHistory.php`
-- `plugins/webkul/logistics/src/Filament/Clusters/Reporting/Pages/DriverTripHistory.php`
-- `plugins/webkul/logistics/src/Filament/Exports/ShipmentRegisterExporter.php`
-- `plugins/webkul/logistics/src/Filament/Exports/DeliveryPerformanceExporter.php`
-- `plugins/webkul/logistics/src/Filament/Exports/ShipmentProfitabilityExporter.php`
-- `plugins/webkul/logistics/src/Filament/Exports/TripHistoryExporter.php`
-- `plugins/webkul/logistics/resources/lang/en/reports.php`
-- `plugins/webkul/logistics/resources/views/filament/pages/report.blade.php`
-- `plugins/webkul/logistics/tests/Feature/Reports/ReportsTest.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Reporting/Pages/ReportPage.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Reporting/Pages/DateRange.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Reporting/Pages/ShipmentRegister.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Reporting/Pages/DeliveryPerformance.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Reporting/Pages/ShipmentProfitability.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Reporting/Pages/TripHistory.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Reporting/Pages/VehicleTripHistory.php`
+- `plugins/systems365/logistics/src/Filament/Clusters/Reporting/Pages/DriverTripHistory.php`
+- `plugins/systems365/logistics/src/Filament/Exports/ShipmentRegisterExporter.php`
+- `plugins/systems365/logistics/src/Filament/Exports/DeliveryPerformanceExporter.php`
+- `plugins/systems365/logistics/src/Filament/Exports/ShipmentProfitabilityExporter.php`
+- `plugins/systems365/logistics/src/Filament/Exports/TripHistoryExporter.php`
+- `plugins/systems365/logistics/resources/lang/en/reports.php`
+- `plugins/systems365/logistics/resources/views/filament/pages/report.blade.php`
+- `plugins/systems365/logistics/tests/Feature/Reports/ReportsTest.php`
 
 Already present, reused unchanged:
-- `plugins/webkul/logistics/src/Filament/Clusters/Reporting.php` and
+- `plugins/systems365/logistics/src/Filament/Clusters/Reporting.php` and
   `resources/lang/en/filament/clusters/reporting.php`. The cluster was created
   with the other four clusters in WP-1; this package only filled it.
 
@@ -3303,7 +3303,7 @@ concrete proposal so the decision is actionable rather than just a refusal.
 
 #### What was inspected
 
-`Webkul\Partner\Filament\Resources\PartnerResource` is a base resource:
+`Systems365\Partner\Filament\Resources\PartnerResource` is a base resource:
 `$shouldRegisterNavigation = false`, no `getRelations()` of its own, and **no
 registry, hook or static collection** through which another plugin could contribute a
 relation manager.
@@ -3322,7 +3322,7 @@ overriding `getRelations()`:
 > removal on 2026-10-21 the plugin declares no admin resources and no
 > `PartnerResource` subclass; it contributes portal actions, a table column, a
 > filter and an infolist section through `PartnerSchemaRegistry`
-> (`plugins/webkul/website/src/PortalContributions.php`). The conclusion this
+> (`plugins/systems365/website/src/PortalContributions.php`). The conclusion this
 > table supports is unaffected — `contacts` and `accounts` still subclass, and
 > `website` still does not provide a place to hang somebody else's tab.
 
@@ -3361,7 +3361,7 @@ approval"*).
 Add a registry to the base resource, contributed to from a service provider:
 
 ```php
-// Webkul\Partner\Filament\Resources\PartnerResource
+// Systems365\Partner\Filament\Resources\PartnerResource
 protected static array $contributedRelations = [];
 
 public static function contributeRelation(string|RelationGroup $relation): void
@@ -3453,17 +3453,17 @@ Status: `done`. Test database: `aureuserp_testing`.
 
 #### Files created
 
-- `plugins/webkul/logistics/resources/views/stop-link/landing.blade.php`
-- `plugins/webkul/logistics/resources/views/stop-link/form.blade.php`
+- `plugins/systems365/logistics/resources/views/stop-link/landing.blade.php`
+- `plugins/systems365/logistics/resources/views/stop-link/form.blade.php`
 
 #### Files modified
 
-- `plugins/webkul/logistics/src/Services/StopLinkService.php`
-- `plugins/webkul/logistics/src/LogisticsServiceProvider.php`
-- `plugins/webkul/logistics/src/Http/Controllers/StopLinkController.php`
-- `plugins/webkul/logistics/routes/web.php`
-- `plugins/webkul/logistics/tests/Feature/StopLinks/StopLinkTest.php` (tokenFrom() updated; all exchange/submit calls migrated; 4 new tests; quote corruption fixed)
-- `plugins/webkul/logistics/resources/lang/{en,es,fr,pt_BR,ar}/stop-link.php`
+- `plugins/systems365/logistics/src/Services/StopLinkService.php`
+- `plugins/systems365/logistics/src/LogisticsServiceProvider.php`
+- `plugins/systems365/logistics/src/Http/Controllers/StopLinkController.php`
+- `plugins/systems365/logistics/routes/web.php`
+- `plugins/systems365/logistics/tests/Feature/StopLinks/StopLinkTest.php` (tokenFrom() updated; all exchange/submit calls migrated; 4 new tests; quote corruption fixed)
+- `plugins/systems365/logistics/resources/lang/{en,es,fr,pt_BR,ar}/stop-link.php`
 - `docs/handover-actions.md`
 - `docs/logistics-plan.md`
 - `docs/change-log.md`
@@ -3572,7 +3572,7 @@ Remove `PartnerContributions::register()` from `LogisticsServiceProvider` and
 delete `CustomerPage`, `PartnerContributions`, the customer-page test and
 `resources/lang/*/filament/partner.php`. No migration.
 
-#### Files outside `plugins/webkul/logistics`
+#### Files outside `plugins/systems365/logistics`
 
 `AGENTS.md`, `docs/logistics-plan.md`, `docs/logistics.md`,
 `docs/change-log.md`, `docs/agent-reminders.md`, and the shared skill

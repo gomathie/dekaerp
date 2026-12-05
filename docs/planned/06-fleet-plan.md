@@ -155,7 +155,7 @@ service and leaves a chatter line with who and why.
   15 vehicles; later every client's data and roles move too.
 
   **F0, the extraction (its own hotfix-sized change, before B1):**
-  - New plugin `plugins/webkul/fleet` (namespace `Webkul\Fleet`), own
+  - New plugin `plugins/systems365/fleet` (namespace `Systems365\Fleet`), own
     per-company switch through `company_plugin`/`PluginEntitlement`, own
     `fleet_company_settings` (never the shared settings store).
   - Moves: Vehicle, VehicleType, Driver, VehicleOwnership, telematics
@@ -183,7 +183,7 @@ service and leaves a chatter line with who and why.
   - Old vehicle and driver URLs redirect (301) to the Fleet ones, plain
     path segments only (the Settings-move pattern).
   - Services in Logistics that read vehicles (`DispatchService`,
-    `FleetStatsWidget`, reports, waybill) import `Webkul\Fleet\Models\...`;
+    `FleetStatsWidget`, reports, waybill) import `Systems365\Fleet\Models\...`;
     a Logistics-only test suite run proves nothing else references the old
     names (41 files reference vehicles or drivers in Logistics today,
     none outside it).
@@ -192,7 +192,7 @@ service and leaves a chatter line with who and why.
     names generated, a full-page render of the vehicle list, and a
     read-only production check after deploy that the 15 vehicles and the
     enabled company's grant are intact.
-  - Every B-step below then lands in `Webkul\Fleet` (read
+  - Every B-step below then lands in `Systems365\Fleet` (read
     `Fleet\Services\VehicleAvailability` as `Fleet\Services\...`);
     Logistics' dispatch calls it.
 - **One availability rule, `Fleet\Services\VehicleAvailability`:**
@@ -316,7 +316,7 @@ service and leaves a chatter line with who and why.
 
 ### Decisions (all decided 2026-12-05, user: "go with Fleet, use your recommendations")
 
-The plugin is named **Fleet** (`plugins/webkul/fleet`, `Webkul\Fleet`, permissions `<affix>_fleet_<model>`). Each recommendation below is the decision.
+The plugin is named **Fleet** (`plugins/systems365/fleet`, `Systems365\Fleet`, permissions `<affix>_fleet_<model>`). Each recommendation below is the decision.
 
 | # | Question | Decision |
 |---|---|---|
@@ -358,7 +358,7 @@ The plugin is named **Fleet** (`plugins/webkul/fleet`, `Webkul\Fleet`, permissio
 
 ## 5. GPS providers: PILOT v2 and v3, ProTrack365, Wialon (was Logistics WP-26; user request, 2026-12-05)
 
-Other class and table names below are written as they were in Logistics; after F0 the GPS code lives in `Webkul\Fleet` and its settings in `fleet_company_settings`.
+Other class and table names below are written as they were in Logistics; after F0 the GPS code lives in `Systems365\Fleet` and its settings in `fleet_company_settings`.
 
 **Why:**
 - The user asked for this: "integrate their API v3 as well so that when

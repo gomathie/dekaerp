@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Webkul\Support\Services\CompanyContext;
+use Systems365\Support\Services\CompanyContext;
 
 /**
  * Serves objects from the tenant bucket behind authorization.

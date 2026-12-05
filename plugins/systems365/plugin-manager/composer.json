@@ -1,0 +1,30 @@
+{
+    "name": "365systems/plugin-manager",
+    "description": "Plugin Manager for DEKA Central",
+    "version": "1.11.5",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\PluginManager\\PluginManagerServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\PluginManager\\": "src/",
+            "Systems365\\PluginManager\\Database\\Factories\\": "database/factories/",
+            "Systems365\\PluginManager\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\PluginManager\\Tests\\": "tests/"
+        }
+    }
+}

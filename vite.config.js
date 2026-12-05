@@ -7,8 +7,8 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
-                'plugins/webkul/barcode/resources/dist/barcode.css',
-                'plugins/webkul/barcode/resources/dist/barcode.js',
+                'plugins/systems365/barcode/resources/dist/barcode.css',
+                'plugins/systems365/barcode/resources/dist/barcode.js',
             ],
             refresh: true,
         }),

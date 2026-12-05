@@ -1,0 +1,30 @@
+{
+    "name": "365systems/employees",
+    "description": "Employees management",
+    "version": "1.9.2",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Employee\\EmployeeServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Employee\\": "src/",
+            "Systems365\\Employee\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Employee\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Employee\\Tests\\": "tests/"
+        }
+    }
+}

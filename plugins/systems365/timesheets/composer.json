@@ -1,0 +1,30 @@
+{
+    "name": "365systems/timesheets",
+    "description": "Employee work hour tracking",
+    "version": "1.8.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Timesheet\\TimesheetServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Timesheet\\": "src/",
+            "Systems365\\Timesheet\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Timesheet\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Timesheet\\Tests\\": "tests/"
+        }
+    }
+}

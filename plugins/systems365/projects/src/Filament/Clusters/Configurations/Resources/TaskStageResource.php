@@ -1,0 +1,45 @@
+<?php
+
+namespace Systems365\Project\Filament\Clusters\Configurations\Resources;
+
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Tables\Table;
+use Systems365\Project\Filament\Clusters\Configurations;
+use Systems365\Project\Filament\Clusters\Configurations\Resources\TaskStageResource\Pages\ManageTaskStages;
+use Systems365\Project\Filament\Clusters\Configurations\Resources\TaskStageResource\Schemas\TaskStageForm;
+use Systems365\Project\Filament\Clusters\Configurations\Resources\TaskStageResource\Tables\TaskStagesTable;
+use Systems365\Project\Models\TaskStage;
+
+class TaskStageResource extends Resource
+{
+    protected static ?string $model = TaskStage::class;
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $cluster = Configurations::class;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('projects::filament/clusters/configurations/resources/task-stage.navigation.title');
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return TaskStageForm::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return TaskStagesTable::configure($table);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ManageTaskStages::route('/'),
+        ];
+    }
+}

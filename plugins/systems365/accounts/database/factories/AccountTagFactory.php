@@ -1,0 +1,40 @@
+<?php
+
+namespace Systems365\Account\Database\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Systems365\Account\Enums\Applicability;
+use Systems365\Account\Models\Tag;
+use Systems365\Security\Models\User;
+use Systems365\Support\Models\Country;
+
+class AccountTagFactory extends Factory
+{
+    protected $model = Tag::class;
+
+    public function definition(): array
+    {
+        return [
+            'color'         => fake()->hexColor,
+            'country_id'    => null,
+            'creator_id'    => User::query()->value('id') ?? User::factory(),
+            'applicability' => Applicability::TAXES,
+            'name'          => fake()->word,
+            'tax_negate'    => false,
+        ];
+    }
+
+    public function withCountry(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'country_id' => Country::factory(),
+        ]);
+    }
+
+    public function negated(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'tax_negate' => true,
+        ]);
+    }
+}

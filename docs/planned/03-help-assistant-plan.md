@@ -99,7 +99,7 @@ Tools in A1, all read-only, all built on existing code:
 
 ## 4. Design
 
-- **A new plugin, `assistant`** (`Webkul\Assistant`), like every module:
+- **A new plugin, `assistant`** (`Systems365\Assistant`), like every module:
   - installed once;
   - **switched on per company** (company settings flag plus the
     `company_plugin` grant, as Customer messages does);

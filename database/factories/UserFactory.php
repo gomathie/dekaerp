@@ -5,7 +5,7 @@ namespace Database\Factories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Webkul\Security\Models\User;
+use Systems365\Security\Models\User;
 
 /**
  * @extends Factory<\App\Models\User>

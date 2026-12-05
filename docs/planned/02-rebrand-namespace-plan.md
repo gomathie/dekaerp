@@ -131,6 +131,31 @@ Why not straight to production: the plan itself (§4 B3) requires every
 suite green and a smoke run first, and one missed class name breaks
 records silently.
 
+**Decision RB-D8 (2026-12-05): the folder is `plugins/systems365`, not
+`plugins/365systems`.** §2 assumed a folder name is not a PHP identifier.
+It is for the tests: Pest builds each test file's class namespace from its
+path (`P\Plugins\365systems\...`), and a segment that starts with a digit
+is a parse error, so every test in the repository failed to load. The
+folder now matches the namespace. Composer package names stay
+`365systems/<plugin>` (never a PHP identifier).
+
+**R2/R3 as run (branch `feature/rebrand-namespace`, 2026-12-05):**
+- Rename script: `Webkul` directly before a backslash, in every escaping,
+  became `Systems365` (21,866 hits); `plugins/webkul` became the new folder
+  (605 + 607 paths); 31 plugin package names. 4,559 files. Prose "Webkul",
+  `LICENSE`, `CHANGELOG.md` and the lock files were left alone. Two comments
+  naming the namespace segment were edited by hand. This plan was restored
+  from develop afterwards: the script had rewritten its own description of
+  the old name.
+- Docs that cite upstream AureusERP paths now show the new folder; upstream
+  itself still uses `plugins/webkul/`.
+- R3: support migration `2026_12_06_000001_rename_webkul_class_names`
+  (the ten columns plus `model_has_permissions.model_type` and
+  `imports.importer`, which hold class names but had none in production),
+  `support/src/legacy-namespace.php` (autoload `files`), and
+  `support/tests/Feature/Rebrand/NamespaceRebrandTest.php`, which fails on
+  any old name left in code.
+
 ## 5. Not doing
 
 Rewriting git history, removing Webkul from commit authorship, or deleting

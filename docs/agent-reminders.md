@@ -849,7 +849,7 @@ onto a production admin screen would've been the wrong call to make silently.
 **Done:**
 
 - Added a "What's New" page to the admin panel
-  (`Webkul\Support\Filament\Pages\WhatsNew`, under the existing Help nav
+  (`Systems365\Support\Filament\Pages\WhatsNew`, under the existing Help nav
   group), which parses `CHANGELOG.md` into collapsible per-version sections
   (Features/Improvements/Fixes/Upgrade), latest version expanded by default.
   Cached against the file's mtime so edits show up without a manual cache
@@ -889,7 +889,7 @@ create this reminders log and a change log.
 
 - Traced the invoice "Print" flow (Preview modal → Print) to
   `PreviewAction::setUp()` in
-  `plugins/webkul/accounts/src/Filament/Resources/InvoiceResource/Actions/PreviewAction.php`.
+  `plugins/systems365/accounts/src/Filament/Resources/InvoiceResource/Actions/PreviewAction.php`.
 - Found the PDF is written via `Storage::disk('public')->put(...)` (which in
   production resolves to the `tenant-s3` driver — see
   `config/filesystems.php`), but was then read back with
@@ -898,7 +898,7 @@ create this reminders log and a change log.
   `response()->download()` throws and Livewire returns a 500. See
   [`docs/change-log.md`](change-log.md) for the fix.
 - Noted a second occurrence of the same pattern (disk write, local-path read)
-  in `plugins/webkul/chatter/src/Traits/HasChatter.php::addAttachments()`
+  in `plugins/systems365/chatter/src/Traits/HasChatter.php::addAttachments()`
   (line ~620) and a related disk-mismatch in `removeAttachment()` (uses the
   default `local` disk with a `'public/'` prefix instead of
   `Storage::disk('public')`). **Not fixed** — out of scope of the reported

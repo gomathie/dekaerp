@@ -1,0 +1,30 @@
+{
+    "name": "365systems/recruitments",
+    "description": "Applicant tracking and hiring",
+    "version": "1.13.1",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Recruitment\\RecruitmentServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Recruitment\\": "src/",
+            "Systems365\\Recruitment\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Recruitment\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Recruitment\\Tests\\": "tests/"
+        }
+    }
+}

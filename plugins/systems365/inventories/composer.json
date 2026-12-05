@@ -1,0 +1,31 @@
+{
+    "name": "365systems/inventories",
+    "description": "Inventory and warehouse management",
+    "version": "1.25.2",
+    "authors": [
+        {
+            "name": "Jitendra Singh",
+            "email": "jitendra@webkul.in"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Inventory\\InventoryServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Inventory\\": "src/",
+            "Systems365\\Inventory\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Inventory\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Inventory\\Tests\\": "tests/"
+        }
+    }
+}

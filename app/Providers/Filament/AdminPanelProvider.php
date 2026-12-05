@@ -24,13 +24,13 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Webkul\Security\Filament\Pages\Auth\Login;
-use Webkul\Security\Http\Middleware\EnforceImpersonationSession;
-use Webkul\Security\Http\Middleware\RequirePasswordChange;
-use Webkul\Support\Enums\NavigationGroup;
-use Webkul\Support\Filament\AvatarProviders\DefaultAvatarProvider;
-use Webkul\Support\Filament\Pages\Profile;
-use Webkul\Support\GlobalSearchProvider;
+use Systems365\Security\Filament\Pages\Auth\Login;
+use Systems365\Security\Http\Middleware\EnforceImpersonationSession;
+use Systems365\Security\Http\Middleware\RequirePasswordChange;
+use Systems365\Support\Enums\NavigationGroup;
+use Systems365\Support\Filament\AvatarProviders\DefaultAvatarProvider;
+use Systems365\Support\Filament\Pages\Profile;
+use Systems365\Support\GlobalSearchProvider;
 
 class AdminPanelProvider extends PanelProvider
 {

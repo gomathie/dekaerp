@@ -1,0 +1,34 @@
+<?php
+
+namespace Systems365\Security\Database\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Systems365\Security\Models\Invitation;
+use Systems365\Security\Models\Role;
+use Systems365\Security\Models\User;
+
+/**
+ * @extends Factory<Invitation>
+ */
+class InvitationFactory extends Factory
+{
+    protected $model = Invitation::class;
+
+    public function definition(): array
+    {
+        return [
+            'email'      => fake()->safeEmail(),
+            'role_id'    => Role::factory(),
+            'token'      => fake()->uuid(),
+            'expires_at' => now()->addDays(7),
+            'invited_by' => User::query()->value('id') ?? User::factory(),
+        ];
+    }
+
+    public function expired(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'expires_at' => now()->subDay(),
+        ]);
+    }
+}

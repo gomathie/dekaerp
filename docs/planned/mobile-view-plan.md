@@ -49,9 +49,9 @@ row. The bell and the user button are clipped. A longer company name than
 
 The company control is `support::company-switcher`, injected at
 `PanelsRenderHook::GLOBAL_SEARCH_BEFORE` from
-`plugins/webkul/support/src/SupportServiceProvider.php`. The name is an
+`plugins/systems365/support/src/SupportServiceProvider.php`. The name is an
 inline-styled `<span>` in
-`plugins/webkul/support/resources/views/company-switcher.blade.php`, so it
+`plugins/systems365/support/resources/views/company-switcher.blade.php`, so it
 cannot shrink or truncate. The search field keeps its desktop width.
 
 ### 2. List tabs are clipped
@@ -162,7 +162,7 @@ mode.
 
 Files:
 
-- `plugins/webkul/support/resources/views/company-switcher.blade.php`
+- `plugins/systems365/support/resources/views/company-switcher.blade.php`
 - `resources/views/vendor/filament-panels/livewire/topbar.blade.php` (the
   existing mobile style block), or `resources/css/app.css` if the search
   rule does not belong in the top-bar template
@@ -329,7 +329,7 @@ Built: **P1 to P6.** P7 (card image block) and P8 are not built yet.
 - **P6** `.state-container` status bar scrolls on one line.
 
 Files: `resources/views/vendor/filament-panels/livewire/topbar.blade.php`
-(button, drawer section, CSS), `plugins/webkul/support/resources/views/company-switcher.blade.php`
+(button, drawer section, CSS), `plugins/systems365/support/resources/views/company-switcher.blade.php`
 (name class), `lang/{en,fr,es,pt_BR,ar}/admin.php` (`mobile-menu`).
 
 Verification:

@@ -21,7 +21,7 @@ The user gives the go-ahead before any step is executed.
   (user rule).
 
 Branch: **`feature/point-of-sale`** (create from `develop` when ready).
-Source: `aureus/master` remote, directory `plugins/webkul/point-of-sale/`.
+Source: `aureus/master` remote, directory `plugins/systems365/point-of-sale/`.
 
 ---
 
@@ -54,12 +54,12 @@ Before starting, confirm:
 git checkout -b feature/point-of-sale develop
 
 # Extract the plugin from upstream
-git show aureus/master:plugins/webkul/point-of-sale/ > /dev/null  # verify it exists
-git checkout aureus/master -- plugins/webkul/point-of-sale/
-git reset HEAD plugins/webkul/point-of-sale/   # unstage so user commits manually
+git show aureus/master:plugins/systems365/point-of-sale/ > /dev/null  # verify it exists
+git checkout aureus/master -- plugins/systems365/point-of-sale/
+git reset HEAD plugins/systems365/point-of-sale/   # unstage so user commits manually
 ```
 
-**Files created:** entire `plugins/webkul/point-of-sale/` directory (953 files).
+**Files created:** entire `plugins/systems365/point-of-sale/` directory (953 files).
 
 **Verify:** directory exists, `src/PointOfSaleServiceProvider.php` present.
 
@@ -111,7 +111,7 @@ Upstream uses `Color::Blue`. Match DEKA ERP's brand color if different.
 ```php
 // In the providers array, after the existing plugins:
 App\Providers\Filament\PosPanelProvider::class,
-Webkul\PointOfSale\PointOfSaleServiceProvider::class,
+Systems365\PointOfSale\PointOfSaleServiceProvider::class,
 ```
 
 **Order matters:** The panel provider must be registered so Filament knows about
@@ -136,15 +136,15 @@ docker run --rm -v "$(pwd -W):/var/www/html" -w /var/www/html \
 The POS plugin has its own CSS and JS (terminal UI, cash register interactions).
 
 ```bash
-cd plugins/webkul/point-of-sale
+cd plugins/systems365/point-of-sale
 npm install
 npm run build
 cd ../../..
 ```
 
 This produces:
-- `plugins/webkul/point-of-sale/resources/dist/point-of-sale.css`
-- `plugins/webkul/point-of-sale/resources/dist/point-of-sale.js`
+- `plugins/systems365/point-of-sale/resources/dist/point-of-sale.css`
+- `plugins/systems365/point-of-sale/resources/dist/point-of-sale.js`
 
 **Note:** The `resources/dist/` files are already committed in upstream. If we
 extract them, the build step is optional initially but should be verified. The
@@ -222,7 +222,7 @@ Add the POS test suite block to `phpunit.xml`:
 
 ```xml
 <testsuite name="PointOfSaleFeature">
-    <directory>plugins/webkul/point-of-sale/tests/Feature</directory>
+    <directory>plugins/systems365/point-of-sale/tests/Feature</directory>
 </testsuite>
 ```
 
@@ -426,4 +426,4 @@ the model they extend.
 - [`AGENTS.md`](../../AGENTS.md) — binding conventions, multi-company traps.
 - [`07-logistics-plan.md`](07-logistics-plan.md) — reference for per-company plugin gating (five-layer shape).
 - [`docs/running-tests.md`](../running-tests.md) — how to run suites.
-- Upstream source: `aureus/master` remote, `plugins/webkul/point-of-sale/`.
+- Upstream source: `aureus/master` remote, `plugins/systems365/point-of-sale/`.

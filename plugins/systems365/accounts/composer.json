@@ -1,0 +1,30 @@
+{
+    "name": "365systems/accounts",
+    "description": "",
+    "version": "1.30.6",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Account\\AccountServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Account\\": "src/",
+            "Systems365\\Account\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Account\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Account\\Tests\\": "tests/"
+        }
+    }
+}

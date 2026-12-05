@@ -10,7 +10,7 @@ built; this document is the build guide and the single payroll document.
 | Merged from | This file plus the scope note `REVIEW all THIS WITH SKILLs + i have.md` (kept verbatim in Appendix A). |
 | Reviewed with | The `engineering:system-design` and `engineering:testing-strategy` skills, the shared library's `dekaerp-plugin-architecture` workflow, and the codebase inspection recorded in §2. |
 | Branch | `feature/payroll`, from `develop`, when the user says go |
-| Architecture reference | `plugins/webkul/logistics/`, the most recent plugin built end to end |
+| Architecture reference | `plugins/systems365/logistics/`, the most recent plugin built end to end |
 
 ---
 
@@ -171,7 +171,7 @@ from this document or from model knowledge.
 ### 5.1 Components
 
 ```
-plugins/webkul/payroll/
+plugins/systems365/payroll/
 └── src/
     ├── Engine/                       SHARED, country-agnostic, no database access
     │   ├── PayrollCalculator          inputs + policy snapshot + rule version -> result
@@ -763,7 +763,7 @@ fixed **here**, while the engine is small.
 
 ### 10.3 Acceptance tests (scope §8)
 
-Named after the behaviour, in `plugins/webkul/payroll/tests/Feature/Acceptance/`:
+Named after the behaviour, in `plugins/systems365/payroll/tests/Feature/Acceptance/`:
 
 | Id | Test | Proves |
 |---|---|---|

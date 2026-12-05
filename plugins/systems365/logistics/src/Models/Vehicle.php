@@ -1,0 +1,117 @@
+<?php
+
+namespace Systems365\Logistics\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
+use Systems365\Field\Traits\HasCustomFields;
+use Systems365\Logistics\Database\Factories\VehicleFactory;
+use Systems365\Logistics\Enums\VehicleOwnership;
+use Systems365\Partner\Models\Partner;
+use Systems365\Security\Models\User;
+use Systems365\Support\Models\Company;
+use Systems365\Support\Traits\BelongsToCompany;
+
+class Vehicle extends Model
+{
+    use BelongsToCompany;
+    use HasCustomFields, HasFactory, SoftDeletes;
+
+    protected $table = 'logistics_vehicles';
+
+    /**
+     * Mirrors the column defaults in the vehicles migration. See Trip for why.
+     *
+     * `is_active` matters most here: DispatchService refuses to dispatch an
+     * archived vehicle, and a freshly created one reading back null would be
+     * treated as archived until reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'ownership' => 'owned',
+        'is_active' => true,
+    ];
+
+    protected $fillable = [
+        'registration_no',
+        'name',
+        'ownership',
+        'capacity_kg',
+        'capacity_m3',
+        'equipment_id',
+        'telematics_device_ref',
+        'telematics_agent_id',
+        'last_latitude',
+        'last_longitude',
+        'last_located_at',
+        'is_active',
+        'vehicle_type_id',
+        'carrier_id',
+        'default_driver_id',
+        'company_id',
+        'creator_id',
+    ];
+
+    protected $casts = [
+        'ownership'       => VehicleOwnership::class,
+        'capacity_kg'     => 'decimal:3',
+        'capacity_m3'     => 'decimal:3',
+        'last_latitude'   => 'decimal:7',
+        'last_longitude'  => 'decimal:7',
+        'last_located_at' => 'datetime',
+        'is_active'       => 'boolean',
+    ];
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function vehicleType(): BelongsTo
+    {
+        return $this->belongsTo(VehicleType::class);
+    }
+
+    public function carrier(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class, 'carrier_id');
+    }
+
+    public function defaultDriver(): BelongsTo
+    {
+        return $this->belongsTo(Driver::class, 'default_driver_id');
+    }
+
+    public function trips(): HasMany
+    {
+        return $this->hasMany(Trip::class);
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creator_id');
+    }
+
+    protected static function newFactory(): VehicleFactory
+    {
+        return VehicleFactory::new();
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $vehicle): void {
+            $vehicle->creator_id ??= Auth::id();
+        });
+    }
+}

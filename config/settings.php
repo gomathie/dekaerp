@@ -5,8 +5,8 @@ use Spatie\LaravelSettings\SettingsCasts\DataCast;
 use Spatie\LaravelSettings\SettingsCasts\DateTimeInterfaceCast;
 use Spatie\LaravelSettings\SettingsCasts\DateTimeZoneCast;
 use Spatie\LaravelSettings\SettingsRepositories\RedisSettingsRepository;
-use Webkul\Security\Settings\UserSettings;
-use Webkul\Support\Settings\CompanyAwareSettingsRepository;
+use Systems365\Security\Settings\UserSettings;
+use Systems365\Support\Settings\CompanyAwareSettingsRepository;
 
 return [
 

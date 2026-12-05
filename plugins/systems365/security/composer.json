@@ -1,0 +1,30 @@
+{
+    "name": "365systems/security",
+    "description": "",
+    "version": "1.18.4",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Security\\SecurityServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Security\\": "src/",
+            "Systems365\\Security\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Security\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Security\\Tests\\": "tests/"
+        }
+    }
+}

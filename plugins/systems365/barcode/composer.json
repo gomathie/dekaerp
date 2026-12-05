@@ -1,0 +1,33 @@
+{
+    "name": "365systems/barcode",
+    "description": "Barcode operations app for inventory and manufacturing",
+    "version": "1.7.1",
+    "type": "nativephp-plugin",
+    "authors": [
+        {
+            "name": "Jitendra Singh",
+            "email": "jitendra@webkul.in"
+        }
+    ],
+    "extra": {
+        "nativephp": {
+            "manifest": "nativephp.json"
+        },
+        "laravel": {
+            "providers": [
+                "Systems365\\Barcode\\BarcodeServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Barcode\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Barcode\\Tests\\": "tests/"
+        }
+    }
+}
