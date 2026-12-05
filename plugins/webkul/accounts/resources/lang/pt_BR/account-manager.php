@@ -13,6 +13,7 @@ return [
         'draft-state-required' => 'Somente faturas em rascunho podem ser confirmadas.',
         'journal-archived'     => 'Você não pode confirmar uma fatura com um diário arquivado.',
         'unbalanced'           => 'Este lançamento contábil está desbalanceado e não pode ser lançado. O total de débito deve ser igual ao total de crédito.',
+        'rate-missing'         => 'Esta fatura não tem taxa de câmbio para :currency, então o valor na moeda da empresa ficaria errado. Adicione uma taxa para :currency e confirme novamente.',
     ],
 
     'change-reason' => [

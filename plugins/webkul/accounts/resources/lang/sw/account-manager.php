@@ -13,6 +13,7 @@ return [
         'draft-state-required' => 'Ankara zilizo katika hali ya rasimu pekee ndizo zinaweza kuthibitishwa.',
         'journal-archived'     => 'Huwezi kuthibitisha ankara yenye jarida lililowekwa kumbukumbu.',
         'unbalanced'           => 'Ingizo hili la jarida halijasawazishwa na haliwezi kurekodiwa. Jumla ya debiti lazima ilingane na jumla ya krediti.',
+        'rate-missing'         => 'Ankara hii haina kiwango cha ubadilishaji cha :currency, kwa hiyo kiasi chake kwa sarafu ya kampuni kingekuwa si sahihi. Ongeza kiwango cha :currency, kisha thibitisha tena.',
     ],
 
     'change-reason' => [

@@ -11,7 +11,9 @@
   currency field. Worth showing the company's other active currencies.
 - A posted invoice in another currency shows no warning when the rate
   used is zero or missing (#434 was booked 1:1 with nothing on screen).
-  The posting summary could refuse or warn on a rate of 0.
+  The posting summary could refuse or warn on a rate of 0. *Fixed in
+  v1.18.40:* confirming such an invoice is refused with a message asking
+  for a rate.
 - A mistyped admin address (for example /admin/inventory) shows the 404
   page rather than the dashboard notice: the route is matched before the
   session starts, so the signed-in redirect cannot apply. The page's
@@ -19,6 +21,14 @@
 - A new company with Inventory had no warehouse, so nothing could be
   delivered; v1.18.37 adds "Head office" by default. Nothing on the
   Inventory dashboard said why Receipts and Deliveries were empty.
+- Cancelling a posted invoice takes two steps: Reset To Draft (with a
+  reason), then Cancel. The reset dialog's own buttons are "Submit" and
+  "Cancel", so "Cancel" means "close the dialog" there and "cancel the
+  invoice" one step later. A "Cancel invoice" label on the action, or
+  "Close" on the dialog, would remove the doubt. A cancelled invoice also
+  still offers Print & Send (checked on #434 and #435 after v1.18.39).
+  *Fixed in v1.18.40:* the reset dialog (invoices and payments) now says
+  "Close". Print & Send on a cancelled invoice is still open.
 
 ## Chatter on an invoice, HiTrace (2026-12-01, production note on INV-2026-00001)
 

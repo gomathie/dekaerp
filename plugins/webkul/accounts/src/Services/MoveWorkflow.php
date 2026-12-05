@@ -420,6 +420,18 @@ class MoveWorkflow
             throw new Exception(__('accounts::account-manager.post-action-validate.currency-archived'));
         }
 
+        // An invoice in another currency with no rate (0 or empty) would be
+        // booked at the wrong company-currency amount with nothing on screen:
+        // #434 in a DRC test company posted USD 100 as 100 CDF (2026-12-04,
+        // v1.18.38). Refuse rather than post it.
+        if (
+            $move->isInvoice(true)
+            && (int) $move->currency_id !== (int) $move->company?->currency_id
+            && ! ((float) $move->invoice_currency_rate > 0)
+        ) {
+            throw new Exception(__('accounts::account-manager.post-action-validate.rate-missing', ['currency' => $move->currency->name]));
+        }
+
         // A manual journal entry whose debits and credits differ must never
         // be posted: it puts the books out of balance. Ported alone from
         // upstream 99fd7c7e8 (review, 2026-11-11). Invoices and bills are
