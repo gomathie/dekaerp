@@ -1333,6 +1333,62 @@ without a display type) overlaps the AGENTS.md MoveLine trap.
 **Decision:** Not adopted (2026-11-30): developer tooling with no user
 benefit here. #1697 merged the same day is UF-030, fixed in v1.17.6.
 
+### UF-037 - Back-dated entry restarts the journal numbering (upstream #1796, PR #1801)
+
+**Priority:** P0 before 2027-01-01. **Local state (2026-12-05, read in code):**
+present. `Sequence::consumeNumber()` keeps one counter and one `period_key`
+per journal; every journal counter in production resets yearly (37 rows).
+An entry dated in another year resets the counter to 1, so in January 2027
+a late 2026 invoice takes INV/2026/00001 again and the next 2027 invoice
+takes INV/2027/00001 again. No unique key stops it. Production had no
+duplicate names on 2026-12-05 (read-only query). **Decision:** fix as a
+hotfix before year end: when the counter switches period, start from the
+highest number already used in that journal and year (upstream's
+`period_initial`), plus a same-name check before a number is handed out.
+
+### UF-038 - Paid or in-process payments can be deleted (upstream #1794)
+
+**Priority:** P1. **Local state (2026-12-05):** present. `PaymentPolicy::delete()`
+checks only the permission and the payment pages, table and bulk action
+show Delete in every state. The journal entry and its reconciliation stay
+(`origin_payment_id` is null-on-delete), so the invoice stays paid with no
+payment record. **Decision:** allow deleting draft payments only, in the
+policy (one rule) and the API.
+
+### UF-039 - Posted manual journal entries can be deleted (upstream #1726)
+
+**Priority:** P1. **Local state (2026-12-05):** invoices, bills and refunds
+already hide Delete when posted (screens, bulk and API). Manual journal
+entries (`JournalEntryResource`) do not: Delete is hidden only for expense
+entries, and `Move`'s deleting hook refuses only a locked month.
+**Decision:** refuse deleting any posted move in `Move`'s deleting hook,
+so no path can do it; reset to draft first.
+
+### UF-040 - Validate on a transfer needs no edit right (upstream #1789, #1776)
+
+**Priority:** P1 (security). **Local state (2026-12-05):** present.
+`ValidateAction` is on the receipt, delivery, internal and dropship view
+pages and is hidden only by state, so a view-only user can ship or receive
+goods. The barcode Livewire screens check no permission before validating.
+**Decision:** require the operation's update permission in the action and
+in the barcode screens, and in the workflow service for other paths.
+
+### UF-041 - Other upstream issues 2026-11-28 to 2026-12-04, not yet checked
+
+Read only by title. Already handled here: #1725 lock date (A2), #1729/#1736
+new-company setup and payment methods, #1735 dashboard polling, #1783 logo
+on prints, #1784 plugin install role (2026-09-20), #1765 cross-company
+writes (UF-025), #1660 Octane state (no Octane here). To check: #1728
+reversing a payment entry leaves the invoice paid, #1737 deleting a
+reconciled payment entry crashes, #1785 two users reserving the last units,
+#1788 validate ships more than on hand, #1787 scrap takes reserved stock,
+#1774 deleting a ready delivery keeps the reservation, #1741-#1744 stock
+count errors, #1802 changed customer keeps the old delivery address, #1791
+default tax ignores "tax included", #1723/#1727/#1775/#1722 accounting
+reports, #1730 a user manager making themselves Admin, #1739/#1732 archived
+contacts, #1731 distance unit (compare UF-003). Merged #1658 (purchase line
+precision, UF-032) and #1655 (strict mass assignment) also to compare.
+
 ## Already Present Locally
 
 The following upstream runtime work does not need to be reimplemented:
@@ -1550,6 +1606,7 @@ They must not claim tests or production checks that were not executed.
 | 2026-11-22 | upstream through 2026-11-19 (`0ccc4bb93`) | develop `49e9c5465` | About 50 commits since 2026-10-29, mostly card layouts, CRM, branding preview and tests. One applies: UF-028 (partner Bills tab not scoped to bills). Not needed: partner Invoices tab (we have none), card/branding UI, CRM (another developer). No P0/P1. | No cadence |
 | 2026-11-25 | upstream `master` unchanged since 2026-11-19 (`34bf04cb4`); open PRs and issues read through the public GitHub API | develop `e22840288` | No new merged commits. Open upstream PRs fix three problems DEKA has too: UF-029 Sequence screen without a policy (security, P1), UF-030 posted journal item re-accounted when its product account changes (P1), UF-031 chatter followers crash on a deleted contact (P2). Others watched (UF-032). Also reviewed upstream's CRM for performance: plan #6 §6a. | No cadence |
 | 2026-11-30 | upstream `master` at `d1d5cbf43` (31 commits since `34bf04cb4`; six PRs merged 2026-11-30) | develop `cd0392260` | #1697 = UF-030 (done). New: UF-033 setup result (TRACE365 tax lines repaired in production), UF-034 workflows outside the panel (P2), UF-035 posting fixes (watch), UF-036 tooling (not adopted). Still open upstream: #1654 return guards (*adopted in part 2026-12-01*: done-only, no negative or empty return, API returns what is returnable; its two settings not adopted), #1658, #1655. | No cadence |
+| 2026-12-05 | upstream `master` at `37f02b974` (#1658, #1660, #1667, #1655, #1654 merged since `d1d5cbf43`); about 60 new issues and 30 open fix PRs read by title through the public GitHub API | develop `05ff7dcbb` | Four apply and are checked in code: UF-037 numbering restarts on a back-dated entry (P0 before 2027-01-01), UF-038 paid payments deletable (P1), UF-039 posted journal entries deletable (P1), UF-040 validate without edit right, panel and barcode (P1 security). UF-041 lists the rest, still to check. #1660 not applicable (no Octane). | No cadence |
 
 ## Completion Criteria for This Plan
 

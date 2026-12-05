@@ -35,6 +35,7 @@ return [
 
     'switched_on_per_company' => [
         'attendances',
+        'customer-messages',
         'logistics',
     ],
 
