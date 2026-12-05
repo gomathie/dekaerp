@@ -45,7 +45,12 @@
   set; alone it passes, and this change does not touch expenses. The first
   `PaymentDeleteTest` used a non-existent `Payment::factory()`; it now copies
   a real payment as a draft. Pint passed; `php -l` passed on every locale
-  file touched. No full suite run.
+  file touched. No full suite run. *Found afterwards (rebrand branch's full
+  AccountFeature run):* `PaymentDeleteTest` declared a global
+  `paidInvoicePayment()` that `PayInCompanyCurrencyTest` already declares,
+  so the whole suite failed to load (run alone, each file passed). Renamed
+  to `paymentDeletePaidPayment()` / `paymentDeleteDraftPayment()` on
+  develop; tests only, no app change.
 - **Rollback:** revert the commit; no schema change.
 
 ## 2026-12-05, Back-dated entries keep each year's numbering (UF-037; v1.18.46 hotfix)
