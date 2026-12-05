@@ -17,12 +17,13 @@ return [
     ],
 
     'change-reason' => [
-        'required' => 'Toa sababu ya kubadilisha hati iliyothibitishwa.',
-        'field'    => 'Sababu ya mabadiliko',
-        'helper'   => 'Huhifadhiwa kwenye historia ya hati, kwa mfano "Mteja aliomba punguzo la 10%".',
-        'reset'    => 'Imerudishwa kuwa rasimu. Sababu: :reason',
-        'cancelled' => 'Imeghairiwa. Sababu: :reason',
-        'api'      => 'Imebadilishwa kupitia API',
+        'required'            => 'Toa sababu ya kubadilisha hati iliyothibitishwa.',
+        'field'               => 'Sababu ya mabadiliko',
+        'helper'              => 'Huhifadhiwa kwenye historia ya hati, kwa mfano "Mteja aliomba punguzo la 10%".',
+        'reset'               => 'Imerudishwa kuwa rasimu. Sababu: :reason',
+        'cancelled'           => 'Imeghairiwa. Sababu: :reason',
+        'api'                 => 'Imebadilishwa kupitia API',
+        'cancel-has-payments' => 'Hati hii ina malipo au salio lililotumika, kwa hiyo haiwezi kughairiwa. Ondoa kwanza malipo au salio, kisha uighairi.',
     ],
 
     'lock-date' => [

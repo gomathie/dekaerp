@@ -5,7 +5,9 @@ namespace Webkul\Inventory\Filament\Widgets;
 use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Collection;
 use Webkul\Inventory\Enums\OperationType as OperationTypeEnum;
+use Webkul\Inventory\Filament\Clusters\Configurations\Resources\WarehouseResource;
 use Webkul\Inventory\Models\OperationType;
+use Webkul\Inventory\Models\Warehouse;
 
 class OperationTypeOverviewWidget extends Widget
 {
@@ -27,6 +29,27 @@ class OperationTypeOverviewWidget extends Widget
             ->orderBy('sort')
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * A company with no warehouse has no receipt or delivery types, so this
+     * dashboard used to be blank with no reason given (CR-6 check,
+     * 2026-12-04). The empty state says why. Counted for the current company
+     * only, read past CompanyScope by its id, as warehouseAttention() does.
+     */
+    public function hasNoWarehouse(): bool
+    {
+        $companyId = current_company_id();
+
+        return $companyId !== null && Warehouse::countForCompany($companyId) === 0;
+    }
+
+    /**
+     * The empty state's button, only for someone who may create a warehouse.
+     */
+    public function createWarehouseUrl(): ?string
+    {
+        return WarehouseResource::canCreate() ? WarehouseResource::getUrl('create') : null;
     }
 
     /**

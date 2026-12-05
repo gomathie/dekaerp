@@ -17,12 +17,13 @@ return [
     ],
 
     'change-reason' => [
-        'required'  => 'Indiquez la raison de la modification d\'un document confirmé.',
-        'field'     => 'Raison de la modification',
-        'helper'    => 'Enregistrée dans l\'historique du document, par exemple « Le client a demandé une remise de 10 % ».',
-        'reset'     => 'Remis en brouillon. Raison : :reason',
-        'cancelled' => 'Annulé. Raison : :reason',
-        'api'       => 'Modifié via l\'API',
+        'required'            => 'Indiquez la raison de la modification d\'un document confirmé.',
+        'field'               => 'Raison de la modification',
+        'helper'              => 'Enregistrée dans l\'historique du document, par exemple « Le client a demandé une remise de 10 % ».',
+        'reset'               => 'Remis en brouillon. Raison : :reason',
+        'cancelled'           => 'Annulé. Raison : :reason',
+        'api'                 => 'Modifié via l\'API',
+        'cancel-has-payments' => 'Un paiement ou un avoir est imputé sur ce document, il ne peut donc pas être annulé. Retirez d\'abord le paiement ou l\'avoir, puis annulez-le.',
     ],
 
     'lock-date' => [
