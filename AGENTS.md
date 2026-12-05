@@ -311,7 +311,7 @@ Current architecture:
 Plugin architecture: `plugins/webkul/<plugin>/`, each a `PackageServiceProvider` plus a Filament `Plugin` class, registered in `bootstrap/providers.php` and autoloaded via `wikimedia/composer-merge-plugin`. Multi-company scoping through `BelongsToCompany` → `CompanyScope` + `CompanyContext`. See "DEKA ERP — PROJECT MEMORY" at the end of this file.
 
 Current task:
-Logistics plugin (branch `feature/logistics`). The plan and status board live in `docs/planned/08-logistics-plan.md`.
+Logistics plugin (branch `feature/logistics`). The plan and status board live in `docs/planned/07-logistics-plan.md`.
 
 Project conventions:
 Follow sibling files. Standing instructions are in `docs/agent-reminders.md`. The user commits manually.
@@ -326,7 +326,7 @@ Authentication:
 Filament admin panel (`users`) with Shield roles and permissions (global roles, `permission.teams = false`); customer portal on the `customer` guard (`Partner`); API via Sanctum tokens with read/write abilities (`docs/api-access.md`).
 
 External services / APIs:
-Sentry, Supabase, Laravel Cloud, S3-compatible storage. Future telematics integration: PILOT (see `docs/planned/08-logistics-plan.md`).
+Sentry, Supabase, Laravel Cloud, S3-compatible storage. Future telematics integration: PILOT (see `docs/planned/07-logistics-plan.md`).
 
 Development documentation:
 Use Laravel Boost's `search-docs` first for Laravel ecosystem questions when it
@@ -2020,7 +2020,7 @@ log named):
     failed with "550-From header sender domain not verified" for every tenant
     address (Sentry 158147606). The author is still the From **name**.
   - Tests: `chatter/tests/Feature/MailSenderTest.php`.
-  - *Protected decision (user decision D16, 2026-11-11; `docs/planned/08-logistics-plan.md`
+  - *Protected decision (user decision D16, 2026-11-11; `docs/planned/07-logistics-plan.md`
     §6a):* a Super Admin may give a company its own SMTP and SMS provider.
     Once set, all of that company's mail and SMS use it, chosen by
     the **record's** company. The From is then that company's configured
@@ -2577,7 +2577,7 @@ log named):
     Confirm a dialog. Tests: accounts `InvoiceResourceTest` "posts a
     back-dated foreign invoice at the latest rate when that is chosen".
 
-• Customer page shipments, 2026-11-10 (`docs/planned/08-logistics-plan.md`, WP-9b, D11):
+• Customer page shipments, 2026-11-10 (`docs/planned/07-logistics-plan.md`, WP-9b, D11):
   - The customer infolist tab is `PartnerSchemaRegistry` slot `tabs.append`.
     Do not add a relation-manager slot, and do not edit `PartnerResource` or
     add `Partner::shipments()`. Logistics is optional; a core model must not
@@ -3222,7 +3222,7 @@ REFERENCES
   Attendance, module dashboards, Company Admin, SaaS administration (merged:
   its remainder is CR-10 in docs/planned/01-comprehensive-review-plan.md),
   agent review 2026-11-11, Harness² assessment.
-• docs/planned/08-logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
+• docs/planned/07-logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
   packages, handoff log.
 • docs/completed/unified-product-resource-plan.md — cross-plugin product-resource plan.
 • docs/completed/landing-page-brief.md — public landing-page scope and constraints.

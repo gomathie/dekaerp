@@ -410,6 +410,7 @@ otherwise); a field-by-field diff for every model (only logged attributes).
 - Demo script: the brief's ten steps, on real features only, with a scorecard
   of measured KPIs (time to provision, steps, first-login time).
 - **Demo date: 2026-12-17** (user, 2026-12-03).
+- **Script, scorecard and deliverables status: `docs/investor-demo.md`** (drafted 2026-12-05). Next: the timed dry run on production (by 2026-12-12), then deliverables 1-7.
 - **Plans in production, 2026-12-03** (user: "Lower prices for Africa"). All
   prices are in USD; the yearly price is 10 × monthly (two months free).
 

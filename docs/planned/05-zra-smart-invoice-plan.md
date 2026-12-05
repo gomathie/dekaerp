@@ -9,7 +9,7 @@ Questions marked **Q-ZRA-n** need ZRA's answer before the step that depends
 on them.
 
 This plan is the second provider of the `fiscal-invoicing` plugin designed
-in `06-gra-e-vat-plan.md` (§3, §13). Read that plan first: everything it
+in `04-gra-e-vat-plan.md` (§3, §13). Read that plan first: everything it
 says about opt-in, never blocking, idempotency, immutability, the stamp on
 the print, security and tests applies here unchanged unless this plan says
 otherwise. This document only records what is different in Zambia.
