@@ -35,7 +35,11 @@ beforeEach(function () {
     AccountHelper::actingAsAdmin();
 });
 
-function paidInvoicePayment(): Payment
+/**
+ * Helpers in a Pest file are global functions: a name another test file
+ * already declares (paidInvoicePayment did) stops the whole suite from loading.
+ */
+function paymentDeletePaidPayment(): Payment
 {
     $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, AccountHelper::partner());
     AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 100);
@@ -49,16 +53,16 @@ function paidInvoicePayment(): Payment
  * Payment has no factory: a draft is a copy of a real payment with no journal
  * entry and no number, as one looks before it is confirmed.
  */
-function draftPayment(): Payment
+function paymentDeleteDraftPayment(): Payment
 {
-    $draft = paidInvoicePayment()->replicate();
+    $draft = paymentDeletePaidPayment()->replicate();
     $draft->forceFill(['state' => PaymentStatus::DRAFT, 'move_id' => null, 'name' => null])->saveQuietly();
 
     return $draft;
 }
 
 it('refuses to delete a payment that is not a draft, even for a super admin', function () {
-    $payment = paidInvoicePayment();
+    $payment = paymentDeletePaidPayment();
 
     expect($payment->state)->not->toBe(PaymentStatus::DRAFT);
 
@@ -69,7 +73,7 @@ it('refuses to delete a payment that is not a draft, even for a super admin', fu
 });
 
 it('still deletes a draft payment', function () {
-    $payment = draftPayment();
+    $payment = paymentDeleteDraftPayment();
 
     expect($payment->refresh()->state)->toBe(PaymentStatus::DRAFT)
         ->and($payment->isDeletable())->toBeTrue();
@@ -80,8 +84,8 @@ it('still deletes a draft payment', function () {
 });
 
 it('lets the delete permission cover drafts only', function () {
-    $paid = paidInvoicePayment();
-    $draft = draftPayment();
+    $paid = paymentDeletePaidPayment();
+    $draft = paymentDeleteDraftPayment();
 
     $user = SecurityHelper::authenticateWithPermissions(['delete_account_payment']);
 
