@@ -1531,6 +1531,15 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Create-company modules, 2026-12-05 (demo items, U124): the module boxes
+  start with every installed module ticked, and choosing a plan ticks
+  exactly its modules (`BillingCompanyContributions::planPluginIds()`).
+  Plugin Manager saves the boxes after the plan has started and replaces
+  the company's set, so the save is refused while a plan module is
+  unticked (`PLAN_MODULES_UNTICKED`). Do not start the boxes empty again
+  or drop the rule. Trial days start at 14 (U123). Tests: platform-billing
+  `OnboardingPlanTest`, security `AccountTypeOnboardingTest`.
+
 • Currency on a new customer invoice, 2026-12-05 (user, screens 1-3,
   "apply to TRACE365 too"): a company sells in several currencies when
   the switch is on **or** it has its own permitted list, and more than

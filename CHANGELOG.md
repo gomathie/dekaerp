@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.44 — 2026-12-05
+
+### Improvements
+
+- **Creating a company shows the modules it will get.** All modules start ticked, choosing a plan ticks exactly that plan's modules, and a company can no longer be created without a module its plan includes. Trial days for a test company start at 14.
+
 # CHANGELOG — v1.18.43 — 2026-12-05
 
 ### Improvements

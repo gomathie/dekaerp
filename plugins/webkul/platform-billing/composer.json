@@ -1,7 +1,7 @@
 {
     "name": "webkul/platform-billing",
     "description": "DEKA platform billing: plans, subscriptions and platform receivables",
-    "version": "1.4.2",
+    "version": "1.4.3",
     "authors": [
         {
             "name": "DEKA ERP"

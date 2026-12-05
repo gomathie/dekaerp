@@ -9,14 +9,17 @@ use Webkul\PlatformBilling\Listeners\StartPlanAtOnboarding;
 use Webkul\PlatformBilling\Models\Plan;
 use Webkul\PlatformBilling\Models\Price;
 use Webkul\PlatformBilling\Models\Subscription;
+use Webkul\PluginManager\Models\Plugin;
 use Webkul\Security\Filament\Resources\CompanyResource\Pages\CreateCompany;
 use Webkul\Security\Models\User;
 use Webkul\Security\Services\CompanyAdminRoleProvisioner;
 use Webkul\Security\Services\CompanyOnboarding;
 use Webkul\Security\Settings\UserSettings;
 use Webkul\Support\Models\Company;
+use Webkul\Support\Models\Currency;
 
 require_once __DIR__.'/../../../support/tests/Helpers/TestBootstrapHelper.php';
+require_once __DIR__.'/../../../support/tests/Helpers/FilamentHelper.php';
 
 /**
  * CR-4 (comprehensive review plan): the plan is chosen on the create-company
@@ -106,6 +109,85 @@ it('reads the plan list once when the create-company form renders', function () 
         ->assertFormFieldExists('onboarding_price_id');
 
     expect($priceQueries)->toBe(1);
+});
+
+/**
+ * A plan whose only module is one installed, non-core plugin.
+ */
+function onboardingPriceWithModule(): array
+{
+    // This suite installs no optional module, so the plan gets one of its own.
+    $plugin = Plugin::query()->firstOrCreate(
+        ['name' => 'onboarding-plan-module'],
+        ['author' => 'DEKA', 'is_active' => true, 'is_installed' => true, 'latest_version' => '1.0.0'],
+    );
+
+    $price = onboardingPrice();
+    $price->plan->forceFill(['included_plugins' => [$plugin->name]])->save();
+
+    return [$price, (int) $plugin->id];
+}
+
+function onboardingPageFields(string $name): array
+{
+    return [
+        'name'                => $name,
+        'email'               => str($name)->slug().'@onboarding.test',
+        'currency_id'         => Currency::query()->where('active', true)->firstOrFail()->id,
+        'phone'               => '+260971234567',
+        'mobile'              => '+260961234567',
+        'administrator_email' => 'owner-'.str($name)->slug().'@onboarding.test',
+    ];
+}
+
+/**
+ * U124 (CR-6 check, 2026-12-03): the module boxes used to start empty, so a
+ * company could be created with nothing it could use.
+ */
+it('starts a new company with every installed module ticked', function () {
+    FilamentHelper::bootAdminPanel();
+    onboardingSuperAdmin();
+
+    $installed = Plugin::query()->where('is_installed', true)->pluck('id')->map(fn ($id): int => (int) $id)->sort()->values()->all();
+    $state = collect(Livewire::test(CreateCompany::class)->get('data.company_modules'))->map(fn ($id): int => (int) $id)->sort()->values()->all();
+
+    expect($state)->toBe($installed);
+});
+
+/**
+ * Plugin Manager saves the ticked boxes after the plan has started and
+ * replaces the company's modules with them. Choosing a plan ticks its
+ * modules, so the company keeps what it pays for.
+ */
+it('ticks the chosen plan modules and keeps them on the new company', function () {
+    FilamentHelper::bootAdminPanel();
+    onboardingSuperAdmin();
+    [$price, $pluginId] = onboardingPriceWithModule();
+
+    $page = Livewire::test(CreateCompany::class)
+        ->fillForm([...onboardingPageFields('Plan modules ticked'), 'onboarding_price_id' => $price->id]);
+
+    expect(array_map('intval', $page->get('data.company_modules')))->toContain($pluginId);
+
+    $page->call('create')->assertHasNoFormErrors();
+
+    $company = Company::withoutGlobalScopes()->where('name', 'Plan modules ticked')->firstOrFail();
+
+    expect(DB::table('company_plugin')->where('company_id', $company->id)->where('plugin_id', $pluginId)->exists())->toBeTrue();
+});
+
+it('refuses a new company whose plan modules were unticked', function () {
+    FilamentHelper::bootAdminPanel();
+    onboardingSuperAdmin();
+    [$price] = onboardingPriceWithModule();
+
+    Livewire::test(CreateCompany::class)
+        ->fillForm([...onboardingPageFields('Plan modules unticked'), 'onboarding_price_id' => $price->id])
+        ->fillForm(['company_modules' => []])
+        ->call('create')
+        ->assertHasFormErrors(['onboarding_price_id']);
+
+    expect(Company::withoutGlobalScopes()->where('name', 'Plan modules unticked')->exists())->toBeFalse();
 });
 
 it('refuses a plan on a test company and rolls the company back', function () {

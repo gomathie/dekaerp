@@ -2,6 +2,7 @@
 
 namespace Webkul\PlatformBilling;
 
+use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Filament\Actions\Action;
@@ -12,12 +13,15 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Auth\Access\AuthorizationException;
 use Throwable;
 use Webkul\PlatformBilling\Filament\Clusters\Billing\Resources\SubscriptionResource\Schemas\SubscriptionForm;
 use Webkul\PlatformBilling\Filament\Support\ReportsServiceFailure;
 use Webkul\PlatformBilling\Models\Price;
 use Webkul\PlatformBilling\Services\CompanyAccountType;
+use Webkul\PluginManager\Models\Plugin;
+use Webkul\PluginManager\Services\PluginEntitlementService;
 use Webkul\Security\Models\User;
 use Webkul\Security\Services\SeatCapacityService;
 use Webkul\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
@@ -37,6 +41,8 @@ class BillingCompanyContributions
      * second capacity rule.
      */
     public const ONLY_SUPER_ADMIN_SEATS = 'Only a Super Admin may set a seat limit.';
+
+    public const PLAN_MODULES_UNTICKED = 'The chosen plan includes modules that are not ticked. Tick them, or choose another plan.';
 
     protected static bool $registered = false;
 
@@ -82,8 +88,49 @@ class BillingCompanyContributions
                     // An empty list alone looked broken in the CR-3 run (U25).
                     ->helperText(fn (): ?string => $prices() === [] ? __(static::$lang.'.no-plans') : null)
                     ->native(false)
-                    ->dehydrated(false),
+                    ->dehydrated(false)
+                    // U124 (CR-6 check, 2026-12-03): choosing a plan ticks its
+                    // modules, so the form shows what the company will get.
+                    ->live()
+                    ->afterStateUpdated(function (Set $set, mixed $state): void {
+                        if (filled($state)) {
+                            $set('company_modules', static::planPluginIds((int) $state));
+                        }
+                    })
+                    // Plugin Manager saves the ticked modules after the plan has
+                    // started, replacing the company's set. An unticked plan module
+                    // would be silently taken from a company paying for it, so the
+                    // save is refused instead.
+                    ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                        if (blank($value)) {
+                            return;
+                        }
+
+                        $ticked = array_map('intval', (array) ($get('company_modules') ?? []));
+
+                        if (array_diff(static::planPluginIds((int) $value), $ticked) !== []) {
+                            $fail(self::PLAN_MODULES_UNTICKED);
+                        }
+                    }),
             ]);
+    }
+
+    /**
+     * The installed modules a plan includes, with what they depend on.
+     *
+     * @return array<int, int>
+     */
+    public static function planPluginIds(int $priceId): array
+    {
+        $names = Price::query()->with('plan')->find($priceId)?->plan?->included_plugins ?? [];
+
+        if ($names === []) {
+            return [];
+        }
+
+        $ids = Plugin::query()->whereIn('name', $names)->where('is_installed', true)->pluck('id')->all();
+
+        return array_values(array_map('intval', app(PluginEntitlementService::class)->withDependenciesOf($ids)));
     }
 
     protected static function section(): Section

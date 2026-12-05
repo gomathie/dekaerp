@@ -92,3 +92,34 @@ it('shows the account type only to installation staff and stores the trial lengt
         ->and($company->test_ends_at)->not->toBeNull()
         ->and($company->test_ends_at->greaterThan(now()->addDays(13)))->toBeTrue();
 });
+
+/**
+ * U123 (CR-6 check, 2026-12-03): an empty Trial days field stopped Create
+ * with only the browser's own bubble. It starts at 14.
+ */
+it('creates a test company with fourteen trial days when the field is left as it is', function () {
+    FilamentHelper::bootAdminPanel();
+    $actor = User::query()->where('email', 'admin@example.com')->firstOrFail();
+    Auth::shouldUse('web');
+    Auth::guard('web')->login($actor);
+    $currency = Currency::query()->where('active', true)->firstOrFail();
+
+    Livewire::test(CreateCompany::class)
+        ->assertSchemaStateSet(['test_days' => 14])
+        ->fillForm([
+            'name'                => 'Default trial company',
+            'email'               => 'default-trial@tenant.test',
+            'currency_id'         => $currency->id,
+            'phone'               => '+260971234567',
+            'mobile'              => '+260961234567',
+            'administrator_email' => 'default-trial-owner@tenant.test',
+            'account_type'        => 'test',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $company = Company::withoutGlobalScopes()->where('name', 'Default trial company')->firstOrFail();
+
+    expect($company->test_ends_at->greaterThan(now()->addDays(13)))->toBeTrue()
+        ->and($company->test_ends_at->lessThan(now()->addDays(15)))->toBeTrue();
+});
