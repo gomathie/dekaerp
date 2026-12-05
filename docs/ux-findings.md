@@ -12,7 +12,7 @@
   *Corrected 2026-12-05:* the chips were not missing currencies; they
   were hidden because "Ask which currency each sale is in" was off for
   the test companies, so only the Currency list (preselected with the
-  company currency) remained. *Fixed (unreleased, 2026-12-05):* a
+  company currency) remained. *Fixed in v1.18.43:* a
   company that lists other currencies is always asked, with nothing
   preselected; the customer's last used currency is marked on its chip.
 - A posted invoice in another currency shows no warning when the rate
@@ -27,7 +27,7 @@
 - A new company with Inventory had no warehouse, so nothing could be
   delivered; v1.18.37 adds "Head office" by default. Nothing on the
   Inventory dashboard said why Receipts and Deliveries were empty.
-  *Fixed (unreleased, 2026-12-05):* the empty dashboard now says the
+  *Fixed in v1.18.43:* the empty dashboard now says the
   company has no warehouse yet, with "Create warehouse" for people who
   may create one.
 - Cancelling a posted invoice takes two steps: Reset To Draft (with a
@@ -38,7 +38,7 @@
   still offers Print & Send (checked on #434 and #435 after v1.18.39).
   *Fixed in v1.18.40:* the reset dialog (invoices and payments) now says
   "Close". *Fixed in v1.18.41:* Print & Send is hidden on a cancelled
-  invoice. *Fixed (unreleased, 2026-12-05):* Cancel on a posted document
+  invoice. *Fixed in v1.18.43:* Cancel on a posted document
   is one step, asking only for the reason; one with a payment or credit
   applied is refused with a message saying to remove it first.
 
@@ -460,8 +460,8 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 
 | # | Seen | Proposal | Effort | Status |
 |---|---|---|---|---|
-| U123 | Company create form: with the account type set to Test, an empty "Trial days" field stops the submit with no visible message. The button seems to do nothing | Show the field's error under it, or start the field at 14 days | S | Open |
-| U124 | Company create form: no module is ticked, so a Super Admin who forgets to tick them creates a company that can do nothing | Tick the chosen plan's modules, or Starter's for a Test company | S | Open |
-| U125 | Choosing Zambia or DRC as the country left the currency on USD (as U21 for Ghana) | Same proposal as U21: fill the currency from the country while it was not touched by hand | S | Open |
+| U123 | Company create form: with the account type set to Test, an empty "Trial days" field stops the submit with no visible message. The button seems to do nothing | Show the field's error under it, or start the field at 14 days | S | **Done** in v1.18.44: the field starts at 14 |
+| U124 | Company create form: no module is ticked, so a Super Admin who forgets to tick them creates a company that can do nothing | Tick the chosen plan's modules, or Starter's for a Test company | S | **Done** in v1.18.44: every installed module starts ticked (the set a new company is provisioned with); choosing a plan ticks exactly its modules; unticking a plan module is refused |
+| U125 | Choosing Zambia or DRC as the country left the currency on USD (as U21 for Ghana) | Same proposal as U21: fill the currency from the country while it was not touched by hand | S | Not a bug (2026-12-05): production has Zambia → ZMW and DRC → CDF, both active, and the form sets it after the server round trip, as U21. The scripted check read the field too early |
 | U126 | A Super Admin who switches to a new company sees Purchase, Logistics and Employees in the menu although the company was not given them; staff cannot tell from the menu what the client sees | Show staff the client's own menu, or mark modules the company does not have | M | Open |
 | U127 | New companies created from the form had no chart of accounts, journals or taxes, so they could not invoice, and nothing on screen said so | Fixed at the root (company events reached no plugin, see change log 2026-12-03). The company page could still show "Accounting not set up" when a company has no journals | S | Root cause fixed; prompt open |

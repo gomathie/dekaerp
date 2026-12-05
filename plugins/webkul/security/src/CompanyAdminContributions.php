@@ -186,6 +186,9 @@ class CompanyAdminContributions
                     ->helperText(__('security::filament/contributions/company.account.fields.days-helper'))
                     ->integer()
                     ->minValue(1)
+                    // U123: empty, the browser's own "fill out this field" bubble
+                    // was the only sign why Create did nothing.
+                    ->default(14)
                     ->required(fn (Get $get): bool => $get('account_type') === 'test')
                     ->visible(fn (Get $get): bool => $get('account_type') === 'test'),
             ])

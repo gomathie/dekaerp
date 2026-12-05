@@ -1,5 +1,45 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-05, create-company form for the investor demo: plan modules kept, modules ticked, trial days (v1.18.44 hotfix)
+
+Plan #1 demo items (user: "do the demo items before the 17th"); U123, U124,
+U125 from the CR-6 check on production (2026-12-03).
+
+- **Why:**
+  - Plugin Manager saves the module boxes after `handleRecordCreation`,
+    that is after `StartPlanAtOnboarding` has started the plan, and
+    `syncForCompany()` replaces the company's modules with the ticked set.
+    The boxes started empty, so a plan's modules could be taken from a
+    company paying for them, or nothing granted at all (U124). Demo steps 1
+    and 5 (create the company, assign the subscription) run through this.
+  - U123: Trial days was required and empty; the only sign why Create did
+    nothing was the browser's own bubble.
+  - U125 is not a bug: production's Zambia and DRC rows point to ZMW and CDF,
+    both active (read-only query); the form fills the currency after the
+    round trip, as U21.
+- **How:**
+  - `PluginManager\CompanyContributions`: `company_modules` defaults to every
+    installed plugin on create (the set `CompanyPluginProvisioner` grants).
+  - `PlatformBilling\BillingCompanyContributions`: `onboarding_price_id` is
+    live; choosing a price sets `company_modules` to the plan's installed
+    modules with dependencies (`planPluginIds()`, by key name, no class
+    reference into Plugin Manager's section); a validation rule refuses the
+    save while a plan module is unticked (`PLAN_MODULES_UNTICKED`), before
+    anything is written.
+  - `Security\CompanyAdminContributions`: `test_days` defaults to 14.
+- **Benefit:** the form shows what the company gets, and a paid plan's
+  modules cannot silently be removed at creation.
+- **Trade-off / risk:** a Super Admin creating a test company now grants every
+  installed module unless they untick some (it was none before, by accident).
+- **Verification actually run** (Sail, `aureuserp_testing_claude13` and
+  `_claude14`): platform-billing `OnboardingPlanTest` 7 passed (23
+  assertions, 3 new); security `AccountTypeOnboardingTest`,
+  `CompanyOnboardingTest`, `CountryCurrencyDefaultTest` 14 passed (53, 1 new);
+  plugin-manager `CompanyModulesTest` 9 passed (45); security
+  `CompanyRouteTest` 1 passed. Lint and Pint clean. The page-level failure
+  before the fix was reasoned from the code order, not reproduced.
+- **Rollback:** revert the commit. No migration, no data written.
+
 ## 2026-12-05, v1.18.43 currency on a new invoice, one-step cancel, empty Inventory dashboard (hotfix)
 
 From the CR-6 Zambia and DRC check (`docs/ux-findings.md`, 2026-12-04),

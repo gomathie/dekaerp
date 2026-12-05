@@ -73,6 +73,11 @@ class CompanyContributions
                     // Not a column on companies, so it must never be dehydrated
                     // into the model's attributes.
                     ->dehydrated(false)
+                    // U124 (CR-6 check, 2026-12-03): a new company starts with
+                    // every installed module ticked, the set it is provisioned
+                    // with. Empty boxes created a company that could do nothing.
+                    // Choosing a plan replaces this with the plan's modules.
+                    ->default(fn (): array => Plugin::query()->where('is_installed', true)->pluck('id')->map(fn ($id): int => (int) $id)->all())
                     ->loadStateFromRelationshipsUsing(function (CheckboxList $component, ?Company $record): void {
                         $component->state($record ? static::grantedPluginIds($record) : []);
                     })
