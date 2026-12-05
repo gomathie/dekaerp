@@ -1,5 +1,33 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-05, Back-dated entries keep each year's numbering (UF-037; v1.18.46 hotfix)
+
+- **Why:** UF-037 (upstream #1796), P0 before 2027-01-01. A sequence kept
+  one counter and one `period_key`; a document dated in another year reset
+  it to 1. In January 2027 a late 2026 invoice would take INV-2026-00001
+  again, and the next 2027 invoice INV-2027-00001 again. No unique key
+  stops a duplicate. Production had none yet (read-only check, 2026-12-05).
+- **How:** support migration `2026_12_05_000001` adds nullable json
+  `sequences.period_numbers` (listed in `hasMigrations`).
+  `Sequence::consumeNumber()` stashes the current period's next number when
+  a document of another period is numbered, takes that period's own counter,
+  and makes a period current only when it is newer. `periodPrefixFor()` +
+  `SequenceService::highestUsedReader()` read the highest number the
+  documents already use under the period's prefix (only for a yearly or
+  monthly sequence whose prefix names the period, from the `initial_from`
+  query the caller already scopes to one journal); a number at or below it
+  is never handed out. Changing the reset frequency clears the counters.
+- **Benefit:** no duplicate or restarted invoice numbers at the year end,
+  including years the counters never saw and a next number lowered by hand.
+- **Trade-off / risk:** one extra indexed-by-journal read per numbered
+  document for periodic sequences. Sequences whose prefix has no year keep
+  their old behaviour (nothing to read the year from).
+- **Verification actually run:** accounts `Workflows/InvoiceSequenceTest`
+  plus support `Plugins/MigrationRegistrationTest`, database
+  `aureuserp_testing_claude14`: 9 passed, 20 assertions. Pint passed.
+- **Rollback:** revert the commit; the migration's `down()` drops the
+  column. Numbers already handed out stay as they are.
+
 ## 2026-12-05, Customer messages plugin (HiTrace; v1.18.45 hotfix)
 
 HiTrace asked to send greetings and notices to their customers by SMS

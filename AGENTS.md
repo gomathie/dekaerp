@@ -1531,6 +1531,15 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Numbering per period, 2026-12-05 (UF-037, v1.18.46): a document dated
+  in another period takes that period's own counter
+  (`sequences.period_numbers`); only a newer period becomes current, and
+  no number at or below the highest the documents already use under the
+  period's prefix is handed out (`SequenceService::highestUsedReader()`).
+  Do not go back to resetting the one counter to 1 on a period change: a
+  back-dated invoice in January re-used last year's first number. Test:
+  accounts `Workflows/InvoiceSequenceTest`.
+
 • Customer messages, 2026-12-05 (HiTrace, user; `customer-messages`
   plugin, `docs/change-log.md`): bulk SMS and email to a company's own
   customers, every rule in `CustomerMessage\Services\MessageSender`,

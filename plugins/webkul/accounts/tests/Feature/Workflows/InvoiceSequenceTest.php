@@ -82,11 +82,16 @@ it('advances the counter so two invoices never share a number', function () {
 });
 
 /**
- * Posts a customer invoice dated $date and returns its number's digits.
+ * Posts a customer invoice dated $date in the given sales journal and
+ * returns its number and the number's digits. Each test passes one journal
+ * because AccountHelper::invoice() otherwise makes a new journal, and so a
+ * new sequence, per invoice; the name is cleared because the factory
+ * sometimes fills one, and a named move is never numbered.
  */
-function postInvoiceDated(string $date, $partner, $income): array
+function postInvoiceDated(string $date, $partner, $income, $journal): array
 {
-    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $partner, overrides: [
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $partner, $journal, overrides: [
+        'name'         => null,
         'date'         => $date,
         'invoice_date' => $date,
     ]);
@@ -106,13 +111,15 @@ function postInvoiceDated(string $date, $partner, $income): array
  * invoice.
  */
 it('keeps each year\'s numbering when a back-dated invoice is posted in the new year', function () {
+    $this->journal = AccountHelper::saleJournal();
+
     $this->travelTo('2026-12-20 10:00:00');
-    [$december, $decemberNo] = postInvoiceDated('2026-12-20', $this->partner, $this->income);
+    [$december, $decemberNo] = postInvoiceDated('2026-12-20', $this->partner, $this->income, $this->journal);
 
     $this->travelTo('2027-01-05 10:00:00');
-    [$january, $januaryNo] = postInvoiceDated('2027-01-05', $this->partner, $this->income);
-    [$late, $lateNo] = postInvoiceDated('2026-12-31', $this->partner, $this->income);
-    [$nextJanuary, $nextJanuaryNo] = postInvoiceDated('2027-01-06', $this->partner, $this->income);
+    [$january, $januaryNo] = postInvoiceDated('2027-01-05', $this->partner, $this->income, $this->journal);
+    [$late, $lateNo] = postInvoiceDated('2026-12-31', $this->partner, $this->income, $this->journal);
+    [$nextJanuary, $nextJanuaryNo] = postInvoiceDated('2027-01-06', $this->partner, $this->income, $this->journal);
 
     expect(collect([$december, $january, $late, $nextJanuary])->unique())->toHaveCount(4)
         ->and($late)->toContain('2026')
@@ -122,30 +129,34 @@ it('keeps each year\'s numbering when a back-dated invoice is posted in the new 
 });
 
 it('numbers a back-dated invoice above the documents of its year that the counter never saw', function () {
+    $this->journal = AccountHelper::saleJournal();
+
     $this->travelTo('2026-03-01 10:00:00');
-    [, $firstNo] = postInvoiceDated('2026-03-01', $this->partner, $this->income);
-    [, $secondNo] = postInvoiceDated('2026-03-02', $this->partner, $this->income);
+    [, $firstNo] = postInvoiceDated('2026-03-01', $this->partner, $this->income, $this->journal);
+    [, $secondNo] = postInvoiceDated('2026-03-02', $this->partner, $this->income, $this->journal);
 
     $this->travelTo('2027-01-05 10:00:00');
-    postInvoiceDated('2027-01-05', $this->partner, $this->income);
+    postInvoiceDated('2027-01-05', $this->partner, $this->income, $this->journal);
 
     // A sequence written before this fix has no counter for 2026.
     Sequence::withoutGlobalScopes()->update(['period_numbers' => null]);
 
-    [$late, $lateNo] = postInvoiceDated('2026-12-31', $this->partner, $this->income);
+    [$late, $lateNo] = postInvoiceDated('2026-12-31', $this->partner, $this->income, $this->journal);
 
     expect($late)->toContain('2026')
         ->and($lateNo)->toBe(max($firstNo, $secondNo) + 1);
 });
 
 it('does not hand out a number an invoice already has when the next number was lowered by hand', function () {
+    $this->journal = AccountHelper::saleJournal();
+
     $this->travelTo('2026-06-01 10:00:00');
-    [$first] = postInvoiceDated('2026-06-01', $this->partner, $this->income);
-    [, $secondNo] = postInvoiceDated('2026-06-02', $this->partner, $this->income);
+    [$first] = postInvoiceDated('2026-06-01', $this->partner, $this->income, $this->journal);
+    [, $secondNo] = postInvoiceDated('2026-06-02', $this->partner, $this->income, $this->journal);
 
     Sequence::withoutGlobalScopes()->update(['next_number' => 1]);
 
-    [$third, $thirdNo] = postInvoiceDated('2026-06-03', $this->partner, $this->income);
+    [$third, $thirdNo] = postInvoiceDated('2026-06-03', $this->partner, $this->income, $this->journal);
 
     expect($third)->not->toBe($first)
         ->and($thirdNo)->toBe($secondNo + 1);
