@@ -409,6 +409,9 @@ you claim a package, finish it, or get blocked.
 | WP-22 | Trailers and trip manifest (§6a) | — | anything | todo | |
 | WP-23 | Carrier integration contract (§6a) | — | — | deferred | |
 | WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | todo | |
+| WP-25 | Fleet utilisation KPIs (§6c) | — | WP-15, WP-18 (shares odometer/distance) | mockup first (user, 2026-12-05); no code | |
+| WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon | — | — | **moved to [10-fleet-plan.md](10-fleet-plan.md) (2026-12-05)** | |
+| WP-27 | Vehicle bookings | — | — | **moved to [10-fleet-plan.md](10-fleet-plan.md) (2026-12-05)** | |
 | WP-13 | Hardening and release | all | — (runs alone) | done (2,606/2,606 green; §4b rehearsal done; §0b resolved in code; §0c done; WP-5b done; Supabase Security + Performance advisors passed 2026-10-20) | Codex 2026-09-30 + Claude 2026-09-30 + Claude Sonnet 4.6 2026-10-20, db `aureuserp_testing_wp13_*` |
 
 **Promotions to `done` on 2026-09-29** (user: *"promote all green to done as
@@ -1464,6 +1467,92 @@ building.
 - O11 (returns) and O12 (incoterms) are small additions that customers moving
   from Odoo expect.
 - O5 is the report owners ask for once fuel and services are recorded.
+
+## 6c. WP-25: Fleet utilisation KPIs (user request, 2026-12-05)
+
+**Why:** the user asked for the five standard fleet KPIs (vehicle
+availability, fleet utilisation, load factor, empty running, productive
+time), measured together with service quality: "a busy fleet that is late,
+unsafe or unreliable is not effective". On 2026-12-05 the module stored
+almost every input but showed none of these as a figure. The fleet widget
+only counts "available vehicles" (active and not on a trip).
+
+**Status:** mockup first (user, 2026-12-05). No code until the mockup is
+approved.
+
+### What exists and what is missing
+
+| KPI | Formula | Inputs already stored | Missing |
+|---|---|---|---|
+| Vehicle availability | available vehicles ÷ total fleet × 100 | `logistics_vehicles.is_active` | When a vehicle was off the road. A status flag alone cannot give last month's figure. |
+| Fleet utilisation | vehicles deployed ÷ available vehicles × 100 | trips with `vehicle_id`, `actual_start_at`, `actual_end_at` | The calculation only |
+| Load factor | payload carried ÷ capacity offered × 100 | shipment `total_weight_kg` / `total_volume_m3`, vehicle `capacity_kg` / `capacity_m3`; `DispatchService::capacityWarnings()` already compares them | The calculation only |
+| Empty running | empty km ÷ total km × 100 (lower is better) | trip `odometer_start` / `odometer_end` | Empty km. See the derivation below. |
+| Productive time | time moving or serving ÷ total available time × 100 | trip actual start and end | The company's working hours. Moving versus standing still needs telematics. |
+| Service quality | on time ÷ delivered (existing Delivery Performance rule) | already built (WP-11) | Shown beside utilisation |
+
+### Proposed design (for the mockup; decisions below)
+
+- **One service, `Logistics\Services\FleetKpis`**, the only place these
+  formulas live. The report, the dashboard tiles and any export read it. It
+  uses company-scoped models only, never `DB::table()`. It computes one
+  vehicle per row for a period, and a fleet total that is computed from the
+  totals, never as an average of the row percentages.
+- **Report "Fleet utilisation"** in Logistics → Reporting:
+  - Built on the `ReportPage` base, with "Generate report" and export (the
+    "reports run on demand" protected decision).
+  - Its own page permission, `page_logistics_fleet_utilisation`, asserted
+    as generated (the WP-11 pattern).
+  - Columns: vehicle, availability %, utilisation %, load factor %, empty
+    running %, productive time %, on-time %, trips, km.
+- **Dashboard:** the fleet widget shows availability %, utilisation % and
+  on-time % in place of the bare "available vehicles" count.
+- **Off-the-road periods:**
+  - New table `logistics_vehicle_downtimes`: `vehicle_id`, `company_id`
+    (inherited from the vehicle, `InheritsParentCompany`), `starts_at`,
+    `ends_at` (null while still off the road), `reason` (repair, service,
+    accident, other), `notes`, creator.
+  - The vehicle page gets an action "Off the road", and "Back in service"
+    to end the period.
+  - Dispatch warns when a vehicle off the road is assigned. This follows
+    the `capacity_check` warn/block setting pattern.
+  - Optional later: fill it from a Maintenance request through
+    `equipment_id`.
+- **Working hours:** two columns on `logistics_company_settings`, for
+  working days and hours per day. Never `CompanyAwareSettingsRepository`
+  (it is shared).
+- **Empty km without GPS:** the odometer gap between a vehicle's trip end
+  and its next trip start is repositioning with no cargo. Return legs inside
+  a trip are invisible without GPS. The report labels every figure with its
+  source ("odometer" or "estimated"), and a trip with no odometer reading
+  counts as "not measured", never as 0 km. This is the same honesty rule as
+  Delivery Performance.
+- **Telematics later (D18, D21):** when PILOT supplies actual distance and
+  moving time, `FleetKpis` uses them first, and the label says "GPS".
+
+### Decisions needed (user, at mockup review)
+
+| # | Question | Recommendation |
+|---|---|---|
+| K1 | Does "deployed" mean at least one trip that day, or hours on trips? | A day with at least one trip. It is simple and matches the slide. |
+| K2 | Load factor by weight, by volume, or the higher of the two? | The higher of the two: a truck full of light goods is still full. |
+| K3 | Should dispatch only warn about a vehicle off the road, or refuse it? | A setting that warns by default, like `capacity_check`. |
+| K4 | Default working hours | 6 days × 10 hours, editable per company |
+
+### Verification plan
+
+- Tests per KPI with factories that set every column the rule turns on
+  explicitly (the `expected_delivery_at` lesson).
+- Downtime covering part of the period.
+- No odometer reading → "not measured".
+- Another company's vehicles and trips never counted.
+- The page permission is generated.
+- Run LogisticsFeature on its own database.
+
+## 6d. WP-26 and 6e. WP-27: moved to the Fleet plan (2026-12-05)
+
+*Moved 2026-12-05 (user: "this plugin should have its own plan").* The telematics providers (was WP-26, §6d) and vehicle bookings (was WP-27, §6e) now live in [10-fleet-plan.md](10-fleet-plan.md), with the extraction of the Fleet plugin from Logistics (F0). Vehicles, vehicle types, drivers, driver and vehicle documents (WP-14), off-the-road periods and the vehicle-only fleet figures of WP-25 move to Fleet in F0; Logistics keeps shipments, trips, charges, expenses, waybills and the shipment-based KPIs, and depends on Fleet.
+
 
 ---
 

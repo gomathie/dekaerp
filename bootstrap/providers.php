@@ -11,6 +11,7 @@ use Webkul\Attendance\AttendanceServiceProvider;
 use Webkul\Barcode\BarcodeServiceProvider;
 use Webkul\Chatter\ChatterServiceProvider;
 use Webkul\Contact\ContactServiceProvider;
+use Webkul\CustomerMessage\CustomerMessageServiceProvider;
 use Webkul\Employee\EmployeeServiceProvider;
 use Webkul\Field\FieldServiceProvider;
 use Webkul\FullCalendar\FullCalendarServiceProvider;
@@ -47,6 +48,7 @@ return [
     BarcodeServiceProvider::class,
     ChatterServiceProvider::class,
     ContactServiceProvider::class,
+    CustomerMessageServiceProvider::class,
     EmployeeServiceProvider::class,
     FieldServiceProvider::class,
     InventoryServiceProvider::class,
