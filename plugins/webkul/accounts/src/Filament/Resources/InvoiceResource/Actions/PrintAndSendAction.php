@@ -7,19 +7,19 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Schema;
-use Illuminate\Support\Str;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 use Webkul\Account\Enums\AutoPost;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
-use Webkul\Account\Services\QuickPayment;
-use Webkul\Account\Services\SaleCurrencyQuestion;
 use Webkul\Account\Facades\Account as AccountFacade;
 use Webkul\Account\Models\Move;
 use Webkul\Account\Models\Partner;
+use Webkul\Account\Services\QuickPayment;
+use Webkul\Account\Services\SaleCurrencyQuestion;
 use Webkul\Support\Traits\PDFHandler;
 
 class PrintAndSendAction extends Action
@@ -38,8 +38,9 @@ class PrintAndSendAction extends Action
         $this
             ->label(__('accounts::filament/resources/invoice/actions/print-and-send.title'))
             ->color('gray')
-            ->visible(fn (Move $record): bool => $record->state == MoveState::CANCEL
-                || $record->state == MoveState::POSTED
+            // Not on a cancelled invoice (user, 2026-12-05): sending one tells
+            // the customer they owe money they do not owe.
+            ->visible(fn (Move $record): bool => $record->state == MoveState::POSTED
                 || static::sendsDraft($record))
             ->modalDescription(fn (Move $record): ?string => $record->state === MoveState::DRAFT
                 ? __('accounts::filament/resources/invoice/actions/print-and-send.confirms-draft')

@@ -1586,6 +1586,10 @@ log named):
   currency question); the send confirms through `AccountFacade::confirmMove()`
   and rebuilds the PDF before mailing. A refused confirm sends nothing. Test:
   accounts `InvoiceEmailMessageTest` "confirms a draft customer invoice".
+  *Narrowed 2026-12-05 (user, v1.18.41):* Print & Send is hidden on a
+  cancelled invoice; sending one tells the customer they owe money they do
+  not owe. Do not add CANCEL back to its visibility. Same test file, "does
+  not offer Print & Send on a cancelled invoice".
 
 • Tax shown per document, 2026-11-30 (TRACE365, user): the subtotal and
   tax rows (and the purchase prints' Taxes column) show only when the

@@ -1,9 +1,14 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Livewire\Livewire;
+use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
+use Webkul\Account\Facades\Account;
 use Webkul\Account\Filament\Resources\InvoiceResource\Actions\PrintAndSendAction;
+use Webkul\Account\Filament\Resources\InvoiceResource\Pages\ViewInvoice;
 use Webkul\Partner\Models\BankAccount;
 use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
@@ -86,7 +91,7 @@ it('escapes a contact name in the invoice email', function () {
 
 it('confirms a draft customer invoice when it is sent, as Mark as sent does in Zoho', function () {
     // TRACE365, user 2026-11-30: sending takes an invoice out of draft.
-    \Illuminate\Support\Facades\Mail::fake();
+    Mail::fake();
 
     $partner = AccountHelper::partner();
     $partner->forceFill(['email' => 'client@example.test'])->saveQuietly();
@@ -96,7 +101,7 @@ it('confirms a draft customer invoice when it is sent, as Mark as sent does in Z
 
     expect(PrintAndSendAction::sendsDraft($invoice))->toBeTrue();
 
-    \Livewire\Livewire::test(\Webkul\Account\Filament\Resources\InvoiceResource\Pages\ViewInvoice::class, ['record' => $invoice->id])
+    Livewire::test(ViewInvoice::class, ['record' => $invoice->id])
         ->assertActionVisible(PrintAndSendAction::class)
         ->callAction(PrintAndSendAction::class, data: [
             'partners' => [$partner->id],
@@ -104,8 +109,23 @@ it('confirms a draft customer invoice when it is sent, as Mark as sent does in Z
         ])
         ->assertHasNoActionErrors();
 
-    expect($invoice->refresh()->state)->toBe(\Webkul\Account\Enums\MoveState::POSTED)
+    expect($invoice->refresh()->state)->toBe(MoveState::POSTED)
         ->and($invoice->name)->not->toBe('/');
+});
+
+it('does not offer Print & Send on a cancelled invoice', function () {
+    // User, 2026-12-05: sending a cancelled invoice tells the customer they
+    // owe money they do not owe.
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, AccountHelper::partner());
+    AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 500);
+    $invoice = AccountHelper::compute($invoice)->refresh();
+
+    Account::cancelMove($invoice);
+
+    expect($invoice->refresh()->state)->toBe(MoveState::CANCEL);
+
+    Livewire::test(ViewInvoice::class, ['record' => $invoice->id])
+        ->assertActionHidden(PrintAndSendAction::class);
 });
 
 it('does not offer sending a draft supplier bill', function () {
