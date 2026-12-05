@@ -1,5 +1,56 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-05, v1.18.42 pages reload after a deploy (DEKAERP-25), plan list read once (DEKAERP-2M) (hotfix)
+
+- **Why:**
+  - DEKAERP-25: `PublicPropertyNotFoundException` ("Public property [$]")
+    on the Overview's `OverviewModuleCards` poll. Each event came 1 to 3
+    hours after a deploy, from a tab opened before it: the request posted an
+    update for an empty path, which Livewire's client sends only when its
+    copy of the component's data no longer has the server's shape.
+    Livewire's release token, whose job is to catch exactly this, was pinned
+    to `'a'` in `config/livewire.php`, so it never changed.
+  - DEKAERP-2M: N+1 on Create company. The plan field's options, required
+    rule and helper text each called `SubscriptionForm::priceOptions()`, so
+    the price query ran three or four times per render.
+- **How:**
+  - `AppServiceProvider::boot()` sets `livewire.release_token` to
+    `config('app.version')`, which every release bumps. A page from an
+    earlier release then gets Livewire's 419 and its own "This page has
+    expired. Would you like to refresh the page?" prompt.
+  - `BillingCompanyContributions::planAtCreateSection()` shares one
+    `once()` read of the price list between the three closures.
+- **Benefit:** after a deploy an open tab asks to reload instead of failing
+  every five minutes with "Error while loading page" and a Sentry event. The
+  create-company form runs the price query once.
+- **Trade-off / risk:** after each release, every open tab asks to reload
+  on its next Livewire request, including a form being filled in. Unsaved
+  input on that page is lost when the person accepts. Before, the same tab
+  could fail or behave unpredictably.
+- **Verification actually run** (Sail, `aureuserp_testing_claude13`):
+  support `Http/LivewireReleaseTokenTest` (new), `Http/LivewireLockedPropertyTest`
+  and `Filament/SequencePolicyTest` (full admin page render), and
+  platform-billing `OnboardingPlanTest` with the new "reads the plan list
+  once" render test: 16 passed (87 assertions). Pint.
+- **Rollback:** remove the `config([...])` line in `AppServiceProvider` and
+  go back to the three direct calls.
+
+## 2026-12-05, production data: TRACE365 quotation SO/2 exchange rate
+
+- **Why:** SO/2 (draft, GH₵ 11.50, dated 2026-09-02) stored rate 0, from
+  before v1.16.13 gave sales orders a rate. TRACE365 has no GHS rate on or
+  before that date (its first is 2026-11-23), so re-saving it would have
+  fallen back to 1:1.
+- **How:** user decision (option "earliest rate"). The user ran a one-time
+  SQL statement in Supabase: `currency_rate` = 11.802194 (TRACE365's GHS
+  rate of 2026-11-23), `currency_rate_source` = `manual`, so a later save
+  keeps it, plus a history note on the order. It applied only while the
+  order was still a draft with rate 0.
+- **Verified (read-only query):** rate 11.802194, source manual, state
+  draft, one note; GH₵ 11.50 now counts as USD 0.97.
+- **Not changed (user decision):** 12 USD orders in USD companies also
+  store rate 0. Reports treat 0 as 1, so their figures are already right.
+
 ## 2026-12-05, v1.18.41 no Print & Send on a cancelled invoice (hotfix)
 
 - **Why:** user, 2026-12-05, from the UX finding of the same day: a

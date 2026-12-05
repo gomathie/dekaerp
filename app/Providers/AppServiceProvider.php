@@ -73,6 +73,14 @@ class AppServiceProvider extends ServiceProvider
 
         $this->refreshTenantDiskOnLogin();
 
+        // A deploy must ask open pages to reload (Sentry DEKAERP-25,
+        // 2026-12-05). Livewire compares this token on every request and
+        // answers 419 "This page has expired" when it differs. Pinned to 'a',
+        // a tab opened before a release kept posting outdated component data
+        // and failed with PublicPropertyNotFoundException. The app version
+        // changes with every release.
+        config(['livewire.release_token' => (string) config('app.version')]);
+
         on('dehydrate', function (Component $component): void {
             if (! Livewire::isLivewireRequest()) {
                 return;

@@ -268,6 +268,8 @@ return [
     |
     */
 
+    // Replaced at boot by the app version (AppServiceProvider, DEKAERP-25),
+    // so every release asks open pages to reload.
     'release_token' => 'a',
 
     /*

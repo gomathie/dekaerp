@@ -1,12 +1,15 @@
 <?php
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Webkul\PlatformBilling\Listeners\StartPlanAtOnboarding;
 use Webkul\PlatformBilling\Models\Plan;
 use Webkul\PlatformBilling\Models\Price;
 use Webkul\PlatformBilling\Models\Subscription;
+use Webkul\Security\Filament\Resources\CompanyResource\Pages\CreateCompany;
 use Webkul\Security\Models\User;
 use Webkul\Security\Services\CompanyAdminRoleProvisioner;
 use Webkul\Security\Services\CompanyOnboarding;
@@ -83,6 +86,26 @@ it('creates no subscription when no plan is chosen', function () {
     )['company'];
 
     expect(Subscription::withoutGlobalScopes()->where('company_id', $company->id)->exists())->toBeFalse();
+});
+
+it('reads the plan list once when the create-company form renders', function () {
+    // Sentry DEKAERP-2M: options, required and the helper text each ran the
+    // same price query, three or four times per render.
+    onboardingSuperAdmin();
+    onboardingPrice();
+
+    $priceQueries = 0;
+
+    DB::listen(function ($query) use (&$priceQueries): void {
+        if (str_contains($query->sql, 'from "platform_billing_prices"')) {
+            $priceQueries++;
+        }
+    });
+
+    Livewire::test(CreateCompany::class)
+        ->assertFormFieldExists('onboarding_price_id');
+
+    expect($priceQueries)->toBe(1);
 });
 
 it('refuses a plan on a test company and rolls the company back', function () {
