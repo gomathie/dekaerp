@@ -10,6 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.43 — 2026-12-05
+
+### Improvements
+
+- **The currency is asked on every new invoice when you sell in several currencies.** Nothing is chosen for you, so a dollar sale can no longer go out in your own currency by mistake. The currency of the customer's last invoice is marked "last used", and a customer with their own currency set on their contact shows it with a Change link. An "i" next to Currency explains each case.
+- **Cancel a confirmed invoice or bill in one step.** Cancel now asks only for the reason. A document with a payment or credit applied asks you to remove it first.
+- **The Inventory dashboard explains why it is empty.** A company without a warehouse sees "No warehouse yet" and a Create warehouse button.
+
 # CHANGELOG — v1.18.42 — 2026-12-05
 
 ### Fixes

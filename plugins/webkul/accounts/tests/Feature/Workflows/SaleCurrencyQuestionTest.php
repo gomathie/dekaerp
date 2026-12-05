@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Webkul\Account\Enums\DisplayType;
+use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Filament\Resources\InvoiceResource\Pages\CreateInvoice;
 use Webkul\Account\Models\CompanySetting;
@@ -159,10 +160,10 @@ it('keeps a corrected rate from the currency chips and does not open the dialog'
 
     $component
         ->assertFormFieldVisible('sale_currency_chip')
+        ->fillForm(['partner_id' => $customer->getKey(), 'sale_currency_chip' => $foreign->getKey()])
         ->call('applySaleCurrencyChoice', $foreign->getKey(), 12.5)
         ->assertSet('data.currency_id', $foreign->getKey())
         ->assertSet('saleCurrencyRate', 12.5)
-        ->fillForm(['partner_id' => $customer->getKey(), 'currency_id' => $foreign->getKey()])
         ->call('create')
         ->assertHasNoFormErrors();
 
@@ -212,6 +213,8 @@ it('offers "Currency and rate" on a new invoice once the question is on', functi
     Livewire::test(CreateInvoice::class)
         ->assertActionVisible('askSaleCurrency')
         ->callAction('askSaleCurrency', data: ['currency_id' => $foreign->getKey(), 'rate' => 12.5])
+        // The dialog's answer fills the required chip too.
+        ->assertSet('data.sale_currency_chip', $foreign->getKey())
         ->assertSee(__('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.kept', [
             'rate' => app(SaleCurrencyQuestion::class)->label(12.5, $company->currency, $foreign),
         ]));
@@ -233,6 +236,105 @@ it('skips the chips when the customer already has a default currency', function 
         ->fillForm(['partner_id' => $customer->getKey()])
         ->assertFormFieldHidden('sale_currency_chip')
         ->assertSet('defaultAction', null);
+});
+
+/**
+ * Screens 1-3 (user, 2026-12-05): a company that sells in several
+ * currencies is asked on every new invoice, with nothing preselected, and
+ * the customer's currency is remembered so the question comes once.
+ */
+it('asks the currency on a new invoice when the company lists several, and refuses to save without one', function () {
+    $company = Company::query()->findOrFail(current_company_id());
+    $foreign = AccountHelper::otherCurrency();
+    // The switch is off: the company's own list is enough.
+    allowSaleCurrencies($company, $foreign, ask: false);
+
+    $customer = Partner::factory()->create(['company_id' => $company->getKey()]);
+    $before = Move::query()->withoutGlobalScopes()->count();
+
+    Livewire::test(CreateInvoice::class)
+        ->assertFormFieldVisible('sale_currency_chip')
+        ->assertFormFieldHidden('currency_id')
+        ->assertSet('data.sale_currency_chip', null)
+        ->fillForm(['partner_id' => $customer->getKey()])
+        ->call('create')
+        ->assertHasFormErrors(['sale_currency_chip' => 'required'])
+        ->assertSee(__('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.choose-first'));
+
+    expect(Move::query()->withoutGlobalScopes()->count())->toBe($before);
+
+    // A company with no list and the switch off keeps the Currency list.
+    DB::table('company_currencies')->where('company_id', $company->getKey())->delete();
+
+    expect(app(SaleCurrencyQuestion::class)->sellsInSeveralCurrencies($company->getKey()))->toBeFalse();
+});
+
+it('marks the customer\'s last used currency on the chips without choosing it', function () {
+    // User 2026-12-05 ("marked, still asked"): no tick box, nothing written
+    // to the contact; the last invoice's currency is only a tag.
+    $company = Company::query()->findOrFail(current_company_id());
+    $foreign = AccountHelper::otherCurrency();
+    allowSaleCurrencies($company, $foreign);
+    AccountHelper::setCurrencyRate($foreign, 10.0, now()->toDateString());
+    $question = app(SaleCurrencyQuestion::class);
+
+    $customer = AccountHelper::partner();
+    $customer->forceFill(['default_currency_id' => null])->save();
+
+    expect($question->lastUsedCurrency($customer->getKey(), $company->getKey()))->toBeNull();
+
+    AccountHelper::invoice(MoveType::OUT_INVOICE, $customer, null, ['currency_id' => $foreign->getKey()]);
+
+    expect($question->lastUsedCurrency($customer->getKey(), $company->getKey()))->toBe($foreign->getKey())
+        ->and($question->lastUsedCurrency(null, $company->getKey()))->toBeNull();
+
+    Livewire::test(CreateInvoice::class)
+        ->fillForm(['partner_id' => $customer->getKey()])
+        ->assertFormFieldVisible('sale_currency_chip')
+        ->assertSet('data.sale_currency_chip', null)
+        ->assertSee(__('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.last-used', ['currency' => $foreign->name]))
+        ->call('create')
+        ->assertHasFormErrors(['sale_currency_chip' => 'required']);
+
+    expect($customer->refresh()->default_currency_id)->toBeNull();
+
+    // A cancelled invoice is not "last used".
+    AccountHelper::invoice(MoveType::OUT_INVOICE, $customer, null, [
+        'currency_id' => (int) $company->currency_id,
+        'state'       => MoveState::CANCEL,
+    ]);
+
+    expect($question->lastUsedCurrency($customer->getKey(), $company->getKey()))->toBe($foreign->getKey());
+});
+
+it('shows the customer\'s own currency, and Change brings the chips back', function () {
+    $company = Company::query()->findOrFail(current_company_id());
+    $foreign = AccountHelper::otherCurrency();
+    allowSaleCurrencies($company, $foreign);
+    AccountHelper::setCurrencyRate($foreign, 10.0, now()->toDateString());
+
+    $customer = Partner::factory()->create(['company_id' => $company->getKey()]);
+    $customer->forceFill(['default_currency_id' => $foreign->getKey()])->save();
+
+    Livewire::test(CreateInvoice::class)
+        ->fillForm(['partner_id' => $customer->getKey()])
+        ->assertSee($ownCurrency = __('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.contact-currency'))
+        ->assertFormFieldHidden('sale_currency_chip')
+        ->assertFormFieldHidden('currency_id')
+        ->assertSet('data.currency_id', $foreign->getKey())
+        ->call('changeSaleCurrency')
+        ->assertSet('changingSaleCurrency', true)
+        ->assertFormFieldVisible('sale_currency_chip')
+        ->assertDontSee($ownCurrency)
+        ->fillForm(['sale_currency_chip' => (int) $company->currency_id])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $invoice = Move::query()->withoutGlobalScopes()->latest('id')->firstOrFail();
+
+    // A one-off sale in the company currency; the customer keeps theirs.
+    expect((int) $invoice->currency_id)->toBe((int) $company->currency_id)
+        ->and((int) $customer->refresh()->default_currency_id)->toBe($foreign->getKey());
 });
 
 it('leaves the feed rate unpinned and asks nothing when the switch is off', function () {

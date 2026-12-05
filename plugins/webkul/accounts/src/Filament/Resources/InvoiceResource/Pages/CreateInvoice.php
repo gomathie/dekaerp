@@ -8,6 +8,7 @@ use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Throwable;
 use Webkul\Account\Enums\JournalType;
 use Webkul\Account\Enums\MoveType;
@@ -50,6 +51,20 @@ class CreateInvoice extends CreateRecord
     public bool $confirmAfterCreate = false;
 
     protected bool $creatingWithConfirm = false;
+
+    /**
+     * "Change" pressed beside the customer's own currency: the chips come
+     * back for a one-off sale in another currency (user, 2026-12-05). It only
+     * decides what the form shows; nothing is trusted from it. Locked, so
+     * only the server sets it.
+     */
+    #[Locked]
+    public bool $changingSaleCurrency = false;
+
+    public function changeSaleCurrency(): void
+    {
+        $this->changingSaleCurrency = true;
+    }
 
     protected function getCreatedNotification(): ?Notification
     {
@@ -107,6 +122,16 @@ class CreateInvoice extends CreateRecord
         $this->data['currency_id'] = $kept['currency_id'];
         $this->saleCurrencyId = $kept['currency_id'];
         $this->saleCurrencyRate = $kept['rate'];
+    }
+
+    /**
+     * An answer from "Currency and rate" is the chip's answer too. Without
+     * it the required chip stayed empty and the invoice could not be saved
+     * after the dialog.
+     */
+    protected function saleCurrencyAnswered(int $currencyId): void
+    {
+        $this->data['sale_currency_chip'] = $currencyId;
     }
 
     protected function saleCurrencyRateColumn(): string

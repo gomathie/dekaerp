@@ -1,5 +1,74 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-05, v1.18.43 currency on a new invoice, one-step cancel, empty Inventory dashboard (hotfix)
+
+From the CR-6 Zambia and DRC check (`docs/ux-findings.md`, 2026-12-04),
+items 3 to 5 (user: "do items 3 to 5"; item 3 from mockup screens 1-3,
+"build screens 1-3, apply to TRACE365 too").
+
+- **Why:**
+  - Currency (item 3): a company that lists USD beside its ZMW, with "Ask
+    which currency each sale is in" off, saw only the Currency list,
+    preselected with ZMW. A USD sale went out in ZMW whenever nobody changed
+    it. With the switch on (TRACE365) the chips were preselected too, with
+    a second Currency list under them. The original UX note ("chips offer
+    only the company currency") was wrong: the chips were hidden.
+  - Cancel (item 5): cancelling a posted invoice took Reset to draft, then
+    Cancel, and `resetToDraft()` silently unreconciles payments, so a paid
+    invoice could be cancelled with its payment left floating.
+  - Inventory (item 4): a company with no warehouse saw an empty Inventory
+    dashboard with nothing saying why.
+- **How:**
+  - `SaleCurrencyQuestion::sellsInSeveralCurrencies()` is the one rule: the
+    switch is on, or the company has its own `company_currencies` rows, and
+    more than one currency is left. No list and no switch is not "several"
+    (no list means every active currency). `shownAsChips()` takes a
+    `$changing` flag; `contactCurrency()` and `lastUsedCurrency()` are new. `isAsked()` (the dialog, quotations,
+    the "Currency and rate" header action) is unchanged.
+  - `InvoiceForm`: the chip is required with no preselection ("Choose the
+    currency first."), its helper text asks "Which currency is this sale
+    in?" until chosen. The Currency list is hidden on a new customer
+    invoice of such a company and still saved (`dehydratedWhenHidden()`).
+    Both the chips and the customer's own currency carry an "i" hint
+    tooltip explaining them (user, 2026-12-05). A contact with a usable
+    default currency shows a USD badge with "This customer's currency"
+    beside it, on one line, and a Change link (`CreateInvoice::$changingSaleCurrency`,
+    Locked, display only). The currency of the customer's latest
+    non-cancelled customer invoice in this company is tagged "USD · last
+    used" on its chip, never preselected (user, same day: "marked, still
+    asked"; a first build's "use from now on" tick box was dropped).
+    Nothing is written to the contact: it is read from the invoices, past
+    the scopes and filtered by company, so a one-off sale never changes a
+    shared contact's default for other companies.
+  - `MoveWorkflow::cancel()` refuses a posted move with a payment or credit
+    applied (`hasAppliedPayments()`, partial reconciles read past the
+    scopes by the move's own lines). The shared `CancelAction` shows on a
+    posted invoice, bill, refund or credit note and asks for the reason in
+    its own dialog (Cancel document / Close); a draft cancels in one click
+    as before.
+  - `OperationTypeOverviewWidget` shows a Filament empty state: "No
+    warehouse yet" with Create warehouse (only for `WarehouseResource::canCreate()`),
+    or a plain empty message when the company has warehouses but no
+    operation types.
+- **Benefit:** a sale in another currency cannot slip through in the
+  company currency; a repeat customer's usual currency is one tap, marked. A posted document is
+  cancelled in one step and never with a payment still applied. The empty
+  Inventory dashboard says what to do.
+- **Trade-off / risk:** every company with a permitted-currency list now
+  must tap a currency on each new invoice for a customer without one
+  (CR3 Ghana, CR6 Zambia, CR6 DRC in production; TRACE365 already had
+  the chips). Bills, credit notes, quotations and the edit page are
+  unchanged.
+- **Verification actually run** (Sail, `aureuserp_testing_claude13` and
+  `aureuserp_testing_claude14`): accounts `SaleCurrencyQuestionTest` 13 passed
+  (120 assertions) on the final code; `ChangeReasonTest` 9 passed (26);
+  accounts `InvoiceResourceTest`, `BillResourceTest`, `RefundResourceTest`
+  49 passed (279); inventories `InventoryHeadlineTest` 12 passed (40);
+  support `SequencePolicyTest` (full admin page render) 8 passed (73).
+  `php -l` on every touched locale file, Pint clean. Versions: app 1.18.43,
+  accounts 1.30.5, inventories 1.25.1.
+- **Rollback:** revert the commit. No migration, no data written.
+
 ## 2026-12-05, v1.18.42 pages reload after a deploy (DEKAERP-25), plan list read once (DEKAERP-2M) (hotfix)
 
 - **Why:**

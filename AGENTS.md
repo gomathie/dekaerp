@@ -1531,6 +1531,27 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Currency on a new customer invoice, 2026-12-05 (user, screens 1-3,
+  "apply to TRACE365 too"): a company sells in several currencies when
+  the switch is on **or** it has its own permitted list, and more than
+  one is left (`SaleCurrencyQuestion::sellsInSeveralCurrencies()`, the
+  one rule). Its new invoices show the chips with nothing preselected,
+  required, and no Currency list beside them. Do not preselect a chip
+  again: the company currency slipped through on foreign sales. A
+  customer with a usable currency of their own shows it with Change.
+  The customer's last used currency (latest non-cancelled invoice in
+  this company, `lastUsedCurrency()`) is only tagged on its chip, never
+  chosen and never written to the contact (user: "marked, still
+  asked"). Widens plan 10 D2. Tests: accounts
+  `Workflows/SaleCurrencyQuestionTest` (screens 1-3 cases).
+
+• A posted document with a payment applied is not cancelled, 2026-12-05
+  (item 5): `MoveWorkflow::cancel()` refuses it (`cancel-has-payments`);
+  remove the payment first. Do not unreconcile silently there, as
+  `resetToDraft()` does, or the payment is left with nothing to settle.
+  Cancel on a posted document asks only for the reason (shared
+  `CancelAction`). Test: accounts `Workflows/ChangeReasonTest`.
+
 • Livewire's release token follows the app version, 2026-12-05 (v1.18.42,
   Sentry DEKAERP-25): `AppServiceProvider::boot()` sets
   `livewire.release_token` to `config('app.version')`, so a tab opened
@@ -2668,6 +2689,10 @@ log named):
     it. A corrected rate is kept by `choice()`, the same rule as the dialog.
     Test: accounts `SaleCurrencyQuestionTest` "keeps a corrected rate from
     the currency chips".
+    *Widened 2026-12-05 (user, screens 1-3):* the chips also show for a
+    company with its own currency list and the switch off, start with
+    nothing chosen, and replace the Currency list; a customer's currency
+    shows with Change. See "Currency on a new customer invoice" above.
   - A new customer invoice's main button is Create and confirm
     (`CreateInvoice::createAndConfirm()`). Save as draft is the old create.
     Paid now still confirms once, inside `confirmAndPay()`. Do not confirm

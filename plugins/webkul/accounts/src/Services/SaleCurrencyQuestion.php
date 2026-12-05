@@ -4,8 +4,10 @@ namespace Webkul\Account\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Webkul\Account\Enums\MoveState;
+use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Facades\Account as AccountFacade;
 use Webkul\Account\Models\CompanySetting;
 use Webkul\Account\Models\Move;
@@ -44,18 +46,89 @@ class SaleCurrencyQuestion
     }
 
     /**
-     * Chips on a new customer invoice (plan 10 D2, user 2026-11-27). The
-     * blocking dialog is not opened there. A contact who already has a
-     * usable default currency is the answer, so the chips stay hidden.
-     * Quotations still open the dialog: this method is the invoice rule.
+     * Whether a new customer invoice asks the currency at all (user,
+     * 2026-12-05, screens 1-3). True when the company sells in more than one
+     * currency: it switched the question on, or it keeps its own list of
+     * permitted currencies (CR-6), and more than one is left.
+     *
+     * The list counts on its own because a company that lists USD beside its
+     * ZMW sells in USD whether or not it found the switch: with only the
+     * Currency select, a USD sale went out as ZMW when nobody changed it.
+     * A company with no list is not asked unless switched on, because no
+     * list means every active currency, not "we sell in several".
      */
-    public function shownAsChips(?int $partnerId, ?int $companyId): bool
+    public function sellsInSeveralCurrencies(?int $companyId): bool
     {
-        if (! $this->isAsked($companyId)) {
+        if (! $companyId) {
             return false;
         }
 
-        return DocumentCurrency::ofContact($partnerId, $companyId) === null;
+        $listed = DB::table('company_currencies')->where('company_id', $companyId)->exists();
+
+        if (! $listed && ! CompanySetting::forCompany($companyId)->ask_sale_currency) {
+            return false;
+        }
+
+        return count($this->options($companyId)) > 1;
+    }
+
+    /**
+     * Chips on a new customer invoice (plan 10 D2, user 2026-11-27; widened
+     * 2026-12-05). The blocking dialog is not opened there. A contact who
+     * already has a usable default currency is the answer, so the chips stay
+     * hidden unless the person pressed "Change" ($changing). Quotations
+     * still open the dialog: this method is the invoice rule.
+     */
+    public function shownAsChips(?int $partnerId, ?int $companyId, bool $changing = false): bool
+    {
+        if (! $this->sellsInSeveralCurrencies($companyId)) {
+            return false;
+        }
+
+        return $changing || DocumentCurrency::ofContact($partnerId, $companyId) === null;
+    }
+
+    /**
+     * The contact's own currency, shown instead of the chips ("USD, this
+     * customer's currency, Change"). Null when the chips are shown instead,
+     * or when the company sells in one currency only.
+     */
+    public function contactCurrency(?int $partnerId, ?int $companyId, bool $changing = false): ?int
+    {
+        if ($changing || ! $this->sellsInSeveralCurrencies($companyId)) {
+            return null;
+        }
+
+        return DocumentCurrency::ofContact($partnerId, $companyId);
+    }
+
+    /**
+     * The currency of this customer's latest customer invoice in this
+     * company, marked "last used" on the chips (user, 2026-12-05). It is
+     * only a mark: nothing is preselected, so a sale in another currency
+     * still needs its own tap. Read from the invoices themselves, so nothing
+     * is written to the contact: a one-off sale would otherwise change a
+     * shared contact's default for every company.
+     *
+     * Past the scopes (an OwnershipScope user would see only their own
+     * invoices), filtered by company explicitly. Cancelled invoices do not
+     * count, nor a currency the company may no longer use.
+     */
+    public function lastUsedCurrency(?int $partnerId, ?int $companyId): ?int
+    {
+        if (! $partnerId || ! $companyId) {
+            return null;
+        }
+
+        $currencyId = Move::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->where('partner_id', $partnerId)
+            ->where('move_type', MoveType::OUT_INVOICE)
+            ->where('state', '!=', MoveState::CANCEL)
+            ->orderByDesc('id')
+            ->value('currency_id');
+
+        return $currencyId && array_key_exists((int) $currencyId, $this->options($companyId)) ? (int) $currencyId : null;
     }
 
     /**
