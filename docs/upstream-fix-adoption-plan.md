@@ -820,7 +820,7 @@ tests.
 > `docs/upstream-fix-adoption-plan.md`, which record what happened rather than
 > what is.
 >
-> Also corrected while checking: `docs/planned/08-logistics-plan.md` listed `website` as one
+> Also corrected while checking: `docs/planned/07-logistics-plan.md` listed `website` as one
 > of three plugins that subclass `PartnerResource` to add a customer tab. It no
 > longer does — since the CMS removal it contributes only registry entries
 > (`plugins/webkul/website/src/PortalContributions.php`). The argument that table
@@ -1345,6 +1345,13 @@ duplicate names on 2026-12-05 (read-only query). **Decision:** fix as a
 hotfix before year end: when the counter switches period, start from the
 highest number already used in that journal and year (upstream's
 `period_initial`), plus a same-name check before a number is handed out.
+**Fixed 2026-12-05 (v1.18.46, hotfix):** `sequences.period_numbers` (json)
+keeps the next number of every period other than the current one; only a
+newer period becomes current. A number is never handed out at or below the
+highest the journal's documents already use under the period's prefix
+(`SequenceService::highestUsedReader()`), which covers years the counters
+never saw and a next number lowered by hand. Test: accounts
+`Workflows/InvoiceSequenceTest` (three UF-037 cases).
 
 ### UF-038 - Paid or in-process payments can be deleted (upstream #1794)
 

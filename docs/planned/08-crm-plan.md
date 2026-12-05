@@ -29,7 +29,7 @@ forecast. Everything stays per company.
 | Activities, chatter, followers | `chatter` | Calls, meetings, notes on a lead |
 | UTM source / medium / campaign | `support` models | Where a lead came from |
 | Per-company module switch | `company_plugin` + `PluginEntitlement` | CRM on or off per company |
-| Mail | app SMTP, later per-company SMTP (D16 in `docs/planned/08-logistics-plan.md`) | Lead email and inbound email |
+| Mail | app SMTP, later per-company SMTP (D16 in `docs/planned/07-logistics-plan.md`) | Lead email and inbound email |
 
 ## 3. Upstream AureusERP CRM (checked 2026-11-11, `aureuserp/aureuserp`, `plugins/webkul/crm`)
 

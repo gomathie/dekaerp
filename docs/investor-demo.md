@@ -1,0 +1,81 @@
+# Investor demo, 17 December 2026 (CR-9)
+
+Plan: `docs/planned/01-comprehensive-review-plan.md`, CR-9. Brief:
+`docs/completed/comprehensive-review-brief.md`, Deliverable 8.
+
+Rule from the brief: every step uses a feature that is built and in
+production. Nothing is mocked. Where a step leaves a record that cannot be
+deleted (a posted invoice or payment), the script says so and shows the
+screen instead of creating one.
+
+## 1. Before the day
+
+| # | Check | Who | When |
+|---|---|---|---|
+| 1 | Dry run of the whole script on production with a throwaway company, timed with a stopwatch; fill the "Dry run" column of the scorecard | Presenter, with Claude reading along | By 2026-12-12 |
+| 2 | Invitation emails arrive (Gmail and one company mailbox), within one minute | Presenter | Dry run |
+| 3 | Sentry: no new errors after the dry run | Claude | Dry run day |
+| 4 | Presenter accounts: the Super Admin login, and a mailbox you can open on the screen for the new administrator | Presenter | By 2026-12-12 |
+| 5 | Pick the demo company's name, country (Ghana, Zambia or DRC) and the plan to show (Growth recommended: it includes Inventory, so step 6 can add a module not in the plan) | Presenter | By 2026-12-12 |
+| 6 | Browser: zoom 110 %, notifications off, one tab per role (Super Admin; private window for the new administrator) | Presenter | Day |
+| 7 | After the demo: cancel the demo company's subscription and archive its users, so it is never invoiced | Presenter or Claude | 2026-12-17 |
+
+## 2. Script (ten steps, about 12 minutes)
+
+Times are targets; the dry run replaces them with measured ones.
+
+| Step | What the audience sees | Where (exact screen and buttons) | Proves | Target |
+|---|---|---|---|---|
+| 1 | A new company created from one form | Super Admin: Settings → Companies → New company. Type the name, choose the country (currency fills in), administrator email, account type Commercial, choose the plan (its modules tick themselves), Create. (A Test account hides the plan, so the demo uses Commercial; see checklist item 7) | Company created with minimal input | 60 s |
+| 2 | The first administrator exists already | The company's edit page: "Administrators" shows the person, "Pending invitation" until they accept; "Users and logins" lists them | Automatic first Company Admin | 10 s |
+| 3 | The administrator signs in | Private window: open the invitation email, choose a password, land on the company's dashboard with its own menu | Company Admin can log in | 60 s |
+| 4 | The administrator invites a colleague | As the administrator: Settings → Users → Add user, choose a ready-made role (e.g. Accountant), send | Company Admin invites a user; seats counted | 45 s |
+| 5 | The subscription | Super Admin: Settings → Billing → Subscriptions, the demo company's row: plan, period, next invoice date, status. On the company page: Billing panel (test or commercial, seats used / limit) | Subscription assigned | 30 s |
+| 6 | Switch on one more module | Super Admin: the company's edit page, Modules: tick one not in the plan (e.g. Logistics), Save. The administrator's window: refresh, the new menu appears | Module enabled per company | 30 s |
+| 7 | Extra operating currencies | Company edit page: "Additional currencies", add USD (and ZAR or CDF), Save. As the administrator: New invoice offers exactly those currencies, with today's rate | Per-company currencies | 45 s |
+| 8 | Billing and payment status | As the administrator: Company billing (subscription and its status, seats used, unapplied credit, invoices). Then the Super Admin: Settings → Billing → Invoices and Payments, read only | Billing reviewed | 60 s |
+| 9 | Support access, with consent and a record | Super Admin: the company's edit page, Users and logins → the colleague from step 4 → Impersonate: own password and a reason, Start impersonation. A banner shows the end time; the menu is the colleague's own | Authorised impersonation | 45 s |
+| 10 | Back to the Super Admin, with an audit trail | Banner: End impersonation. Back on the Super Admin dashboard. In the administrator's window, Settings → Activity log shows: company created, administrator invited and accepted, user added, module granted, impersonation started and ended by name | Secure return; everything audited | 45 s |
+
+Talking points per step (one line each) go in the presenter's notes after the
+dry run.
+
+## 3. Scorecard
+
+"Before" is the 2026-11-12 baseline (CR-1, production, read-only). "Measured"
+is the 2026-11-14 production run (CR-3, v1.10.0). The dry run on v1.18.44 or
+later fills the last column.
+
+| Measure | Before | Measured 2026-11-14 | Dry run |
+|---|---|---|---|
+| Create company: required fields | 3 of 22, 8 sections open | 5 to fill (name, country, currency, administrator, type or plan) | |
+| Create company: actions and time | not measurable: plan on another screen, two trips | ~13 actions, saved in 9.7 s, plan blocked (no plans existed) | |
+| Plan chosen on the same form | No | Built (v1.18.44 ticks its modules) | |
+| Administrator created automatically | Email only, no name, no status | Yes, with "Active" setup status (CR-7) | |
+| Administrator first sign-in | not measured | 13.5 s incl. forced password change | |
+| Ready-made roles offered to the administrator | 1 (Company Admin) | 8 templates (after v1.11.1/v1.11.2) | |
+| Impersonation | not available | Password + reason, banner with end time, audited | |
+| Currencies a company can use | 1 | Company currency + additional list (GHS, USD, ZMW, ZAR, CDF active) | |
+| Time from "New company" to the administrator's first screen | not measurable | not measured end to end | |
+
+## 4. What is not shown, and why
+
+- **A posted platform invoice or payment.** They cannot be deleted (database
+  backstop), so creating one for a demo company leaves it forever. Step 8 shows
+  the screens and a real paying client read only. The 17-step billing
+  lifecycle is covered by `platform-billing` tests and by CR-3's second
+  script (still to run locally).
+- **Partners / resellers (CR-8).** Not built; planned after the demo. If
+  asked: a Multi-Company Admin already manages an assigned set of companies.
+
+## 5. The other seven deliverables (status)
+
+| # | Deliverable | Source material | Status |
+|---|---|---|---|
+| 1 | Executive audit report | Plan §1-§2, CR-1, CR-3, `docs/change-log.md` | To write |
+| 2 | Benchmark report | CR-2 (Pilot, Odoo, ERPNext, sources cited) | Findings written; to format |
+| 3 | Current vs proposed workflow | CR-1 baseline, CR-4, this script | To draw (AS-IS and TO-BE) |
+| 4 | Technical architecture | AGENTS.md multi-company facts, SaaS plan, CR-6, D-CR-4 | To write |
+| 5 | UI/UX specification | CR-4, CR-7, `docs/ux-findings.md` | To write |
+| 6 | QA test report | CR-3 table, test suites named in the protected decisions | To assemble; executed and proposed kept apart |
+| 7 | Prioritised backlog | `docs/planned/README.md`, CR-8, CR-3 second script | To write |

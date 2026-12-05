@@ -3,6 +3,7 @@
 namespace Webkul\Support\Services;
 
 use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -74,8 +75,43 @@ class SequenceService
 
             $sequence ??= static::createSequence($createKeys, $defaults);
 
-            return $sequence->consumeNumber($date);
+            return $sequence->consumeNumber($date, static::highestUsedReader($defaults));
         });
+    }
+
+    /**
+     * UF-037: reads the highest number the documents themselves already use
+     * under a prefix, from the same query that seeds a new sequence
+     * (`initial_from`, scoped by its caller to one journal or operation
+     * type). Longest name first, then highest, so 100000 sorts above 99999.
+     *
+     * @return (Closure(string): int)|null
+     */
+    protected static function highestUsedReader(array $defaults): ?Closure
+    {
+        $query = $defaults['initial_from'] ?? null;
+
+        if (! $query instanceof Builder) {
+            return null;
+        }
+
+        return function (string $prefix) use ($query): int {
+            $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $prefix).'%';
+
+            $name = (clone $query)
+                ->where('name', 'like', $like)
+                ->orderByRaw('length(name) desc')
+                ->orderByDesc('name')
+                ->value('name');
+
+            if ($name === null) {
+                return 0;
+            }
+
+            $rest = substr((string) $name, strlen($prefix));
+
+            return preg_match('/^(\d+)/', $rest, $matches) ? (int) $matches[1] : 0;
+        };
     }
 
     protected static function resolve(array $keys, array $defaults): Sequence

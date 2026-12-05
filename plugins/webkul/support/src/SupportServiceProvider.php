@@ -100,6 +100,8 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_11_30_000002_create_support_company_sms_providers_table',
                 // Rates kept to 12 decimals: weak company currencies (2026-12-04).
                 '2026_12_04_000001_widen_currency_rates_rate_precision',
+                // UF-037: one counter per period, so a back-dated document never reuses a number.
+                '2026_12_05_000001_add_period_numbers_to_sequences_table',
             ])
             ->runsMigrations()
             ->hasSettings([

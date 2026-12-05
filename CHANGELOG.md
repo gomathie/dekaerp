@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.46 — 2026-12-05
+
+### Fixes
+
+- **Invoice numbers stay in order across the new year.** An invoice dated last year but entered in January now takes the next number of last year, instead of starting the numbering again at 1, and this year's numbering carries on where it was.
+
 # CHANGELOG — v1.18.45 — 2026-12-05
 
 ### Features

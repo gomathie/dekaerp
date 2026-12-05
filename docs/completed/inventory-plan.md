@@ -16,7 +16,7 @@ Status: **in progress (2026-11-30).** *Superseded:* "decisions accepted (user,
 2026-11-11); not started", and owned by another developer from 2026-11-13.
 Inventory came back to this branch on 2026-11-30 (user). The user asked what Inventory
 can adapt from Odoo or Frappe/ERPNext. Most customers come from another ERP
-(see `docs/planned/08-logistics-plan.md` §6a), so gaps they notice first come first.
+(see `docs/planned/07-logistics-plan.md` §6a), so gaps they notice first come first.
 
 Read `AGENTS.md` first. Inventory is shared, high-traffic code: every change
 needs InventoryFeature, AccountFeature and the Sales/Purchases suites green.
@@ -526,7 +526,7 @@ those Livewire tests, not by a browser click-through.
 
 **Outside this plugin.** `docs/change-log.md` (2026-12-02 entry),
 `CHANGELOG.md` (Unreleased, user language), `docs/planned/README.md`
-(inventory row), and `docs/planned/08-logistics-plan.md` (G4, WP-17, O7: this is a
+(inventory row), and `docs/planned/07-logistics-plan.md` (G4, WP-17, O7: this is a
 warehouse walk, not a trip). `AGENTS.md` was not given a protected-decision
 line; this section is the record. The worktree `.env` holds a throwaway
 `APP_KEY` for page renders and is gitignored.
