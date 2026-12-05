@@ -1,6 +1,6 @@
 # Change Log (Agent-Assisted Work)
 
-## 2026-12-05, Customer messages plugin (HiTrace; unreleased)
+## 2026-12-05, Customer messages plugin (HiTrace; v1.18.45 hotfix)
 
 HiTrace asked to send greetings and notices to their customers by SMS
 (their own mNotify account) and email. User: "mockup is fine, build it";
