@@ -177,7 +177,11 @@ it('lets a Company Admin manage their own company\'s numbering but not another c
         // Bulk delete stays with installation staff.
         ->and(Gate::allows('deleteAny', Sequence::class))->toBeFalse();
 
-    $this->get(SequenceResource::getUrl('index'))->assertOk();
+    // The full page also carries the "DEKA just got better" notice
+    // (support::app-update), which a page left open across a deploy shows.
+    $this->get(SequenceResource::getUrl('index'))
+        ->assertOk()
+        ->assertSee('id="deka-app-update-template"', false);
 
     Livewire::test(ManageSequences::class)
         ->assertActionHidden(TestAction::make('edit')->table($this->shared))

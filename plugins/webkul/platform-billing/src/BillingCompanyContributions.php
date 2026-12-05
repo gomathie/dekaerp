@@ -61,6 +61,11 @@ class BillingCompanyContributions
      */
     protected static function planAtCreateSection(): Section
     {
+        // One read per request: options, required and the helper text each
+        // asked for the list, which ran the same price query three or four
+        // times per render (Sentry DEKAERP-2M, N+1 on Create company).
+        $prices = fn (): array => once(fn (): array => SubscriptionForm::priceOptions());
+
         return Section::make(__(static::$lang.'.plan-title'))
             ->description(__(static::$lang.'.plan-description'))
             ->icon('heroicon-o-banknotes')
@@ -70,12 +75,12 @@ class BillingCompanyContributions
             ->schema([
                 Select::make('onboarding_price_id')
                     ->label(__(static::$lang.'.price'))
-                    ->options(fn (): array => SubscriptionForm::priceOptions())
+                    ->options($prices)
                     // Required whenever there is a plan to choose: a fresh
                     // installation with no prices must still create companies.
-                    ->required(fn (): bool => SubscriptionForm::priceOptions() !== [])
+                    ->required(fn (): bool => $prices() !== [])
                     // An empty list alone looked broken in the CR-3 run (U25).
-                    ->helperText(fn (): ?string => SubscriptionForm::priceOptions() === [] ? __(static::$lang.'.no-plans') : null)
+                    ->helperText(fn (): ?string => $prices() === [] ? __(static::$lang.'.no-plans') : null)
                     ->native(false)
                     ->dehydrated(false),
             ]);

@@ -11,6 +11,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
+use Livewire\Exceptions\LivewireReleaseTokenMismatchException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Sentry\Laravel\Integration;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -63,6 +64,16 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (CannotUpdateLockedPropertyException $e) {
             return response()->json(['message' => 'This update is not allowed.'], 400);
+        });
+
+        // A page left open across a deploy is refused by Livewire with 419
+        // (release token, DEKAERP-25). The header tells the page's own script
+        // (support::app-update) that this 419 means "DEKA was updated", so it
+        // shows a reload notice instead of "This page has expired". An expired
+        // session or CSRF token is also 419 and carries no header, so it keeps
+        // Livewire's dialog. Not reported: HttpExceptions are not.
+        $exceptions->render(function (LivewireReleaseTokenMismatchException $e) {
+            return response()->json(['message' => 'DEKA was updated. Reload the page.'], 419, ['X-Deka-Updated' => '1']);
         });
 
         $exceptions->render(function (MissingJournalException $e, $request) {

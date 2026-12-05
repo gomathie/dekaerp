@@ -1531,6 +1531,21 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Livewire's release token follows the app version, 2026-12-05 (v1.18.42,
+  Sentry DEKAERP-25): `AppServiceProvider::boot()` sets
+  `livewire.release_token` to `config('app.version')`, so a tab opened
+  before a deploy gets "This page has expired" and reloads. Pinned to `'a'`
+  (Livewire's published default), it posted outdated component data and
+  failed. Republishing Livewire's config does not undo this; do not remove
+  the line or set the token in `.env`. Test: support
+  `Http/LivewireReleaseTokenTest`.
+  *Widened the same day (user):* that 419 carries `X-Deka-Updated: 1`
+  (`bootstrap/app.php`) and the page shows "DEKA just got better" with
+  Refresh now (`support::app-update`) instead of Livewire's dialog. Keep it
+  drawn in the page: a Filament notification needs a Livewire request,
+  which the outdated page sends with the same refused token. A 419 without
+  the header (expired session) keeps Livewire's dialog.
+
 • Exchange rates keep twelve decimals, 2026-12-04 (v1.18.38, CR-6 DRC
   check): `currency_rates.rate`, `accounts_account_moves.invoice_currency_rate`,
   `sales_orders.currency_rate` and `purchases_orders.currency_rate` are

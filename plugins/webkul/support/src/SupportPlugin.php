@@ -48,6 +48,12 @@ class SupportPlugin implements Plugin
                         fn (): string => Filament::auth()->check()
                             ? Blade::render("@livewire('quick-navigation')")
                             : '',
+                    )
+                    // Replaces Livewire's bare "This page has expired" dialog
+                    // after a deploy with a friendly reload notice (DEKAERP-25).
+                    ->renderHook(
+                        'panels::body.end',
+                        fn (): string => view('support::app-update')->render(),
                     );
             });
     }
