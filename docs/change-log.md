@@ -1,5 +1,24 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-05, v1.18.41 no Print & Send on a cancelled invoice (hotfix)
+
+- **Why:** user, 2026-12-05, from the UX finding of the same day: a
+  cancelled invoice still offered Print & Send, so it could be emailed to
+  the customer as if it were owed.
+- **How:** `PrintAndSendAction`'s visibility no longer includes
+  `MoveState::CANCEL`. Posted invoices, and drafts that `sendsDraft()`
+  allows, are unchanged. Filament refuses a hidden action, so the server
+  also rejects a crafted call.
+- **Benefit:** a cancelled invoice cannot be sent from the invoice page.
+- **Trade-off / risk:** this was the only print button on a cancelled
+  invoice, so a cancelled invoice can no longer be printed from its page.
+  Reset it to draft to print it if needed. The API is unchanged.
+- **Verification actually run** (Sail, `aureuserp_testing_claude13`):
+  accounts `Workflows/InvoiceEmailMessageTest`, 7 passed (27 assertions),
+  including the new "does not offer Print & Send on a cancelled invoice"
+  and the existing draft-send test. Pint.
+- **Rollback:** add `MoveState::CANCEL` back to the visibility rule.
+
 ## 2026-12-05, v1.18.40 no invoice posted without a rate; "Close" on the reset dialog (hotfix)
 
 - **Why:** two UX findings from the CR-6 DRC check (docs/ux-findings.md,

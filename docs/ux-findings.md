@@ -28,7 +28,8 @@
   "Close" on the dialog, would remove the doubt. A cancelled invoice also
   still offers Print & Send (checked on #434 and #435 after v1.18.39).
   *Fixed in v1.18.40:* the reset dialog (invoices and payments) now says
-  "Close". Print & Send on a cancelled invoice is still open.
+  "Close". *Fixed in v1.18.41:* Print & Send is hidden on a cancelled
+  invoice.
 
 ## Chatter on an invoice, HiTrace (2026-12-01, production note on INV-2026-00001)
 

@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.41 — 2026-12-05
+
+### Fixes
+
+- **No Print & Send on a cancelled invoice.** A cancelled invoice can no longer be emailed to the customer by mistake.
+
 # CHANGELOG — v1.18.40 — 2026-12-05
 
 ### Fixes
