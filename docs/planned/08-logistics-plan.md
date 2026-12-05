@@ -410,7 +410,8 @@ you claim a package, finish it, or get blocked.
 | WP-23 | Carrier integration contract (§6a) | — | — | deferred | |
 | WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | todo | |
 | WP-25 | Fleet utilisation KPIs (§6c) | — | WP-15, WP-18 (shares odometer/distance) | mockup first (user, 2026-12-05); no code | |
-| WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon (§6d) | — (WP-25's GPS distance uses its T6) | WP-14..WP-24 | planned; research done 2026-12-05; questions TQ1-TQ4 to vendors, decisions TQ5-TQ8 to the user | |
+| WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon | — | — | **moved to [10-fleet-plan.md](10-fleet-plan.md) (2026-12-05)** | |
+| WP-27 | Vehicle bookings | — | — | **moved to [10-fleet-plan.md](10-fleet-plan.md) (2026-12-05)** | |
 | WP-13 | Hardening and release | all | — (runs alone) | done (2,606/2,606 green; §4b rehearsal done; §0b resolved in code; §0c done; WP-5b done; Supabase Security + Performance advisors passed 2026-10-20) | Codex 2026-09-30 + Claude 2026-09-30 + Claude Sonnet 4.6 2026-10-20, db `aureuserp_testing_wp13_*` |
 
 **Promotions to `done` on 2026-09-29** (user: *"promote all green to done as
@@ -1548,156 +1549,10 @@ approved.
 - The page permission is generated.
 - Run LogisticsFeature on its own database.
 
-## 6d. WP-26: Telematics providers, PILOT v2 and v3, ProTrack365, Wialon (user request, 2026-12-05)
+## 6d. WP-26 and 6e. WP-27: moved to the Fleet plan (2026-12-05)
 
-**Why:**
-- The user asked for this: "integrate their API v3 as well so that when
-  setting per company, the company can choose the v2 or version 3", and to
-  add ProTrack365 and Wialon (Gurtam).
-- Clients already use these GPS platforms. D21 lets a company keep its
-  vehicles in its GPS platform instead of typing them twice. D18 and WP-25
-  need the actual distance driven.
+*Moved 2026-12-05 (user: "this plugin should have its own plan").* The telematics providers (was WP-26, §6d) and vehicle bookings (was WP-27, §6e) now live in [10-fleet-plan.md](10-fleet-plan.md), with the extraction of the Fleet plugin from Logistics (F0). Vehicles, vehicle types, drivers, driver and vehicle documents (WP-14), off-the-road periods and the vehicle-only fleet figures of WP-25 move to Fleet in F0; Logistics keeps shipments, trips, charges, expenses, waybills and the shipment-based KPIs, and depends on Fleet.
 
-**Status:** planned, research done 2026-12-05, no code.
-
-### What exists (checked 2026-12-05)
-
-- `Logistics\Services\PilotClient` talks to PILOT User API v2:
-  - `POST https://{server}/api/CRIT/api.php?node={node}`, with username,
-    password and `functionName` sent as multipart fields on every request.
-  - `testConnection()` and `syncFleet()` (match on plate within the
-    company; create or update name, IMEI and last position) are both behind
-    "Sync now" on Logistics settings.
-- Settings are provider-agnostic, as the vendor-agnostic rule asks:
-  - `logistics_company_settings` holds `telematics_provider` (enum, only
-    `pilot` today), `telematics_server`, `telematics_username` and
-    `telematics_password` (encrypted) and `telematics_options` (JSON; PILOT
-    keeps `node` there).
-  - Vehicles carry `telematics_device_ref`, `telematics_agent_id`,
-    `last_latitude`, `last_longitude` and `last_located_at`.
-- *Superseded 2026-12-05:* §4 said "No adapter was built" and that
-  `src/Contracts/TelematicsProvider.php` does not exist. A PILOT v2 client has
-  existed since 2026-10-21. There is still no contract: the settings page
-  calls `PilotClient` directly, and "Sync now" shows only for PILOT.
-
-### Research (2026-12-05; read from the vendors' public documentation)
-
-| | PILOT v2 | PILOT v3 | ProTrack365 | Wialon (Gurtam) |
-|---|---|---|---|---|
-| Docs | docs.pilot-gps.africa, "User API v2" | docs.pilot-gps.africa, "User API v3"; the full method list is only in Swagger (pilot-swagger.pilot-gps.com, not read yet) | protrack365.com/api.html | sdk.wialon.com. Its landing page says it is no longer supported and points to help.wialon.com/en/api, which must be read before building |
-| Address | `/api/CRIT/api.php?node=` (also `/api/api.php?cmd=` with Basic Auth on another page; confirm on a live server) | `/api/v3/...`, REST | `api.protrack365.com/api/...`. The docs show **plain HTTP** | Wialon Hosting, or a client's own Wialon Local host; `ajax.html?svc=<name>&params=<JSON>` |
-| Sign-in | Login and password on every call | `Authorization: Bearer <token>` plus `X-Node`. **How a token is obtained, how long it lasts and how it is renewed are not documented** | `GET /api/authorization?account&time&signature`, where signature = md5(md5(password) + time). The token lasts 2 h, and **a new token cancels the old one** | `token/login` with a user-made access token (72 characters, up to 100 days) gives a session id (`eid`), which **dies after 5 minutes without a request** |
-| Vehicles | `api_objectlist`: IMEI, PLATE, NAME, LATITUDE, LONGITUDE | Only `vehicles/track-and-trace` (one vehicle, by exact name) is documented | `device/list` (500 max): imei, devicename, platenumber | `core/search_items`, `avl_unit`: name `nm`, IMEI `uid` (flag 256), last position `pos.y`/`pos.x`/`pos.t` (flag 1024), odometer counter `cnm` (flag 8192). The plate is a profile field (`pflds`, flag 8388608) whose name must be looked up |
-| Last positions | from the object list | track-and-trace | `/api/track` (100 IMEIs per call) | flag 1024 on the unit search |
-| Distance over a period | "Mileage for selected period" and "Trip report" pages exist (fields not read yet) | not documented | **none**: compute from `/api/playback` points (1,000 per call, paged by time) | trips report (`report/exec_report`), or work it out from `messages/load_interval` |
-| Drivers | "Drivers list" page (not read yet) | not documented | **none** | Drivers live in resources (`avl_resource`, "drivers") |
-| Geofence in/out | "Geofence visit history" page | not documented | alarm types 5 and 6 through `/api/alarm/list` | zones and notifications |
-| Limits | not stated | not stated | error 10009 "too frequent"; no figures | stated: at most 10 failed logins per minute per IP, 10 requests at once per session, 3 heavy requests, 200 reports per 5 minutes |
-
-### Design
-
-- **One contract**, `Logistics\Contracts\TelematicsDriver`, with these
-  methods: `testConnection()`, `vehicles()`, `positions()`, and
-  `distance(Vehicle, from, to)`, which returns null when the platform cannot
-  say. `capabilities()` tells the screens what this platform offers
-  (vehicles, positions, distance, drivers, geofence events), so a button is
-  shown only for what works.
-- **One driver per platform and version:**
-  - `PilotV2Driver` is today's `PilotClient`, moved behind the contract with
-    no change in behaviour, pinned by tests first.
-  - The others are `PilotV3Driver`, `ProTrack365Driver` and `WialonDriver`.
-  - `TelematicsDrivers::for(CompanySetting)` picks the driver from
-    `telematics_provider` and, for PILOT, `telematics_options.api_version`
-    (`v2` or `v3`; a missing value means `v2`, so every existing company
-    keeps working).
-- **No new columns.** The enum gains `protrack365` and `wialon`. Each
-  platform's own values go in `telematics_options`, e.g. PILOT
-  `node`/`api_version`, or a Wialon profile field name for the plate. The
-  vendor-agnostic rule: never a column named after a vendor.
-- **Credentials:**
-  - ProTrack365 stores account and password.
-  - Wialon stores the **access token** in the encrypted password field.
-    Ask for a read-only token (view and online tracking), never the
-    unlimited `-1`. A token for a sub-user, made in Wialon, is preferred.
-  - PILOT v3 stores whatever PILOT confirms as its token method (TQ1).
-- **Session tokens** (PILOT v3, ProTrack365, Wialon):
-  - Kept in the cache, encrypted, under a per-company key.
-  - Renewed by one request at a time under a lock: ProTrack365 cancels the
-    old token whenever a new one is made, so two workers renewing at once
-    would sign each other out.
-  - On the "session expired" codes (ProTrack 10010-10012, Wialon 1), sign
-    in again once, then fail.
-- **Fleet sync moves out of the PILOT client** into one service,
-  `TelematicsFleetSync`. It applies D21's rules for every platform:
-  - Match on the device or agent id first, then on the plate, within the
-    company only.
-  - The GPS platform owns only its own fields.
-  - A vehicle that disappears from the platform is deactivated, never
-    deleted.
-  - Each run is recorded with its counts and any error, without secrets.
-- **Distance:** where the platform has no mileage figure (ProTrack365),
-  distance is summed from the track points (haversine), with jumps that are
-  physically impossible left out. It is labelled "GPS (from track)" in
-  WP-25.
-- **Security** (a public repository serving unrelated companies):
-  - The server address is refused when it is local or private, as for the
-    company mail server (SSRF).
-  - HTTPS is required (TQ5).
-  - A connection test must pass before the settings are saved active.
-  - No password, token or signature in logs, Sentry or errors.
-  - Only a Logistics settings manager of that company may set it up.
-  - Every call carries the record's company, never the session's.
-  - Rate limits are respected: back off on "too frequent".
-
-### Steps (each a hotfix-sized piece with its own tests)
-
-1. **T1 contract and refactor:** pin today's PILOT v2 behaviour with tests,
-   then move it behind `TelematicsDriver` and `TelematicsFleetSync`. Nothing
-   changes for a company already using PILOT.
-2. **T2 PILOT version choice:** add a "v2 / v3" setting on Logistics
-   settings, then build v3 once TQ1 and TQ2 are answered. Until then v3 can
-   be chosen only after its connection test passes.
-3. **T3 Wialon:** sign-in, the unit list with plate and position, and
-   distance through the trips report.
-4. **T4 ProTrack365:** sign-in with the signature, the device list,
-   positions, and distance from playback points.
-5. **T5 scheduled sync:** a queued job per company (D21), fleet once a day
-   and positions every 15 minutes (TQ6), plus "Sync now".
-6. **T6 distance for trips:** fill actual km on completed trips, for WP-25
-   and D18.
-7. **Later:** geofence in/out → stop arrival and departure (§4, the PILOT
-   geofence idea), and drivers where the platform has them.
-
-### Questions to the vendors (before the step that needs them)
-
-| # | To | Question |
-|---|---|---|
-| TQ1 | PILOT | How is a v3 Bearer token obtained (endpoint, lifetime, renewal)? Please send the full v3 Swagger list, especially vehicles, mileage, trips and drivers. |
-| TQ2 | PILOT | Is v2 being retired, and if so, when? Which of `/api/CRIT/api.php` and `/api/api.php?cmd=` is current? |
-| TQ3 | ProTrack365 | Does the API answer over HTTPS? Which account types may use it, and what are the request limits? |
-| TQ4 | Wialon / clients | Do our clients use Wialon Hosting or their own Wialon Local server? Which profile field holds the registration plate? |
-
-### Decisions needed (user)
-
-| # | Question | Recommendation |
-|---|---|---|
-| TQ5 | Plain HTTP: ProTrack365's docs only show `http://`, which would send the account name and a reusable signature unencrypted | HTTPS only. If ProTrack has no HTTPS, ask them before building T4. Never send credentials over plain HTTP. |
-| TQ6 | Sync frequency | Fleet once a day, positions every 15 minutes, and "Sync now" at any time |
-| TQ7 | Order of T2-T4 | The platform our clients use first. Without that information: PILOT v3 (existing PILOT users), then Wialon (the most widely used), then ProTrack365 |
-| TQ8 | Default version for a new PILOT setup | v2 until v3 has been proven on a live account, then v3 |
-
-### Verification plan
-
-- Each driver tested against `Http::fake()` responses copied from the
-  documented shapes, including the error and expired-session cases.
-- One test proves two renewals at once do not sign each other out
-  (ProTrack).
-- A test checks that no credential or token appears in a logged or
-  reported message.
-- Another company's vehicle is never matched.
-- The existing PILOT v2 tests stay green without changes.
-- Before each platform is switched on for a client, one live connection
-  test on a real account, run by the user.
 
 ---
 
