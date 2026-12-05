@@ -1,5 +1,53 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-05, Validate needs edit rights; posted payments and entries stay (UF-040, UF-038, UF-039; v1.18.47 hotfix)
+
+- **Why:** three upstream findings checked in code on 2026-12-05, all
+  present here. UF-040 (#1789, #1776, P1 security): Validate and Cancel on
+  receipts, deliveries, internal transfers and dropships were hidden only by
+  state, and the barcode transfer screen checked no permission, so a
+  view-only user could receive or ship goods. UF-038 (#1794, P1): any
+  payment could be deleted; its journal entry and reconciliation stayed, so
+  the invoice stayed paid with no payment. UF-039 (#1726, P1): posted manual
+  journal entries could be deleted.
+- **How:**
+  - `Inventory\Models\Operation::mayBeProcessedBy()` asks the update policy of
+    the operation's type through `typedRecord()` (moved from
+    `OperationPrintLines`, which now calls it). `ValidateAction` and
+    `CancelAction` hide on it and re-check before running; the barcode
+    `Operation` component offers no actions without it, refuses
+    `executeAction()`, and `confirmMoveLineEdit()` now also checks the line
+    belongs to the transfer (the id is a public Livewire property).
+  - `Account\Models\Payment::isDeletable()` (stored state is draft) in the
+    three payment policies, the payment Delete buttons and the bulk delete
+    (`authorizeIndividualRecords`), and a `deleting` hook that throws.
+  - `Account\Models\Move::isDeletable()` (stored state not posted) in the
+    deleting hook after the period-lock check, and on the journal entry
+    Delete buttons and bulk delete.
+  - Messages in all seven languages.
+- **Benefit:** stock moves only by people allowed to change the transfer;
+  payments and posted entries can no longer vanish from the books, whoever
+  acts (the hooks stop a Super Admin too).
+- **Trade-off / risk:** a role that validated with view rights only loses
+  the button; grant `update_inventory_<type>`. Four existing tests granted
+  only view rights and called Validate/Cancel; they now grant update (noted
+  in their docblocks). The barcode stock-count screen is unchanged (it uses
+  product-quantity rights; not part of UF-040).
+- **Verification actually run (Sail, local databases only):**
+  `aureuserp_testing_claude13`: new `Workflows/TransferPermissionTest` plus
+  `OperationPrintLinesTest`, 7 passed (38 assertions); Receipt, Delivery,
+  Dropship and Internal resource tests, 64 passed (205 assertions).
+  `aureuserp_testing_claude14`: `PaymentDeleteTest` 3 passed (9),
+  `PostedEntryDeleteTest`, `LockDateTest` passed in the combined run, and
+  `ExpenseResourceTest` 17 passed (93) on its own. In the combined run that
+  test's permission-generation case failed (`view_any_invoice_expense`
+  missing) because accounts had installed first with a different plugin
+  set; alone it passes, and this change does not touch expenses. The first
+  `PaymentDeleteTest` used a non-existent `Payment::factory()`; it now copies
+  a real payment as a draft. Pint passed; `php -l` passed on every locale
+  file touched. No full suite run.
+- **Rollback:** revert the commit; no schema change.
+
 ## 2026-12-05, Back-dated entries keep each year's numbering (UF-037; v1.18.46 hotfix)
 
 - **Why:** UF-037 (upstream #1796), P0 before 2027-01-01. A sequence kept

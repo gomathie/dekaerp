@@ -123,6 +123,7 @@ return [
         'backorder-col-backorder'  => 'Pedido pendente',
         'completed'                => 'Ação concluída.',
         'unsupported'              => 'Ação de código de barras não suportada.',
+        'not-allowed'              => 'Você não tem permissão para alterar esta transferência.',
         'no-moves'                 => 'Esta operação não possui movimentações.',
         'no-return-quantities'     => 'Não há quantidades para devolver.',
     ],

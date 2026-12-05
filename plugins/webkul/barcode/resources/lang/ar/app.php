@@ -123,6 +123,7 @@ return [
         'backorder-col-backorder'  => 'الطلب المؤجل',
         'completed'                => 'تم إكمال الإجراء.',
         'unsupported'              => 'إجراء باركود غير مدعوم.',
+        'not-allowed'              => 'ليس لديك إذن لتغيير هذا التحويل.',
         'no-moves'                 => 'لا توجد حركات لهذه العملية.',
         'no-return-quantities'     => 'لا توجد كميات للإرجاع.',
     ],

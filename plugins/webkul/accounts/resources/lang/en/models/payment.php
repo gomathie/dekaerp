@@ -3,6 +3,8 @@
 return [
     'title'          => 'Payment',
 
+    'delete-refused' => 'Only a draft payment can be deleted. Cancel or reset this payment instead.',
+
     'log-attributes' => [
         'date'              => 'Date',
         'payment-type'      => 'Payment Type',

@@ -3,6 +3,8 @@
 return [
     'title'          => 'Malipo',
 
+    'delete-refused' => 'Malipo ya rasimu pekee yanaweza kufutwa. Ghairi au rudisha malipo haya kuwa rasimu badala yake.',
+
     'log-attributes' => [
         'date'              => 'Tarehe',
         'payment-type'      => 'Aina ya malipo',

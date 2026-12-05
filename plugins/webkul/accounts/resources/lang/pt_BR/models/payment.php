@@ -3,6 +3,8 @@
 return [
     'title' => 'Pagamento',
 
+    'delete-refused' => 'Somente um pagamento em rascunho pode ser excluído. Cancele ou redefina este pagamento.',
+
     'log-attributes' => [
         'date'              => 'Data',
         'payment-type'      => 'Tipo de pagamento',

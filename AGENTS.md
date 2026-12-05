@@ -1531,6 +1531,20 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Stock moves and the books, 2026-12-05 (UF-040, UF-038, UF-039;
+  v1.18.47, `docs/change-log.md`):
+  - Validate and Cancel on a transfer, on its pages and on the barcode
+    screen, need the update permission of its type
+    (`Inventory\Models\Operation::mayBeProcessedBy()`, the one rule; it
+    fails closed). Do not hide them by state only again. Test: inventories
+    `Workflows/TransferPermissionTest`.
+  - Only a draft payment may be deleted (`Payment::isDeletable()`): policies,
+    buttons, bulk delete and a `deleting` hook. Do not drop the hook: a
+    Super Admin skips the policy. Test: accounts `Workflows/PaymentDeleteTest`.
+  - A posted move is never deleted (`Move::isDeletable()` in the deleting
+    hook, after the period-lock check so a locked month keeps its message).
+    Reset to draft first. Test: accounts `Workflows/PostedEntryDeleteTest`.
+
 • Numbering per period, 2026-12-05 (UF-037, v1.18.46): a document dated
   in another period takes that period's own counter
   (`sequences.period_numbers`); only a newer period becomes current, and

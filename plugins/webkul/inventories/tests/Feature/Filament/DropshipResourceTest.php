@@ -112,8 +112,12 @@ it('offers the todo action on a draft dropship', function () {
         ->assertActionVisible(OperationActions\TodoAction::class);
 });
 
+/**
+ * Granted update since UF-040 (2026-12-05): Validate now needs it, and this
+ * test asserts Validate is offered on an assigned dropship.
+ */
 it('hides the todo action once the dropship is assigned on confirm', function () {
-    FilamentHelper::actingAs(['view_any_inventory_dropship', 'view_inventory_dropship']);
+    FilamentHelper::actingAs(['view_any_inventory_dropship', 'view_inventory_dropship', 'update_inventory_dropship']);
 
     $dropship = InventoryHelper::dropship([[$this->product, 10]]);
 
@@ -143,8 +147,11 @@ it('hides the validate and cancel actions on a done dropship', function () {
         ->assertActionHidden(OperationActions\CancelAction::class);
 });
 
+/**
+ * Granted update since UF-040 (2026-12-05): cancelling a transfer needs it.
+ */
 it('cancels a dropship through the cancel action', function () {
-    FilamentHelper::actingAs(['view_any_inventory_dropship', 'view_inventory_dropship']);
+    FilamentHelper::actingAs(['view_any_inventory_dropship', 'view_inventory_dropship', 'update_inventory_dropship']);
 
     $dropship = InventoryHelper::dropship([[$this->product, 10]]);
 

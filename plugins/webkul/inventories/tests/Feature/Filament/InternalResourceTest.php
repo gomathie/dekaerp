@@ -182,8 +182,11 @@ it('offers the check availability action once the internal transfer is confirmed
         ->assertActionVisible(OperationActions\CheckAvailabilityAction::class);
 });
 
+/**
+ * Granted update since UF-040 (2026-12-05): cancelling a transfer needs it.
+ */
 it('cancels an internal transfer through the cancel action', function () {
-    FilamentHelper::actingAs(['view_any_inventory_internal', 'view_inventory_internal']);
+    FilamentHelper::actingAs(['view_any_inventory_internal', 'view_inventory_internal', 'update_inventory_internal']);
 
     $transfer = internalTransferRecord($this);
 

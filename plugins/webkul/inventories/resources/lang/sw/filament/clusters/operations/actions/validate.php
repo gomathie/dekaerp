@@ -2,6 +2,7 @@
 
 return [
     'label'             => 'Thibitisha',
+    'not-allowed'       => 'Huna ruhusa ya kuthibitisha uhamisho huu.',
     'modal-heading'     => 'Unda oda iliyosalia?',
     'modal-description' => 'Unda oda iliyosalia ikiwa bidhaa zilizobaki zitashughulikiwa baadaye. Vinginevyo, usiiunde.',
 

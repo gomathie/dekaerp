@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Webkul\Account\Enums\AccountType;
 use Webkul\Account\Enums\JournalType;
 use Webkul\Account\Enums\MoveType;
@@ -296,6 +297,30 @@ class Payment extends Model
 
             $payment->computeReconciliationStatus();
         });
+
+        // UF-038: the backstop for every path, including a Super Admin
+        // (Gate::before skips the policy) and code that deletes directly.
+        static::deleting(function (self $payment) {
+            if (! $payment->isDeletable()) {
+                throw ValidationException::withMessages([
+                    'state' => __('accounts::models/payment.delete-refused'),
+                ]);
+            }
+        });
+    }
+
+    /**
+     * UF-038 (upstream #1794): only a draft payment may be deleted. A
+     * confirmed or paid payment's journal entry and reconciliation stay when
+     * its row goes (origin_payment_id is null-on-delete), so the invoice
+     * stayed paid with no payment behind it. Cancel or reset it instead.
+     * Read from the stored state, so an unsaved change cannot pass.
+     */
+    public function isDeletable(): bool
+    {
+        $state = $this->getRawOriginal('state');
+
+        return ($state instanceof PaymentStatus ? $state->value : $state) === PaymentStatus::DRAFT->value;
     }
 
     public function computeName()

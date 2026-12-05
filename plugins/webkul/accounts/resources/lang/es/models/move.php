@@ -3,6 +3,8 @@
 return [
     'title'          => 'Movimiento',
 
+    'delete-refused' => 'No se puede eliminar un asiento publicado. Restablézcalo a borrador primero.',
+
     'titles'         => [
         'invoice'     => 'Factura',
         'credit-note' => 'Nota de crédito',

@@ -6,20 +6,14 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Webkul\Inventory\Enums\MoveState;
-use Webkul\Inventory\Enums\OperationType as OperationTypeEnum;
 use Webkul\Inventory\Enums\ProductTracking;
-use Webkul\Inventory\Models\Delivery;
-use Webkul\Inventory\Models\Dropship;
-use Webkul\Inventory\Models\InternalTransfer;
 use Webkul\Inventory\Models\Location;
 use Webkul\Inventory\Models\Lot;
 use Webkul\Inventory\Models\Move;
 use Webkul\Inventory\Models\MoveLine;
 use Webkul\Inventory\Models\Operation;
-use Webkul\Inventory\Models\OperationType;
 use Webkul\Inventory\Models\Package;
 use Webkul\Inventory\Models\Product;
-use Webkul\Inventory\Models\Receipt;
 use Webkul\Partner\Models\Partner;
 use Webkul\PluginManager\Support\PluginEntitlement;
 use Webkul\Support\Models\UOM;
@@ -158,7 +152,7 @@ class OperationPrintLines
             ]);
         }
 
-        $record = $this->viewRecord($stored);
+        $record = $stored->typedRecord();
 
         if ($record === null || ! $user->can('view', $record)) {
             throw ValidationException::withMessages([
@@ -167,29 +161,6 @@ class OperationPrintLines
         }
 
         return $stored;
-    }
-
-    private function viewRecord(Operation $operation): ?Operation
-    {
-        $type = OperationType::withoutGlobalScopes()
-            ->whereKey($operation->operation_type_id)
-            ->value('type');
-
-        $type = $type instanceof OperationTypeEnum ? $type : OperationTypeEnum::tryFrom((string) $type);
-
-        $class = match ($type) {
-            OperationTypeEnum::OUTGOING => Delivery::class,
-            OperationTypeEnum::INCOMING => Receipt::class,
-            OperationTypeEnum::INTERNAL => InternalTransfer::class,
-            OperationTypeEnum::DROPSHIP => Dropship::class,
-            default                     => null,
-        };
-
-        if ($class === null) {
-            return null;
-        }
-
-        return $class::withoutGlobalScopes()->find($operation->getKey());
     }
 
     /**

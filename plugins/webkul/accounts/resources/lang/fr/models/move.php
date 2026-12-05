@@ -3,6 +3,8 @@
 return [
     'title'          => 'Pièce comptable',
 
+    'delete-refused' => 'Une écriture comptabilisée ne peut pas être supprimée. Remettez-la d\'abord en brouillon.',
+
     'titles'         => [
         'invoice'     => 'Facture',
         'credit-note' => 'Avoir',

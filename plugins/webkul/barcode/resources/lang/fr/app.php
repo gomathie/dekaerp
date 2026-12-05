@@ -123,6 +123,7 @@ return [
         'backorder-col-backorder'  => 'Reliquat',
         'completed'                => 'Action terminée.',
         'unsupported'              => 'Action de code-barres non prise en charge.',
+        'not-allowed'              => 'Vous n\'avez pas le droit de modifier ce transfert.',
         'no-moves'                 => "Cette opération n'a aucun mouvement.",
         'no-return-quantities'     => 'Il n\'y a aucune quantité à retourner.',
     ],
