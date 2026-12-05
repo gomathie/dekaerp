@@ -19,6 +19,12 @@
 - A new company with Inventory had no warehouse, so nothing could be
   delivered; v1.18.37 adds "Head office" by default. Nothing on the
   Inventory dashboard said why Receipts and Deliveries were empty.
+- Cancelling a posted invoice takes two steps: Reset To Draft (with a
+  reason), then Cancel. The reset dialog's own buttons are "Submit" and
+  "Cancel", so "Cancel" means "close the dialog" there and "cancel the
+  invoice" one step later. A "Cancel invoice" label on the action, or
+  "Close" on the dialog, would remove the doubt. A cancelled invoice also
+  still offers Print & Send (checked on #434 and #435 after v1.18.39).
 
 ## Chatter on an invoice, HiTrace (2026-12-01, production note on INV-2026-00001)
 

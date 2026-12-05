@@ -32,6 +32,19 @@
   fixes, the two files passed: 12 tests, 60 assertions. Not run before
   shipping: the rate-related tests in accounting, invoices, purchases and
   sales (run afterwards, see the follow-up).
+- **Follow-up, 2026-12-05:**
+  - **Tests run after shipping** (same database): accounting
+    MultiCurrencyPdfTest and MultiCurrencyReportTest; invoices
+    ExpenseRecorderTest; purchases OrderCurrencyConversionTest,
+    OrderCurrencyRateTest, Workflows/PurchaseOrderTest and
+    API/V1/PurchaseOrderTest; sales ConvertToInvoiceTest,
+    QuotationResourceTest, OrderFromInvoiceTest and
+    QuotationSaleCurrencyTest. 170 passed, 593 assertions, no failures.
+  - **Production:** a new USD invoice in test company #9 (#436) was posted
+    at 0.000435, so USD 100 was booked as 229,885.06 CDF.
+  - **Cleanup:** the wrong test invoices #434 and #435 were reset to draft
+    with a reason and cancelled through the app. They now have no posted
+    lines.
 - **Rollback:** revert `resolveRate()`; the v1.18.38 columns stay.
 
 ## 2026-12-04, v1.18.38 exchange rates kept to twelve decimals (hotfix)

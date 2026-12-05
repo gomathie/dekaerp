@@ -1299,6 +1299,11 @@ MULTI-COMPANY FACTS THAT BITE
   "delivered with no promised date" silently exercised the promised-date branch
   and passed green. Whenever a test turns on a column being **absent**, set it
   to null explicitly rather than trusting the factory to leave it alone.
+  Setting it to null is not enough for `company_id` (2026-12-04): a model
+  using `BelongsToCompany` stamps the session's company on a null value
+  when it is created, so `X::factory()->create(['company_id' => null])` makes
+  a **company** row. A test that needs a shared row inserts it with
+  `DB::table()` (example: accounts `CurrencyRatePrecisionTest`).
 • `CompanyFactory` fills `phone` with `fake()->phoneNumber()`, which sometimes
   produces an extension format ("x890") that the company form's `tel()` rule
   rejects. A test that **saves the company edit page** therefore fails at
