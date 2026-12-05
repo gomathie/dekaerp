@@ -3,6 +3,8 @@
 return [
     'title'          => 'Move',
 
+    'delete-refused' => 'A posted entry cannot be deleted. Reset it to draft first.',
+
     'titles'         => [
         'invoice'     => 'Invoice',
         'credit-note' => 'Credit Note',

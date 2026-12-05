@@ -3,6 +3,8 @@
 return [
     'title' => 'Lançamento',
 
+    'delete-refused' => 'Um lançamento publicado não pode ser excluído. Redefina-o para rascunho primeiro.',
+
     'titles' => [
         'invoice'     => 'Fatura',
         'credit-note' => 'Nota de crédito',

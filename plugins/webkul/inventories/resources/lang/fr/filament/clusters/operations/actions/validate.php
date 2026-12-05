@@ -2,6 +2,7 @@
 
 return [
     'label'             => 'Valider',
+    'not-allowed'       => 'Vous n\'avez pas le droit de valider ce transfert.',
     'modal-heading'     => 'Créer un reliquat ?',
     'modal-description' => 'Créez un reliquat si les produits restants seront traités ultérieurement. Sinon, ne générez pas de reliquat.',
 

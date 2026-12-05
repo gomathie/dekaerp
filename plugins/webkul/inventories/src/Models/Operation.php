@@ -254,6 +254,53 @@ class Operation extends Model
         return $query->openWork()->whereNotNull('back_order_id');
     }
 
+    /**
+     * This operation as the typed record its policy is registered on
+     * (Receipt, Delivery, InternalTransfer, Dropship), read past the scopes;
+     * null for a type with no screen of its own. The base Operation has no
+     * policy, so a permission asked of it directly is never answered.
+     */
+    public function typedRecord(): ?self
+    {
+        if (static::class !== self::class) {
+            return $this;
+        }
+
+        $type = OperationType::withoutGlobalScopes()
+            ->whereKey($this->operation_type_id)
+            ->value('type');
+
+        $type = $type instanceof OperationTypeEnum ? $type : OperationTypeEnum::tryFrom((string) $type);
+
+        $class = match ($type) {
+            OperationTypeEnum::OUTGOING => Delivery::class,
+            OperationTypeEnum::INCOMING => Receipt::class,
+            OperationTypeEnum::INTERNAL => InternalTransfer::class,
+            OperationTypeEnum::DROPSHIP => Dropship::class,
+            default                     => null,
+        };
+
+        return $class === null ? null : $class::withoutGlobalScopes()->find($this->getKey());
+    }
+
+    /**
+     * UF-040 (upstream #1789, #1776): validating or cancelling a transfer
+     * moves stock, so it needs the update permission of its type. The
+     * Validate button was hidden only by state and the barcode screen asked
+     * nothing, so a user who could only view receipts could receive goods.
+     * Fails closed: no user, or a type with no policy, is refused.
+     */
+    public function mayBeProcessedBy(mixed $user): bool
+    {
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        $record = $this->typedRecord();
+
+        return $record !== null && $user->can('update', $record);
+    }
+
     public function nextTransfersQuery()
     {
         $returnIds = $this->returns()->pluck('id');

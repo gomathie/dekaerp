@@ -123,6 +123,7 @@ return [
         'backorder-col-backorder'  => 'Backorder',
         'completed'                => 'Action completed.',
         'unsupported'              => 'Unsupported barcode action.',
+        'not-allowed'              => 'You do not have permission to change this transfer.',
         'no-moves'                 => 'This operation has no moves.',
         'no-return-quantities'     => 'There are no quantities to return.',
     ],

@@ -8,7 +8,7 @@ use Webkul\Security\Models\User;
 
 class PaymentPolicy
 {
-    use HandlesAuthorization, Concerns\ChecksInvoiceEntitlement;
+    use Concerns\ChecksInvoiceEntitlement, HandlesAuthorization;
 
     /**
      * Determine whether the user can view any models.
@@ -47,7 +47,8 @@ class PaymentPolicy
      */
     public function delete(User $user, Payment $payment): bool
     {
-        return $user->can('delete_invoice_payment');
+        // UF-038: only a draft payment; Payment::isDeletable() is the one rule.
+        return $user->can('delete_invoice_payment') && $payment->isDeletable();
     }
 
     /**

@@ -123,6 +123,7 @@ return [
         'backorder-col-backorder'  => 'Oda iliyosalia',
         'completed'                => 'Kitendo kimekamilika.',
         'unsupported'              => 'Kitendo cha msimbopau hakitumiki.',
+        'not-allowed'              => 'Huna ruhusa ya kubadilisha uhamisho huu.',
         'no-moves'                 => 'Shughuli hii haina mienendo.',
         'no-return-quantities'     => 'Hakuna idadi za kurejesha.',
     ],

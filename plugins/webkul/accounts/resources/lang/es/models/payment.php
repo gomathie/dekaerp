@@ -3,6 +3,8 @@
 return [
     'title'          => 'Pago',
 
+    'delete-refused' => 'Solo se puede eliminar un pago en borrador. Cancele o restablezca este pago en su lugar.',
+
     'log-attributes' => [
         'date'              => 'Fecha',
         'payment-type'      => 'Tipo de pago',

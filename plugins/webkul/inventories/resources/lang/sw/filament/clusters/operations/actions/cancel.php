@@ -1,5 +1,6 @@
 <?php
 
 return [
-    'label' => 'Ghairi',
+    'label'       => 'Ghairi',
+    'not-allowed' => 'Huna ruhusa ya kughairi uhamisho huu.',
 ];

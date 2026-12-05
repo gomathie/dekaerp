@@ -2,6 +2,7 @@
 
 return [
     'label'             => 'Validate',
+    'not-allowed'       => 'You do not have permission to validate this transfer.',
     'modal-heading'     => 'Create Back Order?',
     'modal-description' => 'Create a backorder if the remaining products will be processed later. If not, do not generate a backorder.',
 

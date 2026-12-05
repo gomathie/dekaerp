@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
 use Webkul\Account\Database\Factories\MoveFactory;
@@ -526,6 +527,19 @@ class Move extends Model implements Sortable
     /**
      * Bootstrap any application services.
      */
+    /**
+     * UF-039 (upstream #1726): a posted entry may not be deleted, by any
+     * path; reset it to draft first. Invoices and bills already hid Delete
+     * when posted, manual journal entries did not. Read from the stored
+     * state, so an unsaved change cannot pass.
+     */
+    public function isDeletable(): bool
+    {
+        $state = $this->getRawOriginal('state');
+
+        return ($state instanceof MoveState ? $state->value : $state) !== MoveState::POSTED->value;
+    }
+
     protected static function boot()
     {
         parent::boot();
@@ -574,6 +588,15 @@ class Move extends Model implements Sortable
 
         static::deleting(function ($move) {
             app(PeriodLock::class)->assertMoveDeletable($move);
+
+            // UF-039, after the lock check so a locked month keeps its own
+            // message. A posted entry is part of the books: deleting it
+            // removed amounts already reported. Reset it to draft first.
+            if (! $move->isDeletable()) {
+                throw ValidationException::withMessages([
+                    'state' => __('accounts::models/move.delete-refused'),
+                ]);
+            }
 
             // After the lock check, so a refused delete tells nobody. Sales
             // reads the order links here: the delete cascades them away, and

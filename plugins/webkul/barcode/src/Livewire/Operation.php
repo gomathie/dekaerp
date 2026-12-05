@@ -201,6 +201,20 @@ class Operation extends Component
         }
 
         $moveLine = MoveLine::query()->findOrFail($this->editingMoveLineId);
+
+        // editingMoveLineId is a public property, so a hand-made request can
+        // name a line of another transfer; and saving a line writes its lot
+        // and locations, which needs the same right as validating (UF-040).
+        abort_unless((int) $moveLine->operation_id === (int) $this->operation->id, 404);
+
+        if (! $this->operation->mayBeProcessedBy(auth()->user())) {
+            $this->notice = __('barcode::app.actions.not-allowed');
+            $this->dispatchNativeFeedback($this->notice, false, 'long');
+            $this->discardMoveLineEdit();
+
+            return;
+        }
+
         $quantity = min((float) $moveLine->qty, max(0, (float) ($this->countedMoveLineQuantities[$moveLine->id] ?? 0)));
 
         $this->countedMoveLineQuantities[$moveLine->id] = $quantity;
@@ -215,6 +229,16 @@ class Operation extends Component
 
     public function executeAction(string $action, bool $cancelBackOrder = false): void
     {
+        // UF-040: this screen validated and cancelled for anyone who could
+        // open it. The buttons are hidden by the same rule; a Livewire call
+        // can still be sent by hand, so it is asked again here.
+        if (! $this->operation->mayBeProcessedBy(auth()->user())) {
+            $this->notice = __('barcode::app.actions.not-allowed');
+            $this->dispatchNativeFeedback($this->notice, false, 'long');
+
+            return;
+        }
+
         try {
             $this->operation = $this->executeOperationAction($this->operation, $action, $cancelBackOrder);
             $this->notice = __('barcode::app.actions.completed');
@@ -379,6 +403,10 @@ class Operation extends Component
     private function availableActions(InventoryOperation $operation): array
     {
         if (in_array($operation->state, [OperationState::DONE, OperationState::CANCELED], true)) {
+            return [];
+        }
+
+        if (! $operation->mayBeProcessedBy(auth()->user())) {
             return [];
         }
 

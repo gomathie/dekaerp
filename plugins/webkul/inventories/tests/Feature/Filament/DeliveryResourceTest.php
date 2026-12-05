@@ -221,8 +221,11 @@ it('offers the return action only once the delivery is done', function () {
         ->assertActionHidden(OperationActions\CancelAction::class);
 });
 
+/**
+ * Granted update since UF-040 (2026-12-05): cancelling a transfer needs it.
+ */
 it('cancels a delivery through the cancel action', function () {
-    FilamentHelper::actingAs(['view_any_inventory_delivery', 'view_inventory_delivery']);
+    FilamentHelper::actingAs(['view_any_inventory_delivery', 'view_inventory_delivery', 'update_inventory_delivery']);
 
     $delivery = InventoryHelper::delivery($this->warehouse, [[$this->product, 5]]);
 

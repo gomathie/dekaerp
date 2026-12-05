@@ -57,11 +57,13 @@ class ValidateAction extends Action
                     cancelBackOrder: $record->operationType->create_backorder === CreateBackorder::NEVER,
                 );
             })
+            // UF-040: hidden only by state, a view-only user could receive
+            // or ship goods. The same rule is asked again before executing.
             ->hidden(function (Operation $record) {
                 return in_array($record->state, [
                     OperationState::DONE,
                     OperationState::CANCELED,
-                ]);
+                ]) || ! $record->mayBeProcessedBy(auth()->user());
             });
     }
 
@@ -82,6 +84,17 @@ class ValidateAction extends Action
 
     private function executeDoneTransfer(Operation $record, Component $livewire, bool $cancelBackOrder = false): void
     {
+        if (! $record->mayBeProcessedBy(auth()->user())) {
+            Notification::make()
+                ->danger()
+                ->body(__('inventories::filament/clusters/operations/actions/validate.not-allowed'))
+                ->send();
+
+            $livewire->unmountAction();
+
+            $this->halt(shouldRollBackDatabaseTransaction: true);
+        }
+
         try {
             InventoryFacade::completeTransfer($record, $cancelBackOrder);
 

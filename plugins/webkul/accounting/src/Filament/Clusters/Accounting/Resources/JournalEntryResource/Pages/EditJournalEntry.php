@@ -75,7 +75,8 @@ class EditJournalEntry extends EditRecord
             BaseActions\CancelAction::make()->visible(fn ($record): bool => ! Expense::ownsMove($record)),
             BaseActions\ReverseAction::make()->hidden(fn ($record): bool => Expense::ownsMove($record)),
             BaseActions\ResetToDraftAction::make()->hidden(fn ($record): bool => Expense::ownsMove($record)),
-            DeleteAction::make()->visible(fn ($record): bool => ! Expense::ownsMove($record)),
+            // UF-039: posted entries are refused by Move too; hide the button.
+            DeleteAction::make()->visible(fn ($record): bool => $record->isDeletable() && ! Expense::ownsMove($record)),
         ];
     }
 

@@ -3,6 +3,8 @@
 return [
     'title'          => 'Hati',
 
+    'delete-refused' => 'Ingizo lililochapishwa haliwezi kufutwa. Lirudishe kuwa rasimu kwanza.',
+
     'titles'         => [
         'invoice'     => 'Ankara',
         'credit-note' => 'Hati ya mkopo',

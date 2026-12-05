@@ -21,6 +21,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Webkul\Account\Enums\MoveType;
+use Webkul\Account\Models\Expense;
 use Webkul\Accounting\Filament\Clusters\Accounting\Resources\JournalEntryResource;
 use Webkul\Accounting\Filament\Clusters\Customers\Resources\InvoiceResource;
 use Webkul\Accounting\Filament\Clusters\Vendors\Resources\BillResource;
@@ -163,7 +164,9 @@ class JournalEntriesTable
 
                             return JournalEntryResource::getUrl('edit', ['record' => $record]);
                         }),
+                    // UF-039: the same rule as the view and edit pages.
                     DeleteAction::make()
+                        ->visible(fn (Model $record): bool => $record->isDeletable() && ! Expense::ownsMove($record))
                         ->successNotification(
                             Notification::make()
                                 ->success()
@@ -175,6 +178,8 @@ class JournalEntriesTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        // UF-039: skips posted and expense entries, Super Admin included.
+                        ->authorizeIndividualRecords(fn (Model $record): bool => $record->isDeletable() && ! Expense::ownsMove($record) && (auth()->user()?->can('delete', $record) ?? false))
                         ->successNotification(
                             Notification::make()
                                 ->success()

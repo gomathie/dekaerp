@@ -10,6 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.47 — 2026-12-05
+
+### Fixes
+
+- [Security] **Validating or cancelling a receipt, delivery or transfer needs the right to change it.** People who can only view transfers no longer see Validate or Cancel, on the transfer page or on the barcode scanner.
+- **Payments that are confirmed or paid can no longer be deleted.** Only a draft payment can be deleted; cancel or reset a payment instead, so an invoice never shows as paid with no payment behind it.
+- **Posted journal entries can no longer be deleted.** Reset an entry to draft first.
+
 # CHANGELOG — v1.18.46 — 2026-12-05
 
 ### Fixes

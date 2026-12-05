@@ -1,5 +1,6 @@
 <?php
 
 return [
-    'label' => 'Cancelar',
+    'label'       => 'Cancelar',
+    'not-allowed' => 'No tienes permiso para cancelar esta transferencia.',
 ];

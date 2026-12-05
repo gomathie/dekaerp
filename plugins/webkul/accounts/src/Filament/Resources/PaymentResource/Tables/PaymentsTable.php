@@ -288,7 +288,9 @@ class PaymentsTable
                 ActivityTableAction::make(),
                 ViewAction::make(),
                 EditAction::make(),
+                // UF-038: a Super Admin passes the policy, so ask the rule here too.
                 DeleteAction::make()
+                    ->visible(fn (Payment $record): bool => $record->isDeletable())
                     ->successNotification(
                         Notification::make()
                             ->success()
@@ -299,6 +301,8 @@ class PaymentsTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        // UF-038: skips any payment that is not a draft, Super Admin included.
+                        ->authorizeIndividualRecords(fn (Payment $record): bool => $record->isDeletable() && (auth()->user()?->can('delete', $record) ?? false))
                         ->successNotification(
                             Notification::make()
                                 ->success()

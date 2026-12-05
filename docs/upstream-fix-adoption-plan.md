@@ -1361,6 +1361,10 @@ show Delete in every state. The journal entry and its reconciliation stay
 (`origin_payment_id` is null-on-delete), so the invoice stays paid with no
 payment record. **Decision:** allow deleting draft payments only, in the
 policy (one rule) and the API.
+**Fixed 2026-12-05 (v1.18.47, hotfix):** `Payment::isDeletable()` (draft
+only) in the three payment policies, the Delete buttons, the bulk delete
+and a `deleting` hook (a Super Admin skips policies). There is no payment
+API. Test: accounts `Workflows/PaymentDeleteTest`.
 
 ### UF-039 - Posted manual journal entries can be deleted (upstream #1726)
 
@@ -1370,6 +1374,10 @@ entries (`JournalEntryResource`) do not: Delete is hidden only for expense
 entries, and `Move`'s deleting hook refuses only a locked month.
 **Decision:** refuse deleting any posted move in `Move`'s deleting hook,
 so no path can do it; reset to draft first.
+**Fixed 2026-12-05 (v1.18.47, hotfix):** `Move::isDeletable()` in the
+deleting hook (after the period-lock check) and on the journal entry
+Delete buttons and bulk delete. Test: accounts
+`Workflows/PostedEntryDeleteTest`.
 
 ### UF-040 - Validate on a transfer needs no edit right (upstream #1789, #1776)
 
@@ -1379,6 +1387,12 @@ pages and is hidden only by state, so a view-only user can ship or receive
 goods. The barcode Livewire screens check no permission before validating.
 **Decision:** require the operation's update permission in the action and
 in the barcode screens, and in the workflow service for other paths.
+**Fixed 2026-12-05 (v1.18.47, hotfix):** `Operation::mayBeProcessedBy()`
+on Validate and Cancel (pages and barcode screen). Not in the workflow
+service: jobs and other plugins (Goods received, order from invoice)
+complete transfers with no user and repeat their own checks; the API
+already authorizes `update`. Test: inventories
+`Workflows/TransferPermissionTest`.
 
 ### UF-041 - Other upstream issues 2026-11-28 to 2026-12-04, not yet checked
 

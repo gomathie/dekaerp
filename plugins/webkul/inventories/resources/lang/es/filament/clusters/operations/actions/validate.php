@@ -2,6 +2,7 @@
 
 return [
     'label'             => 'Validar',
+    'not-allowed'       => 'No tienes permiso para validar esta transferencia.',
     'modal-heading'     => '¿Crear pedido pendiente?',
     'modal-description' => 'Cree un pedido pendiente si los productos restantes se procesarán más adelante. De lo contrario, no genere un pedido pendiente.',
 
