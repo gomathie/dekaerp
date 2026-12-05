@@ -311,7 +311,7 @@ Current architecture:
 Plugin architecture: `plugins/webkul/<plugin>/`, each a `PackageServiceProvider` plus a Filament `Plugin` class, registered in `bootstrap/providers.php` and autoloaded via `wikimedia/composer-merge-plugin`. Multi-company scoping through `BelongsToCompany` → `CompanyScope` + `CompanyContext`. See "DEKA ERP — PROJECT MEMORY" at the end of this file.
 
 Current task:
-Logistics plugin (branch `feature/logistics`). The plan and status board live in `docs/logistics-plan.md`.
+Logistics plugin (branch `feature/logistics`). The plan and status board live in `docs/planned/08-logistics-plan.md`.
 
 Project conventions:
 Follow sibling files. Standing instructions are in `docs/agent-reminders.md`. The user commits manually.
@@ -326,7 +326,7 @@ Authentication:
 Filament admin panel (`users`) with Shield roles and permissions (global roles, `permission.teams = false`); customer portal on the `customer` guard (`Partner`); API via Sanctum tokens with read/write abilities (`docs/api-access.md`).
 
 External services / APIs:
-Sentry, Supabase, Laravel Cloud, S3-compatible storage. Future telematics integration: PILOT (see `docs/logistics-plan.md`).
+Sentry, Supabase, Laravel Cloud, S3-compatible storage. Future telematics integration: PILOT (see `docs/planned/08-logistics-plan.md`).
 
 Development documentation:
 Use Laravel Boost's `search-docs` first for Laravel ecosystem questions when it
@@ -1531,6 +1531,28 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Customer messages, 2026-12-05 (HiTrace, user; `customer-messages`
+  plugin, `docs/change-log.md`): bulk SMS and email to a company's own
+  customers, every rule in `CustomerMessage\Services\MessageSender`,
+  `MessageAudience` and `OptOuts`.
+  - A customer who said no is skipped, unless the message is marked an
+    important notice; the sender's id is stored (`important_by_id`) and
+    that email has no unsubscribe link. Do not drop the record of who
+    marked it, or let a notice skip the warning.
+  - SMS goes only through the company's own provider (`CompanySms`,
+    HiTrace: mNotify). No provider: refused before anything is sent.
+    Never fall back to DEKA's MSG91.
+  - Audiences are the company's own contacts only, re-checked on send;
+    a foreign contact id is refused (`no-customers`), never dropped
+    silently into another company's list.
+  - Status and counts are query updates, not model saves: the send job
+    has no user, and the read-only guard would refuse a scheduled
+    message of a company whose trial then ended. Scheduled to sending is
+    a conditional update, so the message is started once.
+  - The unsubscribe link is signed; opening it (GET) only shows a button,
+    because mail scanners open links. Only the POST records the opt-out.
+  - Tests: customer-messages `SendingTest`, `UnsubscribeTest`, `AccessTest`.
+
 • Create-company modules, 2026-12-05 (demo items, U124): the module boxes
   start with every installed module ticked, and choosing a plan ticks
   exactly its modules (`BillingCompanyContributions::planPluginIds()`).
@@ -1998,7 +2020,7 @@ log named):
     failed with "550-From header sender domain not verified" for every tenant
     address (Sentry 158147606). The author is still the From **name**.
   - Tests: `chatter/tests/Feature/MailSenderTest.php`.
-  - *Protected decision (user decision D16, 2026-11-11; `docs/logistics-plan.md`
+  - *Protected decision (user decision D16, 2026-11-11; `docs/planned/08-logistics-plan.md`
     §6a):* a Super Admin may give a company its own SMTP and SMS provider.
     Once set, all of that company's mail and SMS use it, chosen by
     the **record's** company. The From is then that company's configured
@@ -2555,7 +2577,7 @@ log named):
     Confirm a dialog. Tests: accounts `InvoiceResourceTest` "posts a
     back-dated foreign invoice at the latest rate when that is chosen".
 
-• Customer page shipments, 2026-11-10 (`docs/logistics-plan.md`, WP-9b, D11):
+• Customer page shipments, 2026-11-10 (`docs/planned/08-logistics-plan.md`, WP-9b, D11):
   - The customer infolist tab is `PartnerSchemaRegistry` slot `tabs.append`.
     Do not add a relation-manager slot, and do not edit `PartnerResource` or
     add `Partner::shipments()`. Logistics is optional; a core model must not
@@ -3200,7 +3222,7 @@ REFERENCES
   Attendance, module dashboards, Company Admin, SaaS administration (merged:
   its remainder is CR-10 in docs/planned/01-comprehensive-review-plan.md),
   agent review 2026-11-11, Harness² assessment.
-• docs/logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
+• docs/planned/08-logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
   packages, handoff log.
 • docs/completed/unified-product-resource-plan.md — cross-plugin product-resource plan.
 • docs/completed/landing-page-brief.md — public landing-page scope and constraints.

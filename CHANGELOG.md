@@ -10,6 +10,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Features
+
+- **Messages to your customers.** Send greetings, notices or news by SMS and email to one customer, a tag, chosen customers or everyone, now or at a set time. Messages use the customer's name and your company name, and you can send yourself a test first. Customers can stop your messages from a link in the email or by asking you; an important notice (a closure, a change of address) still reaches them, with your name recorded. SMS goes through your company's own SMS account. Switch it on under Messages settings.
+
 # CHANGELOG — v1.18.44 — 2026-12-05
 
 ### Improvements

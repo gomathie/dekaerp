@@ -1,5 +1,47 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-05, Customer messages plugin (HiTrace; unreleased)
+
+HiTrace asked to send greetings and notices to their customers by SMS
+(their own mNotify account) and email. User: "mockup is fine, build it";
+opt-out with an important-notice toggle; an SMS spam warning; icon-only
+secondary buttons with tooltips.
+
+- **Why:** no way to message many customers at once; HiTrace used a
+  separate tool. Opt-out and the spam warning were asked for so that
+  marketing does not reach people who said no, while a real notice still
+  can.
+- **How:** new plugin `plugins/webkul/customer-messages` (version 1.0.0),
+  four migrations listed in `hasMigrations`, per-company switch in
+  `customer_messages_company_settings` (never the shared settings store),
+  Shield resource and settings page permissions.
+  - `MessageSender`: schedule, send now, test to self (5 per 10 min),
+    cancel back to draft, `startDue()` from the minute command, steps
+    queued per message; status written by query updates (the job has no
+    user and the read-only guard refuses no-user model saves).
+  - `MessageAudience`: one customer, picked, tag, all; the company's own
+    contacts only, re-checked on send.
+  - `OptOuts`: staff or signed link; important notice bypasses it and
+    records `important_by_id`. Unsubscribe GET shows a button, POST opts out.
+  - SMS only through `CompanySms` (company provider, numbers made
+    international from the company country); email through
+    `CompanyMailer`, body escaped, `{name}` and `{company}` placeholders.
+  - Contact page: Send message, Stop/Allow messages, recent messages tab
+    (`PartnerContributions`, through the partners schema registry).
+  - Translations: en, fr, es, pt_BR, ar, ru, sw.
+- **Benefit:** HiTrace can send seasonal greetings and service notices
+  from DEKA, through their own SMS account, with opt-outs honoured.
+- **Trade-off / risk:** SMS cost is the company's; the spam warning and
+  opt-out reduce, but do not prevent, misuse. No delivery receipts from
+  the SMS provider yet (sent means accepted by the provider).
+- **Verification actually run** (Sail, `aureuserp_testing_claude13`):
+  `CustomerMessageFeature` 28 passed (75 assertions); support
+  `Plugins/MigrationRegistrationTest` 2 passed; `translations:check
+  --plugin=customer-messages` 6/6 PASS; `php -l` on all 14 locale files;
+  Pint clean. No browser check yet.
+- **Rollback:** uninstall the plugin from the Plugins page (drops its four
+  tables), or leave it installed and switched off per company.
+
 ## 2026-12-05, create-company form for the investor demo: plan modules kept, modules ticked, trial days (v1.18.44 hotfix)
 
 Plan #1 demo items (user: "do the demo items before the 17th"); U123, U124,

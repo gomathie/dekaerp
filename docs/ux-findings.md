@@ -465,3 +465,9 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U125 | Choosing Zambia or DRC as the country left the currency on USD (as U21 for Ghana) | Same proposal as U21: fill the currency from the country while it was not touched by hand | S | Not a bug (2026-12-05): production has Zambia → ZMW and DRC → CDF, both active, and the form sets it after the server round trip, as U21. The scripted check read the field too early |
 | U126 | A Super Admin who switches to a new company sees Purchase, Logistics and Employees in the menu although the company was not given them; staff cannot tell from the menu what the client sees | Show staff the client's own menu, or mark modules the company does not have | M | Open |
 | U127 | New companies created from the form had no chart of accounts, journals or taxes, so they could not invoice, and nothing on screen said so | Fixed at the root (company events reached no plugin, see change log 2026-12-03). The company page could still show "Accounting not set up" when a company has no journals | S | Root cause fixed; prompt open |
+
+## Icon-only buttons (user, 2026-12-05, while building Customer messages)
+
+| # | Finding | Proposal | Size | State |
+|---|---|---|---|---|
+| U128 | Record pages carry rows of long text buttons (Send test, Stop schedule, Stop messages), which crowd the header on a phone and push the main action off the screen | Secondary actions as icon-only buttons with a hover/long-press tooltip, the main action keeps its label (user: "make the app clean and simple to use, adapt it where needed"). Done in the Customer messages screens; apply app-wide as its own change | M | Open (app-wide) |

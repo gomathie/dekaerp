@@ -748,7 +748,7 @@ third option exists.
 
 **Per-company setting.** Correct in principle for a multi-tenant product, and the
 plugin already has the pattern for it (`logistics_company_settings`, per
-`docs/logistics-plan.md`). It is real work: a setting, a resolution point in
+`docs/planned/08-logistics-plan.md`). It is real work: a setting, a resolution point in
 `Bouncer`, and a decision about what happens to users whose explicit permission
 disagrees with their company's default. Worth scoping separately rather than
 bolting on.

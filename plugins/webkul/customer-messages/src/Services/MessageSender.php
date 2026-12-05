@@ -392,10 +392,10 @@ class MessageSender
                         $email = filter_var((string) $partner->email, FILTER_VALIDATE_EMAIL) ?: null;
 
                         $rows[] = $this->row($message, $partner, Channel::Email, $email, match (true) {
-                            $skippedBecauseNo   => 'opted-out',
+                            $skippedBecauseNo      => 'opted-out',
                             blank($partner->email) => 'no-email',
-                            $email === null     => 'invalid-email',
-                            default             => null,
+                            $email === null        => 'invalid-email',
+                            default                => null,
                         });
                     }
                 }

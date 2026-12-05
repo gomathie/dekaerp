@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Webkul\CustomerMessage\Models\Recipient;
@@ -33,7 +34,7 @@ it('shows a button and does not unsubscribe when the link is opened', function (
 });
 
 it('records the opt-out when the customer presses the button', function () {
-    $this->withoutMiddleware(Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
+    $this->withoutMiddleware(ValidateCsrfToken::class)
         ->post(URL::signedRoute('customer-messages.unsubscribe.store', ['recipient' => $this->recipient->id], absolute: false))
         ->assertOk();
 

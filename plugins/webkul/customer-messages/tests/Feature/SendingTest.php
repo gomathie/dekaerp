@@ -8,15 +8,16 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Webkul\CustomerMessage\Enums\Audience;
 use Webkul\CustomerMessage\Enums\MessageStatus;
-use Webkul\CustomerMessage\Enums\RecipientStatus;
 use Webkul\CustomerMessage\Mail\CustomerMessageMail;
-use Webkul\CustomerMessage\Models\Message;
 use Webkul\CustomerMessage\Models\Recipient;
+use Webkul\CustomerMessage\Services\CompanyProvisioner;
 use Webkul\CustomerMessage\Services\MessageAudience;
 use Webkul\CustomerMessage\Services\MessageSender;
 use Webkul\CustomerMessage\Services\OptOuts;
 use Webkul\CustomerMessage\Support\PhoneNumbers;
+use Webkul\Partner\Models\Partner;
 use Webkul\Partner\Models\Tag;
+use Webkul\Support\Models\Country;
 
 require_once __DIR__.'/../Helpers/CustomerMessageHelper.php';
 
@@ -69,7 +70,7 @@ it('refuses SMS when the company has no SMS account of its own', function () {
 });
 
 it('sends SMS through the company provider and turns a local number into an international one', function () {
-    $this->company->forceFill(['country_id' => \Webkul\Support\Models\Country::query()->where('phone_code', '233')->value('id')])->saveQuietly();
+    $this->company->forceFill(['country_id' => Country::query()->where('phone_code', '233')->value('id')])->saveQuietly();
     CustomerMessageHelper::smsProvider($this->company);
     Http::fake(['https://api.mnotify.com/*' => Http::response(['status' => 'success', 'code' => '2000', 'summary' => ['international_dropped' => 0]], 200)]);
 
@@ -122,7 +123,7 @@ it('reaches only the company\'s own contacts for a tag', function () {
     $tag = Tag::withoutGlobalScopes()->create(['name' => 'VIP '.uniqid(), 'company_id' => $this->company->id]);
 
     $own = CustomerMessageHelper::customer($this->company);
-    $foreign = Webkul\Partner\Models\Partner::withoutGlobalScopes()->create([
+    $foreign = Partner::withoutGlobalScopes()->create([
         'account_type' => 'individual',
         'name'         => 'Other company customer',
         'email'        => 'other@example.test',
@@ -140,7 +141,7 @@ it('reaches only the company\'s own contacts for a tag', function () {
 
 it('does not send to another company\'s contact named by id', function () {
     $other = CustomerMessageHelper::company();
-    $foreign = Webkul\Partner\Models\Partner::withoutGlobalScopes()->create([
+    $foreign = Partner::withoutGlobalScopes()->create([
         'account_type' => 'individual',
         'name'         => 'Other company customer',
         'email'        => 'other@example.test',
@@ -207,7 +208,7 @@ it('holds a message that is sending when the company switches messages off', fun
     $message = CustomerMessageHelper::message($this->company, ['partner_ids' => [$customer->id]]);
     $this->sender->schedule($message, now()->addMinute(), $this->user);
 
-    app(Webkul\CustomerMessage\Services\CompanyProvisioner::class)->disable($this->company);
+    app(CompanyProvisioner::class)->disable($this->company);
     $this->travel(2)->minutes();
     $this->sender->startDue();
 
