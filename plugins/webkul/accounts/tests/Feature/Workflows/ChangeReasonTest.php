@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\URL;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Facades\Account as AccountFacade;
+use Webkul\Account\Filament\Resources\InvoiceResource\Actions\CancelAction as InvoiceCancelAction;
 use Webkul\Account\Filament\Resources\InvoiceResource\Actions\ResetToDraftAction as InvoiceResetToDraftAction;
 use Webkul\Account\Filament\Resources\PaymentResource\Actions\ResetToDraftAction as PaymentResetToDraftAction;
 use Webkul\Account\Models\Move;
@@ -90,6 +91,59 @@ it('needs no reason for a draft or an already cancelled document', function () {
 
     expect(AccountFacade::cancelMove($draft->refresh())->state)->toBe(MoveState::CANCEL)
         ->and(AccountFacade::resetToDraftMove($draft->refresh())->state)->toBe(MoveState::DRAFT);
+});
+
+/**
+ * UX finding 2026-12-04: cancelling a posted invoice took two steps, Reset to
+ * draft and then Cancel. Cancel now does it in one, with a reason, but never
+ * on a document with a payment or credit applied: the match would be left on
+ * cancelled lines and the money would look spent.
+ */
+it('cancels a posted invoice in one step and keeps the reason', function () {
+    $posted = AccountHelper::post(changeReasonInvoice());
+
+    AccountFacade::cancelMove($posted->refresh(), 'Customer ordered twice');
+
+    $body = Message::query()->withoutGlobalScopes()->where('messageable_id', $posted->id)
+        ->where('body', 'like', '%Customer ordered twice%')->value('body');
+
+    expect($posted->refresh()->state)->toBe(MoveState::CANCEL)
+        ->and($body)->toContain('Cancelled. Reason:');
+});
+
+it('refuses to cancel a posted invoice without a reason', function () {
+    $posted = AccountHelper::post(changeReasonInvoice());
+
+    expect(fn () => AccountFacade::cancelMove($posted->refresh(), ''))
+        ->toThrow(Exception::class, 'Give a reason for changing a confirmed document.');
+
+    expect($posted->refresh()->state)->toBe(MoveState::POSTED);
+});
+
+it('refuses to cancel a posted invoice that has a payment applied', function () {
+    $posted = AccountHelper::post(changeReasonInvoice());
+
+    AccountHelper::pay($posted->refresh(), 200);
+
+    expect(fn () => AccountFacade::cancelMove($posted->refresh(), 'Customer ordered twice'))
+        ->toThrow(Exception::class, 'This document has a payment or credit applied, so it cannot be cancelled.');
+
+    expect($posted->refresh()->state)->toBe(MoveState::POSTED);
+});
+
+it('offers Cancel on a posted invoice, asking why, and closes with Close', function () {
+    $posted = AccountHelper::post(changeReasonInvoice())->refresh();
+    $draft = changeReasonInvoice()->refresh();
+
+    $onPosted = InvoiceCancelAction::make()->record($posted);
+    $onDraft = InvoiceCancelAction::make()->record($draft);
+
+    expect($onPosted->isVisible())->toBeTrue()
+        ->and($onPosted->getModalHeading())->toBe(__('accounts::filament/resources/invoice/actions/cancel-action.modal.heading'))
+        ->and($onPosted->getModalCancelActionLabel())->toBe(__('filament-actions::view.single.modal.actions.close.label'))
+        // A draft still cancels with one click, no dialog.
+        ->and($onDraft->isVisible())->toBeTrue()
+        ->and($onDraft->shouldOpenModal())->toBeFalse();
 });
 
 it('closes the reset dialog with Close, not Cancel', function () {

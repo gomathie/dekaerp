@@ -38,6 +38,14 @@ class MoveWorkflow
 
         $this->assertReasonGiven($move, $reason);
 
+        // A posted document can be cancelled in one step (UX finding,
+        // 2026-12-04), but not one with a payment or credit applied: the
+        // match would stay on cancelled lines and the money would look spent.
+        // Removing payments is a deliberate step, never a side effect.
+        if ($wasPosted && $this->hasAppliedPayments($move)) {
+            throw new Exception(__('accounts::account-manager.change-reason.cancel-has-payments'));
+        }
+
         $move->state = MoveState::CANCEL;
 
         $move->save();
@@ -455,6 +463,24 @@ class MoveWorkflow
      *
      * @throws Exception
      */
+    /**
+     * Whether any line of the document is matched with a payment, a credit
+     * note or another entry. Read past the global scopes by the document's
+     * own line ids, so the answer does not depend on who is looking.
+     */
+    public function hasAppliedPayments(AccountMove $move): bool
+    {
+        $lineIds = MoveLine::withoutGlobalScopes()->where('move_id', $move->getKey())->pluck('id');
+
+        if ($lineIds->isEmpty()) {
+            return false;
+        }
+
+        return PartialReconcile::withoutGlobalScopes()
+            ->where(fn ($query) => $query->whereIn('debit_move_id', $lineIds)->orWhereIn('credit_move_id', $lineIds))
+            ->exists();
+    }
+
     protected function assertReasonGiven(AccountMove $move, ?string $reason): void
     {
         if ($move->state === MoveState::POSTED && trim((string) $reason) === '') {

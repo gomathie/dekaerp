@@ -9,6 +9,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Group;
@@ -22,6 +23,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\HtmlString;
 use Webkul\Account\Enums\CommunicationStandard;
 use Webkul\Account\Enums\CommunicationType;
 use Webkul\Account\Enums\JournalType;
@@ -148,6 +151,11 @@ class InvoiceForm
 
                                                     InvoiceResource::afterCurrencyUpdated($set, $get, $currencyId, $current, $livewire);
                                                 }
+
+                                                // "Change" was for the previous customer.
+                                                if ($livewire instanceof CreateInvoice) {
+                                                    $livewire->changingSaleCurrency = false;
+                                                }
                                             })
                                             ->disabled(fn ($record) => in_array($record?->state, [MoveState::POSTED, MoveState::CANCEL])),
                                         /*
@@ -246,20 +254,66 @@ class InvoiceForm
                                                     )
                                                     ->disabled(fn ($record) => in_array($record?->state, [MoveState::POSTED, MoveState::CANCEL])),
 
+                                                /*
+                                                 * The customer's own currency (screen 3, user
+                                                 * 2026-12-05): nothing to ask, and "Change" brings the
+                                                 * chips back for a one-off sale in another currency.
+                                                 */
+                                                TextEntry::make('sale_currency_contact')
+                                                    ->label(__('accounts::filament/resources/invoice.form.section.general.fields.currency'))
+                                                    // "[USD] This customer's currency" on one line (user,
+                                                    // 2026-12-05). Both values are escaped by Blade.
+                                                    ->state(fn (Get $get): ?HtmlString => ($code = static::saleCurrencyOptions((int) ($get('company_id') ?: current_company_id()))[(int) $get('currency_id')] ?? null)
+                                                        ? new HtmlString(Blade::render(
+                                                            '<div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap"><x-filament::badge color="primary" size="lg">{{ $code }}</x-filament::badge><span style="font-size:.875rem;opacity:.75">{{ $note }}</span></div>',
+                                                            ['code' => $code, 'note' => __('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.contact-currency')],
+                                                        ))
+                                                        : null)
+                                                    ->visible(fn (Get $get, $livewire): bool => static::showsContactCurrency($get, $livewire))
+                                                    ->hintIcon('heroicon-o-information-circle', tooltip: __('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.contact-currency-tooltip'))
+                                                    ->hintAction(
+                                                        Action::make('changeSaleCurrency')
+                                                            ->label(__('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.change-currency'))
+                                                            ->link()
+                                                            ->action(function (Set $set, $livewire): void {
+                                                                if (! $livewire instanceof CreateInvoice) {
+                                                                    return;
+                                                                }
+
+                                                                $livewire->changeSaleCurrency();
+                                                                $set('sale_currency_chip', null);
+                                                            })
+                                                    ),
+                                                /*
+                                                 * Nothing is preselected and a choice is required (screen
+                                                 * 1, user 2026-12-05): with the company currency already
+                                                 * chosen, a USD sale slipped through as ZMW whenever
+                                                 * nobody looked. Do not bring the preselection back.
+                                                 */
                                                 ToggleButtons::make('sale_currency_chip')
                                                     ->label(__('accounts::filament/resources/invoice.form.section.general.fields.currency'))
-                                                    ->options(fn (Get $get): array => static::saleCurrencyOptions((int) ($get('company_id') ?: current_company_id())))
+                                                    // The customer's last used currency is tagged, never
+                                                    // chosen (user 2026-12-05: "marked, still asked").
+                                                    ->options(fn (Get $get): array => static::saleCurrencyChipOptions(
+                                                        $get('partner_id') ? (int) $get('partner_id') : null,
+                                                        (int) ($get('company_id') ?: current_company_id()),
+                                                    ))
+                                                    ->hintIcon('heroicon-o-information-circle', tooltip: __('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.chips-tooltip'))
                                                     ->inline()
                                                     ->live()
+                                                    ->required()
+                                                    ->validationMessages(['required' => __('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.choose-first')])
                                                     ->dehydrated(false)
+                                                    // The kept rate, else the question while nothing is chosen.
                                                     ->helperText(fn (Get $get, $livewire, $record): ?string => app(SaleCurrencyQuestion::class)->keptRateText(
                                                         (int) $get('currency_id') ?: null,
                                                         static::documentCompany((int) ($get('company_id') ?: $record?->company_id ?: current_company_id())),
                                                         $record instanceof Move ? $record : null,
                                                         $livewire instanceof CreateInvoice ? [$livewire->saleCurrencyId, $livewire->saleCurrencyRate] : null,
-                                                    ))
+                                                    ) ?? (blank($get('sale_currency_chip'))
+                                                        ? __('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.which')
+                                                        : null))
                                                     ->visible(fn (Get $get, $livewire): bool => static::showsSaleCurrencyChips($get, $livewire))
-                                                    ->formatStateUsing(fn ($state, Get $get) => $state ?: $get('currency_id'))
                                                     ->afterStateUpdated(function (Set $set, Get $get, $state, $livewire): void {
                                                         if (! $livewire instanceof CreateInvoice || ! $state) {
                                                             return;
@@ -319,6 +373,12 @@ class InvoiceForm
                                                         $record instanceof Move ? $record : null,
                                                         $livewire instanceof CreateInvoice ? [$livewire->saleCurrencyId, $livewire->saleCurrencyRate] : null,
                                                     ))
+                                                    // One currency control on a new invoice of a company
+                                                    // that sells in several (screen 2, user 2026-12-05):
+                                                    // the chips or the customer's currency replace this
+                                                    // list, which still saves what they set.
+                                                    ->hidden(fn (Get $get, $livewire): bool => static::choosesSaleCurrency($get, $livewire))
+                                                    ->dehydratedWhenHidden()
                                                     ->disabled(fn ($record) => in_array($record?->state, [MoveState::POSTED, MoveState::CANCEL])),
                                             ])
                                             ->columns(2),
@@ -498,20 +558,56 @@ class InvoiceForm
     }
 
     /**
-     * Plan 10 D2: chips on a new customer invoice, and only while the
-     * customer has no default currency. Credit notes and bills keep the
-     * select. The rule is SaleCurrencyQuestion::shownAsChips().
+     * A new customer invoice of a company that sells in several currencies
+     * (user 2026-12-05): the chips or the customer's currency stand in for
+     * the Currency list. Credit notes and bills keep the list. The rule is
+     * SaleCurrencyQuestion::sellsInSeveralCurrencies().
+     */
+    public static function choosesSaleCurrency(Get $get, mixed $livewire): bool
+    {
+        if (! static::isNewCustomerInvoice($livewire)) {
+            return false;
+        }
+
+        $companyId = (int) ($get('company_id') ?: current_company_id());
+
+        return once(fn (): bool => app(SaleCurrencyQuestion::class)->sellsInSeveralCurrencies($companyId));
+    }
+
+    /**
+     * Plan 10 D2: chips on a new customer invoice, while the customer has no
+     * default currency or the person pressed "Change". The rule is
+     * SaleCurrencyQuestion::shownAsChips().
      */
     public static function showsSaleCurrencyChips(Get $get, mixed $livewire): bool
     {
-        if (! $livewire instanceof CreateInvoice || str_contains($livewire::getResource(), 'CreditNote')) {
+        if (! static::isNewCustomerInvoice($livewire)) {
             return false;
         }
 
         return static::chipsShownFor(
             $get('partner_id') ? (int) $get('partner_id') : null,
             (int) ($get('company_id') ?: current_company_id()),
+            $livewire->changingSaleCurrency,
         );
+    }
+
+    /** Screen 3: "USD, this customer's currency, Change". */
+    public static function showsContactCurrency(Get $get, mixed $livewire): bool
+    {
+        if (! static::isNewCustomerInvoice($livewire) || $livewire->changingSaleCurrency) {
+            return false;
+        }
+
+        $partnerId = $get('partner_id') ? (int) $get('partner_id') : null;
+        $companyId = (int) ($get('company_id') ?: current_company_id());
+
+        return once(fn (): bool => app(SaleCurrencyQuestion::class)->contactCurrency($partnerId, $companyId) !== null);
+    }
+
+    protected static function isNewCustomerInvoice(mixed $livewire): bool
+    {
+        return $livewire instanceof CreateInvoice && ! str_contains($livewire::getResource(), 'CreditNote');
     }
 
     /**
@@ -520,9 +616,27 @@ class InvoiceForm
      * currencies (Sentry DEKAERP-2D, 2026-11-30). A Livewire update is a new
      * request, so a changed customer or company is read again.
      */
-    protected static function chipsShownFor(?int $partnerId, int $companyId): bool
+    protected static function chipsShownFor(?int $partnerId, int $companyId, bool $changing): bool
     {
-        return once(fn (): bool => app(SaleCurrencyQuestion::class)->shownAsChips($partnerId, $companyId));
+        return once(fn (): bool => app(SaleCurrencyQuestion::class)->shownAsChips($partnerId, $companyId, $changing));
+    }
+
+    /**
+     * The chips, with the customer's last used currency tagged "USD · last
+     * used". Read once per request (Sentry DEKAERP-2D).
+     *
+     * @return array<int, string>
+     */
+    protected static function saleCurrencyChipOptions(?int $partnerId, int $companyId): array
+    {
+        $options = static::saleCurrencyOptions($companyId);
+        $lastUsed = once(fn (): ?int => app(SaleCurrencyQuestion::class)->lastUsedCurrency($partnerId, $companyId));
+
+        if ($lastUsed !== null && isset($options[$lastUsed])) {
+            $options[$lastUsed] = __('accounts::filament/resources/invoice/pages/create-invoice.sale-currency.last-used', ['currency' => $options[$lastUsed]]);
+        }
+
+        return $options;
     }
 
     /**

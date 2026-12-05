@@ -9,6 +9,12 @@
 - The currency chips on a new invoice offered only the company currency;
   for a company selling in USD as well, the choice must be made in the
   currency field. Worth showing the company's other active currencies.
+  *Corrected 2026-12-05:* the chips were not missing currencies; they
+  were hidden because "Ask which currency each sale is in" was off for
+  the test companies, so only the Currency list (preselected with the
+  company currency) remained. *Fixed (unreleased, 2026-12-05):* a
+  company that lists other currencies is always asked, with nothing
+  preselected; the customer's last used currency is marked on its chip.
 - A posted invoice in another currency shows no warning when the rate
   used is zero or missing (#434 was booked 1:1 with nothing on screen).
   The posting summary could refuse or warn on a rate of 0. *Fixed in
@@ -21,6 +27,9 @@
 - A new company with Inventory had no warehouse, so nothing could be
   delivered; v1.18.37 adds "Head office" by default. Nothing on the
   Inventory dashboard said why Receipts and Deliveries were empty.
+  *Fixed (unreleased, 2026-12-05):* the empty dashboard now says the
+  company has no warehouse yet, with "Create warehouse" for people who
+  may create one.
 - Cancelling a posted invoice takes two steps: Reset To Draft (with a
   reason), then Cancel. The reset dialog's own buttons are "Submit" and
   "Cancel", so "Cancel" means "close the dialog" there and "cancel the
@@ -29,7 +38,9 @@
   still offers Print & Send (checked on #434 and #435 after v1.18.39).
   *Fixed in v1.18.40:* the reset dialog (invoices and payments) now says
   "Close". *Fixed in v1.18.41:* Print & Send is hidden on a cancelled
-  invoice.
+  invoice. *Fixed (unreleased, 2026-12-05):* Cancel on a posted document
+  is one step, asking only for the reason; one with a payment or credit
+  applied is refused with a message saying to remove it first.
 
 ## Chatter on an invoice, HiTrace (2026-12-01, production note on INV-2026-00001)
 

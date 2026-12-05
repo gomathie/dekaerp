@@ -145,6 +145,7 @@ trait AsksSaleCurrency
                 $this->data['currency_id'] = $currencyId;
                 $this->saleCurrencyId = $currencyId;
                 $this->saleCurrencyRate = null;
+                $this->saleCurrencyAnswered($currencyId);
 
                 if ($currencyId === $baseId) {
                     return;
@@ -163,6 +164,9 @@ trait AsksSaleCurrency
                 }
             });
     }
+
+    /** For a page that shows the answer somewhere else too (the invoice's chips). */
+    protected function saleCurrencyAnswered(int $currencyId): void {}
 
     /**
      * "Currency and rate" reopens the same question, so a rate can be

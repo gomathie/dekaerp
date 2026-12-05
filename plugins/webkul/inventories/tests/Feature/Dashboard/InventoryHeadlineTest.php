@@ -1,7 +1,9 @@
 <?php
 
+use Livewire\Livewire;
 use Webkul\Inventory\Enums\OperationState;
 use Webkul\Inventory\Filament\Widgets\InventoryHeadlineWidget;
+use Webkul\Inventory\Filament\Widgets\OperationTypeOverviewWidget;
 use Webkul\Inventory\Models\Location;
 use Webkul\Inventory\Models\Operation;
 use Webkul\Inventory\Models\OrderPoint;
@@ -236,4 +238,37 @@ it('shows only the late receipts line to someone who may open receipts but not d
     expect($items)->toHaveCount(1)
         ->and($items[0]['label'])->toBe(trans_choice('inventories::filament/widgets/inventory-headline.late-receipts', 1, ['count' => 1]))
         ->and((string) $items[0]['url'])->toContain('activeTableView=late');
+});
+
+/**
+ * CR-6 check (2026-12-04): a company with no warehouse has no receipt or
+ * delivery types, so the Inventory dashboard was blank with no reason given.
+ * It now says why, with a Create warehouse button for someone who may create
+ * one. A company with a warehouse keeps its cards.
+ */
+it('explains an empty inventory dashboard when the company has no warehouse', function (): void {
+    $company = Company::factory()->create();
+
+    CompanyHelper::actingAsCompanyUser($company, ['page_inventory_overview', 'create_inventory_warehouse']);
+
+    expect(Warehouse::countForCompany($company->id))->toBe(0);
+
+    Livewire::test(OperationTypeOverviewWidget::class)
+        ->assertSee(__('inventories::filament/widgets/operation-type-overview-widget.empty.no-warehouse.heading'))
+        ->assertSee(__('inventories::filament/widgets/operation-type-overview-widget.empty.no-warehouse.action'));
+
+    CompanyHelper::actingAsCompanyUser($company, ['page_inventory_overview']);
+
+    Livewire::test(OperationTypeOverviewWidget::class)
+        ->assertSee(__('inventories::filament/widgets/operation-type-overview-widget.empty.no-warehouse.heading'))
+        ->assertDontSee(__('inventories::filament/widgets/operation-type-overview-widget.empty.no-warehouse.action'));
+});
+
+it('keeps the operation cards for a company with a warehouse', function (): void {
+    InventoryHelper::warehouse();
+
+    CompanyHelper::actingAsCompanyUser(InventoryHelper::company(), ['page_inventory_overview']);
+
+    Livewire::test(OperationTypeOverviewWidget::class)
+        ->assertDontSee(__('inventories::filament/widgets/operation-type-overview-widget.empty.no-warehouse.heading'));
 });

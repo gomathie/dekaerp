@@ -17,12 +17,13 @@ return [
     ],
 
     'change-reason' => [
-        'required' => 'Informe o motivo para alterar um documento confirmado.',
-        'field'    => 'Motivo da alteração',
-        'helper'   => 'Fica no histórico do documento, por exemplo "O cliente pediu 10% de desconto".',
-        'reset'    => 'Voltou para rascunho. Motivo: :reason',
-        'cancelled' => 'Cancelado. Motivo: :reason',
-        'api'      => 'Alterado pela API',
+        'required'            => 'Informe o motivo para alterar um documento confirmado.',
+        'field'               => 'Motivo da alteração',
+        'helper'              => 'Fica no histórico do documento, por exemplo "O cliente pediu 10% de desconto".',
+        'reset'               => 'Voltou para rascunho. Motivo: :reason',
+        'cancelled'           => 'Cancelado. Motivo: :reason',
+        'api'                 => 'Alterado pela API',
+        'cancel-has-payments' => 'Este documento tem um pagamento ou crédito aplicado, por isso não pode ser cancelado. Remova primeiro o pagamento ou crédito e depois cancele-o.',
     ],
 
     'lock-date' => [

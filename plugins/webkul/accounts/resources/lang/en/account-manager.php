@@ -17,12 +17,13 @@ return [
     ],
 
     'change-reason' => [
-        'required'  => 'Give a reason for changing a confirmed document.',
-        'field'     => 'Reason for the change',
-        'helper'    => 'Saved in the document history, for example "Customer asked for a 10% discount".',
-        'reset'     => 'Reset to draft. Reason: :reason',
-        'cancelled' => 'Cancelled. Reason: :reason',
-        'api'       => 'Changed through the API',
+        'required'            => 'Give a reason for changing a confirmed document.',
+        'field'               => 'Reason for the change',
+        'helper'              => 'Saved in the document history, for example "Customer asked for a 10% discount".',
+        'reset'               => 'Reset to draft. Reason: :reason',
+        'cancelled'           => 'Cancelled. Reason: :reason',
+        'api'                 => 'Changed through the API',
+        'cancel-has-payments' => 'This document has a payment or credit applied, so it cannot be cancelled. Remove the payment or credit first, then cancel it.',
     ],
 
     'lock-date' => [

@@ -4,6 +4,7 @@ namespace Webkul\Account\Filament\Resources\InvoiceResource\Actions;
 
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Livewire\Component;
 use Throwable;
@@ -27,9 +28,31 @@ class CancelAction extends Action
         $this
             ->label(__('accounts::filament/resources/invoice/actions/cancel-action.title'))
             ->color('gray')
-            ->action(function (Move $record, Component $livewire): void {
+            // One step for a posted document (UX finding, 2026-12-04): it used
+            // to need Reset to draft, then Cancel. It asks why, as reset does
+            // (A2b). MoveWorkflow::cancel() refuses a blank reason and a
+            // document with a payment or credit applied.
+            ->schema(fn (Move $record): array => $record->state === MoveState::POSTED ? [
+                Textarea::make('reason')
+                    ->label(__('accounts::account-manager.change-reason.field'))
+                    ->helperText(__('accounts::account-manager.change-reason.helper'))
+                    ->required()
+                    ->maxLength(500)
+                    ->rows(3),
+            ] : [])
+            ->modalHeading(fn (Move $record): ?string => $record->state === MoveState::POSTED
+                ? __('accounts::filament/resources/invoice/actions/cancel-action.modal.heading')
+                : null)
+            ->modalDescription(fn (Move $record): ?string => $record->state === MoveState::POSTED
+                ? __('accounts::filament/resources/invoice/actions/cancel-action.modal.description')
+                : null)
+            ->modalSubmitActionLabel(__('accounts::filament/resources/invoice/actions/cancel-action.modal.submit'))
+            // "Close", not "Cancel", for dismissing the dialog: the same word
+            // for both was read as cancelling the document (2026-12-04).
+            ->modalCancelActionLabel(__('filament-actions::view.single.modal.actions.close.label'))
+            ->action(function (Move $record, Component $livewire, array $data): void {
                 try {
-                    $record = AccountFacade::cancelMove($record);
+                    $record = AccountFacade::cancelMove($record, $data['reason'] ?? null);
 
                     $livewire->refreshFormData(['state', 'parent_state']);
 
@@ -43,6 +66,6 @@ class CancelAction extends Action
                     $this->halt(shouldRollBackDatabaseTransaction: true);
                 }
             })
-            ->hidden(fn (Move $record) => $record->state != MoveState::DRAFT);
+            ->visible(fn (Move $record): bool => in_array($record->state, [MoveState::DRAFT, MoveState::POSTED]));
     }
 }
