@@ -14,7 +14,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
-- **Pages left open during an update ask to reload.** A page opened before an update now offers to refresh itself instead of showing "Error while loading page".
+- **"DEKA just got better": pages left open during an update offer a refresh.** A page opened before an update now shows a short card with a Refresh now button instead of "Error while loading page".
 - **Faster Create company page** for DEKA staff: the plan list is read once instead of several times.
 
 # CHANGELOG — v1.18.41 — 2026-12-05

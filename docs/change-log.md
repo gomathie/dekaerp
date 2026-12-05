@@ -18,20 +18,45 @@
     `config('app.version')`, which every release bumps. A page from an
     earlier release then gets Livewire's 419 and its own "This page has
     expired. Would you like to refresh the page?" prompt.
+  - Update notice (user, same day: "there was an update in this app,
+    refresh", made friendlier). `bootstrap/app.php` answers the release-token
+    refusal (`LivewireReleaseTokenMismatchException`) with 419 and the header
+    `X-Deka-Updated: 1`. The view `support::app-update`, rendered at
+    `panels::body.end` by `SupportPlugin`, holds the notice as a `<template>`
+    and a script registered with `Livewire.interceptRequest()`: on a 419 with
+    that header it calls `preventDefault()` (so Livewire's browser dialog
+    is skipped) and shows "DEKA just got better", "A new version arrived
+    while you were working...", with a "Refresh now" button. Any 419 without
+    the header (expired session or CSRF token) keeps Livewire's dialog.
+    The notice is drawn in the page with no server call: a Filament
+    notification is pushed through a Livewire request, which the outdated
+    page would send with the same refused token. Text in
+    `support/resources/lang/<locale>/app-update.php` (all seven locales).
   - `BillingCompanyContributions::planAtCreateSection()` shares one
     `once()` read of the price list between the three closures.
-- **Benefit:** after a deploy an open tab asks to reload instead of failing
-  every five minutes with "Error while loading page" and a Sentry event. The
-  create-company form runs the price query once.
+- **Benefit:** after a deploy an open tab shows a friendly "DEKA just got
+  better, refresh" card instead of failing every five minutes with "Error
+  while loading page" and a Sentry event. The create-company form runs the
+  price query once.
 - **Trade-off / risk:** after each release, every open tab asks to reload
   on its next Livewire request, including a form being filled in. Unsaved
-  input on that page is lost when the person accepts. Before, the same tab
-  could fail or behave unpredictably.
+  input on that page is lost when the person refreshes. The notice does not
+  reload by itself, so they can copy what they typed first. Before, the
+  same tab could fail or behave unpredictably. The notice relies on
+  Livewire 4's `interceptRequest` / `preventDefault` client API; if a
+  Livewire upgrade changes it, the page falls back to Livewire's own dialog.
 - **Verification actually run** (Sail, `aureuserp_testing_claude13`):
   support `Http/LivewireReleaseTokenTest` (new), `Http/LivewireLockedPropertyTest`
   and `Filament/SequencePolicyTest` (full admin page render), and
   platform-billing `OnboardingPlanTest` with the new "reads the plan list
-  once" render test: 16 passed (87 assertions). Pint.
+  once" render test: 16 passed (87 assertions). Pint. After the update
+  notice: support `LivewireReleaseTokenTest` (three new tests: the 419
+  carries `X-Deka-Updated`, an expired session does not, the French notice
+  renders without a Filament notification), `LivewireLockedPropertyTest`,
+  `SequencePolicyTest` (full page contains the notice template),
+  `RefusedPageRedirectTest`, `ErrorPagesTest`: 34 passed (141 assertions).
+  `php -l` on all seven `app-update.php` files. The browser behaviour (a
+  real stale tab after a deploy) was not exercised in a browser.
 - **Rollback:** remove the `config([...])` line in `AppServiceProvider` and
   go back to the three direct calls.
 
