@@ -36,6 +36,9 @@ class ResetToDraftAction extends Action
                     ->maxLength(500)
                     ->rows(3),
             ] : [])
+            // "Close", not "Cancel", as on invoices: a payment also has a
+            // Cancel action (UX finding, 2026-12-04).
+            ->modalCancelActionLabel(__('filament-actions::view.single.modal.actions.close.label'))
             // Entry and payment change together or not at all (UF-035): a
             // failure after the entry reset no longer leaves a paid payment
             // over a draft entry.

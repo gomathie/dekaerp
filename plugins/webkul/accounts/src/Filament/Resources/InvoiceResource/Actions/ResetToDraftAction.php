@@ -40,6 +40,10 @@ class ResetToDraftAction extends Action
                     ->maxLength(500)
                     ->rows(3),
             ] : [])
+            // "Close", not "Cancel": the invoice's next action is Cancel, and
+            // the same word for "close this dialog" was read as cancelling the
+            // invoice (UX finding, 2026-12-04).
+            ->modalCancelActionLabel(__('filament-actions::view.single.modal.actions.close.label'))
             ->action(function (Move $record, Component $livewire, array $data): void {
                 if (! $this->validateMove($record)) {
                     return;

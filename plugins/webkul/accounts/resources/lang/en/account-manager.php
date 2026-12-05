@@ -13,15 +13,16 @@ return [
         'draft-state-required' => 'Only invoices in draft state can be confirmed.',
         'journal-archived'     => 'You cannot confirm an invoice with an archived journal.',
         'unbalanced'           => 'This journal entry is unbalanced and cannot be posted. Total debit must equal total credit.',
+        'rate-missing'         => 'This invoice has no exchange rate for :currency, so its amount in your company currency would be wrong. Add a rate for :currency, then confirm again.',
     ],
 
     'change-reason' => [
-        'required' => 'Give a reason for changing a confirmed document.',
-        'field'    => 'Reason for the change',
-        'helper'   => 'Saved in the document history, for example "Customer asked for a 10% discount".',
-        'reset'    => 'Reset to draft. Reason: :reason',
+        'required'  => 'Give a reason for changing a confirmed document.',
+        'field'     => 'Reason for the change',
+        'helper'    => 'Saved in the document history, for example "Customer asked for a 10% discount".',
+        'reset'     => 'Reset to draft. Reason: :reason',
         'cancelled' => 'Cancelled. Reason: :reason',
-        'api'      => 'Changed through the API',
+        'api'       => 'Changed through the API',
     ],
 
     'lock-date' => [

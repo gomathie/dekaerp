@@ -1,5 +1,36 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-05, v1.18.40 no invoice posted without a rate; "Close" on the reset dialog (hotfix)
+
+- **Why:** two UX findings from the CR-6 DRC check (docs/ux-findings.md,
+  2026-12-04). Invoice #434 posted USD 100 as 100 CDF with a rate of 0, and
+  nothing on screen said so. Separately, the reset-to-draft dialog's
+  "Cancel" button closes the dialog, but the next action on the invoice is
+  also "Cancel", which cancels the invoice.
+- **How:**
+  - `MoveWorkflow::assertPostable()` now refuses an invoice whose currency
+    is not the company's and whose `invoice_currency_rate` is not above 0,
+    with the new `post-action-validate.rate-missing` message in all seven
+    languages. It is checked before posting, so it covers Confirm, Create
+    and confirm, the API and imports alike.
+  - The invoice and payment `ResetToDraftAction` dialogs label their close
+    button with Filament's own translated "Close"
+    (`filament-actions::view.single.modal.actions.close.label`).
+- **Benefit:** a foreign-currency invoice can no longer be booked at a
+  wrong amount without anyone noticing. The reset dialog no longer uses the
+  same word as cancelling the document.
+- **Trade-off / risk:** since v1.18.39 a computed rate is never 0 (the
+  fallback is 1), so this check fires only for a stored 0 or an empty rate,
+  for example a draft saved before v1.18.38. Company-currency invoices,
+  journal entries and payments are not affected.
+- **Verification actually run** (Sail, `aureuserp_testing_claude13`):
+  accounts `Workflows/CurrencyRatePrecisionTest` and
+  `Workflows/ChangeReasonTest`, 8 passed (21 assertions), including the two
+  new tests. `php -l` on all seven `account-manager.php` locale files, and
+  Pint.
+- **Rollback:** remove the check in `assertPostable()` and the
+  `modalCancelActionLabel()` calls; the translation keys can stay.
+
 ## 2026-12-04, v1.18.39 a company's own currency is always rate 1 (hotfix)
 
 - **Why:** found by the end-to-end check of v1.18.38. A new USD invoice in

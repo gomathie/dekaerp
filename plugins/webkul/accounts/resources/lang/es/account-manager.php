@@ -13,6 +13,7 @@ return [
         'draft-state-required' => 'Solo se pueden confirmar las facturas en estado borrador.',
         'journal-archived'     => 'No se puede confirmar una factura con un diario archivado.',
         'unbalanced'           => 'Este asiento contable está descuadrado y no se puede contabilizar. El total del debe debe ser igual al total del haber.',
+        'rate-missing'         => 'Esta factura no tiene tipo de cambio para :currency, por lo que su importe en la moneda de la empresa sería incorrecto. Añada un tipo para :currency y vuelva a confirmar.',
     ],
 
     'change-reason' => [

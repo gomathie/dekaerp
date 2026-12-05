@@ -5,6 +5,9 @@ use Illuminate\Support\Facades\URL;
 use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
 use Webkul\Account\Facades\Account as AccountFacade;
+use Webkul\Account\Filament\Resources\InvoiceResource\Actions\ResetToDraftAction as InvoiceResetToDraftAction;
+use Webkul\Account\Filament\Resources\PaymentResource\Actions\ResetToDraftAction as PaymentResetToDraftAction;
+use Webkul\Account\Models\Move;
 use Webkul\Chatter\Models\Message;
 use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
@@ -35,7 +38,7 @@ beforeEach(function () {
     $this->income = AccountHelper::account('income');
 });
 
-function changeReasonInvoice(): Webkul\Account\Models\Move
+function changeReasonInvoice(): Move
 {
     $move = AccountHelper::invoice(MoveType::OUT_INVOICE);
 
@@ -87,4 +90,13 @@ it('needs no reason for a draft or an already cancelled document', function () {
 
     expect(AccountFacade::cancelMove($draft->refresh())->state)->toBe(MoveState::CANCEL)
         ->and(AccountFacade::resetToDraftMove($draft->refresh())->state)->toBe(MoveState::DRAFT);
+});
+
+it('closes the reset dialog with Close, not Cancel', function () {
+    // UX finding 2026-12-04: the dialog's "Cancel" was read as cancelling
+    // the invoice, which is the next action on the page.
+    $close = __('filament-actions::view.single.modal.actions.close.label');
+
+    expect(InvoiceResetToDraftAction::make()->getModalCancelActionLabel())->toBe($close)
+        ->and(PaymentResetToDraftAction::make()->getModalCancelActionLabel())->toBe($close);
 });

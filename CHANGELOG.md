@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.18.40 — 2026-12-05
+
+### Fixes
+
+- **No invoice confirmed without an exchange rate.** An invoice in another currency that has no exchange rate is no longer confirmed at a wrong amount. You are asked to add a rate for that currency first.
+- **Clearer reset dialog.** When you reset an invoice or a payment to draft, the button that closes the dialog now says "Close" instead of "Cancel", so it is not confused with cancelling the document.
+
 # CHANGELOG — v1.18.39 — 2026-12-04
 
 ### Fixes

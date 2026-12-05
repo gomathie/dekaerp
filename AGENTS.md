@@ -1543,6 +1543,11 @@ log named):
   shared ones. Shared rows are on the base-currency scale; mixing them
   booked USD 100 as 519 million CDF. Do not go back to "latest of shared
   or company". Same test file.
+  *Widened 2026-12-05 (v1.18.40):* `MoveWorkflow::assertPostable()` refuses
+  an invoice in another currency whose rate is 0 or empty
+  (`rate-missing`). Do not turn it into a warning or fall back to 1: a
+  wrong rate is posted silently. Same test file, "refuses to confirm an
+  invoice in another currency that has no exchange rate".
 
 • Head office warehouse, 2026-12-04 (user, option C; v1.18.37): a company
   with Inventory and **no** warehouse (soft-deleted ones count) gets

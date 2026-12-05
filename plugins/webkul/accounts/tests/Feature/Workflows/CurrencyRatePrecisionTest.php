@@ -3,7 +3,9 @@
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Webkul\Account\Enums\DisplayType;
+use Webkul\Account\Enums\MoveState;
 use Webkul\Account\Enums\MoveType;
+use Webkul\Account\Services\MoveWorkflow;
 use Webkul\PluginManager\Models\Plugin;
 use Webkul\PluginManager\Package;
 use Webkul\Support\Models\Currency;
@@ -81,4 +83,22 @@ it('keeps a weak company currency rate and books the invoice at that rate', func
     expect((float) $invoice->invoice_currency_rate)->toBe(0.000442286)
         // 100 in the invoice's currency at 0.000442286 per company unit.
         ->and(abs((float) $line->balance))->toBe(round(100 / 0.000442286, 2));
+});
+
+it('refuses to confirm an invoice in another currency that has no exchange rate', function () {
+    // #434 on production (v1.18.38): a rate of 0 posted USD 100 as 100 CDF
+    // with nothing on screen.
+    $foreign = AccountHelper::otherCurrency();
+    AccountHelper::setCurrencyRate($foreign, 0.5, now()->subDay()->toDateString());
+
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, AccountHelper::partner(), null, ['currency_id' => $foreign->getKey()]);
+    AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 100);
+    AccountHelper::compute($invoice);
+
+    DB::table('accounts_account_moves')->where('id', $invoice->getKey())->update(['invoice_currency_rate' => 0]);
+
+    expect(fn () => app(MoveWorkflow::class)->post($invoice->refresh()))
+        ->toThrow(Exception::class, __('accounts::account-manager.post-action-validate.rate-missing', ['currency' => $foreign->name]));
+
+    expect($invoice->refresh()->state)->toBe(MoveState::DRAFT);
 });
