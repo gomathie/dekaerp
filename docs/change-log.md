@@ -1,5 +1,31 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-06, Platform billing trial tests no longer expire with the calendar (tests only)
+
+- **Why:** seven PlatformBilling tests (five in `AccountTypeTest`, two in
+  `AdministrationScreensTest`) failed on develop and on the rebrand branch
+  with "This company is read-only because its subscription needs
+  attention". They created their "trial still open" companies with the
+  fixed end date 2026-12-01. Once that date passed, the company was already
+  read-only when the test created it, and the read-only guard rightly
+  refused saving its partner. The application was correct; the tests had a
+  date that ran out.
+- **How:** an open trial now ends 30 days after today (`openTrialEnd()` in
+  `AccountTypeTest`, `now()->addMonth()` in `AdministrationScreensTest`),
+  with a why comment at each. Freezing Laravel's test clock was not an
+  option: `SubscriptionLifecycle::isReadOnly()` reads
+  `new DateTimeImmutable('now')`, which the test clock does not move. The
+  dates the tests assert on (`$at` = 2026-11-09, expired trial 2026-11-01)
+  stay fixed.
+- **Benefit:** PlatformBillingFeature is green again and these tests no
+  longer depend on the day they run.
+- **Trade-off / risk:** none for production; no application code changed,
+  so no version bump.
+- **Verification actually run:** both files on develop, database
+  `aureuserp_testing_claude12`: 19 passed (210 assertions). Full
+  PlatformBillingFeature: 130 passed (672 assertions).
+- **Rollback:** revert the commit.
+
 ## 2026-12-06, Rebrand namespace: Webkul\ to Systems365\ (v1.19.0)
 
 - **Why:** user, 2026-11-13 ("change anything Webkul to 365Systems to

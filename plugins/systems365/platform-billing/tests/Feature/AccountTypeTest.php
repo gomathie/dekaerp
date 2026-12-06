@@ -38,6 +38,20 @@ function trialCompany(string $endsAt): Company
     return $company->fresh() ?? $company;
 }
 
+/**
+ * The end of a trial that is still open today. It was the fixed date
+ * 2026-12-01: once that date passed (2026-12-06), every company these tests
+ * create as "trial still open" was already read-only, and saving its
+ * partner was refused. The read-only rule reads the real clock
+ * (`SubscriptionLifecycle::isReadOnly()` uses `new DateTimeImmutable`), so
+ * Laravel's test clock cannot hold it back; the end must move with today.
+ * Dates the tests assert on stay fixed and are passed in as `$at`.
+ */
+function openTrialEnd(): string
+{
+    return (new DateTimeImmutable('now +30 days', new DateTimeZone('UTC')))->format(DATE_ATOM);
+}
+
 function actAsInstallationStaff(User $user): void
 {
     Auth::shouldUse('web');
@@ -64,7 +78,7 @@ function trialPrice(): Price
 it('makes an expired test company read-only and leaves an open trial writable', function () {
     // Create while the trial is still open. Saving the company also saves its
     // partner, and that write is refused once the trial has ended.
-    $company = trialCompany('2026-12-01T00:00:00Z');
+    $company = trialCompany(openTrialEnd());
     DB::table('companies')->where('id', $company->getKey())->update([
         'test_ends_at' => '2026-11-01 00:00:00+00',
     ]);
@@ -94,7 +108,7 @@ it('makes an expired test company read-only and leaves an open trial writable', 
 });
 
 it('lets installation staff add days and refuses a company administrator', function () {
-    $company = trialCompany('2026-12-01T00:00:00Z');
+    $company = trialCompany(openTrialEnd());
     DB::table('companies')->where('id', $company->getKey())->update([
         'test_ends_at' => '2026-11-01 00:00:00+00',
     ]);
@@ -137,7 +151,7 @@ it('lets installation staff add days and refuses a company administrator', funct
 });
 
 it('switches a test company to commercial at the next period and refuses the reverse', function () {
-    $company = trialCompany('2026-12-01T00:00:00Z');
+    $company = trialCompany(openTrialEnd());
     DB::table('companies')->where('id', $company->getKey())->update([
         'test_ends_at' => '2026-11-01 00:00:00+00',
     ]);
@@ -158,7 +172,7 @@ it('switches a test company to commercial at the next period and refuses the rev
 });
 
 it('lets an assigned multi-company admin switch a test company to commercial', function () {
-    $company = trialCompany('2026-12-01T00:00:00Z');
+    $company = trialCompany(openTrialEnd());
     $at = new DateTimeImmutable('2026-11-09T00:00:00Z');
     $mca = User::withoutEvents(fn (): User => User::factory()->create([
         'default_company_id' => $company->getKey(),
@@ -188,8 +202,8 @@ it('lets an assigned multi-company admin switch a test company to commercial', f
 it('refuses a multi-company admin switching a company they are not assigned to', function () {
     $admin = User::query()->where('email', 'admin@example.com')->firstOrFail();
     actAsInstallationStaff($admin);
-    $stranger = trialCompany('2026-12-01T00:00:00Z');
-    $assigned = trialCompany('2026-12-01T00:00:00Z');
+    $stranger = trialCompany(openTrialEnd());
+    $assigned = trialCompany(openTrialEnd());
     $at = new DateTimeImmutable('2026-11-09T00:00:00Z');
     $mca = User::withoutEvents(fn (): User => User::factory()->create([
         'default_company_id' => $assigned->getKey(),
@@ -243,7 +257,7 @@ it('refuses a multi-company admin using the commercial switch entries on a comme
 });
 
 it('keeps a manually granted module when a test company switches to commercial', function () {
-    $company = trialCompany('2026-12-01T00:00:00Z');
+    $company = trialCompany(openTrialEnd());
     $plugin = Plugin::query()->updateOrCreate(
         ['name' => 'saas-switch-kept'],
         ['is_installed' => true, 'is_active' => true],
