@@ -114,6 +114,12 @@ return [
                         'total-label'   => 'Total Revenue',
                         'empty-message' => 'No revenue accounts with transactions in this period',
                     ],
+                    'cost-of-sales' => [
+                        'title'        => 'COST OF GOODS SOLD',
+                        'total-label'  => 'Total Cost of Goods Sold',
+                        'gross-profit' => 'Gross Profit',
+                        'gross-loss'   => 'Gross Loss',
+                    ],
                     'expenses' => [
                         'title'         => 'EXPENSES',
                         'total-label'   => 'Total Expenses',

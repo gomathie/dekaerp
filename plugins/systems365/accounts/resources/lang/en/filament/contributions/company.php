@@ -19,4 +19,11 @@ return [
         'field'       => 'Ask which currency each sale is in',
         'helper'      => 'A new invoice, quotation or sales order first asks for the currency and, for a foreign one, confirms the day\'s exchange rate. Only asked when the company has more than one currency.',
     ],
+
+    'goods-cost' => [
+        'title'       => 'Cost of goods sold account',
+        'description' => 'For companies that buy goods to resell.',
+        'field'       => 'Default cost of goods sold account',
+        'helper'      => 'Used for goods bought on a bill when the product and its category have no account. Leave empty to use the first cost of goods sold account in the chart.',
+    ],
 ];

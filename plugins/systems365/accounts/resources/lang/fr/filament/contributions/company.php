@@ -19,4 +19,11 @@ return [
         'field'       => 'Demander la devise de chaque vente',
         'helper'      => 'Une nouvelle facture, un nouveau devis ou une nouvelle commande demande d\'abord la devise et, pour une devise étrangère, fait confirmer le taux du jour. Posée seulement si la société a plusieurs devises.',
     ],
+
+    'goods-cost' => [
+        'title'       => 'Compte du coût des marchandises vendues',
+        'description' => 'Pour les sociétés qui achètent des marchandises à revendre.',
+        'field'       => 'Compte par défaut du coût des marchandises vendues',
+        'helper'      => 'Utilisé pour les marchandises achetées sur une facture quand ni le produit ni sa catégorie n’ont de compte. Laissez vide pour utiliser le premier compte de coût des marchandises vendues du plan comptable.',
+    ],
 ];

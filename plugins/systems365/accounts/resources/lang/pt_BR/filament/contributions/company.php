@@ -19,4 +19,11 @@ return [
         'field'       => 'Perguntar a moeda de cada venda',
         'helper'      => 'Uma nova fatura, cotação ou pedido de venda pergunta primeiro a moeda e, se for estrangeira, pede a confirmação da taxa do dia. Só é perguntado se a empresa tiver mais de uma moeda.',
     ],
+
+    'goods-cost' => [
+        'title'       => 'Conta de custo das mercadorias vendidas',
+        'description' => 'Para empresas que compram mercadorias para revender.',
+        'field'       => 'Conta padrão de custo das mercadorias vendidas',
+        'helper'      => 'Usada para mercadorias compradas em uma fatura quando nem o produto nem sua categoria têm conta. Deixe vazio para usar a primeira conta de custo das mercadorias vendidas do plano.',
+    ],
 ];

@@ -114,6 +114,12 @@ return [
                         'total-label'   => 'Jumla ya mapato',
                         'empty-message' => 'Hakuna akaunti za mapato zenye miamala katika kipindi hiki',
                     ],
+                    'cost-of-sales' => [
+                        'title'        => 'GHARAMA YA BIDHAA ZILIZOUZWA',
+                        'total-label'  => 'Jumla ya gharama ya bidhaa zilizouzwa',
+                        'gross-profit' => 'Faida ghafi',
+                        'gross-loss'   => 'Hasara ghafi',
+                    ],
                     'expenses' => [
                         'title'         => 'GHARAMA',
                         'total-label'   => 'Jumla ya gharama',

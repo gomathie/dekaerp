@@ -3,6 +3,7 @@
 use Systems365\Account\Enums\AccountType;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Category;
+use Systems365\Account\Models\CompanySetting;
 use Systems365\Account\Models\Product;
 use Systems365\Account\Settings\DefaultAccountSettings;
 use Systems365\Product\Enums\ProductType;
@@ -53,4 +54,50 @@ it('lets an account set on the goods product win', function () {
     $goods->save();
 
     expect(Product::query()->findOrFail($goods->id)->getAccounts($this->companyId)['expense']?->id)->toBe($own->id);
+});
+
+/**
+ * User, 2026-12-07 (HiTrace): a company may choose its cost-of-goods-sold
+ * account on its company page. The choice wins over "first by code"; one
+ * that was since retired or is no longer a cost-of-sales account is ignored,
+ * so goods never land on a dead or wrong account.
+ */
+it('uses the cost of goods sold account the company chose', function () {
+    $chosen = Account::factory()->expense()->create([
+        'account_type' => AccountType::EXPENSE_DIRECT_COST,
+        'code'         => '999990',
+        'currency_id'  => AccountHelper::currency()->id,
+    ]);
+
+    expect(Product::goodsCostAccountId($this->companyId))->not->toBe($chosen->id);
+
+    CompanySetting::withoutGlobalScopes()->firstOrNew(['company_id' => $this->companyId])
+        ->forceFill(['goods_cost_account_id' => $chosen->id])->save();
+
+    expect(Product::goodsCostAccountId($this->companyId))->toBe($chosen->id);
+});
+
+it('ignores a chosen account that was retired or is no longer a cost of goods sold account', function () {
+    $first = Product::goodsCostAccountId($this->companyId);
+
+    $chosen = Account::factory()->expense()->create([
+        'account_type' => AccountType::EXPENSE_DIRECT_COST,
+        'code'         => '999991',
+        'currency_id'  => AccountHelper::currency()->id,
+    ]);
+
+    CompanySetting::withoutGlobalScopes()->firstOrNew(['company_id' => $this->companyId])
+        ->forceFill(['goods_cost_account_id' => $chosen->id])->save();
+
+    $chosen->update(['deprecated' => true]);
+
+    expect(Product::goodsCostAccountId($this->companyId))->toBe($first);
+
+    $chosen->update(['deprecated' => false, 'account_type' => AccountType::EXPENSE]);
+
+    expect(Product::goodsCostAccountId($this->companyId))->toBe($first);
+});
+
+it('does not let the choice be set by mass assignment', function () {
+    expect((new CompanySetting)->isFillable('goods_cost_account_id'))->toBeFalse();
 });

@@ -6,7 +6,9 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
+use Systems365\Account\Enums\AccountType;
 use Systems365\Account\Enums\MoveState;
+use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Journal;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Services\ExpenseRecorder;
@@ -330,4 +332,28 @@ it('offers record a cost only to someone who may make both a bill and an expense
     FilamentHelper::actingAs(expensePermissions());
 
     Livewire::test(ListExpenses::class)->assertActionHidden('recordCost');
+});
+
+/**
+ * User, 2026-12-07 (HiTrace, as Zoho Books): the account list is grouped by
+ * kind, cost of goods sold first. In one flat list those accounts were lost
+ * among rent and fuel.
+ */
+it('groups the expense account list, cost of goods sold first', function () {
+    FilamentHelper::actingAs(expensePermissions());
+
+    $costOfSales = Account::factory()->expense()->create([
+        'account_type' => AccountType::EXPENSE_DIRECT_COST,
+        'currency_id'  => AccountHelper::currency()->id,
+    ]);
+
+    $page = Livewire::test(CreateExpense::class)->instance();
+    $options = collect($page->form->getFlatFields())
+        ->first(fn ($field): bool => $field->getName() === 'expense_account_id')
+        ->getOptions();
+
+    expect(array_key_first($options))->toBe(AccountType::EXPENSE_DIRECT_COST->getLabel())
+        ->and($options[AccountType::EXPENSE_DIRECT_COST->getLabel()])->toHaveKey($costOfSales->id)
+        ->and($options[AccountType::EXPENSE->getLabel()])->toHaveKey($this->expenseAccount->id)
+        ->and($options[AccountType::EXPENSE->getLabel()])->not->toHaveKey($costOfSales->id);
 });

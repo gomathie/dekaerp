@@ -19,4 +19,11 @@ return [
         'field'       => 'Uliza kila mauzo ni kwa sarafu gani',
         'helper'      => 'Ankara mpya, nukuu ya bei au oda ya mauzo kwanza inauliza sarafu na, kwa sarafu ya kigeni, inathibitisha kiwango cha ubadilishaji cha siku. Huulizwa tu kampuni ikiwa na sarafu zaidi ya moja.',
     ],
+
+    'goods-cost' => [
+        'title'       => 'Akaunti ya gharama ya bidhaa zilizouzwa',
+        'description' => 'Kwa kampuni zinazonunua bidhaa ili kuuza tena.',
+        'field'       => 'Akaunti ya kawaida ya gharama ya bidhaa zilizouzwa',
+        'helper'      => 'Hutumika kwa bidhaa zilizonunuliwa kwenye ankara pale bidhaa na kundi lake hazina akaunti. Acha wazi ili kutumia akaunti ya kwanza ya gharama ya bidhaa zilizouzwa.',
+    ],
 ];
