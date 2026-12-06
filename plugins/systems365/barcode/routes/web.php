@@ -8,8 +8,8 @@ use Systems365\Barcode\Livewire\Auth\Login;
 use Systems365\Barcode\Livewire\Dashboard;
 use Systems365\Barcode\Livewire\Operation;
 use Systems365\Barcode\Livewire\Transfers;
-use Systems365\NativephpRemote\Http\Middleware\PersistNativeShell;
-use Systems365\NativephpRemote\Http\Middleware\RenderHostedNativeUi;
+use Webkul\NativephpRemote\Http\Middleware\PersistNativeShell;
+use Webkul\NativephpRemote\Http\Middleware\RenderHostedNativeUi;
 
 Route::middleware(['web', PersistNativeShell::class, RenderHostedNativeUi::class])->group(function (): void {
     Route::get('barcode', function () {

@@ -36,7 +36,9 @@ it('leaves no old namespace in the code', function () {
             continue;
         }
 
-        if (preg_match('/\bWebkul\\\\|plugins[\/\\\\]+webkul\b/', $file->getContents())) {
+        // Webkul\NativephpRemote is the namespace of the aureuserp/nativephp-remote
+        // package in vendor, not ours: renaming it broke the barcode screen.
+        if (preg_match('/\bWebkul\\\\(?!NativephpRemote\\\\)|plugins[\/\\\\]+webkul\b/', $file->getContents())) {
             $offenders[] = Str::after($file->getRealPath(), base_path().DIRECTORY_SEPARATOR);
         }
     }

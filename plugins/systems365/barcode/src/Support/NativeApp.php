@@ -2,7 +2,7 @@
 
 namespace Systems365\Barcode\Support;
 
-use Systems365\NativephpRemote\Support\NativeRemote;
+use Webkul\NativephpRemote\Support\NativeRemote;
 
 class NativeApp extends NativeRemote
 {

@@ -45,6 +45,13 @@ return new class extends Migration
         $this->rewrite('Systems365\\', 'Webkul\\');
     }
 
+    /**
+     * The aureuserp/nativephp-remote package in vendor keeps its own
+     * Webkul\NativephpRemote namespace: a stored name of one of its classes
+     * is still correct and must not be rewritten.
+     */
+    private const VENDOR_PREFIX = 'Webkul\\NativephpRemote\\';
+
     private function rewrite(string $from, string $to): void
     {
         $length = strlen($from);
@@ -56,6 +63,7 @@ return new class extends Migration
 
             DB::table($table)
                 ->whereRaw('LEFT('.$column.', ?) = ?', [$length, $from])
+                ->whereRaw('LEFT('.$column.', ?) <> ?', [strlen(self::VENDOR_PREFIX), self::VENDOR_PREFIX])
                 ->update([$column => DB::raw('CONCAT('.DB::getPdo()->quote($to).', SUBSTRING('.$column.', '.($length + 1).'))')]);
         }
     }
