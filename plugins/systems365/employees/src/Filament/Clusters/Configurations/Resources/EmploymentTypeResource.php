@@ -1,0 +1,59 @@
+<?php
+
+namespace Systems365\Employee\Filament\Clusters\Configurations\Resources;
+
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Tables\Table;
+use Systems365\Employee\Filament\Clusters\Configurations;
+use Systems365\Employee\Filament\Clusters\Configurations\Resources\EmploymentTypeResource\Pages\ListEmploymentTypes;
+use Systems365\Employee\Filament\Clusters\Configurations\Resources\EmploymentTypeResource\Schemas\EmploymentTypeForm;
+use Systems365\Employee\Filament\Clusters\Configurations\Resources\EmploymentTypeResource\Schemas\EmploymentTypeInfolist;
+use Systems365\Employee\Filament\Clusters\Configurations\Resources\EmploymentTypeResource\Tables\EmploymentTypesTable;
+use Systems365\Employee\Models\EmploymentType;
+
+class EmploymentTypeResource extends Resource
+{
+    protected static ?string $model = EmploymentType::class;
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cube-transparent';
+
+    public static function getModelLabel(): string
+    {
+        return __('employees::filament/clusters/configurations/resources/employment-type.title');
+    }
+
+    public static function getNavigationGroup(): string
+    {
+        return __('employees::filament/clusters/configurations/resources/employment-type.navigation.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('employees::filament/clusters/configurations/resources/employment-type.navigation.title');
+    }
+
+    protected static ?string $cluster = Configurations::class;
+
+    public static function form(Schema $schema): Schema
+    {
+        return EmploymentTypeForm::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return EmploymentTypesTable::configure($table);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return EmploymentTypeInfolist::configure($schema);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListEmploymentTypes::route('/'),
+        ];
+    }
+}

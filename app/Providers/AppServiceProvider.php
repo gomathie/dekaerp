@@ -18,9 +18,9 @@ use Sentry\Event as SentryEvent;
 use Sentry\EventHint;
 use Sentry\SentrySdk;
 use Sentry\State\Scope;
+use Systems365\Security\Models\User;
+use Systems365\Support\Services\CompanyContext;
 use Throwable;
-use Webkul\Security\Models\User;
-use Webkul\Support\Services\CompanyContext;
 
 use function Livewire\on;
 use function Livewire\store;
@@ -55,7 +55,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Every plugin's routes/api.php is registered under this limiter - see
-        // Webkul\PluginManager\PackageServiceProvider. Keyed on the Sanctum
+        // Systems365\PluginManager\PackageServiceProvider. Keyed on the Sanctum
         // token id so one client's integration cannot spend another's budget,
         // falling back to IP for the unauthenticated login route. Laravel does
         // not define an "api" limiter by default and nothing here defined one,

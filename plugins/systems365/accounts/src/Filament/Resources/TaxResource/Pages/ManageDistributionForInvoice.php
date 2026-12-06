@@ -1,0 +1,35 @@
+<?php
+
+namespace Systems365\Account\Filament\Resources\TaxResource\Pages;
+
+use Filament\Pages\Enums\SubNavigationPosition;
+use Filament\Resources\Pages\ManageRelatedRecords;
+use Systems365\Account\Enums\DocumentType;
+use Systems365\Account\Filament\Resources\TaxResource;
+use Systems365\Account\Traits\TaxPartition;
+
+class ManageDistributionForInvoice extends ManageRelatedRecords
+{
+    use TaxPartition;
+
+    protected static string $resource = TaxResource::class;
+
+    protected static string $relationship = 'invoiceRepartitionLines';
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document';
+
+    public function getDocumentType(): string
+    {
+        return DocumentType::INVOICE->value;
+    }
+
+    public static function getSubNavigationPosition(): SubNavigationPosition
+    {
+        return SubNavigationPosition::Top;
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('accounts::filament/resources/tax/pages/manage-distribution-for-invoice.navigation.title');
+    }
+}

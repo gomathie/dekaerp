@@ -1,0 +1,30 @@
+{
+    "name": "365systems/accounting",
+    "description": "",
+    "version": "1.18.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Accounting\\AccountingServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Accounting\\": "src/",
+            "Systems365\\Accounting\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Accounting\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Accounting\\Tests\\": "tests/"
+        }
+    }
+}

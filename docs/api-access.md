@@ -67,7 +67,7 @@ Every plugin API route runs under the `api` limiter
 cannot spend another's budget. The default is 120 requests/minute per token,
 set with `API_RATE_LIMIT`.
 
-The routes are grouped in `Webkul\PluginManager\PackageServiceProvider`
+The routes are grouped in `Systems365\PluginManager\PackageServiceProvider`
 rather than in each plugin's route file - a plugin added later inherits the
 throttle automatically, and no route file can forget it.
 
@@ -98,7 +98,7 @@ credential, or build refresh into the client.
 ## Reference docs
 
 Both references are built from one source: the Scribe endpoint files committed
-in `.scribe/endpoints/*.yaml`, read by `Webkul\Support\Services\ApiReference`.
+in `.scribe/endpoints/*.yaml`, read by `Systems365\Support\Services\ApiReference`.
 
 - **Help › Developers** (in the app). Visible to Company Admin, Multi-Company
   Admin and Super Admin - the same rule as the administrator guide
@@ -113,7 +113,7 @@ in `.scribe/endpoints/*.yaml`, read by `Webkul\Support\Services\ApiReference`.
 - **`/api/docs`** (Scalar, full reference, every module). **Sign-in only, always**
   (user decision, 2026-11-25): a guest is redirected to `/admin/login`, and so
   is a guest asking for `/api/docs.openapi` or `/api/docs.postman`. Served by
-  `Webkul\Support\Http\Controllers\ApiDocsController`; Scribe's own routes are
+  `Systems365\Support\Http\Controllers\ApiDocsController`; Scribe's own routes are
   off (`scribe.laravel.add_routes = false`). `SCRIBE_DOCS_PRIVATE` no longer
   exists. Scalar is loaded from jsDelivr at a pinned version with a
   Subresource Integrity hash, with telemetry off and no request proxy.

@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Webkul\Support\Models\Currency;
+use Systems365\Support\Models\Currency;
 
 class CurrencySeeder extends Seeder
 {

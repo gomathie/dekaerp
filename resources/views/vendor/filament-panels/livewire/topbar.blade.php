@@ -410,7 +410,7 @@
                         $groupIcon = $group->getIcon();
                         $itemUrl = $group->getItems()->first()?->getUrl();
                         $groupCase = $group->getItems()->first()?->getGroup();
-                        $section = $groupCase instanceof \Webkul\Support\Enums\NavigationGroup ? $groupCase->section() : null;
+                        $section = $groupCase instanceof \Systems365\Support\Enums\NavigationGroup ? $groupCase->section() : null;
                     @endphp
 
                     @if (! $groupLabel || ! $itemUrl || ! $groupIcon)

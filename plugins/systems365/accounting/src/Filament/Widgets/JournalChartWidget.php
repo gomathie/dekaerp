@@ -1,0 +1,319 @@
+<?php
+
+namespace Systems365\Accounting\Filament\Widgets;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Livewire\Component;
+use Systems365\Account\Enums\JournalType;
+use Systems365\Account\Enums\MoveState;
+use Systems365\Account\Enums\PaymentState;
+use Systems365\Account\Models\Move;
+use Systems365\Accounting\Filament\Clusters\Accounting\Resources\JournalEntryResource;
+use Systems365\Accounting\Filament\Clusters\Customers\Resources\InvoiceResource;
+use Systems365\Accounting\Filament\Clusters\Customers\Resources\PaymentResource;
+use Systems365\Accounting\Filament\Clusters\Vendors\Resources\BillResource;
+
+class JournalChartWidget extends Component
+{
+    public ?object $journal = null;
+
+    public function mount($journal)
+    {
+        $this->journal = $journal;
+    }
+
+    /**
+     * Every amount here is in the company's own currency: the `_signed`
+     * columns, each document converted at its own stored rate (dashboard plan
+     * DB-7, D-DB-7, 2026-11-22). The plain `amount_total` / `amount_residual`
+     * are in each document's currency, so a company invoicing in USD and GHS
+     * had dollars added to cedis in "To Pay", "Late" and the chart.
+     */
+    public function getDashboardData(): array
+    {
+        $type = $this->journal->type;
+        $baseQuery = Move::query()
+            ->where('journal_id', $this->journal->id);
+
+        $data = [
+            'stats'   => [],
+            'checks'  => [],
+            'actions' => [],
+            'graph'   => [],
+        ];
+
+        if ($type === JournalType::SALE) {
+            $data['stats'] = [
+                'to_validate' => [
+                    'label'            => 'To Validate',
+                    'url'              => $this->getUrl('index', ['activeTableView' => 'draft']),
+                    'value'            => (clone $baseQuery)->where('state', MoveState::DRAFT)->count(),
+                    'amount'           => $amount = abs((float) (clone $baseQuery)->where('state', MoveState::DRAFT)->sum('amount_total_signed')),
+                    'formatted_amount' => money($amount),
+                ],
+                'unpaid' => [
+                    'label' => 'Unpaid',
+                    'url'   => $this->getUrl('index', ['activeTableView' => 'unpaid']),
+                    'value' => (clone $baseQuery)
+                        ->where('state', MoveState::POSTED)
+                        ->where('amount_residual', '>', 0)
+                        ->whereNotIn('payment_state', [PaymentState::PAID, PaymentState::IN_PAYMENT])
+                        ->count(),
+                    'amount' => $amount = abs((float) (clone $baseQuery)
+                        ->where('state', MoveState::POSTED)
+                        ->where('amount_residual', '>', 0)
+                        ->whereNotIn('payment_state', [PaymentState::PAID, PaymentState::IN_PAYMENT])
+                        ->sum('amount_residual_signed')),
+                    'formatted_amount' => money($amount),
+                ],
+                'late' => [
+                    'label'            => 'Late',
+                    'url'              => $this->getUrl('index', ['activeTableView' => 'overdue']),
+                    'value'            => $this->openMoves()->where('invoice_date_due', '<', today())->count(),
+                    'amount'           => $amount = $this->owed($this->openMoves()->where('invoice_date_due', '<', today())),
+                    'formatted_amount' => money($amount),
+                ],
+                'to_pay' => [
+                    'label'            => 'To Pay',
+                    'url'              => $this->getUrl('index', ['activeTableView' => 'to_pay']),
+                    'value'            => $this->openMoves()->count(),
+                    'amount'           => $amount = $this->owed($this->openMoves()),
+                    'formatted_amount' => money($amount),
+                ],
+            ];
+        } elseif ($type === JournalType::PURCHASE) {
+            $data['stats'] = [
+                'to_validate' => [
+                    'label'            => 'To Validate',
+                    'url'              => $this->getUrl('index', ['activeTableView' => 'draft']),
+                    'value'            => (clone $baseQuery)->where('state', MoveState::DRAFT)->count(),
+                    'amount'           => $amount = abs((float) (clone $baseQuery)->where('state', MoveState::DRAFT)->sum('amount_total_signed')),
+                    'formatted_amount' => money($amount),
+                ],
+                'late' => [
+                    'label'            => 'Late',
+                    'url'              => $this->getUrl('index', ['activeTableView' => 'overdue']),
+                    'value'            => $this->openMoves()->where('invoice_date_due', '<', today())->count(),
+                    'amount'           => $amount = $this->owed($this->openMoves()->where('invoice_date_due', '<', today())),
+                    'formatted_amount' => money($amount),
+                ],
+                'to_pay' => [
+                    'label'            => 'To Pay',
+                    'url'              => $this->getUrl('index', ['activeTableView' => 'to_pay']),
+                    'value'            => $this->openMoves()->count(),
+                    'amount'           => $amount = $this->owed($this->openMoves()),
+                    'formatted_amount' => money($amount),
+                ],
+            ];
+        } elseif ($type === JournalType::GENERAL) {
+            $data['stats'] = [
+                'entries_count' => [
+                    'label' => 'Entries',
+                    'value' => (clone $baseQuery)->count(),
+                ],
+            ];
+        } else {
+            $data['stats'] = [
+                'payments' => [
+                    'label'  => 'Payments',
+                    'url'    => $this->getUrl('index'),
+                    'value'  => null,
+                    'amount' => $amount = abs((float) (clone $baseQuery)
+                        ->where('state', MoveState::POSTED)
+                        ->sum('amount_total_signed')),
+                    'formatted_amount' => money($amount),
+                ],
+            ];
+        }
+
+        $data['actions'] = $this->getActions();
+        $data['graph'] = $this->getChartData();
+
+        return $data;
+    }
+
+    /**
+     * Posted documents still owed: not paid or partly paid (dashboard plan
+     * DB-2, 2026-11-23). One query for "Late", "To Pay" and the due-date
+     * chart, so they agree. "Late" used to count only unpaid ones, so a
+     * partly paid invoice past its due date was in the chart's Overdue bar
+     * but not in the card's Late figure.
+     */
+    private function openMoves(): Builder
+    {
+        return Move::query()
+            ->where('journal_id', $this->journal->id)
+            ->where('state', MoveState::POSTED)
+            ->whereIn('payment_state', [PaymentState::NOT_PAID, PaymentState::PARTIAL])
+            ->where('amount_residual', '>', 0);
+    }
+
+    /**
+     * What is owed, in company currency, net of credit notes and refunds.
+     * The signed residual is positive for a customer invoice and negative for
+     * a credit note; a vendor bill is the other way round, hence the sign.
+     */
+    private function owed(Builder $query): float
+    {
+        return round($this->owedSign() * (float) $query->sum('amount_residual_signed'), 2);
+    }
+
+    private function owedSign(): int
+    {
+        return $this->journal->type === JournalType::PURCHASE ? -1 : 1;
+    }
+
+    private function getUrl(string $name, array $parameters = []): ?string
+    {
+        return match ($this->journal->type) {
+            JournalType::SALE     => InvoiceResource::getUrl($name, $parameters),
+            JournalType::PURCHASE => BillResource::getUrl($name, $parameters),
+            JournalType::GENERAL  => JournalEntryResource::getUrl($name, $parameters),
+            default               => PaymentResource::getUrl($name, $parameters),
+        };
+    }
+
+    private function getActions(): array
+    {
+        return match ($this->journal->type) {
+            JournalType::GENERAL  => [['label' => 'New Entry',   'url' => $this->getUrl('create')]],
+            JournalType::SALE     => [['label' => 'New Invoice', 'url' => $this->getUrl('create')]],
+            JournalType::PURCHASE => [['label' => 'New Bill',    'url' => $this->getUrl('create')]],
+            default               => [['label' => 'New Payment', 'url' => $this->getUrl('create')]],
+        };
+    }
+
+    public function getChartData(): array
+    {
+        return $this->isLiquidityJournal()
+            ? $this->getLiquidityChartData()
+            : $this->getInvoiceChartData();
+    }
+
+    private function isLiquidityJournal(): bool
+    {
+        return in_array($this->journal->type, [
+            JournalType::BANK,
+            JournalType::CASH,
+            JournalType::CREDIT_CARD,
+        ]);
+    }
+
+    private function getLiquidityChartData(): array
+    {
+        $start = now()->subWeeks(5)->startOfWeek();
+        $end = now()->endOfWeek();
+
+        $moves = Move::query()
+            ->where('journal_id', $this->journal->id)
+            ->where('state', MoveState::POSTED)
+            ->whereBetween('date', [$start, $end])
+            ->orderBy('date')
+            ->get();
+
+        $labels = [];
+        $balances = [];
+        $runningBalance = 0;
+
+        foreach ($moves->groupBy(fn ($m) => Carbon::parse($m->date)->format('Y-m-d')) as $week => $weekMoves) {
+            $labels[] = Carbon::parse($week)->format('d M');
+
+            foreach ($weekMoves as $move) {
+                $runningBalance += (float) $move->amount_total_signed;
+            }
+
+            $balances[] = $runningBalance;
+        }
+
+        return [
+            'type'     => 'line',
+            'labels'   => $labels,
+            'datasets' => [
+                [
+                    'label'       => 'Balance',
+                    'data'        => $balances,
+                    'borderColor' => '#3b82f6',
+                    'tension'     => 0.3,
+                    'fill'        => false,
+                ],
+            ],
+        ];
+    }
+
+    private function getInvoiceChartData(): array
+    {
+        $now = now();
+
+        $thisWeekStart = $now->copy()->startOfWeek(Carbon::SUNDAY);
+        $thisWeekEnd = $now->copy()->endOfWeek(Carbon::SATURDAY);
+
+        $prevWeekStart = $now->copy()->subWeek()->startOfWeek(Carbon::SUNDAY);
+        $prevWeekEnd = $now->copy()->subWeek()->endOfWeek(Carbon::SATURDAY);
+
+        $nextWeekStart = $now->copy()->addWeek()->startOfWeek(Carbon::SUNDAY);
+        $nextWeekEnd = $now->copy()->addWeek()->endOfWeek(Carbon::SATURDAY);
+
+        $futureWeekStart = $now->copy()->addWeeks(2)->startOfWeek(Carbon::SUNDAY);
+        $futureWeekEnd = $now->copy()->addWeeks(2)->endOfWeek(Carbon::SATURDAY);
+
+        $labels = [
+            'Overdue',
+            $prevWeekStart->format('d M').' - '.$prevWeekEnd->format('d M'),
+            'This Week',
+            $nextWeekStart->format('d M').' - '.$nextWeekEnd->format('d M'),
+            $futureWeekStart->format('d M').' - '.$futureWeekEnd->format('d M'),
+            'Not Due',
+        ];
+
+        $late = array_fill(0, 6, 0);
+        $onTime = array_fill(0, 6, 0);
+
+        $moves = $this->openMoves()->get(['id', 'invoice_date_due', 'amount_residual_signed']);
+
+        foreach ($moves as $move) {
+            // Signed, not abs(): a credit note reduces what is owed in its
+            // bar, as it does in "To Pay" (DB-2). abs() added it instead.
+            $residual = $this->owedSign() * (float) $move->amount_residual_signed;
+            $due = Carbon::parse($move->invoice_date_due);
+            $isLate = $due->lt(today());
+
+            if ($due->lt(today())) {
+                $late[0] += $residual;
+            } elseif ($due->between($prevWeekStart, $prevWeekEnd)) {
+                $isLate ? $late[1] += $residual : $onTime[1] += $residual;
+            } elseif ($due->between($thisWeekStart, $thisWeekEnd)) {
+                $isLate ? $late[2] += $residual : $onTime[2] += $residual;
+            } elseif ($due->between($nextWeekStart, $nextWeekEnd)) {
+                $isLate ? $late[3] += $residual : $onTime[3] += $residual;
+            } elseif ($due->between($futureWeekStart, $futureWeekEnd)) {
+                $isLate ? $late[4] += $residual : $onTime[4] += $residual;
+            } else {
+                $onTime[5] += $residual;
+            }
+        }
+
+        return [
+            'type'     => 'bar',
+            'labels'   => $labels,
+            'datasets' => [
+                [
+                    'label'           => 'Overdue',
+                    'data'            => $late,
+                    'backgroundColor' => '#ef4444',
+                ], [
+                    'label'           => 'On Time',
+                    'data'            => $onTime,
+                    'backgroundColor' => '#22c55e',
+                ],
+            ],
+        ];
+    }
+
+    public function render()
+    {
+        return view('accounting::filament.widgets.journal-chart-widget', [
+            'dashboard' => $this->getDashboardData(),
+        ]);
+    }
+}

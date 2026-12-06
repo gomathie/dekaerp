@@ -71,10 +71,10 @@ the pass/fail counts are the measurement:
 
 | # | Scenario | Command | What a pass proves |
 |---|---|---|---|
-| 1 | Fixing an existing bug | `php artisan test plugins/webkul/accounts/tests/Feature/Workflows/InvoiceTest.php` | Payment-state and totals maths still hold |
+| 1 | Fixing an existing bug | `php artisan test plugins/systems365/accounts/tests/Feature/Workflows/InvoiceTest.php` | Payment-state and totals maths still hold |
 | 2 | Reusing existing components | `LogisticsFeature` → `Sales/ShipmentFromOrderTest.php` | The sale-to-shipment path reuses `Sale` rather than a parallel copy |
 | 3 | Avoiding duplicate code | `SupportFeature` → `Structure/ResourceStructureSnapshotTest.php` | Every resource still declares the same form/infolist/table shape and field order, rather than a hand-rolled variant |
-| 4 | Correcting API contract failures | `php artisan test plugins/webkul/accounts/tests/Feature/API/V1/InvoiceTest.php` | API resources and status codes are unchanged |
+| 4 | Correcting API contract failures | `php artisan test plugins/systems365/accounts/tests/Feature/API/V1/InvoiceTest.php` | API resources and status codes are unchanged |
 | 5 | Preventing database regressions | `SupportFeature` → `Plugins/MigrationRegistrationTest.php` | Every migration is registered in its plugin's `hasMigrations()` |
 | 6 | Preserving multi-tenant isolation | `SecurityFeature` → `Authorization/CompanyUserIsolationTest.php` | One company's user cannot reach another company's records |
 | 7 | Improving maintainability | `ChatterFeature` + `vendor/bin/pint --dirty --format agent` | Behaviour unchanged and style enforced |

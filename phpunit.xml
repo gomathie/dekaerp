@@ -6,76 +6,76 @@
 >
     <testsuites>
         <testsuite name="AccountFeature">
-            <directory>plugins/webkul/accounts/tests/Feature</directory>
+            <directory>plugins/systems365/accounts/tests/Feature</directory>
         </testsuite>
         <testsuite name="AccountingFeature">
-            <directory>plugins/webkul/accounting/tests/Feature</directory>
+            <directory>plugins/systems365/accounting/tests/Feature</directory>
         </testsuite>
         <testsuite name="InvoiceFeature">
-            <directory>plugins/webkul/invoices/tests/Feature</directory>
+            <directory>plugins/systems365/invoices/tests/Feature</directory>
         </testsuite>
         <testsuite name="InventoryFeature">
-            <directory>plugins/webkul/inventories/tests/Feature</directory>
+            <directory>plugins/systems365/inventories/tests/Feature</directory>
         </testsuite>
         <testsuite name="SaleFeature">
-            <directory>plugins/webkul/sales/tests/Feature</directory>
+            <directory>plugins/systems365/sales/tests/Feature</directory>
         </testsuite>
         <testsuite name="PurchaseFeature">
-            <directory>plugins/webkul/purchases/tests/Feature</directory>
+            <directory>plugins/systems365/purchases/tests/Feature</directory>
         </testsuite>
         <testsuite name="ManufacturingFeature">
-            <directory>plugins/webkul/manufacturing/tests/Feature</directory>
+            <directory>plugins/systems365/manufacturing/tests/Feature</directory>
         </testsuite>
         <testsuite name="ProjectFeature">
-            <directory>plugins/webkul/projects/tests/Feature</directory>
+            <directory>plugins/systems365/projects/tests/Feature</directory>
         </testsuite>
         <testsuite name="RecruitmentFeature">
-            <directory>plugins/webkul/recruitments/tests/Feature</directory>
+            <directory>plugins/systems365/recruitments/tests/Feature</directory>
         </testsuite>
         <testsuite name="PartnerFeature">
-            <directory>plugins/webkul/partners/tests/Feature</directory>
+            <directory>plugins/systems365/partners/tests/Feature</directory>
         </testsuite>
         <testsuite name="ProductFeature">
-            <directory>plugins/webkul/products/tests/Feature</directory>
+            <directory>plugins/systems365/products/tests/Feature</directory>
         </testsuite>
         <testsuite name="SupportFeature">
-            <directory>plugins/webkul/support/tests/Feature</directory>
+            <directory>plugins/systems365/support/tests/Feature</directory>
         </testsuite>
         <testsuite name="TableViewsFeature">
-            <directory>plugins/webkul/table-views/tests/Feature</directory>
+            <directory>plugins/systems365/table-views/tests/Feature</directory>
         </testsuite>
         <testsuite name="TimeOffFeature">
-            <directory>plugins/webkul/time-off/tests/Feature</directory>
+            <directory>plugins/systems365/time-off/tests/Feature</directory>
         </testsuite>
         <testsuite name="TimesheetFeature">
-            <directory>plugins/webkul/timesheets/tests/Feature</directory>
+            <directory>plugins/systems365/timesheets/tests/Feature</directory>
         </testsuite>
         <testsuite name="MaintenanceFeature">
-            <directory>plugins/webkul/maintenance/tests/Feature</directory>
+            <directory>plugins/systems365/maintenance/tests/Feature</directory>
         </testsuite>
         <testsuite name="SecurityFeature">
-            <directory>plugins/webkul/security/tests/Feature</directory>
+            <directory>plugins/systems365/security/tests/Feature</directory>
         </testsuite>
         <testsuite name="LogisticsFeature">
-            <directory>plugins/webkul/logistics/tests/Feature</directory>
+            <directory>plugins/systems365/logistics/tests/Feature</directory>
         </testsuite>
         <testsuite name="AttendanceFeature">
-            <directory>plugins/webkul/attendances/tests/Feature</directory>
+            <directory>plugins/systems365/attendances/tests/Feature</directory>
         </testsuite>
         <testsuite name="CustomerMessageFeature">
-            <directory>plugins/webkul/customer-messages/tests/Feature</directory>
+            <directory>plugins/systems365/customer-messages/tests/Feature</directory>
         </testsuite>
         <testsuite name="EmployeeFeature">
-            <directory>plugins/webkul/employees/tests/Feature</directory>
+            <directory>plugins/systems365/employees/tests/Feature</directory>
         </testsuite>
         <testsuite name="PluginManagerFeature">
-            <directory>plugins/webkul/plugin-manager/tests/Feature</directory>
+            <directory>plugins/systems365/plugin-manager/tests/Feature</directory>
         </testsuite>
         <testsuite name="ChatterFeature">
-            <directory>plugins/webkul/chatter/tests/Feature</directory>
+            <directory>plugins/systems365/chatter/tests/Feature</directory>
         </testsuite>
         <testsuite name="PlatformBillingFeature">
-            <directory>plugins/webkul/platform-billing/tests/Feature</directory>
+            <directory>plugins/systems365/platform-billing/tests/Feature</directory>
         </testsuite>
     </testsuites>
     <source>

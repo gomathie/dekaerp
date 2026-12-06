@@ -20,7 +20,7 @@ that change.
    The translation structure check compares them.
 3. Quoted numeric keys (`'4' =>`) and escaped apostrophes (`\'`), as in
    project memory. Run `php -l` on every file in the Sail image.
-4. Translate the in-app guides (`plugins/webkul/support/resources/data/guide*.json`)
+4. Translate the in-app guides (`plugins/systems365/support/resources/data/guide*.json`)
    once the guide rewrite is finished, not before.
 5. Check money, date and number formats for both locales on the dashboards
    and on printed documents.

@@ -106,7 +106,7 @@ Clean code, comprehensive REST API with Sanctum, Pest test suites, and a CLI-dri
 
 ## 🏛️ Architecture
 
-DEKA ERP uses a **plugin-first** architecture. The Laravel core (`app/`) is a thin shell — all business logic lives in 28 self-contained plugins under `plugins/webkul/`.
+DEKA ERP uses a **plugin-first** architecture. The Laravel core (`app/`) is a thin shell — all business logic lives in 28 self-contained plugins under `plugins/systems365/`.
 
 ```
 dekaerp/
@@ -114,7 +114,7 @@ dekaerp/
 ├── config/                   # Laravel + package configuration
 ├── database/                 # Core migrations & seeders
 ├── docker/production/        # Production Docker setup (Nginx, PHP-FPM, Supervisor)
-├── plugins/webkul/           # 28 business plugins
+├── plugins/systems365/           # 28 business plugins
 │   ├── support/              # Core: database dialects, multi-tenancy, helpers
 │   ├── security/             # Core: users, roles, permissions, ownership scopes
 │   ├── accounts/             # Chart of accounts, journals, moves, tax

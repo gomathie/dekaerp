@@ -1,0 +1,30 @@
+{
+    "name": "365systems/contacts",
+    "description": "Contact management for customers and vendors",
+    "version": "1.8.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Contact\\ContactServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Contact\\": "src/",
+            "Systems365\\Contact\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Contact\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Contact\\Tests\\": "tests/"
+        }
+    }
+}

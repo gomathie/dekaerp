@@ -1,0 +1,30 @@
+{
+    "name": "365systems/purchases",
+    "description": "Procurement and purchase order management",
+    "version": "1.29.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Purchase\\PurchaseServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Purchase\\": "src/",
+            "Systems365\\Purchase\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Purchase\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Purchase\\Tests\\": "tests/"
+        }
+    }
+}

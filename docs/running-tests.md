@@ -26,7 +26,7 @@ blanked URLs.
 `force="true"` so test-triggered exceptions and transactions never reach
 Sentry, even when the developer's shell or `.env` has a real DSN. Do not add a
 DSN here: that reopens test-run noise in the production Sentry project. The
-guard is `plugins/webkul/support/tests/Feature/Observability/SentryTestEnvironmentTest.php`.
+guard is `plugins/systems365/support/tests/Feature/Observability/SentryTestEnvironmentTest.php`.
 
 **Give each work package its own database (superseded 2026-10-22).** This
 section used to say one shared `aureuserp_testing` and serial runs only. That

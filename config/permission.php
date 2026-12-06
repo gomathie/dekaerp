@@ -1,7 +1,7 @@
 <?php
 
-use Webkul\Security\Models\Permission;
-use Webkul\Security\Models\Role;
+use Systems365\Security\Models\Permission;
+use Systems365\Security\Models\Role;
 
 return [
 

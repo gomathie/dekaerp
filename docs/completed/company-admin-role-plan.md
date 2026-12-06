@@ -29,7 +29,7 @@ once, and it is denied role and permission management so staff cannot escalate.
 
 `UserResource::getEloquentQuery()` routes through
 `MultiCompanyAdminService::scopeManageableUsers()`
-(`plugins/webkul/security/src/Services/MultiCompanyAdminService.php:57`). That
+(`plugins/systems365/security/src/Services/MultiCompanyAdminService.php:57`). That
 method has two branches:
 
 - **Multi-Company Admin** — filtered to users whose allowed companies sit inside
@@ -38,7 +38,7 @@ method has two branches:
   role". **No company filter at all.**
 
 `ownership()` is not about companies. It applies `OwnershipScope`, which asks
-`Bouncer::getAuthorizedUserIds()` (`plugins/webkul/security/src/Bouncer.php:35`):
+`Bouncer::getAuthorizedUserIds()` (`plugins/systems365/security/src/Bouncer.php:35`):
 
 ```php
 if ($user->resource_permission == PermissionType::GLOBAL) {
@@ -120,7 +120,7 @@ This is a behaviour change for existing installations: an admin with `Global`
 today sees everyone and will afterwards see only their own companies' users.
 That is the intent, and it should be called out in the release notes.
 
-Tests to write, in `plugins/webkul/security/tests/Feature/Authorization/`:
+Tests to write, in `plugins/systems365/security/tests/Feature/Authorization/`:
 
 - a `Global` non-super, non-MCA user does not see users of a company they do not
   hold, in the list **or** through the policy;
@@ -748,7 +748,7 @@ third option exists.
 
 **Per-company setting.** Correct in principle for a multi-tenant product, and the
 plugin already has the pattern for it (`logistics_company_settings`, per
-`docs/planned/07-logistics-plan.md`). It is real work: a setting, a resolution point in
+`docs/planned/06-logistics-plan.md`). It is real work: a setting, a resolution point in
 `Bouncer`, and a decision about what happens to users whose explicit permission
 disagrees with their company's default. Worth scoping separately rather than
 bolting on.
@@ -896,7 +896,7 @@ complaint was about onboarded users specifically.
 
 - `database/migrations/2026_09_28_090000_default_users_to_company_wide_visibility.php`
   - column default `individual` -> `global`, and existing `individual` rows updated.
-- `Webkul\Security\Services\UserInvitationService::accept()` - writes `GLOBAL`. The
+- `Systems365\Security\Services\UserInvitationService::accept()` - writes `GLOBAL`. The
   Multi-Company Admin lookup that used to choose between the two values is gone
   along with its now-unused `Role` import, since the role no longer changes the
   outcome here.
@@ -1015,7 +1015,7 @@ follow-up. But it could not simply be reused, and the reason is worth recording.
 
 #### Why it had to move first
 
-`Webkul\Logistics\Models\Concerns\InheritsParentCompany` lives in an **optional**
+`Systems365\Logistics\Models\Concerns\InheritsParentCompany` lives in an **optional**
 plugin. Logistics is installable and uninstallable; `inventories` is core. Having a
 core model `use` a Logistics trait inverts the dependency and breaks the moment
 somebody uninstalls Logistics.
@@ -1025,8 +1025,8 @@ next to `BelongsToCompany`:
 
 | Moved to | From |
 |---|---|
-| `Webkul\Support\Traits\InheritsParentCompany` | `Webkul\Logistics\Models\Concerns\InheritsParentCompany` |
-| `Webkul\Support\Exceptions\CompanyMismatchException` | `Webkul\Logistics\Exceptions\CompanyMismatchException` |
+| `Systems365\Support\Traits\InheritsParentCompany` | `Systems365\Logistics\Models\Concerns\InheritsParentCompany` |
+| `Systems365\Support\Exceptions\CompanyMismatchException` | `Systems365\Logistics\Exceptions\CompanyMismatchException` |
 | `support::exceptions.company-mismatch` (en, ar, es, fr, pt_BR) | `logistics::exceptions.company-mismatch` |
 
 Nothing on the Logistics side was rewritten mid-review:
@@ -1088,7 +1088,7 @@ assumption that `value('state')` returns the raw column:
 
 ```
 TypeError: MoveLine::parentMoveState(): Return value must be of type ?string,
-Webkul\Inventory\Enums\MoveState returned
+Systems365\Inventory\Enums\MoveState returned
 ```
 
 `Builder::value()` resolves through `first()` and therefore through the model, so
@@ -1241,7 +1241,7 @@ Every instance found by the audit is now either fixed or explained:
 | `time-off\LeaveAllocation`, `products\ProductSupplier` | `withoutGlobalScope(CompanyScope::class)` | correct as written - neither parent is ownership-scoped |
 
 The rule they all now follow lives in one place,
-`Webkul\Support\Traits\InheritsParentCompany`, so the next child model gets it for
+`Systems365\Support\Traits\InheritsParentCompany`, so the next child model gets it for
 free rather than re-deriving it.
 
 ### 4k. PLANNED: contacts, products, categories and tags per company - 2026-10-29 - Claude
@@ -1850,7 +1850,7 @@ idempotent, rollback-documented step instead of a migration.
 #### Read-audit handoff - 2026-10-29 (Codex)
 
 I audited reads of `Partner`, `Product`, `Packaging`, `Category` and both
-`Tag` models under `plugins/webkul/*/src`. Ordinary Filament, Livewire and API
+`Tag` models under `plugins/systems365/*/src`. Ordinary Filament, Livewire and API
 queries are **SAFE** when they use the active company-scoped model query; the
 `api.company` middleware and `CompanyScope` are the boundary. The rows below
 are the cross-context or potentially cross-context reads that needed a more

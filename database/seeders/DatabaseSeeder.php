@@ -3,9 +3,9 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Webkul\PluginManager\Database\Seeders\PluginSeeder;
-use Webkul\Security\Database\Seeders\DatabaseSeeder as SecurityDatabaseSeeder;
-use Webkul\Support\Database\Seeders\DatabaseSeeder as SupportDatabaseSeeder;
+use Systems365\PluginManager\Database\Seeders\PluginSeeder;
+use Systems365\Security\Database\Seeders\DatabaseSeeder as SecurityDatabaseSeeder;
+use Systems365\Support\Database\Seeders\DatabaseSeeder as SupportDatabaseSeeder;
 
 class DatabaseSeeder extends Seeder
 {

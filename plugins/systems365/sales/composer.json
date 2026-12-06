@@ -1,0 +1,30 @@
+{
+    "name": "365systems/sales",
+    "description": "Sales pipeline and opportunity management",
+    "version": "1.28.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Sale\\SaleServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Sale\\": "src/",
+            "Systems365\\Sale\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Sale\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Sale\\Tests\\": "tests/"
+        }
+    }
+}

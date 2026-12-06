@@ -19,8 +19,8 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Webkul\Support\Filament\AvatarProviders\DefaultAvatarProvider;
-use Webkul\Website\Http\Middleware\EnsureCustomerPortalIsEntitled;
+use Systems365\Support\Filament\AvatarProviders\DefaultAvatarProvider;
+use Systems365\Website\Http\Middleware\EnsureCustomerPortalIsEntitled;
 
 class CustomerPanelProvider extends PanelProvider
 {

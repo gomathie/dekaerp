@@ -210,7 +210,7 @@ ignores, and the PostgreSQL 17 lanes reach and execute their test commands.
 > coverage passed: 21 tests, 35 assertions, including profile update
 > compatibility.
 
-DEKA ERP has no `plugins/webkul/employees/tests` directory and no
+DEKA ERP has no `plugins/systems365/employees/tests` directory and no
 `EmployeeFeature` suite in `phpunit.xml`. The local employee factories contain
 schema-level defects, including:
 
@@ -246,10 +246,10 @@ Employee regression gate, and reusable test setup for Logistics and HR work.
 
 **Expected files:**
 
-- The existing factories under `plugins/webkul/employees/database/factories/`
-- `plugins/webkul/employees/tests/Feature/Models/EmployeeFactoryTest.php`
-- `plugins/webkul/employees/tests/Feature/Models/EmployeeResumeTest.php`
-- `plugins/webkul/employees/tests/Helpers/EmployeeHelper.php`
+- The existing factories under `plugins/systems365/employees/database/factories/`
+- `plugins/systems365/employees/tests/Feature/Models/EmployeeFactoryTest.php`
+- `plugins/systems365/employees/tests/Feature/Models/EmployeeResumeTest.php`
+- `plugins/systems365/employees/tests/Helpers/EmployeeHelper.php`
 - `phpunit.xml`
 
 **Implementation:**
@@ -321,7 +321,7 @@ and API agree, with production data accounted for before deployment.
 **Decision:** Required regression coverage, P1  
 **Local state:** **Fixed 2026-10-22**
 
-> Added plugins/webkul/accounts/tests/Feature/Workflows/CompanyCurrencyGuardTest.php
+> Added plugins/systems365/accounts/tests/Feature/Workflows/CompanyCurrencyGuardTest.php
 > with coverage for permitted changes, blocked changes after journal entries,
 > preserved currencies, validation field errors, unrelated edits, parent/branch
 > hierarchies, and unrelated-company isolation. AccountHelper::company() now
@@ -352,8 +352,8 @@ branch-to-parent behavior, and isolation from unrelated companies.
 
 **Expected files:**
 
-- `plugins/webkul/accounts/tests/Helpers/AccountHelper.php`
-- `plugins/webkul/accounts/tests/Feature/Workflows/CompanyCurrencyGuardTest.php`
+- `plugins/systems365/accounts/tests/Helpers/AccountHelper.php`
+- `plugins/systems365/accounts/tests/Feature/Workflows/CompanyCurrencyGuardTest.php`
 
 **Acceptance:** The focused test passes in both hierarchy directions and no
 test relies on an unspecified first-row order.
@@ -364,7 +364,7 @@ test relies on an unspecified first-row order.
 **Local state:** **Fixed 2026-10-22**
 
 > Added the five final payment-register bank-account scenarios in
-> plugins/webkul/accounts/tests/Feature/Workflows/PaymentRegisterBankAccountTest.php:
+> plugins/systems365/accounts/tests/Feature/Workflows/PaymentRegisterBankAccountTest.php:
 > inbound journal account selection and empty-journal behavior, outbound vendor
 > account selection, inbound batch-account resolution, and bill-preferred bank
 > account resolution. The earlier upstream cross-company bank-account case was
@@ -389,7 +389,7 @@ company scoping. Do not restore an earlier upstream cross-company BankAccount
 test because the current BankAccount model has no `company_id` contract.
 
 **Expected file:**
-`plugins/webkul/accounts/tests/Feature/Workflows/PaymentRegisterBankAccountTest.php`
+`plugins/systems365/accounts/tests/Feature/Workflows/PaymentRegisterBankAccountTest.php`
 
 ### UF-006 - Authenticated Locale Persistence
 
@@ -511,12 +511,12 @@ action is unavailable and pass through the real state transition.
 
 > **Already present.** The scanner is a `--references` mode on the existing
 > command, not a second command:
-> `plugins/webkul/plugin-manager/src/Console/Commands/FindMissingTranslations.php`
+> `plugins/systems365/plugin-manager/src/Console/Commands/FindMissingTranslations.php`
 > — `processTranslationReferences()` :134, `findInvalidTranslationReferences()`
 > :228, `validateTranslationReference()` :259. It resolves `__()`, `trans()`,
 > `trans_choice()` and `@lang` literals, skips dynamic keys (`$`, `{`, `}`), and
 > checks the flattened key against the plugin's canonical EN file. Command tests:
-> `plugins/webkul/plugin-manager/tests/Feature/TranslationReferenceCommandTest.php`,
+> `plugins/systems365/plugin-manager/tests/Feature/TranslationReferenceCommandTest.php`,
 > run by the `PluginManagerFeature` suite (registered in `phpunit.xml`).
 >
 > **Extended 2026-10-22.** Root-scope references (`__('admin.key')`, no `::`)
@@ -534,7 +534,7 @@ action is unavailable and pass through the real state transition.
 > fields 4, inventories 4, manufacturing 4, accounting 2, partners 2, projects 2,
 > chatter 1. Spot-checked as genuine, not scanner noise:
 > `accounts::enums/display-type.*` has no
-> `plugins/webkul/accounts/resources/lang/en/enums/display-type.php` at all;
+> `plugins/systems365/accounts/resources/lang/en/enums/display-type.php` at all;
 > `chatter::app.*` has no `resources/lang/en/app.php`; the
 > `fields::...settings.textarea.helper-text` key exists at a different depth.
 > Upstream `33ed6ac32` fixed ~48 of these across accounts, employees, fields and
@@ -582,14 +582,14 @@ currency is activated and becomes the first company's currency and
 database gave the company GH and GHS, `--country=ZZ` exited 1. Usage in
 `docker/production/README.md`.
 
-> **Real here.** `plugins/webkul/plugin-manager/src/Console/Commands/InstallERP.php:30`
+> **Real here.** `plugins/systems365/plugin-manager/src/Console/Commands/InstallERP.php:30`
 > declares `--force`, `--admin-name`, `--admin-email`, `--admin-password` and
 > nothing else. There is no `configureLocalisation()`, no `--country`, no
 > `--currency`; the default currency is whatever `Currency::active()->first()`
 > returns when the `default_currency_id` setting is written
 > (`InstallERP.php:422`). The plumbing upstream relies on is already local:
 > `Currency::findByCode()` :41 and `Currency::resolveDefault()` :50 in
-> `plugins/webkul/support/src/Models/Currency.php`.
+> `plugins/systems365/support/src/Models/Currency.php`.
 >
 > **What the two commits contain.** `98b870ad7` adds `--country`, a
 > `configureLocalisation()` step after seeding that writes the first company's
@@ -600,7 +600,7 @@ database gave the company GH and GHS, `--country=ZZ` exited 1. Usage in
 > "Fixed failing test", which is the warning that matters.
 >
 > **Why it is not a drop-in.** `erp:install --force` bootstraps every test run
-> (`plugins/webkul/support/tests/Helpers/TestBootstrapHelper.php:248`), both CI
+> (`plugins/systems365/support/tests/Helpers/TestBootstrapHelper.php:248`), both CI
 > workflows (`pest_tests.yml:85`, `playwright_tests.yml:168`) and the production
 > image (`docker/production/README.md:234`, which passes `--no-interaction`). A
 > prompt that fires without the `isInteractive()`/`stream_isatty()` guard hangs
@@ -710,7 +710,7 @@ commits as one migration project with backups and rehearsal.
 **Local state:** **Deferral confirmed 2026-10-22 — no attachment path exists and nothing depends on one**
 
 > **Confirmed absent.** `employees_employee_resumes`
-> (`plugins/webkul/employees/database/migrations/2024_12_16_070029_create_employees_employee_resumes_table.php`)
+> (`plugins/systems365/employees/database/migrations/2024_12_16_070029_create_employees_employee_resumes_table.php`)
 > is a structured record — title, resume type, duration, display type,
 > description — with no file, path, disk, size or MIME column. The employees
 > plugin contains no `FileUpload`, `Storage::` or attachment code at all, and
@@ -810,7 +810,7 @@ tests.
 >   override, and keeps the interleaving warning scoped to one database.
 > - `docs/completed/landing-page-brief.md` — "Website and blog pages managed from the same
 >   admin" was false: the Blogs plugin and the CMS pages were removed on
->   2026-10-21 and `plugins/webkul/website` has no admin resources. Replaced with
+>   2026-10-21 and `plugins/systems365/website` has no admin resources. Replaced with
 >   the customer-portal line, with the correction dated inline.
 >
 > Checked and left alone because they are still true: `planned/../completed/unified-product-resource-plan.md`
@@ -820,10 +820,10 @@ tests.
 > `docs/upstream-fix-adoption-plan.md`, which record what happened rather than
 > what is.
 >
-> Also corrected while checking: `docs/planned/07-logistics-plan.md` listed `website` as one
+> Also corrected while checking: `docs/planned/06-logistics-plan.md` listed `website` as one
 > of three plugins that subclass `PartnerResource` to add a customer tab. It no
 > longer does — since the CMS removal it contributes only registry entries
-> (`plugins/webkul/website/src/PortalContributions.php`). The argument that table
+> (`plugins/systems365/website/src/PortalContributions.php`). The argument that table
 > supports still holds.
 
 The audit found status drift between project documents. For example,
@@ -875,7 +875,7 @@ text into unescaped HTML:
 
 Because there is nothing to fix, the risk is that someone reintroduces it. A
 test asserting "Blade escapes `{{ }}`" would be tautological, so
-`plugins/webkul/chatter/tests/Feature/ChatterEscapingTest.php` pins the
+`plugins/systems365/chatter/tests/Feature/ChatterEscapingTest.php` pins the
 decision instead:
 
 1. Every `{!! !!}` in a chatter view must match an allowlisted sink
@@ -907,7 +907,7 @@ parts of the UI.
 1. Find the upstream commit, identify the exact escaping change, and
    determine which chatter helper or observer is the entry point.
 2. Check local `ChatterCleanupService` and any chatter-writing path in
-   `Webkul\Chatter` for the same unescaped write.
+   `Systems365\Chatter` for the same unescaped write.
 3. Apply the equivalent escaping. Do not break Markdown or rich-text that is
    legitimately rendered.
 4. Add a test that injects an HTML payload via a model update and asserts the
@@ -1009,7 +1009,7 @@ architectural changes.
 **Local state:** **Fixed 2026-10-22**
 
 > `SavedView::getModel()` now honours Filament's `?string` model contract in
-> `plugins/webkul/table-views/src/Filament/Components/SavedView.php:20-29`,
+> `plugins/systems365/table-views/src/Filament/Components/SavedView.php:20-29`,
 > while `HasTableViews.php:464` passes the saved record through
 > `getRecord()`. The previous implementation returned a `TableView` object
 > from a `?string` method while rendering the edit action, which made saved
@@ -1039,9 +1039,9 @@ state. A runtime crash blocks those workflows.
 **Upstream reference:** v1.6.0 issue #1491. Commit TBD.  
 **Local state:** **Fixed 2026-10-22**
 
-> `plugins/webkul/employees/database/migrations/2024_12_12_063353_create_employees_employees_table.php:101`
+> `plugins/systems365/employees/database/migrations/2024_12_12_063353_create_employees_employees_table.php:101`
 > constrains `parent_id` to `employees_employees.id`, and
-> `plugins/webkul/employees/src/Models/Employee.php:169-172` defines the same
+> `plugins/systems365/employees/src/Models/Employee.php:169-172` defines the same
 > employee-to-employee relation. `EmployeeFactory.php:43-44` was instead
 > assigning user IDs; its defaults now use `null`, while an explicit manager
 > uses an employee ID. The complete `FactoryTest.php` passed: 6 tests,
@@ -1106,7 +1106,7 @@ amounts.
 **Local state:** **Fixed 2026-10-22**
 
 > Individual currency delete actions already caught `QueryException` in
-> `plugins/webkul/support/src/Filament/Resources/CurrencyResource.php:272-295`
+> `plugins/systems365/support/src/Filament/Resources/CurrencyResource.php:272-295`
 > and the edit/view pages. The remaining unhandled path was the default bulk
 > delete action at `CurrencyResource.php:300`; it now catches the same database
 > failure and sends the existing user-facing error notification. The
@@ -1132,7 +1132,7 @@ message.
 **Local state:** **Already handled — confirmed 2026-10-22**
 
 > `Product::generateVariants()` at
-> `plugins/webkul/products/src/Models/Product.php:194-282` derives each
+> `plugins/systems365/products/src/Models/Product.php:194-282` derives each
 > variant name from `$this->name` and only writes variant records; it never
 > assigns a variant ID to the parent name. `ProductVariantNameTest.php` ran
 > generation twice and passed: 1 test, 2 assertions. No product code change

@@ -1,0 +1,30 @@
+{
+    "name": "365systems/payments",
+    "description": "",
+    "version": "1.6.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Payment\\PaymentServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Payment\\": "src/",
+            "Systems365\\Payment\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Payment\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Payment\\Tests\\": "tests/"
+        }
+    }
+}

@@ -349,7 +349,7 @@ continuation and decisions while away. No push, merge or production access.
 
 **Verification so far (local only):** `aureuserp_testing_cr10` —
 PlatformBillingFeature passed, 126 tests / 656 assertions, 1,926.76s.
-`plugins/webkul/support/tests/Feature/Plugins/PanelMiddlewareTest.php` passed,
+`plugins/systems365/support/tests/Feature/Plugins/PanelMiddlewareTest.php` passed,
 3 tests / 10 assertions, 104.26s. `aureuserp_testing_cr10_security_retry` —
 the corrected CompanyOnboarding mail-failure case passed, 1 test / 5
 assertions, 94.44s. The earlier full SecurityFeature run on
