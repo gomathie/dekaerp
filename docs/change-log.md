@@ -1,5 +1,52 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-06, Test runs start from an empty database; Attendance and Plugin Manager failures (tests only)
+
+- **Why:** four tests failed on develop and on the rebrand branch, and a set
+  of "Undefined table" failures came and went between runs.
+  - Root cause of the "Undefined table" family: the first application of a
+    run boots its plugin providers against whatever the database holds. A
+    database reused from another suite still lists the plugins that suite
+    installed, so they register static pieces (Accounts' company-form
+    currency section, the UOM observer's stock queries, ...) that
+    `migrate:fresh` cannot take back. Shown 2026-12-06: Plugin Manager
+    `CompanyModulesTest` failed on `accounts_company_settings` after a run
+    that installed Accounts, and passed on an empty database; Support
+    `UOMTest` (3 failures on `inventories_moves`) passed 15/15 on an empty
+    database. CI never saw it: its database starts empty.
+  - Attendance (2): both tests did their setup as a user who is not a
+    member of the other company, and UF-025 (no writes into another
+    client's company, 2026-11-16) refused the setup before the behaviour
+    under test was reached.
+  - Plugin Manager `InstallInBackgroundTest`: Customer messages
+    (2026-12-05) joined the per-company switch list in the config; the
+    test's expected list was not updated.
+- **How:**
+  - `tests/TestCase.php` empties the test database (`DROP SCHEMA public
+    CASCADE`) once per process, before the first application. Only a local
+    PostgreSQL database whose name contains `_testing`, never a host with a
+    dot or a managed provider (AGENTS.md). It runs there rather than in
+    `tests/Pest.php` because Pest.php loads before PHPUnit applies
+    `phpunit.xml`'s values (tried first; `APP_ENV` was empty).
+  - Attendance `AttendanceServiceTest`: the other company's employee and
+    attendance are created before the out-of-company actor signs in.
+    `PluginInstallationTest`: the actor is a member of both companies and
+    works in the active one, so the ownership rule is what is tested.
+  - `InstallInBackgroundTest` expects attendances, customer-messages and
+    logistics.
+- **Benefit:** a reused or interrupted test database no longer produces
+  failures unrelated to the code; local runs start as CI does.
+- **Trade-off / risk:** a run now starts with an extra drop of the test
+  schema; nothing else is touched. No application code changed, no version.
+- **Verification actually run:** the four test files alone on develop
+  (`aureuserp_testing_claude12`): CompanyModules 8/9 before (the reset),
+  InstallInBackground 6, AttendanceService 11, PluginInstallation 6 passed.
+  Reset proof on the same database: PaymentDeleteTest (installs Accounts,
+  3 passed), then CompanyModulesTest with `accounts,products` installed
+  beforehand: 9 passed (it failed the same way before the reset).
+  Full suites: SUITES_RESULT.
+- **Rollback:** revert the commit.
+
 ## 2026-12-06, Platform billing trial tests no longer expire with the calendar (tests only)
 
 - **Why:** seven PlatformBilling tests (five in `AccountTypeTest`, two in

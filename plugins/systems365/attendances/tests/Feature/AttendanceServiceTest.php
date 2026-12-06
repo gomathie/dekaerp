@@ -76,12 +76,16 @@ it('does not fall back to the default company inside an empty forced context', f
 it('refuses a correction when the target company is outside the active context', function (): void {
     $activeCompany = AttendanceHelper::company();
     $recordCompany = AttendanceHelper::company();
-    [$actor] = attendanceEmployeeForCompany($activeCompany, ['correct_attendance_attendance']);
+
+    // The other company's records exist before the actor signs in. Created
+    // after, the setup itself was refused (UF-025: no writes into a company
+    // you are not a member of) and the correction rule was never reached.
     $employee = AttendanceHelper::employee($recordCompany);
     $attendance = Attendance::factory()->create([
         'company_id'  => $recordCompany->id,
         'employee_id' => $employee->id,
     ]);
+    [$actor] = attendanceEmployeeForCompany($activeCompany, ['correct_attendance_attendance']);
     app(CompanyProvisioner::class)->enable($activeCompany);
     app(CompanyProvisioner::class)->enable($recordCompany);
 

@@ -116,6 +116,11 @@ it('tells the user to switch on a plugin that has its own per-company switch', f
         ->toContain($nextStep);
 });
 
-it('lists attendance and logistics as switched on per company', function (): void {
-    expect(config('plugin-manager.switched_on_per_company'))->toBe(['attendances', 'logistics']);
+/**
+ * Customer messages (2026-12-05, HiTrace) has its own per-company switch, off
+ * by default, so its install notice also names the next step. It was added
+ * to the config with the plugin; this list was not, and the test failed.
+ */
+it('lists attendance, customer messages and logistics as switched on per company', function (): void {
+    expect(config('plugin-manager.switched_on_per_company'))->toBe(['attendances', 'customer-messages', 'logistics']);
 });

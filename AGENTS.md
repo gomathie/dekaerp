@@ -1110,6 +1110,13 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
 • Test suites share one database: run one suite at a time **per database**. An
   interrupted run poisons `aureuserp_testing`; drop and recreate it before
   re-running.
+  *Narrowed 2026-12-06:* `tests/TestCase.php` now empties the test database
+  (local PostgreSQL, name containing `_testing`) before the first application
+  of every run, so a database reused from another suite no longer leaves
+  plugins booted whose tables do not exist. "Undefined table" failures in
+  Support, Product, PlatformBilling and PluginManager came from that and
+  passed on an empty database. Do not remove the reset; one run at a time
+  per database still applies.
 • **Which database to use.** One per work package, never share:
     aureuserp_testing          default from phpunit.xml. This is what you get
                                if you FORGET the -e flag, so treat it as the
