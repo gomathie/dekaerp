@@ -1,7 +1,7 @@
 {
     "name": "365systems/platform-billing",
     "description": "DEKA platform billing: plans, subscriptions and platform receivables",
-    "version": "1.4.3",
+    "version": "1.5.0",
     "authors": [
         {
             "name": "DEKA ERP"

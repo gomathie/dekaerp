@@ -1,5 +1,42 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-06, Rebrand namespace: Webkul\ to Systems365\ (v1.19.0)
+
+- **Why:** user, 2026-11-13 ("change anything Webkul to 365Systems to
+  maintain ownership of our app"); started 2026-12-05 as the first step of
+  v1.19.0. Plan: `docs/completed/rebrand-namespace-plan.md` §4a (R1-R5,
+  decisions RB-D7 and RB-D8).
+- **How:**
+  - PHP namespace `Webkul\` became `Systems365\` and the plugin folder
+    `plugins/webkul` became `plugins/systems365` (RB-D8: a folder starting
+    with a digit broke Pest's test class names). Plugin package names are
+    `365systems/<plugin>`. Done by a reviewed script (4,559 files), not by
+    hand; prose "Webkul", `LICENSE` and the lock files were left alone.
+  - Support migration `2026_12_06_000001_rename_webkul_class_names`
+    rewrites stored class names in the ten production columns plus
+    `model_has_permissions.model_type` and `imports.importer`; `down()`
+    rewrites them back (RB-D7, instead of a morph map).
+  - `support/src/legacy-namespace.php` (autoload `files`) aliases any
+    `Webkul\X` still asked for (a queued job, cache, a row written between
+    deploy and migrate) to `Systems365\X`.
+  - `Webkul\NativephpRemote` is the namespace of the
+    `aureuserp/nativephp-remote` package in vendor and stays as it is: the
+    first run renamed our imports of it and the barcode screen failed with
+    "class not found". The guard test and the migration leave it alone.
+  - Guard: support `Rebrand/NamespaceRebrandTest` fails on any old name in
+    code, pins the rewrite and rollback, and the old-name alias.
+- **Benefit:** the code is under 365 Systems' own namespace; history,
+  followers, sequences, notifications, roles, favourites, exports and the
+  Zoho import's known ids keep pointing at their classes.
+- **Trade-off / risk:** upstream AureusERP patches no longer apply as
+  patches (already ported by hand). Docs that cite upstream paths now show
+  the new folder; upstream still uses `plugins/webkul/`.
+- **Verification actually run:** VERIFICATION_PLACEHOLDER
+- **Rollback:** redeploy v1.18.47 after `php artisan migrate:rollback
+  --path=plugins/systems365/support/database/migrations/2026_12_06_000001_rename_webkul_class_names.php`
+  (its `down()` restores `Webkul\` names); rows written by v1.19.0 in the
+  meantime also carry `Systems365\` names and are restored by the same step.
+
 ## 2026-12-05, Validate needs edit rights; posted payments and entries stay (UF-040, UF-038, UF-039; v1.18.47 hotfix)
 
 - **Why:** three upstream findings checked in code on 2026-12-05, all

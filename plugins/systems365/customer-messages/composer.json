@@ -1,7 +1,7 @@
 {
     "name": "365systems/customer-messages",
     "description": "Messages to customers by SMS and email, one at a time or in bulk, now or scheduled",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "authors": [
         {
             "name": "DEKA ERP",

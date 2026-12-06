@@ -9,7 +9,7 @@ use Systems365\Support\Models\Company;
 require_once __DIR__.'/../../Helpers/TestBootstrapHelper.php';
 
 /**
- * Rebrand R3 (docs/planned/02-rebrand-namespace-plan.md §4a, RB-D7). The code
+ * Rebrand R3 (docs/completed/rebrand-namespace-plan.md §4a, RB-D7). The code
  * moved from Webkul\ to Systems365\. One old class name left in code, or in a
  * column that stores class names, breaks records silently (chatter history,
  * followers, the Zoho import's known ids), so these pin all three parts: no

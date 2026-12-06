@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Rebrand R3 (docs/planned/02-rebrand-namespace-plan.md §4a, RB-D7): the code
+ * Rebrand R3 (docs/completed/rebrand-namespace-plan.md §4a, RB-D7): the code
  * moved from Webkul\ to Systems365\. A value written before the move can still
  * name an old class after the rewrite migration has run: a queued job already
  * serialized, a cached value, a session, a row added between deploy and

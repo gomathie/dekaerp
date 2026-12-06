@@ -1,5 +1,8 @@
 # Rebrand: Webkul → 365 Systems — Plan
 
+**Completed 2026-12-06: option B shipped in v1.19.0** (§4a, R1-R5). Moved
+from `docs/planned/` the same day.
+
 Status: **plan written 2026-11-13 (user: "change anything Webkul to
 365Systems to maintain ownership of our app"); all four recommendations
 accepted by the user the same day (section 6). Licence notice fixed 2026-11-13;
@@ -155,6 +158,17 @@ folder now matches the namespace. Composer package names stay
   `support/src/legacy-namespace.php` (autoload `files`), and
   `support/tests/Feature/Rebrand/NamespaceRebrandTest.php`, which fails on
   any old name left in code.
+
+**R4 as run (2026-12-06):** every suite on the branch, one database per
+lane. One real regression: `Webkul\NativephpRemote` belongs to the
+`aureuserp/nativephp-remote` package in vendor, and renaming our imports of
+it broke the barcode screen. Fixed by keeping the vendor name, with the
+guard test and migration excluding it. Every other failure was compared
+with develop (same test, own database) and found identical there or
+passing when run alone (shared-folder lanes). Details and counts in
+`docs/change-log.md`, 2026-12-06.
+
+**R5:** shipped as v1.19.0 (see the change log for the production check).
 
 ## 5. Not doing
 

@@ -410,8 +410,8 @@ you claim a package, finish it, or get blocked.
 | WP-23 | Carrier integration contract (§6a) | — | — | deferred | |
 | WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | todo | |
 | WP-25 | Fleet utilisation KPIs (§6c) | — | WP-15, WP-18 (shares odometer/distance) | mockup first (user, 2026-12-05); no code | |
-| WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon | — | — | **moved to [06-fleet-plan.md](06-fleet-plan.md) (2026-12-05)** | |
-| WP-27 | Vehicle bookings | — | — | **moved to [06-fleet-plan.md](06-fleet-plan.md) (2026-12-05)** | |
+| WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon | — | — | **moved to [05-fleet-plan.md](05-fleet-plan.md) (2026-12-05)** | |
+| WP-27 | Vehicle bookings | — | — | **moved to [05-fleet-plan.md](05-fleet-plan.md) (2026-12-05)** | |
 | WP-13 | Hardening and release | all | — (runs alone) | done (2,606/2,606 green; §4b rehearsal done; §0b resolved in code; §0c done; WP-5b done; Supabase Security + Performance advisors passed 2026-10-20) | Codex 2026-09-30 + Claude 2026-09-30 + Claude Sonnet 4.6 2026-10-20, db `aureuserp_testing_wp13_*` |
 
 **Promotions to `done` on 2026-09-29** (user: *"promote all green to done as
@@ -1551,7 +1551,7 @@ approved.
 
 ## 6d. WP-26 and 6e. WP-27: moved to the Fleet plan (2026-12-05)
 
-*Moved 2026-12-05 (user: "this plugin should have its own plan").* The telematics providers (was WP-26, §6d) and vehicle bookings (was WP-27, §6e) now live in [06-fleet-plan.md](06-fleet-plan.md), with the extraction of the Fleet plugin from Logistics (F0). Vehicles, vehicle types, drivers, driver and vehicle documents (WP-14), off-the-road periods and the vehicle-only fleet figures of WP-25 move to Fleet in F0; Logistics keeps shipments, trips, charges, expenses, waybills and the shipment-based KPIs, and depends on Fleet.
+*Moved 2026-12-05 (user: "this plugin should have its own plan").* The telematics providers (was WP-26, §6d) and vehicle bookings (was WP-27, §6e) now live in [05-fleet-plan.md](05-fleet-plan.md), with the extraction of the Fleet plugin from Logistics (F0). Vehicles, vehicle types, drivers, driver and vehicle documents (WP-14), off-the-road periods and the vehicle-only fleet figures of WP-25 move to Fleet in F0; Logistics keeps shipments, trips, charges, expenses, waybills and the shipment-based KPIs, and depends on Fleet.
 
 
 ---

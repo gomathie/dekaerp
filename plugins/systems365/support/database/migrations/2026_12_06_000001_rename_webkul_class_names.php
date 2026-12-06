@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Rebrand R3 (docs/planned/02-rebrand-namespace-plan.md §4a, RB-D7): the code
+ * Rebrand R3 (docs/completed/rebrand-namespace-plan.md §4a, RB-D7): the code
  * moved from the Webkul\ namespace to Systems365\, and no morph map is used,
  * so these columns store full class names. Left behind, chatter history,
  * followers, sequences, notifications, roles, favourites, exports and the
