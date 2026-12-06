@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\PermissionRegistrar;
-use Webkul\Security\PermissionRegistrar as ForkPermissionRegistrar;
+use Systems365\Security\PermissionRegistrar as ForkPermissionRegistrar;
 
 class ShieldSeeder extends Seeder
 {

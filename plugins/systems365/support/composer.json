@@ -1,0 +1,34 @@
+{
+    "name": "365systems/support",
+    "description": "",
+    "version": "1.28.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Support\\SupportServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Support\\": "src/",
+            "Systems365\\Support\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Support\\Database\\Seeders\\": "database/seeders/"
+        },
+        "files": [
+            "src/helpers.php",
+            "src/legacy-namespace.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Support\\Tests\\": "tests/"
+        }
+    }
+}

@@ -3,7 +3,7 @@
 Local development runs against the `pgsql` service in `docker-compose.yml`.
 Supabase is the production database. It is plain PostgreSQL, so the application
 needs no changes — `DB_CONNECTION` stays `pgsql` and
-`Webkul\Support\Database\Dialects\PostgresDialect` handles the dialect. None of
+`Systems365\Support\Database\Dialects\PostgresDialect` handles the dialect. None of
 Supabase's other services (auth, realtime, storage, edge functions) are used;
 this is a database and nothing more.
 

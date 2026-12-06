@@ -171,11 +171,11 @@ the base View/Edit pages fold in.
 
 ### Reusable contribution system (support package)
 The registry was generalized so any resource (Product, Partner, …) can reuse it:
-- `Webkul\Support\Filament\Contributions\SchemaRegistry` — generic store keyed by a `scope` string
+- `Systems365\Support\Filament\Contributions\SchemaRegistry` — generic store keyed by a `scope` string
   (form/infolist/table/actions slots + eager-loads), priority-sorted slot resolution.
-- `Webkul\Support\Filament\Contributions\AbstractSchemaRegistry` — scope-bound facade; subclass it and
+- `Systems365\Support\Filament\Contributions\AbstractSchemaRegistry` — scope-bound facade; subclass it and
   implement `scope()` to get a terse typed API (`form()/infolist()/table()/actions()/render*()/has*Slot()`).
-- `Webkul\Support\Models\Concerns\HasContributedAttributes` — reusable model trait (`contributeFillable`
+- `Systems365\Support\Models\Concerns\HasContributedAttributes` — reusable model trait (`contributeFillable`
   / `contributeCasts`, merged via `initialize*`); each using-class gets isolated storage.
 - `ProductSchemaRegistry` is now just `extends AbstractSchemaRegistry { scope() => 'product' }` — all
   existing call sites unchanged. Base `Product` uses the support trait.
@@ -196,7 +196,7 @@ plugin contribute in `packageBooted` + register relation-page subclasses per res
 
 ## PartnerResource unification (in progress)
 Reuses the same support-package registry (`scope = 'partner'`).
-- **Phase 1 (done):** base `Webkul\Partner\...\PartnerResource` split into
+- **Phase 1 (done):** base `Systems365\Partner\...\PartnerResource` split into
   `PartnerResource/Schemas/PartnerForm`, `Schemas/PartnerInfolist`, `Tables/PartnersTable`, with a
   `Support/PartnerSchemaRegistry extends AbstractSchemaRegistry`. Slots: form/infolist
   `general.after`, `sales.fields` (inside Sales fieldset), `salesPurchase.append` (inside the

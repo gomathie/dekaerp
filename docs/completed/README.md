@@ -8,6 +8,7 @@ actions, UX findings, API access, running tests, Logistics) stay in `docs/`.
 
 | Plan | Completed | Notes |
 |---|---|---|
+| [Rebrand Webkul → 365 Systems](rebrand-namespace-plan.md) | 2026-12-06 | Visible brand (A) 2026-11-13; namespace `Systems365\`, folder `plugins/systems365` and stored class names rewritten (B, RB-D7/RB-D8) in v1.19.0. `support/src/legacy-namespace.php` stays until a full release has no old-name hit. Was planned #2 |
 | [Dashboard improvements](dashboard-improvement-plan.md) | 2026-12-03 | DB-1 to DB-9 in production; DB-7 rules 4–6 in v1.18.32; DB-4 browser check passed on production 2026-12-03 (16 views, 1440/390 px, light/dark). U121, U122 carried to `docs/ux-findings.md`. Was planned #2 |
 | [Inventory improvements](inventory-plan.md) | 2026-12-03 | I1–I8, I10, I11, FIFO and print logos in production (v1.18.21–v1.18.34). I9 and I12 wait until a client asks. HiTrace stays periodic (user). Was planned #4 |
 | [Everyday flows and service invoices](flow-simplification-plan.md) | 2026-12-02 | The four wrong behaviours, D1–D7, U95–U100, Z1/Z2 expenses, reminders (manual, automatic, bulk), Add user, Paid now on bills, month-summary PDF: all in production (backlog A/B merged and live before v1.18.28). Carried over, not done: Z3 (download Zoho receipt files, U114) and U41 (bank charges on a payment, decided 2026-12-01); both in `docs/ux-findings.md`. Left out by the mockup: billable expenses, mileage, split receipts. Was planned #10 |

@@ -1,0 +1,65 @@
+<?php
+
+namespace Systems365\Recruitment\Filament\Clusters\Configurations\Resources;
+
+use Filament\Panel;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Tables\Table;
+use Systems365\Recruitment\Filament\Clusters\Configurations;
+use Systems365\Recruitment\Filament\Clusters\Configurations\Resources\UTMMediumResource\Pages\ListUTMMedia;
+use Systems365\Recruitment\Filament\Clusters\Configurations\Resources\UTMMediumResource\Schemas\UTMMediumForm;
+use Systems365\Recruitment\Filament\Clusters\Configurations\Resources\UTMMediumResource\Schemas\UTMMediumInfolist;
+use Systems365\Recruitment\Filament\Clusters\Configurations\Resources\UTMMediumResource\Tables\UTMMediaTable;
+use Systems365\Recruitment\Models\UTMMedium;
+
+class UTMMediumResource extends Resource
+{
+    protected static ?string $model = UTMMedium::class;
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-path-rounded-square';
+
+    protected static ?string $cluster = Configurations::class;
+
+    public static function getModelLabel(): string
+    {
+        return __('recruitments::filament/clusters/configurations/resources/utm-medium.title');
+    }
+
+    public static function getNavigationGroup(): string
+    {
+        return __('recruitments::filament/clusters/configurations/resources/utm-medium.navigation.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('recruitments::filament/clusters/configurations/resources/utm-medium.navigation.title');
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return UTMMediumForm::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return UTMMediaTable::configure($table);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return UTMMediumInfolist::configure($schema);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListUTMMedia::route('/'),
+        ];
+    }
+
+    public static function getSlug(?Panel $panel = null): string
+    {
+        return 'utm-mediums';
+    }
+}

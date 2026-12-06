@@ -1,0 +1,30 @@
+{
+    "name": "365systems/chatter",
+    "description": "",
+    "version": "1.11.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Chatter\\ChatterServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Chatter\\": "src/",
+            "Systems365\\Chatter\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Chatter\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Chatter\\Tests\\": "tests/"
+        }
+    }
+}

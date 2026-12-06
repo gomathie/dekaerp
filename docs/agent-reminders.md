@@ -212,7 +212,7 @@ relation-manager slot or edit `PartnerResource`. A shared contact shows only
 the company the viewer is working in.
 
 **Implementation and verification:** See the WP-9b handoff in
-`docs/planned/07-logistics-plan.md` and `docs/change-log.md`. Database
+`docs/planned/06-logistics-plan.md` and `docs/change-log.md`. Database
 `aureuserp_testing_logistics`. LogisticsFeature 201 passed (833 assertions).
 No browser smoke. No navigation change. PILOT was not started.
 
@@ -418,7 +418,7 @@ reachable (CI, cloud agents, another contributor), record that in the handoff
 and carry on. This standing instruction was added 2026-10-28 and is pointed to
 from `AGENTS.md` so every agent that loads that file sees it.
 
-**Logistics plugin** work follows `docs/planned/07-logistics-plan.md`: claim a package on
+**Logistics plugin** work follows `docs/planned/06-logistics-plan.md`: claim a package on
 its status board, touch only the files that package owns, and fill in the
 handoff log.
 
@@ -631,7 +631,7 @@ dirty Security, plugin-manager, or `docs/change-log.md` work.
   git-in-parallel lesson in `AGENTS.md`).
 - Fix the Plugins page "⋮" menu opening behind the next card.
 - Build a new plugin: review a Logistics prompt, produce a Phase 0 plan (page
-  and `docs/planned/07-logistics-plan.md`), split it into packages for several agents,
+  and `docs/planned/06-logistics-plan.md`), split it into packages for several agents,
   consider companies that adopt Logistics later, refine the recommendations
   with research, write prompts for a weaker agent (WP-1a, WP-12 enums, WP-12
   foundation), accept all decisions D1–D15, then build WP-1 Foundation.
@@ -652,7 +652,7 @@ dirty Security, plugin-manager, or `docs/change-log.md` work.
 
 **Open items:**
 - WP-1 regression runs (`SupportFeature`, `AccountFeature`) and the WP-1
-  handoff; see the status board in `docs/planned/07-logistics-plan.md`.
+  handoff; see the status board in `docs/planned/06-logistics-plan.md`.
 - The Logistics icon has never been rendered in the browser; check it on the
   Plugins page after installing.
 - The WP-12 foundation-slice translations were handed to the weaker agent.
@@ -849,7 +849,7 @@ onto a production admin screen would've been the wrong call to make silently.
 **Done:**
 
 - Added a "What's New" page to the admin panel
-  (`Webkul\Support\Filament\Pages\WhatsNew`, under the existing Help nav
+  (`Systems365\Support\Filament\Pages\WhatsNew`, under the existing Help nav
   group), which parses `CHANGELOG.md` into collapsible per-version sections
   (Features/Improvements/Fixes/Upgrade), latest version expanded by default.
   Cached against the file's mtime so edits show up without a manual cache
@@ -889,7 +889,7 @@ create this reminders log and a change log.
 
 - Traced the invoice "Print" flow (Preview modal → Print) to
   `PreviewAction::setUp()` in
-  `plugins/webkul/accounts/src/Filament/Resources/InvoiceResource/Actions/PreviewAction.php`.
+  `plugins/systems365/accounts/src/Filament/Resources/InvoiceResource/Actions/PreviewAction.php`.
 - Found the PDF is written via `Storage::disk('public')->put(...)` (which in
   production resolves to the `tenant-s3` driver — see
   `config/filesystems.php`), but was then read back with
@@ -898,7 +898,7 @@ create this reminders log and a change log.
   `response()->download()` throws and Livewire returns a 500. See
   [`docs/change-log.md`](change-log.md) for the fix.
 - Noted a second occurrence of the same pattern (disk write, local-path read)
-  in `plugins/webkul/chatter/src/Traits/HasChatter.php::addAttachments()`
+  in `plugins/systems365/chatter/src/Traits/HasChatter.php::addAttachments()`
   (line ~620) and a related disk-mismatch in `removeAttachment()` (uses the
   default `local` disk with a `'public/'` prefix instead of
   `Storage::disk('public')`). **Not fixed** — out of scope of the reported

@@ -1,0 +1,26 @@
+<?php
+
+namespace Systems365\Purchase\Filament\Admin\Clusters\Configurations\Resources\ProductCategoryResource\Pages;
+
+use Filament\Pages\Enums\SubNavigationPosition;
+use Systems365\Product\Filament\Resources\CategoryResource\Pages\CreateCategory;
+use Systems365\Purchase\Filament\Admin\Clusters\Configurations\Resources\ProductCategoryResource;
+
+class CreateProductCategory extends CreateCategory
+{
+    protected static string $resource = ProductCategoryResource::class;
+
+    public static function getSubNavigationPosition(): SubNavigationPosition
+    {
+        return SubNavigationPosition::Start;
+    }
+
+    public function getSubNavigation(): array
+    {
+        if (filled($cluster = static::getCluster())) {
+            return $this->generateNavigationItems($cluster::getClusteredComponents());
+        }
+
+        return [];
+    }
+}

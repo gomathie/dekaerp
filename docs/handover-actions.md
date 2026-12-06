@@ -171,7 +171,7 @@ again. Leaving it costs nothing in data terms but it is one more public route th
 the application needs.
 
 **Step 7 - close the gate.** Note the value you set and the date in this file, and
-move WP-5b to `done` on the board in `docs/planned/07-logistics-plan.md` if 0b is also
+move WP-5b to `done` on the board in `docs/planned/06-logistics-plan.md` if 0b is also
 settled.
 
 ---
@@ -256,7 +256,7 @@ wait a minute and refresh the Plugins page.
 
 ## 0c. Set TRUSTED_PROXIES, or the POD throttle is one shared bucket (2026-09-30)
 
-**Found by the second WP-5b security pass** (`docs/planned/07-logistics-plan.md`, handoff log).
+**Found by the second WP-5b security pass** (`docs/planned/06-logistics-plan.md`, handoff log).
 
 `bootstrap/app.php` calls `trustProxies()` only when `TRUSTED_PROXIES` is non-empty,
 and `.env.example` ships it **empty**. With nothing trusted, `$request->ip()` returns
@@ -298,7 +298,7 @@ per-IP limit is bypassed entirely, which is worse than the shared bucket.
 
 Code follow-ups completed in the independent WP-5b review on 2026-09-30: a test now
 proves the per-IP limit applies across distinct tokens, and
-`plugins/webkul/logistics/config/logistics.php` calls that layer best-effort and names
+`plugins/systems365/logistics/config/logistics.php` calls that layer best-effort and names
 its `TRUSTED_PROXIES` dependency. What remains here is the production proxy value and
 a live check that Laravel Cloud reports the real client address without trusting a
 caller-supplied one.
@@ -649,7 +649,7 @@ database password.
 **Infrastructure:** Laravel Cloud, Supabase PostgreSQL  
 **DNS Provider:** Cloudflare  
 **Module:** Logistics — Proof of Delivery (POD)  
-**References:** `docs/handover-actions.md` §§0b–0c, `docs/planned/07-logistics-plan.md` WP-5b
+**References:** `docs/handover-actions.md` §§0b–0c, `docs/planned/06-logistics-plan.md` WP-5b
 
 **Overall Status: PROXY DIAGNOSTICS COMPLETED — POD TOKEN REMEDIATION REQUIRED**
 
@@ -1000,8 +1000,8 @@ The first `migrate` run executed 15 migrations (batch 24). The two migrations be
 **Root cause:** Both migrations were written to disk but never added to their plugin's `hasMigrations([...])` list in the respective `PackageServiceProvider`. The `PackageServiceProvider` base class uses `hasMigrations()` as an explicit whitelist; files not listed are invisible to the migration runner regardless of whether the plugin is installed.
 
 **Fix applied:** Both migration names were appended to their providers:
-- `plugins/webkul/time-off/src/TimeOffServiceProvider.php`
-- `plugins/webkul/security/src/SecurityServiceProvider.php`
+- `plugins/systems365/time-off/src/TimeOffServiceProvider.php`
+- `plugins/systems365/security/src/SecurityServiceProvider.php`
 
 After the fix, both appeared as `Pending` in `migrate:status` and ran cleanly against `seq_rehearsal` (batch 25). `migrate:status` then showed zero pending migrations.
 
@@ -1089,15 +1089,15 @@ guard their own preconditions, and those preconditions were checked above.
    log and that no expected migration is pending. The new migration files, in
    timestamp order, are:
 
-   - `plugins/webkul/support/database/migrations/2026_10_26_000001_activate_zambian_kwacha_currency.php`
-   - `plugins/webkul/security/database/migrations/2026_10_28_000001_add_unique_membership_to_user_allowed_companies.php`
-   - `plugins/webkul/security/database/migrations/2026_10_28_000002_create_company_membership_roles_table.php`
-   - `plugins/webkul/security/database/migrations/2026_10_28_000003_scope_tenant_roles_to_company_memberships.php`
-   - `plugins/webkul/support/database/migrations/2026_10_28_000004_add_seat_limit_to_companies_table.php`
-   - `plugins/webkul/security/database/migrations/2026_10_28_000005_add_lifecycle_to_user_invitations_table.php`
-   - `plugins/webkul/platform-billing/database/migrations/2026_10_28_000006_create_platform_billing_document_numbers_table.php`
-   - `plugins/webkul/products/database/migrations/2026_10_29_120000_add_company_id_to_products_categories_and_tags_tables.php`
-   - `plugins/webkul/partners/database/migrations/2026_10_29_120001_add_company_id_to_partners_tags_table.php`
+   - `plugins/systems365/support/database/migrations/2026_10_26_000001_activate_zambian_kwacha_currency.php`
+   - `plugins/systems365/security/database/migrations/2026_10_28_000001_add_unique_membership_to_user_allowed_companies.php`
+   - `plugins/systems365/security/database/migrations/2026_10_28_000002_create_company_membership_roles_table.php`
+   - `plugins/systems365/security/database/migrations/2026_10_28_000003_scope_tenant_roles_to_company_memberships.php`
+   - `plugins/systems365/support/database/migrations/2026_10_28_000004_add_seat_limit_to_companies_table.php`
+   - `plugins/systems365/security/database/migrations/2026_10_28_000005_add_lifecycle_to_user_invitations_table.php`
+   - `plugins/systems365/platform-billing/database/migrations/2026_10_28_000006_create_platform_billing_document_numbers_table.php`
+   - `plugins/systems365/products/database/migrations/2026_10_29_120000_add_company_id_to_products_categories_and_tags_tables.php`
+   - `plugins/systems365/partners/database/migrations/2026_10_29_120001_add_company_id_to_partners_tags_table.php`
 
    This list was produced from `git diff --name-only production develop --
    '*/migrations/*'`. Rollback: if deployment fails, redeploy the last known

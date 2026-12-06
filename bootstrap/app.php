@@ -17,7 +17,7 @@ use Sentry\Laravel\Integration;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Webkul\Account\Exceptions\MissingJournalException;
+use Systems365\Account\Exceptions\MissingJournalException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -32,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Applied to every plugin's routes/api.php - see
-        // Webkul\PluginManager\PackageServiceProvider. Aliased rather than
+        // Systems365\PluginManager\PackageServiceProvider. Aliased rather than
         // referenced by class so the plugin loader stays decoupled from app/.
         $middleware->alias([
             'api.abilities' => EnforceApiTokenAbilities::class,

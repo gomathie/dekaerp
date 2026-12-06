@@ -1,0 +1,31 @@
+{
+    "name": "365systems/attendances",
+    "description": "Staff attendance: clock in, clock out, and manager corrections",
+    "version": "1.3.0",
+    "authors": [
+        {
+            "name": "DEKA ERP",
+            "email": "support@dekaerp.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Attendance\\AttendanceServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Attendance\\": "src/",
+            "Systems365\\Attendance\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Attendance\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Attendance\\Tests\\": "tests/"
+        }
+    }
+}

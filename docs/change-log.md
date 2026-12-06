@@ -1,5 +1,42 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-06, Rebrand namespace: Webkul\ to Systems365\ (v1.19.0)
+
+- **Why:** user, 2026-11-13 ("change anything Webkul to 365Systems to
+  maintain ownership of our app"); started 2026-12-05 as the first step of
+  v1.19.0. Plan: `docs/completed/rebrand-namespace-plan.md` §4a (R1-R5,
+  decisions RB-D7 and RB-D8).
+- **How:**
+  - PHP namespace `Webkul\` became `Systems365\` and the plugin folder
+    `plugins/webkul` became `plugins/systems365` (RB-D8: a folder starting
+    with a digit broke Pest's test class names). Plugin package names are
+    `365systems/<plugin>`. Done by a reviewed script (4,559 files), not by
+    hand; prose "Webkul", `LICENSE` and the lock files were left alone.
+  - Support migration `2026_12_06_000001_rename_webkul_class_names`
+    rewrites stored class names in the ten production columns plus
+    `model_has_permissions.model_type` and `imports.importer`; `down()`
+    rewrites them back (RB-D7, instead of a morph map).
+  - `support/src/legacy-namespace.php` (autoload `files`) aliases any
+    `Webkul\X` still asked for (a queued job, cache, a row written between
+    deploy and migrate) to `Systems365\X`.
+  - `Webkul\NativephpRemote` is the namespace of the
+    `aureuserp/nativephp-remote` package in vendor and stays as it is: the
+    first run renamed our imports of it and the barcode screen failed with
+    "class not found". The guard test and the migration leave it alone.
+  - Guard: support `Rebrand/NamespaceRebrandTest` fails on any old name in
+    code, pins the rewrite and rollback, and the old-name alias.
+- **Benefit:** the code is under 365 Systems' own namespace; history,
+  followers, sequences, notifications, roles, favourites, exports and the
+  Zoho import's known ids keep pointing at their classes.
+- **Trade-off / risk:** upstream AureusERP patches no longer apply as
+  patches (already ported by hand). Docs that cite upstream paths now show
+  the new folder; upstream still uses `plugins/webkul/`.
+- **Verification actually run:** VERIFICATION_PLACEHOLDER
+- **Rollback:** redeploy v1.18.47 after `php artisan migrate:rollback
+  --path=plugins/systems365/support/database/migrations/2026_12_06_000001_rename_webkul_class_names.php`
+  (its `down()` restores `Webkul\` names); rows written by v1.19.0 in the
+  meantime also carry `Systems365\` names and are restored by the same step.
+
 ## 2026-12-05, Validate needs edit rights; posted payments and entries stay (UF-040, UF-038, UF-039; v1.18.47 hotfix)
 
 - **Why:** three upstream findings checked in code on 2026-12-05, all
@@ -92,7 +129,7 @@ secondary buttons with tooltips.
   separate tool. Opt-out and the spam warning were asked for so that
   marketing does not reach people who said no, while a real notice still
   can.
-- **How:** new plugin `plugins/webkul/customer-messages` (version 1.0.0),
+- **How:** new plugin `plugins/systems365/customer-messages` (version 1.0.0),
   four migrations listed in `hasMigrations`, per-company switch in
   `customer_messages_company_settings` (never the shared settings store),
   Shield resource and settings page permissions.
@@ -506,10 +543,10 @@ items 3 to 5 (user: "do items 3 to 5"; item 3 from mockup screens 1-3,
   chart of accounts, journals or taxes, so they could not invoice; #7, #8 and
   #9 had no product root category. Root cause: Eloquent names model events
   after the exact class (`eloquent.created: <class>`). Every plugin listens
-  on `Webkul\Support\Models\Company` (accounts `CompanyObserver`, products,
+  on `Systems365\Support\Models\Company` (accounts `CompanyObserver`, products,
   inventories, attendances, plugin-manager grants), while
   `CompanyOnboarding::create()` and the company page save the subclass
-  `Webkul\Security\Models\Company`. None of those listeners ran. The
+  `Systems365\Security\Models\Company`. None of those listeners ran. The
   base-currency guard (D-CR-4, accounts `CompanyObserver::updating()`) was
   also skipped for saves from the company page.
 - **How:** `Security\Models\Company::fireModelEvent()` fires every model
@@ -1237,7 +1274,7 @@ items 3 to 5 (user: "do items 3 to 5"; item 3 from mockup screens 1-3,
 - **How:** `ZohoExport` normalizes `unused_amount`, falling back to the export's `balance`. `ZohoImporter` preflights that applications plus unused credit equal the full payment and that every bill belongs to the same vendor. It creates one posted outbound `Payment` for the total on the mapped bank/cash journal, then stores one import record per payment and one per bill application. Applications reconcile that payment against posted bills; the leftover debit stays open on the vendor payable account. The comparison reports the full bank movement and payable debit once, and matches the full payment by Zoho id. Source documentation: [Zoho Books Vendor Payments](https://www.zoho.com/ke/books/help/payments-made/vendor-payments.html) (including import of applied excess payments) and [Zoho Books Vendor Advances](https://www.zoho.com/in/books/help/payments-made/vendor-advance.html) (advance application to later bills).
 - **Benefit:** initial imports and later applications preserve one bank transaction, correct bill status and an accurate remaining vendor credit; reruns and resumed steps do not duplicate payments or allocations.
 - **Trade-off / risk:** only same-currency vendor payments represented by the export are supported. A mismatched total, foreign bill/vendor, missing bill or foreign currency stops before writes. The existing one-time initial-load cut-off and 45-second queued-step rules still govern imports.
-- **Verification actually run:** dedicated local DB `aureuserp_testing_zoho_advances`. Full `plugins/webkul/sales/tests/Feature/ZohoImport` passed: 63 tests, 340 assertions, 2,081.29s. Focused advance cases passed: 3 tests, 23 assertions, 655.62s. An earlier complete `ZohoImportTest.php` run had 47 passed/264 assertions and 2 failures because advance payments did not yet count the payable account and the selected payable account did not match the vendor's company property; both were corrected before the passing runs. Pint passed. `php -l` passed for all 3 changed services, the test file and all 7 locale files.
+- **Verification actually run:** dedicated local DB `aureuserp_testing_zoho_advances`. Full `plugins/systems365/sales/tests/Feature/ZohoImport` passed: 63 tests, 340 assertions, 2,081.29s. Focused advance cases passed: 3 tests, 23 assertions, 655.62s. An earlier complete `ZohoImportTest.php` run had 47 passed/264 assertions and 2 failures because advance payments did not yet count the payable account and the selected payable account did not match the vendor's company property; both were corrected before the passing runs. Pint passed. `php -l` passed for all 3 changed services, the test file and all 7 locale files.
 - **Rollback:** revert this feature commit. No schema changes or data backfill are required; imported payments remain ordinary posted supplier payments under the existing model.
 
 ## 2026-11-30, D16 email piece: a company's own mail server
@@ -1668,7 +1705,7 @@ box; repeats are weekly/monthly/quarterly/yearly only. Both are follow-ups
 (user, 2026-11-26: ship now, item box and "every N days/weeks/months" next).
 
 **Review fixes before release (lead, 2026-11-26), all found by reading or by
-the tests:** wrong contact class (`Webkul\Partners\...`) that crashed every
+the tests:** wrong contact class (`Systems365\Partners\...`) that crashed every
 automatic email; `auth()->setUser(null)` that crashed a scheduled run with
 nobody signed in (now the named web guard, signer for the send only, mail
 failure recorded on the template); resource `canAccess()` that dropped the
@@ -1778,7 +1815,7 @@ clean on all 60 merged PHP files (lead).
     locales.
   - Journal Entries screens hide reset, cancel, reverse and delete on an
     expense's entry and send edit to view.
-  - `CompanyStorage` promoted from Logistics to `Webkul\Support\Support`
+  - `CompanyStorage` promoted from Logistics to `Systems365\Support\Support`
     (Logistics keeps a subclass) for receipts under the company prefix.
   - Receipts: `ExpenseRecorder::storeReceipt()` reads the type from the
     content (PDF, JPEG, PNG, WebP, HEIC; 10 MB at most) and stores the file
@@ -2386,7 +2423,7 @@ lint-checked only (made after the test copy).
   documented inside the app, showing only what their company's tokens can
   call. Shipped as a hotfix under the HiTrace/TRACE365 rule.
 - **How:** Help page tab state (`tab`, `module`, `resource` in the URL), every
-  read re-checked through `Webkul\Support\Services\ApiReference`, which
+  read re-checked through `Systems365\Support\Services\ApiReference`, which
   applies the admin-guide audience rule (`GuideAudience::Admin`: Company
   Admin, Multi-Company Admin, Super Admin) and the current company's module
   grants (`PluginEntitlement::enabledForCompany()`, no super-admin bypass),
@@ -2440,10 +2477,10 @@ lint-checked only (made after the test copy).
   not be loaded". It was also public and loaded an unpinned Scalar build.
   User decision 2026-11-25: sign-in only (option B, after previews).
 - **How:** Scribe's own routes off (`scribe.laravel.add_routes` false).
-  `Webkul\Support\Http\Controllers\ApiDocsController` serves `/api/docs`,
+  `Systems365\Support\Http\Controllers\ApiDocsController` serves `/api/docs`,
   `.openapi` and `.postman` under the route names `scribe*`; each checks the
   web guard, sends a guest to the admin login and refuses a user who may not
-  use the panel. `Webkul\Support\Services\ApiReference` builds the documents
+  use the panel. `Systems365\Support\Services\ApiReference` builds the documents
   from the committed `.scribe/endpoints/*.yaml` into
   `storage/framework/cache/api-docs/{name}-{fingerprint}.json` on first
   request (no deploy step, no database). Scalar pinned to 1.76.4 with SRI,
@@ -2501,7 +2538,7 @@ lint-checked only (made after the test copy).
   Checked against production: purchases $3,750 (two paid bills) showed as
   "$3.8K", supplier split $2,750 / $1,000 as "$2.8K" / "$1K". User decision:
   exact amounts below 100,000, shortened only from 100,000 up.
-- **How:** `compact_money()` (`plugins/webkul/support/src/helpers.php`), the
+- **How:** `compact_money()` (`plugins/systems365/support/src/helpers.php`), the
   one formatter every dashboard uses, returns `money()` (full amount with
   the currency's decimals) when |amount| < 100,000. Commit `db2a6a78f`
   (from `fix/trace365-dashboard-figures`). Support plugin 1.17.2.
@@ -3884,7 +3921,7 @@ issue after the deploy.
   before every update, turning those axes back on whenever the chart had data.
 - **How:** the plugin now hides axes only while the chart is empty and restores
   only the axes it hid itself (`_hiddenWhileEmpty`). Files:
-  `plugins/webkul/support/resources/js/dashboard-charts.js` and its published
+  `plugins/systems365/support/resources/js/dashboard-charts.js` and its published
   copy `public/js/support/dashboard-charts.js`.
 - **Benefit:** every doughnut keeps its axes hidden; line and bar charts behave
   as before (axes hidden when empty, shown with data).
@@ -3959,7 +3996,7 @@ issue after the deploy.
   labelled "Orders", now counts direct invoices too.
 - **Sales by product report (user: "do the sales by product report too"):**
   the "not made from an order" rule now lives once, in
-  `Webkul\Sale\Support\DirectInvoices`, used by the dashboard trait and the
+  `Systems365\Sale\Support\DirectInvoices`, used by the dashboard trait and the
   report. `SalesByProduct::rowsQuery()` lists confirmed order lines UNION ALL
   direct invoice product lines (untaxed, company currency, credit notes
   negative; invoice rows take a negative id so keys never collide). Each
@@ -5356,7 +5393,7 @@ Attendance settings page and plugin icons; `9639d7818` auto check-out command;
   AT-7). Presence had no record at all in this fork, so payroll had nothing to
   read and managers could not tell who was in.
 - **How:**
-  - New plugin `attendances` (`Webkul\Attendance`, namespace singular for
+  - New plugin `attendances` (`Systems365\Attendance`, namespace singular for
     permissions) depending on `employees`, with a per-company switch
     (`attendances_company_settings`, default off) layered on
     `PluginEntitlement`, exactly like Logistics.
@@ -5666,7 +5703,7 @@ From `docs/completed/agent-review-2026-11-11.md`, approved by the user.
   invitation at all. Root cause: Support's `CompanyResource` and Security's
   subclass were both discovered on the `companies` slug, and Support's pages
   won `/admin/companies/create` and `/{record}/edit` (`route:list` showed the
-  `Webkul\Support\...\Pages\EditCompany` action). The section is drawn by the
+  `Systems365\Support\...\Pages\EditCompany` action). The section is drawn by the
   shared form (through `CompanySchemaRegistry`), but only Security's pages act
   on it, in `afterSave`/`afterCreate`. Its fields are `dehydrated(false)`, so
   the email and password were discarded without a message. Company onboarding
@@ -5739,7 +5776,7 @@ From `docs/completed/agent-review-2026-11-11.md`, approved by the user.
 - **Benefit:** the customer page shows that customer's recent shipments and open charges, and a shared contact cannot show another tenant's jobs. A company without Logistics, or a user without the view permission, sees no tab.
 - **Trade-off / risk:** eight rows and links, not a relation manager. The tab is contributed to every partner infolist that uses the base schema; the gate hides it. The `tenant-s3` POD coverage gap, the unused Shield `getEntitiesPermissions()` method, and PILOT are unchanged. No new navigation item.
 - **Verification:** LogisticsFeature 201 passed (833 assertions), 5689.51s, exit 0, on `aureuserp_testing_logistics`. Focused `CustomerPageTest` 4 passed (20 assertions), 810.61s, exit 0, same database. `translations:check --plugin=logistics` 4 passed. Pint passed. No browser smoke. Partners was not edited.
-- **Test:** `plugins/webkul/logistics/tests/Feature/Customers/CustomerPageTest.php`.
+- **Test:** `plugins/systems365/logistics/tests/Feature/Customers/CustomerPageTest.php`.
 - **Rollback:** remove the `PartnerContributions` registration and delete `CustomerPage`, the contribution class, the test and `filament/partner.php`. No migration.
 
 ## 2026-11-10 (SAAS-12 and SAAS-13 screens)
@@ -6062,12 +6099,12 @@ unauthenticated probe of the login page no longer produces a Sentry issue.
 
 **Verification.** Sail `laravel.test`, database `aureuserp_testing_sentry`.
 
-- `plugins/webkul/chatter/tests/Feature/MailSenderTest.php`: **2 passed, 2
+- `plugins/systems365/chatter/tests/Feature/MailSenderTest.php`: **2 passed, 2
   assertions** (new).
-- `plugins/webkul/products/tests/Feature/Console/ProductsCompanyBackfillTest.php`:
+- `plugins/systems365/products/tests/Feature/Console/ProductsCompanyBackfillTest.php`:
   **7 passed, 46 assertions** (1 new).
-- `plugins/webkul/support/tests/Feature/Http/LivewireLockedPropertyTest.php`:
-  **2 passed** (new); `plugins/webkul/chatter/tests/Feature/CrossCompanyReadTest.php`
+- `plugins/systems365/support/tests/Feature/Http/LivewireLockedPropertyTest.php`:
+  **2 passed** (new); `plugins/systems365/chatter/tests/Feature/CrossCompanyReadTest.php`
   still **1 passed** with the new From.
 - `vendor/bin/pint --format agent` on every changed PHP file: **passed**.
 
@@ -6113,7 +6150,7 @@ whose `.env` carries the real DSN.
   boot the SDK and still trace transactions.
 - Why comment rewritten in `bootstrap/app.php` so the next reader is not told
   that tests already send nothing.
-- Guard: `plugins/webkul/support/tests/Feature/Observability/SentryTestEnvironmentTest.php`,
+- Guard: `plugins/systems365/support/tests/Feature/Observability/SentryTestEnvironmentTest.php`,
   which asserts the suite really is in `testing` and that `config('sentry.dsn')`
   is empty.
 
@@ -6205,7 +6242,7 @@ data. The bug is in production, which contains 98f40d9e6. It was found on
 2026-11-07 while porting the module dashboards.
 
 **How.**
-- `Webkul\Support\Filament\Concerns\ChecksPagePermission::hasPagePermission()`
+- `Systems365\Support\Filament\Concerns\ChecksPagePermission::hasPagePermission()`
   mirrors `HasPageShield`, including its rule that a page with no permission
   name stays open.
 - Each of the 13 pages now returns `<module>::enabledForCurrent() &&
@@ -6336,7 +6373,7 @@ password from one screen, with no email involved.
   member reset, the cross-company and staff-assignment refusals, the Users
   list's rows and Set password action, the list's staff-only visibility, and
   every 2026-11-03 password and edit-page test.
-- **Pint** ran over `plugins/webkul/security/src`, the test file and the
+- **Pint** ran over `plugins/systems365/security/src`, the test file and the
   security lang files. It realigned the lang arrays and fixed import order
   in `MultiCompanyAdminRoleProvisioner.php`, a file this change does not
   otherwise touch.
@@ -6510,16 +6547,16 @@ invoices, bills, payments, journals, accounts, sales quotations, purchase orders
 vendor prices, and the Settings → Manage Currency page. So ZMW existed and could
 never be selected.
 
-- `plugins/webkul/security/src/Data/currencies.json` now marks ZMW active, so
+- `plugins/systems365/security/src/Data/currencies.json` now marks ZMW active, so
   fresh installations and new tenants offer it.
-- `plugins/webkul/support/database/migrations/2026_10_26_000001_activate_zambian_kwacha_currency.php`
+- `plugins/systems365/support/database/migrations/2026_10_26_000001_activate_zambian_kwacha_currency.php`
   activates an existing inactive row, which is how installations seeded earlier
   (including production) pick it up on deploy. Registered in the support
   plugin's `hasMigrations([...])`. `down()` is deliberately empty: deactivating a
   currency on rollback would strand companies and documents created against it.
   Ordering makes both paths correct — migrations run before seeders, so on a
   fresh install the update matches nothing and the seeder inserts it active.
-- `plugins/webkul/support/tests/Feature/Workflows/ActivateZambianKwachaTest.php`
+- `plugins/systems365/support/tests/Feature/Workflows/ActivateZambianKwachaTest.php`
   forces the row inactive, runs the migration, asserts it is active and that a
   second run leaves exactly one active row; a second test pins the seed file
   itself (ZMW active, ISO 967, and Zambia's `currency_id` still matching ZMW's
@@ -6593,19 +6630,19 @@ is nowhere in the schema to say "supervisor in company A, ordinary in B":
 - Spatie teams are off — `config/permission.php:126` `'teams' => false` — so
   `model_has_roles` carries no team/company column.
 - The membership row cannot carry it either:
-  `plugins/webkul/support/database/migrations/2024_12_10_100944_create_user_allowed_companies_table.php`
+  `plugins/systems365/support/database/migrations/2024_12_10_100944_create_user_allowed_companies_table.php`
   declares only `id`, `user_id`, `company_id`.
 - Assignment is global by construction:
-  `plugins/webkul/security/src/Models/User.php:194` (`allowedCompanies()` pivot)
+  `plugins/systems365/security/src/Models/User.php:194` (`allowedCompanies()` pivot)
   plus `UserInvitationService.php:91` (`syncRoles()`).
 - Resolution never consults the active company:
-  `plugins/webkul/security/src/Models/User.php:134` (`hasPermissionTo()`) gates on
+  `plugins/systems365/security/src/Models/User.php:134` (`hasPermissionTo()`) gates on
   `is_active` and a Multi-Company-Admin denylist, then delegates to Spatie's
   global role lookup.
 
 **Why one user sees the same permission in both companies is not a scope leak** -
 `AllowedCompanyScope` filters `Company` queries by *membership*
-(`plugins/webkul/support/src/Models/Scopes/AllowedCompanyScope.php`), not by the
+(`plugins/systems365/support/src/Models/Scopes/AllowedCompanyScope.php`), not by the
 active company, so `CompanyContext::currentId()` genuinely flips from A to B
 while the permission set is untouched. That distinction matters for SAAS-01: the
 membership resolver must key off the active company, which this test proves is
@@ -6613,7 +6650,7 @@ working correctly today.
 
 ### What was added
 
-`plugins/webkul/security/tests/Feature/SaaSAdministration/GlobalTenantRoleCharacterizationTest.php`
+`plugins/systems365/security/tests/Feature/SaaSAdministration/GlobalTenantRoleCharacterizationTest.php`
 (one new file, 146 lines, new directory inside the existing `SecurityFeature`
 suite directory - so no `phpunit.xml` change was needed or made).
 
@@ -6849,7 +6886,7 @@ So scoping contacts per company is a fork, with three consequences:
    without the other losing sight of it - silently, because a scoped relation
    read returns `null` rather than raising.
 3. The child-inheritance bug upstream fixed has to be re-solved, by applying
-   `Webkul\Support\Traits\InheritsParentCompany` to `Partner`. That is in fact
+   `Systems365\Support\Traits\InheritsParentCompany` to `Partner`. That is in fact
    a better fix than upstream's, because it reads the parent scope-free.
 
 None of that makes the goal wrong, but it is a one-way data migration against a
@@ -7057,7 +7094,7 @@ removal changes no other call site.
 An external analysis of this crash suggested the page was not registered in the
 panel and proposed guarding the cluster sub-navigation with
 `->visible(fn () => Route::has(...))`. Both were wrong: the route table shows the
-page registered, with `Webkul\TimeOff\Filament\Pages\Dashboard` as its action,
+page registered, with `Systems365\TimeOff\Filament\Pages\Dashboard` as its action,
 and that guard would have **hidden a working page** to silence the symptom.
 
 ### Guard added
@@ -7089,7 +7126,7 @@ day.
 
 ### Fix
 
-Added `use Webkul\Security\Http\Middleware\RequirePasswordChange;`. Verified in
+Added `use Systems365\Security\Http\Middleware\RequirePasswordChange;`. Verified in
 the container that the real class resolves and that the wrongly-namespaced one
 does not exist.
 
@@ -7119,7 +7156,7 @@ search, deep links) and a `Help` page whose "Admin Guide" card was **not a guide
 at all** - nine static bullet points in `lang/en/filament/pages/help.php` that
 linked nowhere. There was no superadmin guide.
 
-- **`Webkul\Support\Enums\GuideAudience`** (`user` / `admin` / `superadmin`),
+- **`Systems365\Support\Enums\GuideAudience`** (`user` / `admin` / `superadmin`),
   mapped onto roles that already exist rather than onto a new concept:
   `Role::COMPANY_ADMIN` administers one tenant, while super admin and
   `Role::MULTI_COMPANY_ADMIN` administer the installation. Access is cumulative
@@ -7220,8 +7257,8 @@ renames the legacy `employees_calendar*` tables where they exist and creates
 Confirmed against the live schema - the migrations table shows
 `create_calendars_table` ran and no `employees_calendar%` migration appears at
 all. The three `employees` files only ever duplicated that work, so they were
-deleted. `Webkul\Employee\Models\Calendar` and its siblings stay: they are thin
-back-compat subclasses of the `Webkul\Support` models.
+deleted. `Systems365\Employee\Models\Calendar` and its siblings stay: they are thin
+back-compat subclasses of the `Systems365\Support` models.
 
 ### The time-off leave-type share - registered, and it was a live defect
 
@@ -7406,7 +7443,7 @@ under "Pre-existing drift found, deliberately not fixed". Found while running
 
 ### Root cause
 
-`plugins/webkul/logistics/resources/lang/fr/documents/waybill.php` used
+`plugins/systems365/logistics/resources/lang/fr/documents/waybill.php` used
 typographic quotes (`U+2018` / `U+2019`, i.e. `‘` and `’`) as PHP **string
 delimiters** on 11 key/value lines — `confidential-goods`, the `labels` array
 opener, and nine label entries. PHP only accepts `'`, `"`, and the heredoc
@@ -7439,7 +7476,7 @@ Fixed in commit `6f827a879`.
 
 ### Regression test
 
-`plugins/webkul/logistics/tests/Feature/Documents/WaybillTest.php` gained
+`plugins/systems365/logistics/tests/Feature/Documents/WaybillTest.php` gained
 `it('loads the waybill translations in every supported locale')`. It sets the
 locale to each of `en`, `ar`, `es`, `fr`, `pt_BR` in turn and loads
 `logistics::documents/waybill.labels`, asserting the group is an array holding
@@ -7491,7 +7528,7 @@ Reconciled by marking superseded claims, not deleting them:
   and keeps the interleaving warning scoped to one database.
 - **`docs/completed/landing-page-brief.md`** — "Website and blog pages managed from the
   same admin" was false: Blogs and the CMS pages were removed 2026-10-21 and
-  `plugins/webkul/website` has no admin resources, only portal actions/pages.
+  `plugins/systems365/website` has no admin resources, only portal actions/pages.
   Replaced with the customer-portal line, correction dated inline.
 - **`docs/logistics-plan.md`** — found while checking, not in the original list:
   its table of plugins that subclass `PartnerResource` still credited `website`
@@ -7562,7 +7599,7 @@ reuse when it is done.
 
 ### Verification
 
-- `plugins/webkul/plugin-manager/tests/Feature/TranslationReferenceCommandTest.php`
+- `plugins/systems365/plugin-manager/tests/Feature/TranslationReferenceCommandTest.php`
   on isolated database `aureuserp_testing_uf1316`: **6 passed, 12 assertions** —
   the 3 existing tests plus 3 new ones (root key present, root key missing,
   framework-provided root file).
@@ -7656,7 +7693,7 @@ obvious reading of the key and is worth a native-speaker pass:
 
 ### Task 2 - dead accounts migration deleted
 
-`plugins/webkul/accounts/database/migrations/2025_11_21_100010_create_accounts_account_companies_table.php`
+`plugins/systems365/accounts/database/migrations/2025_11_21_100010_create_accounts_account_companies_table.php`
 duplicated the registered `2025_01_30_054955_create_accounts_account_companies_table.php`
 (same `Schema::create('accounts_account_companies')`), so registering it would
 have broken `migrate:fresh` with "relation already exists". It is deleted, not
@@ -7665,7 +7702,7 @@ registered. The registered version is the one that matches real usage -
 `AccountingSetupService` inserts no timestamps - so the surviving migration is
 the correct one. Its entry and docblock bullet were pruned from
 `KNOWN_UNREGISTERED_MIGRATIONS` in
-`plugins/webkul/support/tests/Feature/Plugins/MigrationRegistrationTest.php`,
+`plugins/systems365/support/tests/Feature/Plugins/MigrationRegistrationTest.php`,
 whose second test fails when an allowlist entry has been resolved. The other
 allowlist entries are untouched; in particular
 `support/2026_03_09_000001_add_unique_index_to_companies_name` adds a UNIQUE
@@ -7692,7 +7729,7 @@ registers it.
 
 ### Pre-existing drift found, deliberately not fixed
 
-- **`plugins/webkul/logistics/resources/lang/fr/documents/waybill.php` does not
+- **`plugins/systems365/logistics/resources/lang/fr/documents/waybill.php` does not
   parse.** It uses typographic quotes (`U+2018`/`U+2019`) as PHP string
   delimiters, so `php -l` fails at line 10 - and any load of
   `logistics::documents/waybill` in French fatals. Introduced by `a3eec3a10`
@@ -8080,7 +8117,7 @@ every save. A test caught it going from 22 to null on a plain `save()`.
 `InheritsParentCompany` already stated the rule - *child rows take their parent's
 company, never the session's* - but lived in **Logistics**, an optional plugin. Core
 `inventories` cannot depend on that. It moved to
-`Webkul\Support\Traits\InheritsParentCompany` with its exception and five
+`Systems365\Support\Traits\InheritsParentCompany` with its exception and five
 translations; the Logistics trait is now a one-line alias and the Logistics exception
 extends the Support one, so the six models using it were untouched.
 
@@ -8195,7 +8232,7 @@ impossible to open in production - `canAccess()` false for everyone, including a
 role with every box ticked.
 
 The names are not Shield's defaults. Shield would produce `view_<class>`; this
-application installs its own key builder in `Webkul\PluginManager\PermissionManager`
+application installs its own key builder in `Systems365\PluginManager\PermissionManager`
 that produces `page_<plugin>_<class>`. Two independent things have to agree, and
 nothing was holding them together. A new test pins the five report pages. The
 other Logistics pages are still unpinned and are noted for WP-13.
@@ -8258,7 +8295,7 @@ page for the signed-in user; after the Users table began falling back to it, one
 per row. A page of fifty would have sent fifty customer employee names to a
 third party, and rendered nothing offline.
 
-`Webkul\Support\Filament\AvatarProviders\DefaultAvatarProvider` serves one local
+`Systems365\Support\Filament\AvatarProviders\DefaultAvatarProvider` serves one local
 SVG instead, registered on **both** panels - fixing only the table would have
 left the user menu still calling out. Everyone without an uploaded picture looks
 the same, which was the accepted trade.
@@ -8596,7 +8633,7 @@ missing was the first thing the package's spec names: the Logistics dashboard
 page. Without it the widgets were reachable only through panel-wide widget
 discovery, which drops them onto the main dashboard with no page of their own.
 
-`Webkul\Logistics\Filament\Pages\Dashboard` follows the Projects dashboard
+`Systems365\Logistics\Filament\Pages\Dashboard` follows the Projects dashboard
 already in this repo - `BaseDashboard`, `HasPageShield`, a `$routePath`,
 `NavigationGroup::Dashboard`, `getWidgets()` - with one addition: access needs
 the page permission **and** `LogisticsAccess::enabledForCurrent()`, so a company
@@ -9391,8 +9428,8 @@ genuinely deactivated users stay deactivated.
 
 ### Fixed: two PermissionRegistrar instances, so permission caches never cleared
 
-`Webkul\Security\Models\Permission::getPermissions()` reads through the fork's
-`Webkul\Security\PermissionRegistrar` — bound as a singleton in
+`Systems365\Security\Models\Permission::getPermissions()` reads through the fork's
+`Systems365\Security\PermissionRegistrar` — bound as a singleton in
 `SecurityServiceProvider`, where the unqualified `PermissionRegistrar::class`
 resolves to the fork's class. Every flush site (`SecurityHelper`, `Role`,
 `ShieldSeeder`, `MultiCompanyAdminRoleProvisioner`) instead called
@@ -9412,7 +9449,7 @@ unusable for the rest of that request.
 
 All four flush sites now clear both registrars.
 
-**Recommended, not done:** make `Webkul\Security\PermissionRegistrar` extend
+**Recommended, not done:** make `Systems365\Security\PermissionRegistrar` extend
 Spatie's and alias the container binding so a single instance serves both names.
 Rejected for now because `AssignRoleCommand` and `CreateRoleCommand` type-hint
 `Spatie\Permission\PermissionRegistrar`, and the fork's class does not extend
@@ -9453,7 +9490,7 @@ Branch `feature/logistics`. Plan, decisions and handoffs: `docs/logistics-plan.m
   switch.
 
 ### WP-1a starter kit and WP-12 enum translations (weaker agent, reviewed)
-- `plugins/webkul/logistics/composer.json`, 10 enums with English labels, the
+- `plugins/systems365/logistics/composer.json`, 10 enums with English labels, the
   menu icon (`resources/svg/logistics.svg`, `public/svg/logistics.svg`), and
   ar/es/fr/pt_BR translations of the enum labels.
 - Verified with host PHP: lint, a script checking enum values, transitions and
@@ -9504,7 +9541,7 @@ Branch `feature/logistics`. Plan, decisions and handoffs: `docs/logistics-plan.m
 - **Existing files changed:**
   - `bootstrap/providers.php`: registers the provider.
   - `phpunit.xml`: adds the `LogisticsFeature` suite.
-  - `plugins/webkul/support/src/Enums/NavigationGroup.php`: adds the Logistics
+  - `plugins/systems365/support/src/Enums/NavigationGroup.php`: adds the Logistics
     case and icon.
   - `lang/{en,ar,es,fr,pt_BR}/admin.php`: menu label.
 - **Planned changes not needed:** `UninstallCommand`,
@@ -9551,7 +9588,7 @@ plugins installed in the current database). Recorded in the WP-1 handoff.
 
 ## 2026-09-17 (card-grid menus behind the next card)
 
-`plugins/webkul/support/resources/css/grid-layout.css`: the hover lift uses
+`plugins/systems365/support/resources/css/grid-layout.css`: the hover lift uses
 `transform`, which makes the hovered card its own stacking context. Filament
 cards are `position: relative` and paint in document order, so the next card
 covered the open "⋮" dropdown (z-index 20 only counts inside the card). A
@@ -9922,7 +9959,7 @@ nothing needed declaring.
 
 ```
 Failed asserting that two arrays are identical.
-+    0 => 'Webkul\Support\Models\Sequence'
++    0 => 'Systems365\Support\Models\Sequence'
 ```
 
 The sequence port added a company-scoped model that deliberately does not
@@ -10160,7 +10197,7 @@ to `recipient-bank-account` across four locales.
 ### API token management screen
 
 `Settings -> API Tokens`
-(`Webkul\Security\Filament\Clusters\Settings\Pages\ManageApiTokens`), matching
+(`Systems365\Security\Filament\Clusters\Settings\Pages\ManageApiTokens`), matching
 the convention of the other pages in that cluster - they live under
 `Security\Filament\Clusters\Settings\Pages` while referencing the support
 plugin's `Settings` cluster.
@@ -10224,7 +10261,7 @@ would have silently matched nothing.
 
 Earlier this was recorded as "could not be located in the v1.6.0 source". That
 was wrong: it is not a `disabled()` on the currency field, it is
-`Webkul\Account\Observers\CompanyObserver`, which throws a ValidationException
+`Systems365\Account\Observers\CompanyObserver`, which throws a ValidationException
 when `currency_id` changes while journal items exist. Ported with its lang
 strings and registered via a `registerObservers()` guarded by
 `Package::isPluginInstalled`.
@@ -10277,7 +10314,7 @@ of them would have left the hole open.
 
 `OwnershipScope` guarded on `! $user`; upstream requires `! $user instanceof
 User`. Upstream also adds `CompanyContext::internalUser()` - the authenticated
-user only when it is a `Webkul\Security\Models\User` - and routes
+user only when it is a `Systems365\Security\Models\User` - and routes
 `CompanyScope`, `CompaniesScope` and `AllowedCompanyScope` through it.
 
 Checked against this fork's customer portal before applying, since these are
@@ -10374,7 +10411,7 @@ resource - the extracted body is then provably identical to the inline one -
 and defer it where the fork customised the table or form, because that is
 where moving code silently drops company scoping. Invoices was the first kind:
 its two `ProductResource` classes matched upstream's extracted `ProductsTable`
-character for character. **`plugins/webkul/invoices` now has zero divergence
+character for character. **`plugins/systems365/invoices` now has zero divergence
 from upstream.** Sales `CustomerResource` is the second kind - the fork adds
 its own `contentGrid()` - so it was left alone.
 
@@ -10571,7 +10608,7 @@ three turned out to be feature ports rather than patches.
   that v1.6.0 still hardcodes at 60s. Upstream only moved the OS branch into
   `Package`. Taking it would have been a downgrade.
 - *"Use the Webkul User model instead of App\Models\User"* - cosmetic here.
-  `Webkul\Security\Models\User extends App\Models\User` in both versions, so
+  `Systems365\Security\Models\User extends App\Models\User` in both versions, so
   `HasApiTokens` is inherited either way and the API is unaffected.
 - The plugin-wide folder restructure, and the Filament 5.7.6 upgrade.
 
@@ -10636,10 +10673,10 @@ leaves the row alone instead of treating "could not check" as "not there".
 
 ### API hardening ahead of giving clients access
 
-**Files:** `plugins/webkul/plugin-manager/src/PackageServiceProvider.php`,
+**Files:** `plugins/systems365/plugin-manager/src/PackageServiceProvider.php`,
 `app/Providers/AppServiceProvider.php`,
 `app/Http/Middleware/EnforceApiTokenAbilities.php` (new), `bootstrap/app.php`,
-`plugins/webkul/security/src/Http/Controllers/API/V1/AuthController.php`,
+`plugins/systems365/security/src/Http/Controllers/API/V1/AuthController.php`,
 `config/api.php` (new), `config/scribe.php`, `.env.example`,
 `docs/api-access.md` (new)
 
@@ -10739,9 +10776,9 @@ variable on the host that runs the image. It is deliberately not committed —
 ### Feature: In-app "What's New" page, reading CHANGELOG.md
 
 **Files:**
-- `plugins/webkul/support/src/Filament/Pages/WhatsNew.php` (new)
-- `plugins/webkul/support/resources/views/pages/whats-new.blade.php` (new)
-- `plugins/webkul/support/resources/lang/{en,ar,es,pt_BR}/filament/pages/whats-new.php` (new)
+- `plugins/systems365/support/src/Filament/Pages/WhatsNew.php` (new)
+- `plugins/systems365/support/resources/views/pages/whats-new.blade.php` (new)
+- `plugins/systems365/support/resources/lang/{en,ar,es,pt_BR}/filament/pages/whats-new.php` (new)
 - `.dockerignore`
 
 **What:** A new admin panel page (Help nav group, sorted above Help) that
@@ -10786,7 +10823,7 @@ diffs and file paths that aren't meant for an end-user-facing screen.
 ### Fix: Invoice print action downloaded a local path that doesn't exist on production (500 error)
 
 **Files:**
-- `plugins/webkul/accounts/src/Filament/Resources/InvoiceResource/Actions/PreviewAction.php`
+- `plugins/systems365/accounts/src/Filament/Resources/InvoiceResource/Actions/PreviewAction.php`
 
 **Symptom:** `POST /livewire-70e0a63d/update` returned `500 Internal Server
 Error` when clicking Print from the invoice Preview modal
@@ -10794,7 +10831,7 @@ Error` when clicking Print from the invoice Preview modal
 
 **Root cause:** The action saved the generated PDF through the `public`
 filesystem disk (`Storage::disk('public')->put(...)`, inside
-`Webkul\Support\Traits\PDFHandler::savePDF()`), but then tried to serve it
+`Systems365\Support\Traits\PDFHandler::savePDF()`), but then tried to serve it
 back with `response()->download(storage_path('app/public/'.$pdfPath))`.
 `storage_path()` only ever resolves a path on the local filesystem. In
 production, `FILESYSTEM_PUBLIC_DRIVER` is `tenant-s3` (see
@@ -10816,7 +10853,7 @@ return Storage::disk('public')->download($pdfPath);
 
 **Follow-up (not done, flagged only):** The same write-via-disk /
 read-via-`storage_path()` mismatch exists in
-`plugins/webkul/chatter/src/Traits/HasChatter.php::addAttachments()`
+`plugins/systems365/chatter/src/Traits/HasChatter.php::addAttachments()`
 (~line 620), plus a related disk mismatch in `removeAttachment()` (uses the
 default disk with a `'public/'` prefix instead of `Storage::disk('public')`).
 Left untouched since it's a different feature (chatter attachments) than the

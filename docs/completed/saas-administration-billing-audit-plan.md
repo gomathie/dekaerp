@@ -34,28 +34,28 @@ The correct delivery order is therefore: close authorization gaps first, then ad
 
 ## Current architecture
 
-1. `CompanyContext` derives allowed companies from `user_allowed_companies`, intersects session-selected IDs with that allow-list, and rejects unauthorized switches (`plugins/webkul/support/src/Services/CompanyContext.php:36`, `:70`, `:129`).
-2. Company-owned models opt into `BelongsToCompany`, which installs `CompanyScope` and stamps the current company on create (`plugins/webkul/support/src/Traits/BelongsToCompany.php:10`). The scope admits active-company rows and intentionally shared `company_id IS NULL` rows (`plugins/webkul/support/src/Models/Scopes/CompanyScope.php:29`).
-3. Users may belong to many companies, but the membership table contains only user/company IDs (`plugins/webkul/support/database/migrations/2024_12_10_100944_create_user_allowed_companies_table.php:14`). Spatie roles are installation-wide because `permission.teams` is false (`config/permission.php:126`).
+1. `CompanyContext` derives allowed companies from `user_allowed_companies`, intersects session-selected IDs with that allow-list, and rejects unauthorized switches (`plugins/systems365/support/src/Services/CompanyContext.php:36`, `:70`, `:129`).
+2. Company-owned models opt into `BelongsToCompany`, which installs `CompanyScope` and stamps the current company on create (`plugins/systems365/support/src/Traits/BelongsToCompany.php:10`). The scope admits active-company rows and intentionally shared `company_id IS NULL` rows (`plugins/systems365/support/src/Models/Scopes/CompanyScope.php:29`).
+3. Users may belong to many companies, but the membership table contains only user/company IDs (`plugins/systems365/support/database/migrations/2024_12_10_100944_create_user_allowed_companies_table.php:14`). Spatie roles are installation-wide because `permission.teams` is false (`config/permission.php:126`).
 4. Platform roles are Super Admin and Multi-Company Admin; tenant administration is the Company Admin role. Assignment validation and company containment live in `MultiCompanyAdminService`, while creation/editing are wrapped in Filament transactions and audit events.
 5. Per-company plugin grants are represented by `company_plugin`; `PluginAccess` can answer grant questions, and platform forms can edit the pivot. The grant is not connected to plugin entry points.
-6. The Accounts and Payments plugins implement company-owned invoices, journal lines, payments, reconciliation, and reversals. They use precise database decimals, for example `accounts_account_moves.amount_total decimal(15,4)` and `accounts_account_payments.amount decimal(15,4)` (`plugins/webkul/accounts/database/migrations/2025_02_11_055303_create_accounts_account_moves_table.php:64`, `plugins/webkul/accounts/database/migrations/2025_02_11_055302_create_accounts_account_payments_table.php:40`), but parts of the PHP calculation layer use floats. This is not a suitable money representation for the new platform ledger.
+6. The Accounts and Payments plugins implement company-owned invoices, journal lines, payments, reconciliation, and reversals. They use precise database decimals, for example `accounts_account_moves.amount_total decimal(15,4)` and `accounts_account_payments.amount decimal(15,4)` (`plugins/systems365/accounts/database/migrations/2025_02_11_055303_create_accounts_account_moves_table.php:64`, `plugins/systems365/accounts/database/migrations/2025_02_11_055302_create_accounts_account_payments_table.php:40`), but parts of the PHP calculation layer use floats. This is not a suitable money representation for the new platform ledger.
 7. There is no recurring SaaS billing scheduler. The only application schedule declaration found is the example `inspire` command (`routes/console.php:6`).
 
 ## Requirement evidence matrix
 
 | ID | Requirement | Verdict | Strength | Evidence and gaps | Smallest safe improvement | Validation required |
 |---|---|---|---|---|---|---|
-| ADM-01 | Strict tenant/company isolation | **Partial** | **Moderate** | `CompanyContext` validates selected IDs; `CompanyScope`, `CompaniesScope`, `AllowedCompanyScope`, policies, private tenant storage, and extensive company-isolation tests exist. `CompanyScope` is intentionally skipped in non-test console execution (`plugins/webkul/support/src/Models/Scopes/CompanyScope.php:14`) and treats null-company rows as shared (`plugins/webkul/support/src/Models/Scopes/CompanyScope.php:34`). No database RLS is relied on; Supabase's Data API is closed. Jobs/commands must therefore establish company context themselves. Sanctum API routes have authentication/ability middleware but no explicit company-context middleware; without a web session `CompanyContext` falls back to the user's default company. | Keep application tenancy. Add a documented company-aware job contract/helper, require an explicit company for tenant writes, and add focused queue/export/API invariants. Define an authorized API company selector or document default-company-only semantics. Tighten nullable `company_id` only model-by-model after classifying genuinely shared rows. | Existing Support and Security isolation suites; job serialization tests; API tests using two companies and a forged company selector; negative storage test; migration audit proving every tenant table is classified shared or owned. |
-| ADM-02 | Platform Super Admin, company admin, scoped role assignment | **Partial** | **Strong** for current boundaries; **Weak** for per-company roles | Protected roles, company-contained user queries, assignment validation, deactivation token revocation (`plugins/webkul/security/src/Models/User.php:237`), and audits exist. `CompanyUserIsolationTest` and `MultiCompanyAdminTest` cover direct URL and assignment attacks. However, `User::syncRoles()` assigns roles globally (`plugins/webkul/security/src/Services/UserInvitationService.php:91`) and `permission.teams` is false. A user with two memberships receives the same permissions in both. | Preserve global Super/Multi-Company roles. Add membership-scoped tenant roles on the existing membership row or a companion pivot; resolve tenant permissions against the record/current company. Do not merely enable Spatie teams without proving compatibility with the current multi-active-company UI. | A user admin in A/ordinary in B; direct URL/API denial in B; multi-active list behaviour; role escalation attempts; global platform role regressions. |
-| ADM-03 | Company creation creates/invites its administrator | **Partial** | **Strong** for Filament creation | `CreateCompany::afterCreate()` calls `CompanyAdministratorInviter` (`plugins/webkul/security/src/Filament/Resources/CompanyResource/Pages/CreateCompany.php:24`, `:38`). Invitations are signed for seven days (`plugins/webkul/security/src/Models/Invitation.php:42`), revalidate the inviter at acceptance, and are covered by `CompanyAdministratorInvitationTest`. Programmatic/model creation does not invoke the inviter; invitation failure leaves the company valid and reports the reason by design. | Introduce a single onboarding coordinator used by Filament, API, and future imports. Commit the company and seat reservation first, dispatch email after commit, and expose resend/revoke. Preserve the current non-destructive failure behaviour. | UI/API/programmatic onboarding parity; mail failure and retry; duplicate invitation; expired/revoked invitation; administrator is scoped only to the new company. |
-| ENT-01 | Per-company plugin entitlements enforced everywhere | **Broken** | **Strong** | `PluginAccess::enabledFor()` and `enabledForCurrent()` exist (`plugins/webkul/plugin-manager/src/Support/PluginAccess.php:34`, `:51`), and company/plugin forms mutate one pivot. Repository search finds `PluginAccess` consumers only inside Plugin Manager and its tests; plugin navigation, policies, API routes, jobs, and services do not enforce it. Logistics independently demonstrates the required policy/service pattern with `LogisticsAccess`. | Make generic entitlement checks a first-class plugin contract. Gate navigation and route entry for UX, policies for record access, and service/job boundaries for non-HTTP execution. Use the record's company for record operations. Add one representative end-to-end denial test per plugin, generated from a shared contract test where possible. | Revoke a real plugin and test hidden navigation, direct page 403, API 403, service exception, queued job no-op/failure, existing data retained, re-enable restores access. |
-| ENT-02 | New companies receive only configured default plugins | **Broken** | **Strong** | `CompanyPluginProvisioner::grantInstalledPlugins()` grants every installed plugin (`plugins/webkul/plugin-manager/src/Services/CompanyPluginProvisioner.php:28`), called for every `Company::created` event (`plugins/webkul/plugin-manager/src/PluginManagerServiceProvider.php:58`). The test explicitly expects all installed plugins. | Add an installation-level default marker/set and provision only that set. Preserve the migration's historical backfill for existing companies; do not revoke existing grants during adoption. Validate plugin dependencies when defaults or grants change. | Existing-company grants unchanged; new company gets exact defaults; non-default absent; dependency closure enforced; repeat provisioning idempotent. |
-| ENT-03 | Only platform administration can change entitlements; changes auditable | **Partial** | **Moderate** | Company Admin is blocked, but both Super Admin and Multi-Company Admin may change grants (`plugins/webkul/plugin-manager/src/CompanyContributions.php:98`). The write rechecks authorization (`:122`) and flushes request cache. Grant changes are not recorded by `SecurityAuditLogger`. | Decide whether Multi-Company Admin is authorized platform staff. Centralize grant mutation in a transactional service, validate dependency closure, and record before/after plugin IDs and actor. | Forged Filament payload; unauthorized company admin; allowed platform actor; audit record; concurrent updates; cache refresh. |
+| ADM-01 | Strict tenant/company isolation | **Partial** | **Moderate** | `CompanyContext` validates selected IDs; `CompanyScope`, `CompaniesScope`, `AllowedCompanyScope`, policies, private tenant storage, and extensive company-isolation tests exist. `CompanyScope` is intentionally skipped in non-test console execution (`plugins/systems365/support/src/Models/Scopes/CompanyScope.php:14`) and treats null-company rows as shared (`plugins/systems365/support/src/Models/Scopes/CompanyScope.php:34`). No database RLS is relied on; Supabase's Data API is closed. Jobs/commands must therefore establish company context themselves. Sanctum API routes have authentication/ability middleware but no explicit company-context middleware; without a web session `CompanyContext` falls back to the user's default company. | Keep application tenancy. Add a documented company-aware job contract/helper, require an explicit company for tenant writes, and add focused queue/export/API invariants. Define an authorized API company selector or document default-company-only semantics. Tighten nullable `company_id` only model-by-model after classifying genuinely shared rows. | Existing Support and Security isolation suites; job serialization tests; API tests using two companies and a forged company selector; negative storage test; migration audit proving every tenant table is classified shared or owned. |
+| ADM-02 | Platform Super Admin, company admin, scoped role assignment | **Partial** | **Strong** for current boundaries; **Weak** for per-company roles | Protected roles, company-contained user queries, assignment validation, deactivation token revocation (`plugins/systems365/security/src/Models/User.php:237`), and audits exist. `CompanyUserIsolationTest` and `MultiCompanyAdminTest` cover direct URL and assignment attacks. However, `User::syncRoles()` assigns roles globally (`plugins/systems365/security/src/Services/UserInvitationService.php:91`) and `permission.teams` is false. A user with two memberships receives the same permissions in both. | Preserve global Super/Multi-Company roles. Add membership-scoped tenant roles on the existing membership row or a companion pivot; resolve tenant permissions against the record/current company. Do not merely enable Spatie teams without proving compatibility with the current multi-active-company UI. | A user admin in A/ordinary in B; direct URL/API denial in B; multi-active list behaviour; role escalation attempts; global platform role regressions. |
+| ADM-03 | Company creation creates/invites its administrator | **Partial** | **Strong** for Filament creation | `CreateCompany::afterCreate()` calls `CompanyAdministratorInviter` (`plugins/systems365/security/src/Filament/Resources/CompanyResource/Pages/CreateCompany.php:24`, `:38`). Invitations are signed for seven days (`plugins/systems365/security/src/Models/Invitation.php:42`), revalidate the inviter at acceptance, and are covered by `CompanyAdministratorInvitationTest`. Programmatic/model creation does not invoke the inviter; invitation failure leaves the company valid and reports the reason by design. | Introduce a single onboarding coordinator used by Filament, API, and future imports. Commit the company and seat reservation first, dispatch email after commit, and expose resend/revoke. Preserve the current non-destructive failure behaviour. | UI/API/programmatic onboarding parity; mail failure and retry; duplicate invitation; expired/revoked invitation; administrator is scoped only to the new company. |
+| ENT-01 | Per-company plugin entitlements enforced everywhere | **Broken** | **Strong** | `PluginAccess::enabledFor()` and `enabledForCurrent()` exist (`plugins/systems365/plugin-manager/src/Support/PluginAccess.php:34`, `:51`), and company/plugin forms mutate one pivot. Repository search finds `PluginAccess` consumers only inside Plugin Manager and its tests; plugin navigation, policies, API routes, jobs, and services do not enforce it. Logistics independently demonstrates the required policy/service pattern with `LogisticsAccess`. | Make generic entitlement checks a first-class plugin contract. Gate navigation and route entry for UX, policies for record access, and service/job boundaries for non-HTTP execution. Use the record's company for record operations. Add one representative end-to-end denial test per plugin, generated from a shared contract test where possible. | Revoke a real plugin and test hidden navigation, direct page 403, API 403, service exception, queued job no-op/failure, existing data retained, re-enable restores access. |
+| ENT-02 | New companies receive only configured default plugins | **Broken** | **Strong** | `CompanyPluginProvisioner::grantInstalledPlugins()` grants every installed plugin (`plugins/systems365/plugin-manager/src/Services/CompanyPluginProvisioner.php:28`), called for every `Company::created` event (`plugins/systems365/plugin-manager/src/PluginManagerServiceProvider.php:58`). The test explicitly expects all installed plugins. | Add an installation-level default marker/set and provision only that set. Preserve the migration's historical backfill for existing companies; do not revoke existing grants during adoption. Validate plugin dependencies when defaults or grants change. | Existing-company grants unchanged; new company gets exact defaults; non-default absent; dependency closure enforced; repeat provisioning idempotent. |
+| ENT-03 | Only platform administration can change entitlements; changes auditable | **Partial** | **Moderate** | Company Admin is blocked, but both Super Admin and Multi-Company Admin may change grants (`plugins/systems365/plugin-manager/src/CompanyContributions.php:98`). The write rechecks authorization (`:122`) and flushes request cache. Grant changes are not recorded by `SecurityAuditLogger`. | Decide whether Multi-Company Admin is authorized platform staff. Centralize grant mutation in a transactional service, validate dependency closure, and record before/after plugin IDs and actor. | Forged Filament payload; unauthorized company admin; allowed platform actor; audit record; concurrent updates; cache refresh. |
 | SUB-01 | Plans/prices for monthly, quarterly, biannual, annual intervals | **Missing** | **Strong** | No plan, subscription, billing-anchor, interval-price, or next-billing model/migration/service was found. Accounting recurrence enums describe tenant journals, not DEKA SaaS subscriptions. | Add a separate platform-billing domain with plans, interval prices, plan plugins, company subscriptions, and immutable term snapshots. Represent intervals as explicit month counts `1/3/6/12`; store money in integer minor units, never PHP floats. | Unique price per plan/currency/interval; non-negative checks; interval transitions; currency precision; immutable invoice snapshot after plan edits. |
-| SUB-02 | Assign company plan/interval and compute predictable next billing date | **Missing** | **Strong** | Companies have identity, currency, status, and contact fields but no subscription or billing-anchor state (`plugins/webkul/support/database/migrations/2024_12_10_092657_create_companies_table.php:14`). | Store subscription status, plan, interval, anchor date/day/time zone, current period, and `next_invoice_at`. Use one calendar-month algorithm with an explicit end-of-month rule and UTC execution. | Anchors on 28–31, leap years, DST boundaries, interval change, pause/resume/cancel, no date drift over repeated periods. |
+| SUB-02 | Assign company plan/interval and compute predictable next billing date | **Missing** | **Strong** | Companies have identity, currency, status, and contact fields but no subscription or billing-anchor state (`plugins/systems365/support/database/migrations/2024_12_10_092657_create_companies_table.php:14`). | Store subscription status, plan, interval, anchor date/day/time zone, current period, and `next_invoice_at`. Use one calendar-month algorithm with an explicit end-of-month rule and UTC execution. | Anchors on 28–31, leap years, DST boundaries, interval change, pause/resume/cancel, no date drift over repeated periods. |
 | LIM-01 | Default company user limit of five, configurable by authorized admins | **Missing** | **Strong** | No user/seat limit field or service exists. User membership is a minimal pivot with no unique pair, status, or timestamps. | Add a company entitlement/limit row (or a backward-compatible extension) with `user_limit` default 5 and a unique membership pair. Expose mutations only to the agreed platform role and audit before/after. | Default/backfill equals 5; lower-limit policy; zero/unlimited semantics; unauthorized writes; audit event. |
-| LIM-02 | Enforce active users plus pending invitations on every creation path | **Missing** | **Strong** | Invitations validate only against existing `users.email` (`plugins/webkul/security/src/Services/UserInvitationService.php:29`); surviving rows are pending and acceptance deletes them. No `status`, `expires_at`, reservation, duplicate pending-email constraint, or capacity check exists. Direct create/edit, invitation acceptance, imports, API, reactivation, and membership attachment have no shared capacity guard. | Create one `SeatCapacityService`. Under a transaction, lock the company entitlement row, count distinct active memberships plus valid pending reservations, and reserve/release seats atomically. Call it from every mutation path and recheck on acceptance. Persist invitation lifecycle instead of inferring it from row existence. | Limit-1/limit/limit+1; duplicate pending invite; expired/revoked invite releases seat; acceptance consumes reservation without double counting; reactivation and second-company membership; two concurrent invitations competing for the last seat. |
+| LIM-02 | Enforce active users plus pending invitations on every creation path | **Missing** | **Strong** | Invitations validate only against existing `users.email` (`plugins/systems365/security/src/Services/UserInvitationService.php:29`); surviving rows are pending and acceptance deletes them. No `status`, `expires_at`, reservation, duplicate pending-email constraint, or capacity check exists. Direct create/edit, invitation acceptance, imports, API, reactivation, and membership attachment have no shared capacity guard. | Create one `SeatCapacityService`. Under a transaction, lock the company entitlement row, count distinct active memberships plus valid pending reservations, and reserve/release seats atomically. Call it from every mutation path and recheck on acceptance. Persist invitation lifecycle instead of inferring it from row existence. | Limit-1/limit/limit+1; duplicate pending invite; expired/revoked invite releases seat; acceptance consumes reservation without double counting; reactivation and second-company membership; two concurrent invitations competing for the last seat. |
 | BILL-01 | Scheduled, idempotent subscription invoice generation | **Missing** | **Strong** | No SaaS invoice tables/services/jobs or billing schedule exist; `routes/console.php:6` contains only the sample schedule. | Add a daily scheduler that claims due subscriptions in bounded batches. Lock each subscription, derive the period from the anchor, create invoice/header/lines in one transaction, and enforce a unique period key. Advance `next_invoice_at` only with successful invoice creation. | Same job twice; two workers; retry after partial failure; month-end/leap-year anchors; tenant time zones; paused/cancelled subscriptions; operational alert on failed rows. |
 | BILL-02 | Manual invoices/payments/deposits, allocation, customer credit, reversals | **Missing** | **Strong** | Tenant Accounts has invoices, payments, partial reconciliation and reversal patterns, but no DEKA-to-company billing ledger. Reusing those rows directly would put platform receivables inside a tenant's company-scoped books. | Add a separate append-only platform receivables ledger. Store invoice/payment amounts in minor units; allocate under row locks; derive invoice balance, unapplied payment, and customer credit from signed entries. Reverse with compensating records linked to the original—never edit/delete posted money movement. | Partial/multi-invoice allocation; over-allocation rejected; cross-company/currency rejected; duplicate request idempotency; reversal and reversal-of-reversal policy; concurrent allocation; audit actor/reason/reference. |
 | UI-01 | Platform administration screens | **Partial** | **Moderate** | Filament resources already manage companies/users and company plugin grants. Missing are plan/prices, subscription/anchor, seat usage/limit, platform invoices, payments, allocations, credit, reversals, and consolidated billing/audit visibility. | Extend the existing Company resource with summary/actions and add a dedicated platform Billing cluster. Keep money actions service-backed, authorized, confirmed, reasoned, and idempotent. | Policy tests and direct URLs; form validation; read-only posted records; destructive-action confirmation; pagination/search; audit display; mobile smoke test. |
@@ -96,7 +96,7 @@ Stop condition: do not ship manual money screens until service-level concurrency
 - Company Admin invitation flow, signed acceptance, revalidation at acceptance, mail-failure recovery, and audit logging.
 - `company_plugin` as the effective entitlement pivot and `PluginAccess` as the read API; connect it to enforcement rather than creating a second generic entitlement store.
 - Logistics' `LogisticsAccess` policy/service/job coverage as the reference implementation. Reconcile its separate switch with generic plugin entitlement deliberately; do not leave two authoritative flags.
-- `SecurityAuditLogger` (`plugins/webkul/security/src/Services/SecurityAuditLogger.php:12`) and Chatter records for privileged administration events. Financial events also need a durable domain ledger; logs alone are not an accounting record.
+- `SecurityAuditLogger` (`plugins/systems365/security/src/Services/SecurityAuditLogger.php:12`) and Chatter records for privileged administration events. Financial events also need a durable domain ledger; logs alone are not an accounting record.
 - Currency identity and decimal-place metadata, `SequenceService`, Filament resource conventions, Laravel transactions, and existing reconciliation/reversal concepts.
 - Tenant S3 prefixing and authorized download boundary (`app/Providers/TenantFilesystemServiceProvider.php:52`, `:94`).
 
@@ -271,7 +271,7 @@ package. The user reviewed SAAS-01/02/03/04/06 before any suite was run.
 |---|---|---|
 | RF-1 (superseded 2026-10-29) | *Superseded: the user decided that **new** companies are unlimited too. There is no screen to raise a limit before SAAS-12/13, so a default of 5 would stop the client being onboarded at their sixth user. The migration now adds the column with no default; `SeatCapacityTest` "leaves a new company unlimited by default" replaces "defaults a company to five seats", and capacity tests state their limit explicitly through `seatCapCompany()`. Original finding follows.* **Seat limit of 5 on existing companies** would stop any production tenant already at five or more people from inviting anyone on the day SAAS-06 deploys. | **Fixed in the migration.** `2026_10_28_000004_add_seat_limit_to_companies_table` now leaves *existing* companies unlimited (`seat_limit = null`) and keeps 5 only as the column default for companies created from now on. A limit is a commercial decision that has not been made per tenant; setting one stays deliberate and audited (`SeatCapacityService::setLimit()`). Per-company limits are the SAAS-12/13 screens. |
 | RF-2 | **Per-company roles are stored but no policy consults them yet.** Admin in A / ordinary in B still leaks across a multi-active session. | **Accepted as deferred.** `TenantRoleResolver` and `User::hasPermissionInCompany()` exist and are tested; the adoption rewrite (policies + per-resource list restriction) belongs to **SAAS-05** and **SAAS-13**. The SAAS-01 handoff's cross-package request is the same work and now explicitly names both packages. |
-| RF-3 | **Extra queries per permission check** — a denied check now costs more, once per row on a Filament page. Measure before caching. | **Measured, no cache added.** `plugins/webkul/security/tests/Feature/SaaSAdministration/PermissionCheckQueryBudgetTest.php` pins a ceiling of 4 queries for a granted *and* a denied check, and asserts a repeated check does not grow. The numbers are in the test's failure output; re-measure there before introducing caching. |
+| RF-3 | **Extra queries per permission check** — a denied check now costs more, once per row on a Filament page. Measure before caching. | **Measured, no cache added.** `plugins/systems365/security/tests/Feature/SaaSAdministration/PermissionCheckQueryBudgetTest.php` pins a ceiling of 4 queries for a granted *and* a denied check, and asserts a repeated check does not grow. The numbers are in the test's failure output; re-measure there before introducing caching. |
 | RF-4 | **Multi-Company Admins lose the company form's modules section.** | **Confirmed correct** per D-SAAS-06 (entitlements are Super Admin only). No change; the narrowing stays. |
 
 **RF-1 disposition correction (2026-11-03).** The original disposition's
@@ -471,8 +471,8 @@ docker compose run --rm --no-deps -e DB_DATABASE=aureuserp_testing_saas_00 \
 #### SAAS-00 — baseline inventories and characterization
 
 **Owns:** new tests under
-`plugins/webkul/security/tests/Feature/SaaSAdministration/` and
-`plugins/webkul/plugin-manager/tests/Feature/Entitlements/`; its handoff only.
+`plugins/systems365/security/tests/Feature/SaaSAdministration/` and
+`plugins/systems365/plugin-manager/tests/Feature/Entitlements/`; its handoff only.
 Production code is read-only.
 
 **Deliver:** inventories of every user/membership creation path, every
@@ -494,26 +494,26 @@ production change; inventory identifies the future enforcement hook per path.
   - **Global tenant roles are real here.** Teams are disabled
     (`config/permission.php:126`), the membership pivot has only user/company
     IDs
-    (`plugins/webkul/support/database/migrations/2024_12_10_100944_create_user_allowed_companies_table.php:14`),
+    (`plugins/systems365/support/database/migrations/2024_12_10_100944_create_user_allowed_companies_table.php:14`),
     and invitation acceptance writes one global role assignment after syncing
     memberships
-    (`plugins/webkul/security/src/Services/UserInvitationService.php:90`).
+    (`plugins/systems365/security/src/Services/UserInvitationService.php:90`).
     `GlobalTenantRoleCharacterizationTest.php` proves the same granted
     permission follows one user from company A to company B while an ungranted
     control permission remains denied.
   - **Plugin revocation is not an enforcement boundary.** Routes are loaded
     when a package is globally installed
-    (`plugins/webkul/plugin-manager/src/PackageServiceProvider.php:204`), the
+    (`plugins/systems365/plugin-manager/src/PackageServiceProvider.php:204`), the
     Sales API checks only its policy
-    (`plugins/webkul/sales/src/Http/Controllers/API/V1/OrderController.php:72`),
+    (`plugins/systems365/sales/src/Http/Controllers/API/V1/OrderController.php:72`),
     and that policy checks only the permission
-    (`plugins/webkul/sales/src/Policies/OrderPolicy.php:19`).
+    (`plugins/systems365/sales/src/Policies/OrderPolicy.php:19`).
     `PluginEnforcementCharacterizationTest.php` first proves the Sales grant
     changed from present to absent, then records that the authorized request
     still returns 200. SAAS-04 must invert that final expectation.
   - **API company selection is implicit.** With no session selection,
     `CompanyContext` chooses an allowed default company
-    (`plugins/webkul/support/src/Services/CompanyContext.php:78`, `:91`).
+    (`plugins/systems365/support/src/Services/CompanyContext.php:78`, `:91`).
     `ApiDefaultCompanyCharacterizationTest.php` pins that fallback for a user
     who belongs to two companies. No production API company selector or
     selector middleware was found.
@@ -521,11 +521,11 @@ production change; inventory identifies the future enforcement hook per path.
 
   | Path | Current mutation | Future owner / hook |
   |---|---|---|
-  | ERP installer | Creates or updates the default administrator, attaches the default and then all companies, and assigns the global administrator role (`plugins/webkul/plugin-manager/src/Console/Commands/InstallERP.php:255`, `:257`, `:264`, `:267`). | SAAS-06 must explicitly classify the platform installer identity as seat-counted or exempt; SAAS-07 calls the capacity service before any tenant membership attachment. |
-  | Filament user create/edit | `UserResource` persists global `roles` and `allowedCompanies` relationships (`plugins/webkul/security/src/Filament/Resources/UserResource.php:148`, `:241`); create/edit validate administration state around Filament relationship persistence (`plugins/webkul/security/src/Filament/Resources/UserResource/Pages/CreateUser.php:27`, `plugins/webkul/security/src/Filament/Resources/UserResource/Pages/EditUser.php:106`). | SAAS-01 replaces tenant role persistence; SAAS-07 guards create, activation and membership changes before save. |
-  | Invitation creation/acceptance | `UserInvitationService::create()` stores the pending role/company request; `accept()` creates the user then syncs companies and roles (`plugins/webkul/security/src/Services/UserInvitationService.php:21`, `:65`, `:70`, `:90`). | SAAS-06 reserves/rechecks/releases seats; SAAS-01 resolves tenant roles from memberships; SAAS-07 keeps acceptance idempotent and recoverable. |
-  | Company onboarding | Only the Security Filament create page invokes `CompanyAdministratorInviter` after company persistence (`plugins/webkul/security/src/Filament/Resources/CompanyResource/Pages/CreateCompany.php:24`, `:38`). Direct model/factory/programmatic company creation does not create or invite an administrator. | SAAS-07 introduces one onboarding coordinator for UI/API/programmatic paths without moving invitation work into a global model event. |
-  | New-company plugin grants | A global `Company::created` listener calls the provisioner (`plugins/webkul/plugin-manager/src/PluginManagerServiceProvider.php:58`), which grants every globally installed plugin (`plugins/webkul/plugin-manager/src/Services/CompanyPluginProvisioner.php:28`, `:40`). | SAAS-03 changes only the grant-selection/mutation service; existing companies retain grants. |
+  | ERP installer | Creates or updates the default administrator, attaches the default and then all companies, and assigns the global administrator role (`plugins/systems365/plugin-manager/src/Console/Commands/InstallERP.php:255`, `:257`, `:264`, `:267`). | SAAS-06 must explicitly classify the platform installer identity as seat-counted or exempt; SAAS-07 calls the capacity service before any tenant membership attachment. |
+  | Filament user create/edit | `UserResource` persists global `roles` and `allowedCompanies` relationships (`plugins/systems365/security/src/Filament/Resources/UserResource.php:148`, `:241`); create/edit validate administration state around Filament relationship persistence (`plugins/systems365/security/src/Filament/Resources/UserResource/Pages/CreateUser.php:27`, `plugins/systems365/security/src/Filament/Resources/UserResource/Pages/EditUser.php:106`). | SAAS-01 replaces tenant role persistence; SAAS-07 guards create, activation and membership changes before save. |
+  | Invitation creation/acceptance | `UserInvitationService::create()` stores the pending role/company request; `accept()` creates the user then syncs companies and roles (`plugins/systems365/security/src/Services/UserInvitationService.php:21`, `:65`, `:70`, `:90`). | SAAS-06 reserves/rechecks/releases seats; SAAS-01 resolves tenant roles from memberships; SAAS-07 keeps acceptance idempotent and recoverable. |
+  | Company onboarding | Only the Security Filament create page invokes `CompanyAdministratorInviter` after company persistence (`plugins/systems365/security/src/Filament/Resources/CompanyResource/Pages/CreateCompany.php:24`, `:38`). Direct model/factory/programmatic company creation does not create or invite an administrator. | SAAS-07 introduces one onboarding coordinator for UI/API/programmatic paths without moving invitation work into a global model event. |
+  | New-company plugin grants | A global `Company::created` listener calls the provisioner (`plugins/systems365/plugin-manager/src/PluginManagerServiceProvider.php:58`), which grants every globally installed plugin (`plugins/systems365/plugin-manager/src/Services/CompanyPluginProvisioner.php:28`, `:40`). | SAAS-03 changes only the grant-selection/mutation service; existing companies retain grants. |
 
   No production user REST-create endpoint or bulk user importer was found.
   Future import/API paths must use the SAAS-07 coordinator rather than writing
@@ -541,45 +541,45 @@ production change; inventory identifies the future enforcement hook per path.
   - Production route files exist for non-core `accounts`, `barcode`,
     `inventories`, `logistics`, `partners`, `products`, `projects`, `purchases`,
     and `sales`. `PackageServiceProvider` applies API throttle/ability
-    middleware (`plugins/webkul/plugin-manager/src/PackageServiceProvider.php:217`)
+    middleware (`plugins/systems365/plugin-manager/src/PackageServiceProvider.php:217`)
     but no company-plugin middleware. SAAS-04 owns that middleware contract;
     each SAAS-05 slice maps its route files to a stable plugin key.
   - Policies exist throughout every data-bearing business plugin. The
     representative Sales policy combines permissions and record company access
-    but not entitlement (`plugins/webkul/sales/src/Policies/OrderPolicy.php:19`,
+    but not entitlement (`plugins/systems365/sales/src/Policies/OrderPolicy.php:19`,
     `:47`). SAAS-04 should add one reusable policy guard, while record operations
     check the record's company rather than only the current navigation context.
   - Service/event entry points likewise use global installation state. The
     Manufacturing warehouse observer, for example, checks
     `Package::isPluginInstalled('manufacturing')`
-    (`plugins/webkul/manufacturing/src/Observers/WarehouseObserver.php:38`).
+    (`plugins/systems365/manufacturing/src/Observers/WarehouseObserver.php:38`).
     SAAS-05 slices must guard externally callable services and integrations at
     the owning record/company boundary.
 - Tenant asynchronous/export inventory:
   - The only application `ShouldQueue` class found is the recipient-specific
     Chatter database notification
-    (`plugins/webkul/chatter/src/Notifications/ChatterDatabaseNotification.php:11`).
+    (`plugins/systems365/chatter/src/Notifications/ChatterDatabaseNotification.php:11`).
     Two observers defer until commit but are not queued: Inventory company
     provisioning
-    (`plugins/webkul/inventories/src/Observers/CompanyObserver.php:9`) and
+    (`plugins/systems365/inventories/src/Observers/CompanyObserver.php:9`) and
     Manufacturing warehouse synchronization
-    (`plugins/webkul/manufacturing/src/Observers/WarehouseObserver.php:10`).
+    (`plugins/systems365/manufacturing/src/Observers/WarehouseObserver.php:10`).
   - Nine Filament exporters can execute through Filament's export jobs: Accounts
     bill/invoice/payment, Accounting journal entry/item, and Logistics delivery
     performance/shipment profitability/shipment register/trip history. Their
     action boundaries are at
-    `plugins/webkul/accounts/src/Filament/Resources/InvoiceResource.php:760`,
-    `plugins/webkul/accounting/src/Filament/Clusters/Accounting/Resources/JournalEntryResource.php:410`,
-    and `plugins/webkul/logistics/src/Filament/Clusters/Reporting/Pages/ShipmentRegister.php:90`
+    `plugins/systems365/accounts/src/Filament/Resources/InvoiceResource.php:760`,
+    `plugins/systems365/accounting/src/Filament/Clusters/Accounting/Resources/JournalEntryResource.php:410`,
+    and `plugins/systems365/logistics/src/Filament/Clusters/Reporting/Pages/ShipmentRegister.php:90`
     (with sibling actions for the remaining exporters). None declares a
     serialized company-context contract in application code.
   - There are no application domain classes under a `Jobs` namespace. Console
     execution deliberately bypasses `CompanyScope` outside tests
-    (`plugins/webkul/support/src/Models/Scopes/CompanyScope.php:14`), so SAAS-02
+    (`plugins/systems365/support/src/Models/Scopes/CompanyScope.php:14`), so SAAS-02
     must require an explicit company payload/context wrapper for every future
     tenant job/command and pin exporter restoration with two-company tests.
   - `FleetImporter` is synchronous and copies Employee/Maintenance records into
-    Logistics (`plugins/webkul/logistics/src/Services/FleetImporter.php:19`,
+    Logistics (`plugins/systems365/logistics/src/Services/FleetImporter.php:19`,
     `:63`); it is a SAAS-05C service-boundary enforcement target, not a user-seat
     import.
 - Implemented: eight characterization test files (twelve tests) across the two
@@ -592,14 +592,14 @@ production change; inventory identifies the future enforcement hook per path.
   `InvitationUniquenessCharacterizationTest`; see the review block after the
   SAAS-06 handoff.
 - Files changed (8 test files):
-  - `plugins/webkul/security/tests/Feature/SaaSAdministration/GlobalTenantRoleCharacterizationTest.php`
-  - `plugins/webkul/security/tests/Feature/SaaSAdministration/ApiDefaultCompanyCharacterizationTest.php`
-  - `plugins/webkul/security/tests/Feature/SaaSAdministration/CompanyCreationOnboardingCharacterizationTest.php`
-  - `plugins/webkul/security/tests/Feature/SaaSAdministration/ResourcePermissionMismatchCharacterizationTest.php`
-  - `plugins/webkul/security/tests/Feature/SaaSAdministration/MembershipUniquenessCharacterizationTest.php`
-  - `plugins/webkul/security/tests/Feature/SaaSAdministration/InvitationUniquenessCharacterizationTest.php`
-  - `plugins/webkul/plugin-manager/tests/Feature/Entitlements/PluginEnforcementCharacterizationTest.php`
-  - `plugins/webkul/plugin-manager/tests/Feature/Entitlements/DefaultPluginGrantCharacterizationTest.php`
+  - `plugins/systems365/security/tests/Feature/SaaSAdministration/GlobalTenantRoleCharacterizationTest.php`
+  - `plugins/systems365/security/tests/Feature/SaaSAdministration/ApiDefaultCompanyCharacterizationTest.php`
+  - `plugins/systems365/security/tests/Feature/SaaSAdministration/CompanyCreationOnboardingCharacterizationTest.php`
+  - `plugins/systems365/security/tests/Feature/SaaSAdministration/ResourcePermissionMismatchCharacterizationTest.php`
+  - `plugins/systems365/security/tests/Feature/SaaSAdministration/MembershipUniquenessCharacterizationTest.php`
+  - `plugins/systems365/security/tests/Feature/SaaSAdministration/InvitationUniquenessCharacterizationTest.php`
+  - `plugins/systems365/plugin-manager/tests/Feature/Entitlements/PluginEnforcementCharacterizationTest.php`
+  - `plugins/systems365/plugin-manager/tests/Feature/Entitlements/DefaultPluginGrantCharacterizationTest.php`
   - This handoff.
 - Tests run with pass/assertion counts (2026-10-27, database
   `aureuserp_testing_saas_00_verify`):
@@ -695,20 +695,20 @@ CompanyUserIsolationTest and invitation tests pass.
   Users list/infolist columns (a tenant role would otherwise render as an empty
   cell).
 - Files changed:
-  - `plugins/webkul/security/database/migrations/2026_10_28_000001_add_unique_membership_to_user_allowed_companies.php`
-  - `plugins/webkul/security/database/migrations/2026_10_28_000002_create_company_membership_roles_table.php`
-  - `plugins/webkul/security/database/migrations/2026_10_28_000003_scope_tenant_roles_to_company_memberships.php`
-  - `plugins/webkul/security/src/Services/TenantRoleResolver.php` (new)
-  - `plugins/webkul/security/src/Services/TenantRoleAssigner.php` (new)
-  - `plugins/webkul/security/src/Models/User.php`
-  - `plugins/webkul/security/src/Services/MultiCompanyAdminService.php`
-  - `plugins/webkul/security/src/Services/UserInvitationService.php`
-  - `plugins/webkul/security/src/SecurityServiceProvider.php` (migration registration + scoped binding)
-  - `plugins/webkul/security/src/Filament/Resources/UserResource.php`
-  - `plugins/webkul/security/src/Filament/Resources/UserResource/Pages/CreateUser.php`
-  - `plugins/webkul/security/src/Filament/Resources/UserResource/Pages/EditUser.php`
-  - `plugins/webkul/security/tests/Feature/SaaSAdministration/TenantRoleScopingTest.php` (new)
-  - `plugins/webkul/security/tests/Feature/Authorization/CompanyAdministratorInvitationTest.php`
+  - `plugins/systems365/security/database/migrations/2026_10_28_000001_add_unique_membership_to_user_allowed_companies.php`
+  - `plugins/systems365/security/database/migrations/2026_10_28_000002_create_company_membership_roles_table.php`
+  - `plugins/systems365/security/database/migrations/2026_10_28_000003_scope_tenant_roles_to_company_memberships.php`
+  - `plugins/systems365/security/src/Services/TenantRoleResolver.php` (new)
+  - `plugins/systems365/security/src/Services/TenantRoleAssigner.php` (new)
+  - `plugins/systems365/security/src/Models/User.php`
+  - `plugins/systems365/security/src/Services/MultiCompanyAdminService.php`
+  - `plugins/systems365/security/src/Services/UserInvitationService.php`
+  - `plugins/systems365/security/src/SecurityServiceProvider.php` (migration registration + scoped binding)
+  - `plugins/systems365/security/src/Filament/Resources/UserResource.php`
+  - `plugins/systems365/security/src/Filament/Resources/UserResource/Pages/CreateUser.php`
+  - `plugins/systems365/security/src/Filament/Resources/UserResource/Pages/EditUser.php`
+  - `plugins/systems365/security/tests/Feature/SaaSAdministration/TenantRoleScopingTest.php` (new)
+  - `plugins/systems365/security/tests/Feature/Authorization/CompanyAdministratorInvitationTest.php`
 - Tests to run (in this order), one at a time, `-e DB_DATABASE=aureuserp_testing_saas_01`:
   1. `TenantRoleScopingTest` alone — 3 tests.
   2. `MultiCompanyAdminTest`, `CompanyUserIsolationTest`,
@@ -789,13 +789,13 @@ and API tests pass.
   plugin.entitlement:<plugin>`). It is the only place every plugin's API routes
   are loaded, so the selector could not be applied without it.
 - Files changed:
-  - `plugins/webkul/support/src/Services/CompanyContext.php`
-  - `plugins/webkul/support/src/Traits/BelongsToCompany.php`
-  - `plugins/webkul/support/src/Exceptions/MissingCompanyContextException.php` (new)
-  - `plugins/webkul/support/src/Http/Middleware/ResolveApiCompany.php` (new)
-  - `plugins/webkul/support/src/SupportServiceProvider.php` (alias)
-  - `plugins/webkul/plugin-manager/src/PackageServiceProvider.php` (group)
-  - `plugins/webkul/support/tests/Feature/Tenancy/CompanyExecutionContextTest.php` (new, 8 tests)
+  - `plugins/systems365/support/src/Services/CompanyContext.php`
+  - `plugins/systems365/support/src/Traits/BelongsToCompany.php`
+  - `plugins/systems365/support/src/Exceptions/MissingCompanyContextException.php` (new)
+  - `plugins/systems365/support/src/Http/Middleware/ResolveApiCompany.php` (new)
+  - `plugins/systems365/support/src/SupportServiceProvider.php` (alias)
+  - `plugins/systems365/plugin-manager/src/PackageServiceProvider.php` (group)
+  - `plugins/systems365/support/tests/Feature/Tenancy/CompanyExecutionContextTest.php` (new, 8 tests)
 - **Highest risk in this package:** the fail-closed write. Any existing test or
   seeder that authenticates a user with **no** resolvable company and then
   creates a tenant model with `autoAssignsCompany() === true` now throws.
@@ -861,14 +861,14 @@ dependency, forged-write, audit and idempotency tests pass.
   company, and `before`/`after` `plugin_ids`, written only when the set actually
   changes.
 - Files changed:
-  - `plugins/webkul/plugin-manager/config/plugin-manager.php` (new)
-  - `plugins/webkul/plugin-manager/src/Services/PluginEntitlementService.php` (new)
-  - `plugins/webkul/plugin-manager/src/Services/CompanyPluginProvisioner.php` (delegates)
-  - `plugins/webkul/plugin-manager/src/CompanyContributions.php` (delegates; super-admin only)
-  - `plugins/webkul/plugin-manager/src/PluginManagerServiceProvider.php` (`->hasConfigFile`)
-  - `plugins/webkul/plugin-manager/src/Filament/Resources/PluginResource.php` (Companies action delegates; hidden for non-super-admins)
-  - `plugins/webkul/plugin-manager/tests/Feature/Entitlements/PluginEntitlementServiceTest.php` (new)
-  - `plugins/webkul/plugin-manager/tests/Feature/Entitlements/DefaultPluginGrantCharacterizationTest.php` (third test rewritten for the config seam)
+  - `plugins/systems365/plugin-manager/config/plugin-manager.php` (new)
+  - `plugins/systems365/plugin-manager/src/Services/PluginEntitlementService.php` (new)
+  - `plugins/systems365/plugin-manager/src/Services/CompanyPluginProvisioner.php` (delegates)
+  - `plugins/systems365/plugin-manager/src/CompanyContributions.php` (delegates; super-admin only)
+  - `plugins/systems365/plugin-manager/src/PluginManagerServiceProvider.php` (`->hasConfigFile`)
+  - `plugins/systems365/plugin-manager/src/Filament/Resources/PluginResource.php` (Companies action delegates; hidden for non-super-admins)
+  - `plugins/systems365/plugin-manager/tests/Feature/Entitlements/PluginEntitlementServiceTest.php` (new)
+  - `plugins/systems365/plugin-manager/tests/Feature/Entitlements/DefaultPluginGrantCharacterizationTest.php` (third test rewritten for the config seam)
 - Tests to run, one at a time, `-e DB_DATABASE=aureuserp_testing_saas_03`:
   1. `--filter=PluginEntitlementServiceTest` — 7 tests.
   2. `--filter=DefaultPluginGrantCharacterizationTest`.
@@ -918,7 +918,7 @@ real plugins in this package.
   `CompanyContext` reads `auth()->user()` and the default guard is not always
   `web` on an API request. Without that, an entitled request would read as "no
   company" and be denied.
-- Contract surface (`Webkul\PluginManager\Support\PluginEntitlement`):
+- Contract surface (`Systems365\PluginManager\Support\PluginEntitlement`):
   `enabledForCurrent()` for navigation, `enabledForCompany()` for a record/policy,
   `assertForCompany()` for services and jobs, `currentCompanyId()` for the
   "route carries no record" case. Fail-closed: a null company throws.
@@ -948,17 +948,17 @@ real plugins in this package.
   no per-record decision, and a policy check via `assertForCompany()` where it
   does.
 - Files changed:
-  - `plugins/webkul/plugin-manager/config/plugin-manager.php` (exempt list, bypass flag)
-  - `plugins/webkul/plugin-manager/src/Exceptions/PluginNotEntitledException.php` (new)
-  - `plugins/webkul/plugin-manager/src/Support/PluginEntitlement.php` (new)
-  - `plugins/webkul/plugin-manager/src/Http/Middleware/EnsurePluginIsEntitled.php` (new)
-  - `plugins/webkul/plugin-manager/src/PluginManagerServiceProvider.php` (alias)
-  - `plugins/webkul/plugin-manager/src/PackageServiceProvider.php` (api group)
-  - `plugins/webkul/plugin-manager/src/Console/Commands/InstallCommand.php` (grant on install)
-  - `plugins/webkul/plugin-manager/src/Services/PluginEntitlementService.php` (`grantToEveryCompany`)
-  - `plugins/webkul/plugin-manager/tests/Feature/Entitlements/PluginEntitlementGuardTest.php` (new)
-  - `plugins/webkul/plugin-manager/tests/Feature/Entitlements/PluginEnforcementCharacterizationTest.php` (inverted)
-  - `plugins/webkul/plugin-manager/tests/Feature/Entitlements/PluginEntitlementServiceTest.php` (grant-on-install case)
+  - `plugins/systems365/plugin-manager/config/plugin-manager.php` (exempt list, bypass flag)
+  - `plugins/systems365/plugin-manager/src/Exceptions/PluginNotEntitledException.php` (new)
+  - `plugins/systems365/plugin-manager/src/Support/PluginEntitlement.php` (new)
+  - `plugins/systems365/plugin-manager/src/Http/Middleware/EnsurePluginIsEntitled.php` (new)
+  - `plugins/systems365/plugin-manager/src/PluginManagerServiceProvider.php` (alias)
+  - `plugins/systems365/plugin-manager/src/PackageServiceProvider.php` (api group)
+  - `plugins/systems365/plugin-manager/src/Console/Commands/InstallCommand.php` (grant on install)
+  - `plugins/systems365/plugin-manager/src/Services/PluginEntitlementService.php` (`grantToEveryCompany`)
+  - `plugins/systems365/plugin-manager/tests/Feature/Entitlements/PluginEntitlementGuardTest.php` (new)
+  - `plugins/systems365/plugin-manager/tests/Feature/Entitlements/PluginEnforcementCharacterizationTest.php` (inverted)
+  - `plugins/systems365/plugin-manager/tests/Feature/Entitlements/PluginEntitlementServiceTest.php` (grant-on-install case)
 - Tests to run, one at a time: `--filter=PluginEntitlementGuardTest`, then
   `--filter=PluginEnforcementCharacterizationTest`, then `--filter=PluginEntitlementServiceTest`,
   then the whole `PluginManagerFeature`.
@@ -1020,8 +1020,8 @@ and report each touched plugin suite separately.
   Partner's company because `CompanyContext` is for internal users; keep
   `contacts` and `partners` exempt per the SAAS-04 manifest.
 - Files changed: implementation and regression test files are in
-  `plugins/webkul/products/`, `plugins/webkul/sales/` and
-  `plugins/webkul/purchases/`; the implementation is recorded in shared git
+  `plugins/systems365/products/`, `plugins/systems365/sales/` and
+  `plugins/systems365/purchases/`; the implementation is recorded in shared git
   history. This handoff and the SAAS-05B status row were updated here.
 - Tests run (serially, same isolated database):
   - Focused `PluginEntitlementTest` — Products: **1 passed, 16 assertions**;
@@ -1125,7 +1125,7 @@ Findings and open pre-deploy risks:
    `CustomerPanelProvider` does not include it in panel middleware. A customer
    whose Website grant is revoked can still reach the authenticated portal.
 2. **A signed Purchases route mutates after revocation.**
-   `plugins/webkul/purchases/routes/web.php` sends the signed vendor-response URL
+   `plugins/systems365/purchases/routes/web.php` sends the signed vendor-response URL
    to `RespondQuotation`; its `mount()` updates the order directly without
    `PurchasesAccess` or middleware. Signature validation does not check the
    current module grant.
@@ -1251,9 +1251,9 @@ be true. The focused file rerun on fresh database
 3 assertions, 511.24 seconds).
 
 *Cause, 2026-11-07 (Claude): a test defect, not an application one.*
-- The test imported `Webkul\Project\Models\Timesheet`. Laravel resolves that
+- The test imported `Systems365\Project\Models\Timesheet`. Laravel resolves that
   class to Projects' policy, which checks the project permission.
-- The Timesheets resource uses `Webkul\Timesheet\Models\Timesheet`. That class
+- The Timesheets resource uses `Systems365\Timesheet\Models\Timesheet`. That class
   resolves to Timesheets' own policy, which carries the Timesheets
   entitlement check, so production was gated correctly all along.
 - Fixed by importing the plugin's own model, with a why comment (commit
@@ -1423,17 +1423,17 @@ an existing over-limit company.
   for it and it stays open against SAAS-14/shadow mode. Everything else in the
   acceptance list is a test here.
 - Files changed:
-  - `plugins/webkul/support/database/migrations/2026_10_28_000004_add_seat_limit_to_companies_table.php` (new)
-  - `plugins/webkul/support/src/SupportServiceProvider.php` (registration)
-  - `plugins/webkul/security/database/migrations/2026_10_28_000005_add_lifecycle_to_user_invitations_table.php` (new)
-  - `plugins/webkul/security/src/Services/SeatCapacityService.php` (new)
-  - `plugins/webkul/security/src/Services/UserInvitationService.php`
-  - `plugins/webkul/security/src/Models/Invitation.php`
-  - `plugins/webkul/security/src/CompanyAdminContributions.php`
-  - `plugins/webkul/security/src/SecurityServiceProvider.php` (registration)
-  - `plugins/webkul/security/tests/Feature/SaaSAdministration/SeatCapacityTest.php` (new, 12 tests)
-  - `plugins/webkul/security/tests/Feature/SaaSAdministration/InvitationUniquenessCharacterizationTest.php`
-  - `plugins/webkul/security/tests/Feature/Authorization/MultiCompanyAdminTest.php`
+  - `plugins/systems365/support/database/migrations/2026_10_28_000004_add_seat_limit_to_companies_table.php` (new)
+  - `plugins/systems365/support/src/SupportServiceProvider.php` (registration)
+  - `plugins/systems365/security/database/migrations/2026_10_28_000005_add_lifecycle_to_user_invitations_table.php` (new)
+  - `plugins/systems365/security/src/Services/SeatCapacityService.php` (new)
+  - `plugins/systems365/security/src/Services/UserInvitationService.php`
+  - `plugins/systems365/security/src/Models/Invitation.php`
+  - `plugins/systems365/security/src/CompanyAdminContributions.php`
+  - `plugins/systems365/security/src/SecurityServiceProvider.php` (registration)
+  - `plugins/systems365/security/tests/Feature/SaaSAdministration/SeatCapacityTest.php` (new, 12 tests)
+  - `plugins/systems365/security/tests/Feature/SaaSAdministration/InvitationUniquenessCharacterizationTest.php`
+  - `plugins/systems365/security/tests/Feature/Authorization/MultiCompanyAdminTest.php`
 - Tests to run, one at a time: `--filter=SeatCapacityTest`, then
   `--filter=InvitationUniquenessCharacterizationTest`, then
   `--filter=MultiCompanyAdminTest`, `--filter=CompanyAdministratorInvitationTest`,
@@ -1526,7 +1526,7 @@ invitation and user-isolation suites pass.
 #### SAAS-07 handoff — 2026-11-07 (completion)
 
 - Existing paths covered: company creation's automatic active tenant creator membership now calls `SeatCapacityService` under its company lock; invitation renewal and revocation recheck authorization and state inside the lock, preserving or releasing pending-seat reservations. The Users page exposes resend and revoke for pending invitations scoped to the actor's assigned companies. Service authorization repeats the check because Super Admin's `Gate::before` can bypass policies.
-- Files: `plugins/webkul/support/src/Models/Company.php`; `plugins/webkul/security/src/Services/UserInvitationService.php`; `plugins/webkul/security/src/Filament/Resources/UserResource/Pages/ListUsers.php`; five `security/resources/lang/*/filament/resources/user/pages/list-user.php` translations; `security/tests/Feature/SaaSAdministration/InvitationLifecycleTest.php`; `security/tests/Feature/SaaSAdministration/CompanyCreationOnboardingCharacterizationTest.php`; this plan.
+- Files: `plugins/systems365/support/src/Models/Company.php`; `plugins/systems365/security/src/Services/UserInvitationService.php`; `plugins/systems365/security/src/Filament/Resources/UserResource/Pages/ListUsers.php`; five `security/resources/lang/*/filament/resources/user/pages/list-user.php` translations; `security/tests/Feature/SaaSAdministration/InvitationLifecycleTest.php`; `security/tests/Feature/SaaSAdministration/CompanyCreationOnboardingCharacterizationTest.php`; this plan.
 - Inventory: no production company-creation API, user/membership import, or other unguarded membership service was found. Existing create/edit user, invitation acceptance, and administrator invitation paths already call the shared seat service. No partners files changed.
 - Verification on local Sail database `aureuserp_testing_saas07`: focused `InvitationLifecycleTest|CompanyCreationOnboardingCharacterizationTest` **8 passed, 43 assertions** (584.93s); full `SecurityFeature` **128 passed, 448 assertions** (4033.11s); full `SupportFeature` **200 passed, 958 assertions** (2905.14s). `vendor/bin/pint --dirty --format agent` passed. `PartnerFeature` was not run because no partners files changed.
 - Remaining limits: a direct `Company::create()` outside an explicit transaction can insert the company before the created observer rejects an over-limit creator membership; it does not attach an unauthorized member, but may leave a company without that creator. A future company-creation API or second programmatic caller should use an atomic onboarding coordinator. Mail remains synchronous in `CompanyAdministratorInviter` so its `MAIL_FAILED` outcome can return a recovery link; changing dispatch to after commit requires a durable recovery-link route first. The service's English capacity error is localized at the company create-page boundary only. These items are not verified complete.
@@ -1545,7 +1545,7 @@ invitation and user-isolation suites pass.
 
 #### SAAS-08 — platform-billing foundation
 
-**Owns:** new `plugins/webkul/platform-billing/`, `bootstrap/providers.php`, its
+**Owns:** new `plugins/systems365/platform-billing/`, `bootstrap/providers.php`, its
 `phpunit.xml` suite, and only its foundation migrations/models/enums/value
 objects/tests. This package fixes the final plugin name and namespace.
 
@@ -1565,7 +1565,7 @@ currency mismatch and overflow; migration guard and PlatformBillingFeature pass.
   `/admin` request 500 with "class not found" — the exact outage mode the project
   memory records. Run, as root and without scripts:
   `docker run --rm -v "$(pwd -W):/var/www/html" -w /var/www/html --entrypoint composer sail-8.4/app dump-autoload --no-scripts`
-- Plugin decided: **`platform-billing`**, namespace `Webkul\PlatformBilling\`,
+- Plugin decided: **`platform-billing`**, namespace `Systems365\PlatformBilling\`,
   **`isCore()`**. Core because this is how the installation is paid for, not a
   module a company subscribes to: core plugins are never offered on the Plugins
   page and are exempt from the per-company entitlement gate, which is the correct
@@ -1593,16 +1593,16 @@ currency mismatch and overflow; migration guard and PlatformBillingFeature pass.
   credit notes or tax beyond the config defaults. The foundation is the value
   object, the numbering and the policy.
 - Files changed:
-  - `plugins/webkul/platform-billing/composer.json` (new)
-  - `plugins/webkul/platform-billing/config/platform-billing.php` (new)
-  - `plugins/webkul/platform-billing/src/PlatformBillingServiceProvider.php` (new)
-  - `plugins/webkul/platform-billing/src/Support/Money.php` (new)
-  - `plugins/webkul/platform-billing/src/Enums/PlatformDocumentType.php` (new)
-  - `plugins/webkul/platform-billing/src/Services/DocumentNumberGenerator.php` (new)
-  - `plugins/webkul/platform-billing/src/Models/DocumentNumber.php` (new)
-  - `plugins/webkul/platform-billing/src/Policies/DocumentNumberPolicy.php` (new)
-  - `plugins/webkul/platform-billing/database/migrations/2026_10_28_000006_create_platform_billing_document_numbers_table.php` (new)
-  - `plugins/webkul/platform-billing/tests/Feature/{MoneyTest,DocumentNumberTest,FoundationTest}.php` (new)
+  - `plugins/systems365/platform-billing/composer.json` (new)
+  - `plugins/systems365/platform-billing/config/platform-billing.php` (new)
+  - `plugins/systems365/platform-billing/src/PlatformBillingServiceProvider.php` (new)
+  - `plugins/systems365/platform-billing/src/Support/Money.php` (new)
+  - `plugins/systems365/platform-billing/src/Enums/PlatformDocumentType.php` (new)
+  - `plugins/systems365/platform-billing/src/Services/DocumentNumberGenerator.php` (new)
+  - `plugins/systems365/platform-billing/src/Models/DocumentNumber.php` (new)
+  - `plugins/systems365/platform-billing/src/Policies/DocumentNumberPolicy.php` (new)
+  - `plugins/systems365/platform-billing/database/migrations/2026_10_28_000006_create_platform_billing_document_numbers_table.php` (new)
+  - `plugins/systems365/platform-billing/tests/Feature/{MoneyTest,DocumentNumberTest,FoundationTest}.php` (new)
   - `bootstrap/providers.php`, `phpunit.xml` (registration and suite)
 - Tests to run: `--testsuite=PlatformBillingFeature` (13 tests). They do not touch
   tenant tables, so this suite is safe to run first: it is the cheapest proof that
@@ -1645,12 +1645,12 @@ sets; no period drift; invalid transitions fail; plan edits preserve snapshots.
   `(plan_id, currency, interval_months)` prices, foreign keys and interval check
   constraints guard direct database writes.
 - **Files:**
-  `plugins/webkul/platform-billing/database/migrations/2026_11_07_000001_create_platform_billing_plans_prices_subscriptions_tables.php`;
+  `plugins/systems365/platform-billing/database/migrations/2026_11_07_000001_create_platform_billing_plans_prices_subscriptions_tables.php`;
   `src/Models/{Plan,Price,Subscription}.php`;
   `src/Services/{SubscriptionDrafts,SubscriptionPeriod}.php`;
   `src/PlatformBillingServiceProvider.php`;
   `tests/Feature/{SubscriptionTest,SubscriptionPeriodTest}.php` (paths under
-  `plugins/webkul/platform-billing/`). This status row, handoff, D-SAAS-08
+  `plugins/systems365/platform-billing/`). This status row, handoff, D-SAAS-08
   decision row, D-SAAS-06 exception note and SAAS-05D correction are the plan
   edits. D-SAAS-08 is accepted and SAAS-09A is `todo`; no discount code was built.
 - **Verification actually run:** `vendor/bin/pint --dirty --format agent`
@@ -1679,7 +1679,7 @@ sets; no period drift; invalid transitions fail; plan edits preserve snapshots.
 #### SAAS-09 handoff — 2026-11-07 (activation)
 
 - **Status:** implementation in review. D-SAAS-09 now controls the transitions; SAAS-09A was not started.
-- **Files:** `plugins/webkul/platform-billing/database/migrations/2026_11_07_000002_add_subscription_activation_fields.php`; `src/PlatformBillingServiceProvider.php`; `src/Models/{Plan,Subscription}.php`; `src/Services/{SubscriptionDrafts,SubscriptionLifecycle}.php`; `tests/Feature/SubscriptionActivationTest.php`; this plan.
+- **Files:** `plugins/systems365/platform-billing/database/migrations/2026_11_07_000002_add_subscription_activation_fields.php`; `src/PlatformBillingServiceProvider.php`; `src/Models/{Plan,Subscription}.php`; `src/Services/{SubscriptionDrafts,SubscriptionLifecycle}.php`; `tests/Feature/SubscriptionActivationTest.php`; this plan.
 - **Implemented:** a PostgreSQL partial unique index allows one `active` subscription per company while retaining drafts; the migration checks for existing duplicates and has a rollback. Plan seat limits and scheduled prices are stored, and both drafts and scheduled changes snapshot their terms so later catalog edits cannot rewrite them. `SubscriptionLifecycle` alone authorizes and audits activation, next-period price changes, cancellation at period end, expiry, overdue recording and clearing, and Super Admin reactivation. Renewal advances exactly one period even when the scheduler is late. It unions plan modules with existing manual grants through `PluginEntitlementService`, which supplies dependency closure, and applies the sold seat limit through `SeatCapacityService::setLimit()`. No automatic module revocation or proration is performed. The service repeats its Super Admin check because the platform role skips policies.
 - **Read-only boundary:** `SubscriptionLifecycle::isReadOnly($company)` returns true after the 10-day overdue grace period or after cancellation expires; it does not block writes yet. A single guard across Filament, APIs, services, and queued writes needs a separate rollout. Applying it to only some plugins would create inconsistent tenant behavior. Installation staff must be exempt at that future enforcement point.
 - **Risks:** subscription renewal is currently explicit through `advance()`; SAAS-10's invoice scheduler must call it for each elapsed period and record overdue/payment state. Existing company-specific seat overrides are replaced when a newly sold plan takes effect, as D-SAAS-09 states. The read-only predicate alone does not enforce the prohibition on writes.
@@ -1771,7 +1771,7 @@ calculations; changing or disabling a code does not alter posted invoices.
   the company-specific "already redeemed" message.
 - Protected decisions added or superseded: none. The gaps below are not
   enforced and were not silently closed.
-- Files changed: `plugins/webkul/platform-billing/database/migrations/2026_11_09_000001_create_platform_billing_discounts_tables.php`,
+- Files changed: `plugins/systems365/platform-billing/database/migrations/2026_11_09_000001_create_platform_billing_discounts_tables.php`,
   `src/Models/DiscountCode.php`, `src/Models/DiscountRedemption.php`,
   `src/Services/DiscountCodeService.php`,
   `tests/Feature/DiscountCodeTest.php`, and the provider registration.
@@ -2613,9 +2613,9 @@ Questions:
   - Do not gate `PlatformBillingPlugin::register()` on `isPluginInstalled()`. A core plugin has no `plugins` row.
   - Reason fields for reverse, refund and the Super Admin extension are not Filament `required()`. Laravel treats a blank reason as empty and the service's own message never appears.
 - Files changed:
-  - New, under `plugins/webkul/platform-billing`: `PlanCatalog.php`, the Billing cluster, Plan, Subscription, Invoice, Payment and DiscountCode resources (split layout), `BillingAudit`, `CompanyAccount`, `ReportsServiceFailure`, `BillingCompanyContributions`, the table page view, `AdministrationScreensTest.php`, `BillingScreensTest.php`, and the five `filament/billing.php` locales.
+  - New, under `plugins/systems365/platform-billing`: `PlanCatalog.php`, the Billing cluster, Plan, Subscription, Invoice, Payment and DiscountCode resources (split layout), `BillingAudit`, `CompanyAccount`, `ReportsServiceFailure`, `BillingCompanyContributions`, the table page view, `AdministrationScreensTest.php`, `BillingScreensTest.php`, and the five `filament/billing.php` locales.
   - Edited in the plugin: `DocumentNumberPolicy.php`, `PlatformBillingPlugin.php`, `PlatformBillingServiceProvider.php`, `config/filament-shield.php`.
-  - Outside the plugin: `plugins/webkul/plugin-manager/tests/Feature/CompanyModulesTest.php` (one test: a Multi-Company Admin does not see the modules section and the grants stay put). `AGENTS.md`, this plan, `docs/change-log.md`, `docs/agent-reminders.md`.
+  - Outside the plugin: `plugins/systems365/plugin-manager/tests/Feature/CompanyModulesTest.php` (one test: a Multi-Company Admin does not see the modules section and the grants stay put). `AGENTS.md`, this plan, `docs/change-log.md`, `docs/agent-reminders.md`.
 - Tests run with pass/assertion counts:
   - `BillingScreensTest` 7 passed (93 assertions), 238.38s, exit 0, `aureuserp_testing_saas11`.
   - `AdministrationScreensTest` is included in the suite run below (it had already passed alone: 12 passed, 159 assertions, 253.49s, same database).
@@ -2824,7 +2824,7 @@ Exit: production reconciliation is clean, alerts are actionable, and rollback ha
 
 ## Known related defects discovered during audit
 
-- `CreateUser` sets `resource_permission = GLOBAL` for both Multi-Company Admin and Company Admin, but `EditUser` does so only for Multi-Company Admin (`plugins/webkul/security/src/Filament/Resources/UserResource/Pages/CreateUser.php:40`, `plugins/webkul/security/src/Filament/Resources/UserResource/Pages/EditUser.php:110`). Promoting an existing restricted user to Company Admin may therefore behave differently from creating/inviting one. Confirm with a regression test before changing it.
+- `CreateUser` sets `resource_permission = GLOBAL` for both Multi-Company Admin and Company Admin, but `EditUser` does so only for Multi-Company Admin (`plugins/systems365/security/src/Filament/Resources/UserResource/Pages/CreateUser.php:40`, `plugins/systems365/security/src/Filament/Resources/UserResource/Pages/EditUser.php:110`). Promoting an existing restricted user to Company Admin may therefore behave differently from creating/inviting one. Confirm with a regression test before changing it.
 - `user_allowed_companies` has no unique `(user_id, company_id)` constraint. Eloquent `sync` commonly avoids duplicates, but the database does not protect imports, raw writes, or races.
 - Invitation uniqueness covers existing users only, not multiple pending invitations for the same company/email, and invitation expiry is encoded only in each generated signed URL.
 - Plugin grant changes are not recorded through `SecurityAuditLogger`.

@@ -1,7 +1,7 @@
 <?php
 
-use Webkul\Security\Models\User;
-use Webkul\Website\Models\Partner;
+use Systems365\Security\Models\User;
+use Systems365\Website\Models\Partner;
 
 return [
 

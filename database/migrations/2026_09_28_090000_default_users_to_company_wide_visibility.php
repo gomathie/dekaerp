@@ -2,7 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
-use Webkul\Security\Enums\PermissionType;
+use Systems365\Security\Enums\PermissionType;
 
 /**
  * Everyone in a company sees that company's records (user decision, 2026-09-28).

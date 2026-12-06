@@ -1,0 +1,30 @@
+{
+    "name": "365systems/time-off",
+    "description": "Leave management and tracking",
+    "version": "1.10.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\TimeOff\\TimeOffServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\TimeOff\\": "src/",
+            "Systems365\\TimeOff\\Database\\Factories\\": "database/factories/",
+            "Systems365\\TimeOff\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\TimeOff\\Tests\\": "tests/"
+        }
+    }
+}

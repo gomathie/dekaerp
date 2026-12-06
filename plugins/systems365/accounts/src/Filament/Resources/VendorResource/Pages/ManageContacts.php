@@ -1,0 +1,11 @@
+<?php
+
+namespace Systems365\Account\Filament\Resources\VendorResource\Pages;
+
+use Systems365\Account\Filament\Resources\PartnerResource\Pages\ManageContacts as BaseManageContacts;
+use Systems365\Account\Filament\Resources\VendorResource;
+
+class ManageContacts extends BaseManageContacts
+{
+    protected static string $resource = VendorResource::class;
+}

@@ -1,0 +1,30 @@
+{
+    "name": "365systems/maintenance",
+    "description": "Maintenance management",
+    "version": "1.10.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Maintenance\\MaintenanceServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Maintenance\\": "src/",
+            "Systems365\\Maintenance\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Maintenance\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Maintenance\\Tests\\": "tests/"
+        }
+    }
+}

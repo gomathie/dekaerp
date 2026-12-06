@@ -3,7 +3,7 @@
     "type": "module",
     "scripts": {
         "build": "npm run build:support && vite build",
-        "build:support": "tailwindcss -i plugins/webkul/support/resources/css/index.css -o plugins/webkul/support/resources/dist/support.css --minify",
+        "build:support": "tailwindcss -i plugins/systems365/support/resources/css/index.css -o plugins/systems365/support/resources/dist/support.css --minify",
         "dev": "vite"
     },
     "devDependencies": {

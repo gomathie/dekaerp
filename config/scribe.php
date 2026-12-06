@@ -3,7 +3,7 @@
 use Knuckles\Scribe\Config\AuthIn;
 use Knuckles\Scribe\Config\Defaults;
 use Knuckles\Scribe\Extracting\Strategies;
-use Webkul\Support\ScalarOpenApiGenerator;
+use Systems365\Support\ScalarOpenApiGenerator;
 
 use function Knuckles\Scribe\Config\configureStrategy;
 use function Knuckles\Scribe\Config\removeStrategies;
@@ -70,7 +70,7 @@ return [
     ],
 
     'laravel' => [
-        // Off: Webkul\Support\Http\Controllers\ApiDocsController serves the docs
+        // Off: Systems365\Support\Http\Controllers\ApiDocsController serves the docs
         // under the same URLs and route names. Scribe's own routes read
         // storage/app/private/scribe/openapi.yaml, which only exists where
         // `scribe:generate` ran, so production answered 500 (Sentry

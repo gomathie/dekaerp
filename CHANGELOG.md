@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.19.0 — 2026-12-06
+
+### Improvements
+
+- **DEKA now runs entirely on 365 Systems' own code base.** The last of the original supplier's name has been taken out of the program itself. Nothing changes in how you work: your records, history, followers, notifications and saved views carry over as they are.
+
 # CHANGELOG — v1.18.47 — 2026-12-05
 
 ### Fixes
