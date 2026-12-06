@@ -31,7 +31,28 @@
 - **Trade-off / risk:** upstream AureusERP patches no longer apply as
   patches (already ported by hand). Docs that cite upstream paths now show
   the new folder; upstream still uses `plugins/webkul/`.
-- **Verification actually run:** VERIFICATION_PLACEHOLDER
+- **Verification actually run:** every suite on the branch, three
+  parallel lanes (databases `aureuserp_testing_rebrand`, `_rebrand1`,
+  `_rebrand2`, `_rebrand3`), Sail image. Green: Account 770, Partner 96,
+  TimeOff 1, Chatter 13, CustomerMessage 28, TableViews 1, Sale 309,
+  Security 227, Purchase 264, Logistics 216, Accounting 154, Employee 12,
+  Project 93, Timesheet 1, Maintenance 1, Recruitment 6, Manufacturing 46,
+  Product 279 (rerun alone; the lane's 3 failures were missing inventory
+  tables from the shared folder). Inventory 998 passed, 2 failed: the
+  barcode test (the NativephpRemote regression, fixed and then passing) and
+  the pick-leg return test (`bootstrap/cache/services.php` removed by a
+  parallel lane; passes alone). Invoice 110 passed, 1 failed
+  (`ModuleCardsTest` card visibility): passes alone on branch and develop.
+  Failures identical on develop (same tests, own database
+  `aureuserp_testing_claude12`/`claude13`), so not caused by the rebrand
+  and still open: Attendance 2 (cross-company refusals in
+  `AttendanceServiceTest` and `PluginInstallationTest`), PlatformBilling 7
+  (test-company trial and switch cases refused as read-only; the branch's
+  eighth, `BillingScreensTest`, passes alone), PluginManager 2, Support's
+  3 UOM delete tests (missing `inventories_moves`), and SupportFeature never
+  finishing on either side (`ResourceStructureSnapshotTest` hits the 300 s
+  limit). WidgetPollingTest passes alone on the branch.
+  `Rebrand/NamespaceRebrandTest` 3 passed.
 - **Rollback:** redeploy v1.18.47 after `php artisan migrate:rollback
   --path=plugins/systems365/support/database/migrations/2026_12_06_000001_rename_webkul_class_names.php`
   (its `down()` restores `Webkul\` names); rows written by v1.19.0 in the
