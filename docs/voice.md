@@ -1,0 +1,37 @@
+# Voice
+
+How Mathias likes things written and designed. Agents: read this before
+writing screen text, mockups, documents or messages for him, and add to it
+when he says he likes or dislikes something. Add the date and his words.
+
+## What I like
+
+- Simplicity. One clear way to do a thing, not three.
+- Good design. Clean screens, modern standards, nothing crowded.
+- Plain words that staff already use. "Expenses", not "Supplier bills".
+- A mockup before a build, so I can see it first.
+- Fill real gaps. No overkill.
+- What Zoho Books does well, done as simply or simpler.
+
+## What I hate
+
+- Extra steps, extra screens, extra settings.
+- Accounting jargon on screens that clerks use.
+- Things that look finished and are not.
+
+## How I write
+
+- Short and direct. One request per message, in everyday words.
+- I say what I want, not how to build it.
+
+## Examples I like
+
+- (add here)
+
+## Examples I hate
+
+- (add here)
+
+## Log
+
+- 2026-12-07: file created. "I like simplicity and good design."

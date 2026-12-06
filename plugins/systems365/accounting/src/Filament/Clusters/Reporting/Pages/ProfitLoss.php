@@ -179,31 +179,59 @@ class ProfitLoss extends Page implements HasForms
         ))->get()->keyBy('id');
 
         $revenue = $this->buildRevenueSection($accounts, $balances);
-        $expenses = $this->buildExpenseSection($accounts, $balances);
-        $netIncome = $revenue['total'] - $expenses['total'];
+        $costOfSales = $this->buildExpenseSection($accounts, $balances, [AccountType::EXPENSE_DIRECT_COST->value]);
+        $expenses = $this->buildExpenseSection($accounts, $balances, [
+            AccountType::EXPENSE->value,
+            AccountType::EXPENSE_DEPRECIATION->value,
+        ]);
+        $grossProfit = $revenue['total'] - $costOfSales['total'];
+        $netIncome = $grossProfit - $expenses['total'];
+
+        $sections = [
+            [
+                'title'         => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.revenue.title'),
+                'accounts'      => $revenue['accounts'],
+                'total_label'   => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.revenue.total-label'),
+                'total'         => $revenue['total'],
+                'empty_message' => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.revenue.empty-message'),
+            ],
+        ];
+
+        // Cost of goods sold stands apart from the other expenses, with gross
+        // profit under it (user, 2026-12-07, HiTrace: Zoho Books shows it so,
+        // and listed with rent and fuel the margin on goods could not be read).
+        // A company that used no cost-of-sales account keeps the report it had.
+        if ($costOfSales['accounts'] !== []) {
+            $sections[] = [
+                'title'       => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.cost-of-sales.title'),
+                'accounts'    => $costOfSales['accounts'],
+                'total_label' => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.cost-of-sales.total-label'),
+                'total'       => $costOfSales['total'],
+                'is_expense'  => true,
+                'subtotal'    => [
+                    'label'     => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.'.($grossProfit >= 0 ? 'cost-of-sales.gross-profit' : 'cost-of-sales.gross-loss')),
+                    'amount'    => abs($grossProfit),
+                    'is_profit' => $grossProfit >= 0,
+                ],
+            ];
+        }
+
+        $sections[] = [
+            'title'         => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.expenses.title'),
+            'accounts'      => $expenses['accounts'],
+            'total_label'   => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.expenses.total-label'),
+            'total'         => $expenses['total'],
+            'is_expense'    => true,
+            'empty_message' => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.expenses.empty-message'),
+        ];
 
         return [
-            'sections' => [
-                [
-                    'title'         => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.revenue.title'),
-                    'accounts'      => $revenue['accounts'],
-                    'total_label'   => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.revenue.total-label'),
-                    'total'         => $revenue['total'],
-                    'empty_message' => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.revenue.empty-message'),
-                ],
-                [
-                    'title'         => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.expenses.title'),
-                    'accounts'      => $expenses['accounts'],
-                    'total_label'   => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.expenses.total-label'),
-                    'total'         => $expenses['total'],
-                    'is_expense'    => true,
-                    'empty_message' => __('accounting::filament/clusters/reporting.pages.profit-loss.content.sections.expenses.empty-message'),
-                ],
-            ],
-            'net_income' => $netIncome,
-            'is_profit'  => $netIncome >= 0,
-            'date_from'  => $dateFrom,
-            'date_to'    => $dateTo,
+            'sections'     => $sections,
+            'gross_profit' => $grossProfit,
+            'net_income'   => $netIncome,
+            'is_profit'    => $netIncome >= 0,
+            'date_from'    => $dateFrom,
+            'date_to'      => $dateTo,
         ];
     }
 
@@ -222,13 +250,12 @@ class ProfitLoss extends Page implements HasForms
         ];
     }
 
-    protected function buildExpenseSection($accounts, $balances): array
+    /**
+     * @param  array<int, string>  $types
+     */
+    protected function buildExpenseSection($accounts, $balances, array $types): array
     {
-        $expenseAccounts = $this->getAccountsByTypes($accounts, $balances, [
-            AccountType::EXPENSE->value,
-            AccountType::EXPENSE_DIRECT_COST->value,
-            AccountType::EXPENSE_DEPRECIATION->value,
-        ]);
+        $expenseAccounts = $this->getAccountsByTypes($accounts, $balances, $types);
 
         $totalExpenses = collect($expenseAccounts)->sum('balance');
 

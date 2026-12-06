@@ -138,6 +138,13 @@
                     <td class="total-line">{{ $section['total_label'] }}</td>
                     <td class="total-line amount">{{ number_format($section['total'], 2) }}</td>
                 </tr>
+
+                @isset($section['subtotal'])
+                    <tr>
+                        <td class="net-income">{{ $section['subtotal']['label'] }}</td>
+                        <td class="net-income amount">{{ number_format($section['subtotal']['amount'], 2) }}</td>
+                    </tr>
+                @endisset
             @else
                 <tr>
                     <td colspan="2" class="empty-message">{{ $section['empty_message'] }}</td>
