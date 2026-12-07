@@ -10,7 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Features
+
+- **Messages to customers are now part of Contacts, for every company.** Send an SMS or an email to one customer or to many, now or at a time you choose. Nothing to install and nothing to switch on: open Contacts and you will find Messages in the menu. SMS still goes through your company's own SMS account; email works straight away.
+- **Send a message from the Contacts list.** Tick the contacts you want, choose Send message, and the new message opens with them already filled in.
+
 ### Improvements
+
+- **Message settings are simpler.** The on/off switch is gone. The page keeps the line added to every SMS and shows whether your SMS account is ready.
 
 - **Profit & Loss shows gross profit.** Cost of goods sold now has its own section under revenue, with Gross Profit below it, then your other expenses and Net Profit. Net Profit is the same as before. If you use no cost of goods sold account, the report looks as it did.
 - **Expenses: accounts are grouped.** The account list on a new expense shows Cost of Goods Sold accounts first, then Expenses, so the cost of what you sell is easy to pick.

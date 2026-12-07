@@ -1,5 +1,112 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-07, Customer messages are part of Contacts, for every company (branch `feature/messages-in-contacts`, unreleased)
+
+Owner decision, 2026-12-07: "merge the customer-messages plugin's capability
+fully into Contacts, available to every company". Supersedes part of the
+2026-12-05 entry below (separate module, per-company switch).
+
+- **Why:** bulk SMS and email was a module to install, grant per company and
+  then switch on per company. Three steps before a clerk could write to a
+  customer, for something every company with contacts wants. Production had
+  not installed it, so no company could use it at all.
+- **Decision on shape:** the code stays in `plugins/systems365/customer-messages`
+  (namespace, tables, permission names and stored data unchanged) and the
+  plugin becomes a **core plugin**, always on, shown under the Contact menu.
+  Moving the code into `contacts`/`partners` was rejected: it would rename
+  tables, the namespace and the Shield permission names in a production
+  app for no gain to a user.
+- **How:**
+  - `CustomerMessageServiceProvider`: `->isCore()`; install and uninstall
+    commands, the dependency list and the empty seeder removed. A core
+    plugin's migrations are always loaded, so a deploy's `migrate` creates
+    the four tables. The minute command is no longer gated on
+    `Package::isPluginInstalled()` (always false for a core plugin); it
+    runs once `customer_messages_messages` exists.
+  - `CustomerMessagePlugin::register()` no longer checks
+    `isPluginInstalled()`: the resource and settings page always register,
+    so their routes are in the route cache built on deploy.
+  - `plugin-manager.php`: `customer-messages` added to
+    `entitlements.exempt`, removed from `switched_on_per_company`.
+  - `CustomerMessageAccess`: no module check and no per-company switch.
+    `enabledFor()` refuses only a missing company. `allows()` is unchanged
+    otherwise: active user, membership of the company, then the Shield
+    permission or an administrator of that company. `PERMISSIONS` lists the
+    permission names once. `CompanyProvisioner` keeps `provision()` only;
+    `ManageSettings` keeps the SMS line and the SMS account state.
+    `customer_messages_company_settings.is_enabled` stays in the table,
+    unread (no destructive schema change).
+  - Contacts list: `PartnerContributions` adds bulk action "Send message"
+    through the existing `PartnerSchemaRegistry` slot `bulkActions`
+    (partners and contacts are not edited). `pickForMessage()` checks the
+    create permission for the current company and asks `MessageAudience`
+    (`Audience::Picked`) for the ids; any foreign, deleted or unknown id
+    refuses the whole selection. Accepted ids wait in the session with the
+    company id; `CreateMessage::mount()` takes them once through
+    `takePicked()`, which asks `MessageAudience` again. The form's own
+    `partner_ids` rule and `MessageSender` still check on save and on send.
+  - Migration `2026_12_07_000001_make_customer_messages_part_of_contacts`
+    (listed in `hasMigrations`): deletes a stale `plugins` row named
+    `customer-messages` (grants cascade), and gives an existing "Sales
+    Manager" role the message permissions once, creating the permission
+    rows first because `migrate` runs before `erp:sync-permissions`.
+  - `RoleTemplateProvisioner::TEMPLATES` (security plugin, outside this
+    package): Sales Manager gets `customer_message => standard` (no
+    delete). `coverBusinessRole()` then gives the administrators' business
+    role the same on every `erp:sync-permissions`, adding only. Company
+    Admin needs no permission row: `CustomerMessageAccess::administers()`
+    already allows a Company Admin who is a member of the company.
+  - Translations: two new strings and nine removed switch strings in en,
+    fr, es, pt_BR, ar, ru, sw.
+- **Benefit:** every company has Messages under Contacts after a normal
+  deploy, with no install, grant or switch. Contacts can be ticked on the
+  list and messaged together.
+- **Trade-off / risk:**
+  - A company can no longer switch messages off for itself. Access is by
+    permission only. Email works at once for anyone with the permission;
+    SMS still needs the company's own SMS account.
+  - Tests pinned to the old behaviour were inverted, with the reason in
+    their docblocks: AccessTest "is off for a company until someone
+    switches it on" and "lets someone ... switch messages on and off",
+    SendingTest "holds a message that is sending when the company switches
+    messages off", plugin-manager InstallInBackgroundTest's per-company
+    list.
+  - The Messages pages now register in every suite and on every
+    installation, including one without the `contacts` plugin.
+- **Security checked:** tenant boundary (membership before any permission;
+  bulk selection and session hand-over both re-checked through
+  `MessageAudience` for the current company; ids never in the URL);
+  permissions (bulk action visibility and its server check use
+  `CustomerMessageAccess::allows(..., 'create')`; a Super Admin skipping
+  the policy still meets the check in `MessageSender`); escaping (no new
+  user text is rendered; the refusal notice is fixed text); rate limits
+  (unsubscribe throttle and the 5-per-10-minutes test send unchanged; no
+  new public endpoint); the migration writes only global rows.
+- **Verification actually run** (Sail image, database
+  `aureuserp_testing_msg`, one file at a time, all green): customer-messages
+  `AccessTest` 11 passed (40 assertions), `ContactsListTest` 8 passed (22),
+  `SendingTest` 19 passed (49), `UnsubscribeTest` 3 passed (8);
+  plugin-manager `InstallInBackgroundTest` 6 passed (15),
+  `Entitlements/PluginEntitlementGuardTest` 9 passed (20); support
+  `Plugins/MigrationRegistrationTest` 2 passed (4); security
+  `SaaSAdministration/RoleTemplateTest` 6 passed (30). `php -l` clean on the
+  seven locale files; `translations:check --plugin=customer-messages` in
+  step with English; Pint on the changed PHP files. **Not run:** the full
+  suites, including support's `ResourceStructureSnapshotTest` and
+  `PageRouteNameTest`, which now see the Messages pages in every suite. Run
+  the full SupportFeature suite before release; if the structure snapshot
+  differs, re-record that fixture from the full suite.
+- **Production on deploy:** nothing manual. `migrate` creates the four
+  message tables and runs the 2026-12-07 migration; `erp:sync-permissions`
+  generates the message permissions, gives them to Admin, and covers the
+  business role. Then confirm with a read-only query that
+  `customer_messages_messages` exists and `plugins` has no
+  `customer-messages` row.
+- **Rollback:** revert the branch's commits. The tables and permission
+  rows stay (harmless); with the old code the module is "not installed"
+  again and its pages disappear. Grants given by the migration to Sales
+  Manager can be removed on the Roles screen.
+
 ## 2026-12-07, Overview after a look at Zoho Books' dashboard: expenses in money out, Expenses panel, readable cash lines, amounts not cut (HiTrace, unreleased)
 
 - **Why:** user, 2026-12-07: compare Zoho's dashboard with ours, build what
