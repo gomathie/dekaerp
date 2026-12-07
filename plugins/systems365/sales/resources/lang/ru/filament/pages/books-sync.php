@@ -16,6 +16,14 @@ return [
         'text'    => 'В вашей учётной записи Zoho несколько организаций. Выберите ту, в которую отправляет эта компания.',
     ],
 
+    'record' => [
+        'label'          => 'Zoho Books',
+        'sent'           => 'В Zoho Books',
+        'waiting'        => 'Ожидает отправки',
+        'failed'         => 'Не отправлено в Zoho Books',
+        'failed-because' => 'Не отправлено в Zoho Books: :reason',
+    ],
+
     'status' => [
         'connected' => 'Подключено. Отправка с :date.',
         'paused'    => 'Достигнут лимит запросов Zoho. Отправка продолжится :time.',

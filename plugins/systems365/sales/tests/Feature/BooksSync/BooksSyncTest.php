@@ -17,6 +17,7 @@ use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Models\MoveLine;
 use Systems365\Account\Models\Payment;
+use Systems365\Account\Services\ExpenseRecorder;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\Support\PluginAccess;
@@ -26,7 +27,9 @@ use Systems365\Sale\Models\BooksConnection;
 use Systems365\Sale\Models\BooksSyncItem;
 use Systems365\Sale\Models\ZohoImportRecord;
 use Systems365\Sale\Services\BooksSync\BooksSync;
+use Systems365\Sale\Services\BooksSync\ZohoBooksPusher;
 use Systems365\Sale\Services\ZohoImport\ZohoExport;
+use Systems365\Sale\Services\ZohoImport\ZohoImporter;
 use Systems365\Security\Models\Role;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
@@ -61,7 +64,12 @@ beforeEach(function () {
     Auth::guard('web')->logout();
     app()->forgetInstance(CompanyContext::class);
 
-    zohoImport($this->company, ZohoExport::fromFile(zohoFixturePath()));
+    // As production: the import, then its initial load recorded with the
+    // approved mapping (which journal each Zoho bank account went to).
+    $export = ZohoExport::fromFile(zohoFixturePath());
+    $mapping = zohoApprovedMapping($this->company, $export);
+    $counts = zohoImport($this->company, $export, $mapping);
+    ZohoImporter::recordInitialLoad((int) $this->company->id, null, $export->exportedAt(), $counts, $mapping);
 
     $this->zohoAnswer = null;
     $this->zohoLists = ['taxes' => [], 'chartofaccounts' => [], 'bankaccounts' => []];
@@ -390,14 +398,65 @@ it('sends a payment with the invoice it settles and the account the money went t
     app(BooksSync::class)->noticed($payment);
     app(BooksSync::class)->sendStep($this->company->id);
 
-    Http::assertSent(fn (Request $request) => $request->method() === 'PUT'
-        && str_contains($request->url(), '/books/v3/customerpayments/P-1?')
-        && $request['customer_id'] === 'C-1'
-        && (float) $request['amount'] === 240.0
-        && $request['account_id'] === 'B-BANK'
-        && $request['invoices'] === [['invoice_id' => 'I-1', 'amount_applied' => 240]]);
+    $item = booksSyncItem($this->company, BooksSyncItem::PAYMENT, $payment->id);
 
-    expect(booksSyncItem($this->company, BooksSyncItem::PAYMENT, $payment->id)->status)->toBe(BooksSyncItem::SENT);
+    expect($item->reason)->toBeNull()
+        ->and($item->status)->toBe(BooksSyncItem::SENT);
+
+    $sent = Http::recorded(fn (Request $request) => $request->method() === 'PUT'
+        && str_contains($request->url(), '/books/v3/customerpayments/P-1?'))->first()[0];
+
+    expect($sent['customer_id'])->toBe('C-1')
+        ->and((float) $sent['amount'])->toBe(240.0)
+        ->and($sent['account_id'])->toBe('B-BANK')
+        ->and($sent['invoices'])->toHaveCount(1)
+        ->and($sent['invoices'][0]['invoice_id'])->toBe('I-1')
+        ->and((float) $sent['invoices'][0]['amount_applied'])->toBe(240.0);
+});
+
+it('sends a new expense with its account and the account it was paid from, and deletes it in Zoho when deleted here', function () {
+    booksSyncConnect($this->company);
+    booksSyncUser([$this->company->id]);
+
+    // Created by the import (a link) or mapped onto the chart (by code).
+    $accountId = (int) ZohoImportRecord::query()->where(['company_id' => $this->company->id, 'zoho_type' => 'account', 'zoho_id' => 'A-TRAVEL'])->value('record_id')
+        ?: (int) DB::table('accounts_accounts as account')
+            ->join('accounts_account_companies as owner', 'owner.account_id', '=', 'account.id')
+            ->where('owner.company_id', $this->company->id)
+            ->where('account.code', ZohoImporter::initialLoad((int) $this->company->id)->mapping['accounts']['A-TRAVEL']['code'])
+            ->value('account.id');
+    $paymentId = (int) ZohoImportRecord::query()->where(['company_id' => $this->company->id, 'zoho_type' => 'payment', 'zoho_id' => 'P-1:I-1'])->value('record_id');
+    $journalId = (int) Payment::withoutGlobalScopes()->whereKey($paymentId)->value('journal_id');
+
+    $expense = app(ExpenseRecorder::class)->create([
+        'date'               => now()->toDateString(),
+        'amount'             => 45,
+        'currency_id'        => $this->company->currency_id,
+        'expense_account_id' => $accountId,
+        'journal_id'         => $journalId,
+        'reference'          => 'Taxi to the port',
+    ], $this->company->id);
+
+    app(BooksSync::class)->sendStep($this->company->id);
+
+    $item = booksSyncItem($this->company, BooksSyncItem::EXPENSE, $expense->id);
+
+    expect($item->reason)->toBeNull()
+        ->and($item->status)->toBe(BooksSyncItem::SENT);
+
+    $sent = Http::recorded(fn (Request $request) => $request->method() === 'POST'
+        && str_contains($request->url(), '/books/v3/expenses?'))->first()[0];
+
+    expect($sent['account_id'])->toBe('A-TRAVEL')
+        ->and($sent['paid_through_account_id'])->toBe('B-BANK')
+        ->and((float) $sent['amount'])->toBe(45.0)
+        ->and($sent['reference_number'])->toBe($expense->number);
+
+    app(ExpenseRecorder::class)->delete($expense->refresh(), 'Entered twice');
+    app(BooksSync::class)->sendStep($this->company->id);
+
+    expect(zohoCalls('DELETE', '/expenses/NEW-EXP'))->toBe(1)
+        ->and(ZohoImportRecord::query()->where(['company_id' => $this->company->id, 'zoho_type' => ZohoBooksPusher::EXPENSE_LINK])->exists())->toBeFalse();
 });
 
 it('keeps a record under Not sent with a plain reason, and sends it on Retry once the cause is fixed', function () {
@@ -419,6 +478,16 @@ it('keeps a record under Not sent with a plain reason, and sends it on Retry onc
         ->and($item->reason)->toBe('Invoice date is in a locked period.')
         ->and($invoice->refresh()->state)->toBe(MoveState::POSTED);
 
+    // The line on the invoice: Zoho's reason only for who can act on it.
+    $books = app(BooksSync::class);
+
+    expect($books->recordStatus($this->company->id, BooksSyncItem::INVOICE, $invoice->id, true))
+        ->toBe('Not sent to Zoho Books: Invoice date is in a locked period.')
+        ->and($books->recordStatus($this->company->id, BooksSyncItem::INVOICE, $invoice->id))
+        ->toBe('Not sent to Zoho Books')
+        ->and($books->recordStatus(zohoTestCompany()->id, BooksSyncItem::INVOICE, $invoice->id))
+        ->toBeNull();
+
     Livewire::test(BooksSyncPage::class)
         ->assertSee('Not sent to Zoho')
         ->assertSee($invoice->name)
@@ -431,7 +500,9 @@ it('keeps a record under Not sent with a plain reason, and sends it on Retry onc
 
     app(BooksSync::class)->sendStep($this->company->id);
 
-    expect($item->refresh()->status)->toBe(BooksSyncItem::SENT);
+    expect($item->refresh()->status)->toBe(BooksSyncItem::SENT)
+        ->and(app(BooksSync::class)->recordStatus($this->company->id, BooksSyncItem::INVOICE, $invoice->id))
+        ->toBe('In Zoho Books');
 });
 
 it('tries again by itself when Zoho does not answer, three times, then waits for a person', function () {

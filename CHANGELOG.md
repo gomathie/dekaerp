@@ -13,6 +13,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 ### Features
 
 - **Messages to customers are now part of Contacts, for every company.** Send an SMS or an email to one customer or to many, now or at a time you choose. Nothing to install and nothing to switch on: open Contacts and you will find Messages in the menu. SMS still goes through your company's own SMS account; email works straight away.
+- **Zoho Books copy, kept up to date.** If you still keep your books in Zoho Books as well, connect it once under Settings › Zoho Books. From then on every invoice you confirm, change, cancel or delete in DEKA, every payment you receive and every expense you record is copied to Zoho by itself, under the same number. Anything Zoho refuses is listed with the reason and a Retry button, and each invoice shows whether it is in Zoho Books.
 - **Send a message from the Contacts list.** Tick the contacts you want, choose Send message, and the new message opens with them already filled in.
 
 ### Improvements

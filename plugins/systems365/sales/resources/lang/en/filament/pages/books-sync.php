@@ -16,6 +16,14 @@ return [
         'text'    => 'Your Zoho sign-in has more than one organisation. Choose the one this company sends to.',
     ],
 
+    'record' => [
+        'label'          => 'Zoho Books',
+        'sent'           => 'In Zoho Books',
+        'waiting'        => 'Waiting to be sent',
+        'failed'         => 'Not sent to Zoho Books',
+        'failed-because' => 'Not sent to Zoho Books: :reason',
+    ],
+
     'status' => [
         'connected' => 'Connected. Sending since :date.',
         'paused'    => 'Zoho’s call limit is reached. Sending continues :time.',

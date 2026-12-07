@@ -16,6 +16,14 @@ return [
         'text'    => 'Akaunti yako ya Zoho ina mashirika zaidi ya moja. Chagua lile ambalo kampuni hii inatuma kwake.',
     ],
 
+    'record' => [
+        'label'          => 'Zoho Books',
+        'sent'           => 'Iko Zoho Books',
+        'waiting'        => 'Inasubiri kutumwa',
+        'failed'         => 'Haijatumwa Zoho Books',
+        'failed-because' => 'Haijatumwa Zoho Books: :reason',
+    ],
+
     'status' => [
         'connected' => 'Imeunganishwa. Inatuma tangu :date.',
         'paused'    => 'Kikomo cha maombi cha Zoho kimefikiwa. Kutuma kutaendelea :time.',

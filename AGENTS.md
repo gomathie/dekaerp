@@ -1538,6 +1538,20 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Zoho Books sync, 2026-12-07 (plan `docs/planned/10-zoho-books-sync-plan.md`,
+  ZS-D1..D14; `docs/change-log.md`): one way, DEKA to Zoho, through the
+  outbox `sales_books_sync_items` only. Never send from inside the clerk's
+  save: the listener only queues, inside a savepoint, and a failed send never
+  blocks DEKA (ZS-D7). Records the import brought in are updated through
+  their link, never created again (ZS-D11). Accounts and taxes: link, then
+  the import's approved mapping, then exact name in the company's own chart;
+  never guess (ZS-D14). One DEKA-wide Zoho client (ZS-D10); each company
+  connects its own organisation, and a second organisation is refused while
+  the first's links exist. Only a Super Admin or a member Company Admin
+  manages the connection (`BooksSync::mayManage()`), and only they see
+  Zoho's refusal reason on a record. Mark a row only at the version it was
+  read (`version`), never by time. Test: sales `BooksSync/BooksSyncTest`.
+
 • Modern document numbers, 2026-12-07 (owner: "INV-260411 where the 26 is
   the year", every company at the next release; `docs/change-log.md`):
   - The layout is letters, a dash, the two-digit year, then the counter

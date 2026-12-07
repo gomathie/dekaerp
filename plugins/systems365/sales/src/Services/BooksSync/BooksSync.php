@@ -151,7 +151,8 @@ class BooksSync
             throw ValidationException::withMessages(['connection' => __(self::LANG.'.errors.no-organization')]);
         }
 
-        $connection = BooksConnection::query()->firstOrNew(['company_id' => $companyId]);
+        $connection = BooksConnection::query()->where('company_id', $companyId)->first()
+            ?? (new BooksConnection)->forceFill(['company_id' => $companyId]);
         $connection->forceFill([
             'provider'          => BooksConnection::PROVIDER_ZOHO,
             'options'           => $tokens + ['organizations' => $organizations],
@@ -517,6 +518,36 @@ class BooksSync
             'waiting'    => $count(BooksSyncItem::WAITING)->count(),
             'failed'     => $count(BooksSyncItem::FAILED)->count(),
         ];
+    }
+
+    /**
+     * The line shown on a record (ZS-5): in Zoho, waiting, or not sent with
+     * its reason. Null when the record's company is not connected, or when
+     * the record is not one Zoho is sent (a draft, or skipped), so nothing
+     * is shown rather than a status that means nothing to the reader.
+     */
+    public function recordStatus(int $companyId, string $kind, int $recordId, bool $withReason = false): ?string
+    {
+        if (! $this->connection($companyId)) {
+            return null;
+        }
+
+        $lang = 'sales::filament/pages/books-sync.record';
+
+        $item = BooksSyncItem::query()->where(['company_id' => $companyId, 'kind' => $kind, 'record_id' => $recordId])->first();
+
+        return match ($item?->status) {
+            BooksSyncItem::WAITING => __($lang.'.waiting'),
+            // Zoho's own message only for whoever can act on it (the
+            // connection's managers); everyone else just learns it is not there.
+            BooksSyncItem::FAILED  => $withReason && filled($item->reason)
+                ? __($lang.'.failed-because', ['reason' => (string) $item->reason])
+                : __($lang.'.failed'),
+            BooksSyncItem::SENT    => __($lang.'.sent'),
+            BooksSyncItem::SKIPPED => null,
+            // Imported from Zoho and not changed since: already there.
+            default => $this->isLinked($companyId, $this->linkTypes($kind), $recordId) ? __($lang.'.sent') : null,
+        };
     }
 
     /**

@@ -87,11 +87,11 @@ Not a goal: bringing changes made in Zoho back into DEKA.
 | # | Package | State |
 |---|---|---|
 | ZS-0 | Plan and mockup | Done 2026-12-07 |
-| ZS-1 | Connection: tables, OAuth, organisation choice, test, disconnect, page | To do |
-| ZS-2 | Outbox and sender; customers and invoices (create, update, void, delete) | To do |
-| ZS-3 | Payments received | To do |
-| ZS-4 | Expenses | To do |
-| ZS-5 | "Not sent" list with Retry; status line on records; daily-limit pause | To do |
+| ZS-1 | Connection: tables, OAuth, organisation choice, test, disconnect, page | Done 2026-12-07 (unreleased) |
+| ZS-2 | Outbox and sender; customers and invoices (create, update, void, delete) | Done 2026-12-07 (unreleased) |
+| ZS-3 | Payments received | Done 2026-12-07 (unreleased) |
+| ZS-4 | Expenses | Done 2026-12-07 (unreleased) |
+| ZS-5 | "Not sent" list with Retry; status line on records; daily-limit pause | Done 2026-12-07 (unreleased; status line on customer invoices only) |
 | ZS-6 | HiTrace go-live: Zoho API client, environment values, connect, one live invoice checked on both sides | Needs the user (section 7) |
 | ZS-7 | "Bring in from Zoho": the one-time import fed by the connection instead of an uploaded export file (user, 2026-12-07) | Proposed, after ZS-1..5 |
 

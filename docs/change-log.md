@@ -1,5 +1,59 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-07, Zoho Books sync, DEKA to Zoho (plan 10, ZS-1 to ZS-5, unreleased)
+
+Owner decision, 2026-12-07 ("yes now. start and save the plan, show me the
+mock up then go ahead"). Plan and decisions ZS-D1..D14:
+`docs/planned/10-zoho-books-sync-plan.md`. Mockup:
+https://claude.ai/artifact/SvoYTNE514e1oiXjZCXFUD
+
+- **Why:** HiTrace runs Zoho Books beside DEKA after the one-time import and
+  typed every document twice. One way only: DEKA is where work happens.
+- **How:** `sales_books_connections` (provider + encrypted options bag, one
+  row per company) and an outbox `sales_books_sync_items` (unique per
+  company, kind and record; a `version` counter so a send never marks a row
+  that changed meanwhile). `QueueBooksSyncListener` queues customer
+  invoices on confirm/cancel/reset/delete, received payments, reconciles,
+  expenses and renamed linked contacts, inside a savepoint so a failed
+  outbox write never aborts the clerk's transaction. `SendBooksSync` (80 s
+  job, 40 s / 50 rows per step, cache lock) and `sales:books-sync-send`
+  every five minutes. `ZohoBooksPusher` sends the record's present state,
+  updates through the import's links (ZS-D11), matches accounts and taxes
+  by link, then the import's approved mapping, then exact name, restricted
+  to the company's chart (ZS-D14). Expenses use `ExpenseRecorder::includesTax()`.
+  `ZohoBooksClient`: data-centre host allow-list, token refresh once on 401,
+  429 pauses the connection (daily limit: until tomorrow), 5xx retried at
+  5, 30 and 180 minutes, then "Not sent". Page: Settings › Zoho Books
+  (`BooksSyncPage`, also the OAuth redirect). ZS-5: a "Zoho Books" line on
+  the customer invoice view (`InvoiceContributions::booksSyncEntry()`,
+  `BooksSync::recordStatus()`); Zoho's refusal reason shown only to whoever
+  may manage the connection.
+- **Security checked:** connect/disconnect/retry only by an active Super
+  Admin or a Company Admin who is a member of the company (`mayManage()`,
+  repeated in the service); OAuth state random, bound to company and user,
+  compared with `hash_equals`; tokens encrypted and hidden, never logged;
+  `BooksConnection` not mass-assignable; a reconnect test runs on an
+  unsaved model so a failed one keeps the working connection; a different
+  Zoho organisation is refused while links to the first exist; every record
+  is re-read by its own company before sending (another company's outbox
+  row is skipped); Zoho's messages stripped of tags and cut to 300
+  characters.
+- **Fixed while testing:** a Zoho account or bank account the import
+  mapped onto an existing DEKA one leaves no link row; the pusher now reads
+  the initial load's approved mapping by code before matching by name.
+- **Benefit:** confirm once in DEKA; Zoho stays current within minutes.
+- **Trade-off / risk:** Zoho is only as current as the outbox; a record
+  under "Not sent" needs a person. Only customer invoices show the status
+  line so far. Untested against a live Zoho organisation (ZS-6).
+- **Verification actually run:** Sail image, database `aureuserp_testing_zs`,
+  sales `BooksSync/BooksSyncTest`: 13 passed (79 assertions) before the
+  expense test and the status line; after them: 14 passed (91 assertions). Support
+  `Plugins/MigrationRegistrationTest` on develop with every 2026-12-07
+  migration: 2 passed (4). Translations: `php -l` on all 7 locale files.
+  Browser check: not run (needs the Zoho client id and secret).
+- **Rollback:** disconnect (revokes the token, keeps the links); or revert
+  the merge. The migration's `down()` drops the two tables.
+
 ## 2026-12-07, Customer messages are part of Contacts, for every company (branch `feature/messages-in-contacts`, unreleased)
 
 Owner decision, 2026-12-07: "merge the customer-messages plugin's capability
@@ -177,7 +231,19 @@ fully into Contacts, available to every company". Supersedes part of the
   - Expenses, material requests, pick batches, stock counts and logistics
     pass no `initial_from`, so they continue by their counter alone, as
     before.
-- **Verification actually run:** VERIFICATION_PLACEHOLDER
+- **Verification actually run:** Sail image, database `aureuserp_testing_num`,
+  one file at a time, on the branch: support `Workflows/ModernNumberLayoutTest`
+  27 passed (44 assertions); accounts `Workflows/InvoiceSequenceTest` 16 passed
+  (35); support `Plugins/MigrationRegistrationTest` 2 passed (4); sales, purchases
+  and manufacturing `Workflows/OrderNumberTest` 2 (6), 2 (8), 1 (3); logistics
+  `Documents/WaybillTest` 9 passed (76). Pint clean. On develop after the merge
+  (database `aureuserp_testing_msg`), the four files whose branch run was cut
+  short by the worktree removal: support `Filament/SequencePolicyTest` 8 passed
+  (73); inventories `Workflows/MaterialRequestTest` 8 (35) and
+  `Workflows/StockCountTest` 11 (40); invoices `Expenses/ExpenseRecorderTest`
+  36 (129). Also on develop (`aureuserp_testing_num`): ModernNumberLayoutTest,
+  InvoiceSequenceTest and the sales and purchases OrderNumberTest, 47 passed
+  (93).
 - **Rollback:** revert the commits. The migration has no `down()`: numbers
   issued in the new layout stay. To put a sequence back, set its prefix,
   padding and restart on the Sequences screen (or in `sequences`); the

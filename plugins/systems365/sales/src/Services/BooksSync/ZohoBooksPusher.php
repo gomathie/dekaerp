@@ -22,6 +22,7 @@ use Systems365\Partner\Models\Partner;
 use Systems365\Sale\Models\BooksConnection;
 use Systems365\Sale\Models\BooksSyncItem;
 use Systems365\Sale\Models\ZohoImportRecord;
+use Systems365\Sale\Services\ZohoImport\ZohoImporter;
 use Systems365\Support\Models\Company;
 
 /**
@@ -486,6 +487,19 @@ class ZohoBooksPusher
             ? Account::withoutGlobalScopes()->find($accountId)
             : null;
 
+        // A Zoho account the import mapped onto an account the company
+        // already had leaves no link row; the approved mapping kept on the
+        // initial load names it by code (as for bank accounts below).
+        if ($account) {
+            $mapped = collect(ZohoImporter::initialLoad($this->companyId)?->mapping['accounts'] ?? [])
+                ->filter(fn (array $entry): bool => ($entry['action'] ?? null) === 'map' && (string) ($entry['code'] ?? '') === (string) $account->code)
+                ->keys();
+
+            if ($mapped->count() === 1) {
+                return (string) $mapped->first();
+            }
+        }
+
         return $this->byName('chartofaccounts', 'chartofaccounts', 'account_name', 'account_id', (string) $account?->name)
             ?? throw BooksSyncException::person(__('sales::filament/pages/books-sync.errors.account', ['name' => (string) $account?->name]));
     }
@@ -505,6 +519,17 @@ class ZohoBooksPusher
 
         if ($journal->default_account_id && ($zohoId = $this->linked('account', (int) $journal->default_account_id))) {
             return $zohoId;
+        }
+
+        // A Zoho bank account the import mapped onto a journal the company
+        // already had leaves no link row: the approved mapping kept on the
+        // initial load is where that choice was made.
+        $mapped = collect(ZohoImporter::initialLoad($this->companyId)?->mapping['bank_accounts'] ?? [])
+            ->filter(fn (array $entry): bool => ($entry['action'] ?? null) === 'map' && (string) ($entry['journal_code'] ?? '') === (string) $journal->code)
+            ->keys();
+
+        if ($mapped->count() === 1) {
+            return (string) $mapped->first();
         }
 
         return $this->byName('bankaccounts', 'bankaccounts', 'account_name', 'account_id', (string) $journal->name)

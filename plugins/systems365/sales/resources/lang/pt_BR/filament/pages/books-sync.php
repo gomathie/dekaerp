@@ -16,6 +16,14 @@ return [
         'text'    => 'Sua conta Zoho tem mais de uma organização. Escolha a que recebe os dados desta empresa.',
     ],
 
+    'record' => [
+        'label'          => 'Zoho Books',
+        'sent'           => 'No Zoho Books',
+        'waiting'        => 'Aguardando envio',
+        'failed'         => 'Não enviado ao Zoho Books',
+        'failed-because' => 'Não enviado ao Zoho Books: :reason',
+    ],
+
     'status' => [
         'connected' => 'Conectado. Enviando desde :date.',
         'paused'    => 'O limite de chamadas do Zoho foi atingido. O envio continua :time.',

@@ -16,6 +16,14 @@ return [
         'text'    => 'حساب Zoho لديك فيه أكثر من مؤسسة. اختر المؤسسة التي ترسل إليها هذه الشركة.',
     ],
 
+    'record' => [
+        'label'          => 'Zoho Books',
+        'sent'           => 'في Zoho Books',
+        'waiting'        => 'في انتظار الإرسال',
+        'failed'         => 'لم يُرسل إلى Zoho Books',
+        'failed-because' => 'لم يُرسل إلى Zoho Books: :reason',
+    ],
+
     'status' => [
         'connected' => 'متصل. الإرسال منذ :date.',
         'paused'    => 'تم بلوغ حد الطلبات في Zoho. يستمر الإرسال :time.',
