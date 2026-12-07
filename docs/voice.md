@@ -11,7 +11,8 @@ when he says he likes or dislikes something. Add the date and his words.
 - Plain words that staff already use. "Expenses", not "Supplier bills".
 - A mockup before a build, so I can see it first.
 - Fill real gaps. No overkill.
-- What Zoho Books does well, done as simply or simpler.
+- Security.
+- What Zoho Books and other zoho apps we may have featured in our app, QUICKBOOKS, erp next, odoo does well, benchmarked, and done as simply or simpler.
 
 ## What I hate
 
