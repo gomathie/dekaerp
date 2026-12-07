@@ -104,6 +104,8 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_12_05_000001_add_period_numbers_to_sequences_table',
                 // Rebrand R3: stored class names follow the code to the Systems365 namespace.
                 '2026_12_06_000001_rename_webkul_class_names',
+                // Owner, 2026-12-07: existing sequences move to INV-260412; customised ones stay.
+                '2026_12_07_000001_move_sequences_to_the_modern_number_layout',
             ])
             ->runsMigrations()
             ->hasSettings([

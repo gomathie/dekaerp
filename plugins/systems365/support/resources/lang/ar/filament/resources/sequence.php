@@ -28,7 +28,7 @@ return [
 
                 'fields' => [
                     'prefix'           => 'البادئة',
-                    'prefix-help'      => 'العناصر النائبة: %(year)، %(y)، %(month)، %(day). مثال: INV/%(year)/',
+                    'prefix-help'      => 'العناصر النائبة: %(year)، %(y)، %(month)، %(day). مثال: INV-%(y)',
                     'suffix'           => 'اللاحقة',
                     'padding'          => 'عدد خانات الرقم',
                     'next-number'      => 'الرقم التالي',

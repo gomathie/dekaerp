@@ -28,7 +28,7 @@ return [
 
                 'fields' => [
                     'prefix'           => 'Kiambishi awali',
-                    'prefix-help'      => 'Vishika nafasi: %(year), %(y), %(month), %(day). Mfano: INV/%(year)/',
+                    'prefix-help'      => 'Vishika nafasi: %(year), %(y), %(month), %(day). Mfano: INV-%(y)',
                     'suffix'           => 'Kiambishi tamati',
                     'padding'          => 'Idadi ya tarakimu',
                     'next-number'      => 'Namba inayofuata',
