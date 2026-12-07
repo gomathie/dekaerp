@@ -131,6 +131,22 @@ it('drops revenue when filtering on an unrelated journal', function () {
 });
 
 /**
+ * Put a posted bill's product line on the given account. The helper's bill
+ * line carries a goods product, which books to the company's cost of goods
+ * sold account whatever account the test names (user decision 2026-12-01),
+ * so a test that needs a plain expense sets the account on the posted line.
+ */
+function billOnAccount(string $date, float $amount, Account $account, $partner): void
+{
+    $bill = ReportHelper::postedBill($date, 1, $amount, $account, $partner);
+
+    DB::table('accounts_account_move_lines')
+        ->where('move_id', $bill->id)
+        ->where('display_type', 'product')
+        ->update(['account_id' => $account->id]);
+}
+
+/**
  * User, 2026-12-07 (HiTrace, as Zoho Books): cost of goods sold stands in its
  * own section with gross profit under it, and the other expenses follow. Net
  * profit is unchanged. A company that used no cost-of-sales account keeps the
@@ -143,8 +159,8 @@ it('shows cost of goods sold apart from expenses, with gross profit under it', f
     ]);
 
     ReportHelper::postedSale('2026-03-10', 2, 100, $this->income, $this->partner);
-    ReportHelper::postedBill('2026-03-11', 1, 80, $costOfSales, $this->partner);
-    ReportHelper::postedBill('2026-03-12', 1, 60, $this->expense, $this->partner);
+    billOnAccount('2026-03-11', 80, $costOfSales, $this->partner);
+    billOnAccount('2026-03-12', 60, $this->expense, $this->partner);
 
     $data = ReportHelper::data(ProfitLoss::class, 'profitLossData', ['date_range' => '2026-03-01 - 2026-03-31']);
 
@@ -165,7 +181,7 @@ it('shows cost of goods sold apart from expenses, with gross profit under it', f
 
 it('keeps two sections and no gross profit line when no cost of goods sold account was used', function () {
     ReportHelper::postedSale('2026-03-10', 2, 100, $this->income, $this->partner);
-    ReportHelper::postedBill('2026-03-12', 1, 60, $this->expense, $this->partner);
+    billOnAccount('2026-03-12', 60, $this->expense, $this->partner);
 
     $data = ReportHelper::data(ProfitLoss::class, 'profitLossData', ['date_range' => '2026-03-01 - 2026-03-31']);
 

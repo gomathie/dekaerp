@@ -5,7 +5,7 @@
     extra JavaScript. Every value is escaped text. Refreshes every 5 minutes.
 --}}
 @php
-    $main = array_filter([$panels['sales'] ?? null, $showCashFlow ? 'cash' : null, $panels['purchases'] ?? null]);
+    $main = array_filter([$panels['sales'] ?? null, $showCashFlow ? 'cash' : null, $panels['expenses'] ?? null, $panels['purchases'] ?? null]);
     $side = array_filter([$attention !== [] || isset($panels['invoices']) ? 'attention' : null, $panels['invoices'] ?? null]);
 
     $sparkline = function (array $values): ?string {
@@ -46,7 +46,8 @@
         .ovb-panel__link { font-size: 0.8125rem; font-weight: 550; color: var(--ovb-muted); text-decoration: none; white-space: nowrap; }
         .ovb-panel__link:hover, .ovb-panel__link:focus-visible { color: var(--primary-600); }
         .ovb-lbl { font-size: 0.65625rem; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ovb-muted); }
-        .ovb-val { margin-top: 0.25rem; font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* Amounts wrap, never cut: "GHS 18,63..." hid what was owed (production check, 2026-12-07). */
+        .ovb-val { margin-top: 0.25rem; font-size: 1.5rem; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
         .ovb-trend { display: inline-flex; align-items: center; margin-left: 0.375rem; padding: 0.0625rem 0.4375rem; border-radius: 9999px; font-size: 0.71875rem; font-weight: 650; vertical-align: 0.25rem; }
         .ovb-trend--up { color: var(--success-700); background: color-mix(in oklab, var(--success-500) 14%, transparent); }
         .ovb-trend--down { color: var(--danger-700); background: color-mix(in oklab, var(--danger-500) 14%, transparent); }
@@ -64,7 +65,8 @@
         .ovb-gauge { position: relative; height: 0.375rem; margin-top: 1.125rem; border-radius: 9999px; background: linear-gradient(90deg, var(--danger-500), var(--warning-500) 45%, var(--success-500)); }
         .ovb-gauge b { position: absolute; top: -0.375rem; width: 2px; height: 1.125rem; border-radius: 2px; background: currentColor; }
         .ovb-split { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-        .ovb-split .ovb-val { font-size: 1.3125rem; }
+        .ovb-split { container-type: inline-size; }
+        .ovb-split .ovb-val { font-size: clamp(1rem, 4.6cqi, 1.3125rem); }
         .ovb-split-detail { margin: 0.5rem 0 0; font-size: 0.75rem; line-height: 1.4; color: var(--ovb-muted); }
         .ovb-pct { margin-top: 0.125rem; font-size: 0.75rem; color: var(--ovb-muted); font-variant-numeric: tabular-nums; }
         .ovb-stack { display: flex; gap: 4px; height: 0.5rem; margin: 0.75rem 0 1rem; }
@@ -112,7 +114,7 @@
         <div @class(['ovb__grid', 'ovb__grid--single' => $main === [] || $side === []])>
             @if ($main !== [])
                 <div class="ovb__col">
-                    @foreach (['sales', 'cash', 'purchases'] as $slot)
+                    @foreach (['sales', 'cash', 'expenses', 'purchases'] as $slot)
                         @if ($slot === 'cash' && $showCashFlow)
                             @livewire(\Systems365\Invoice\Filament\Widgets\OverviewCashFlowChart::class, ['pageFilters' => $filters], key('ovb-cash'))
                         @elseif (isset($panels[$slot]))

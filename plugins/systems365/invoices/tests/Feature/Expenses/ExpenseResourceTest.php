@@ -21,6 +21,8 @@ use Systems365\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pages
 use Systems365\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pages\EditExpense;
 use Systems365\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pages\ListExpenses;
 use Systems365\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pages\ViewExpense;
+use Systems365\Invoice\Filament\Widgets\InvoiceHeadlineWidget;
+use Systems365\Invoice\Filament\Widgets\OverviewCashFlowChart;
 use Systems365\Invoice\Models\Expense;
 use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Support\Support\CompanyStorage;
@@ -356,4 +358,53 @@ it('groups the expense account list, cost of goods sold first', function () {
         ->and($options[AccountType::EXPENSE_DIRECT_COST->getLabel()])->toHaveKey($costOfSales->id)
         ->and($options[AccountType::EXPENSE->getLabel()])->toHaveKey($this->expenseAccount->id)
         ->and($options[AccountType::EXPENSE->getLabel()])->not->toHaveKey($costOfSales->id);
+});
+
+/**
+ * HiTrace, 2026-12-07: an expense is paid straight from the bank and has no
+ * payment row, so the Overview read "Money out 0" for a company that records
+ * only expenses. Money out is vendor payments plus posted expenses; a
+ * cancelled (deleted) expense paid nothing.
+ */
+it('counts posted expenses in money out on the overview chart', function () {
+    FilamentHelper::actingAs(expensePermissions());
+
+    screenExpense(['amount' => 84.50]);
+    $deleted = screenExpense(['amount' => 500]);
+    app(ExpenseRecorder::class)->delete($deleted, 'Entered twice');
+
+    $chart = new OverviewCashFlowChart;
+    $chart->pageFilters = ['start_date' => now()->subDays(2)->toDateString(), 'end_date' => now()->toDateString()];
+
+    $data = (fn (): array => $this->getData())->call($chart);
+
+    expect($data['datasets'][1]['data'])->toBe([0.0, 0.0, 84.5]);
+});
+
+/**
+ * The Expenses panel on the Overview (as Zoho Books' "Top expenses"): the
+ * period's total and the accounts that took most of it. Nothing recorded, or
+ * a viewer who may not open Expenses: no panel.
+ */
+it('shows the expenses panel with the top accounts, and none without expenses or access', function () {
+    FilamentHelper::actingAs(expensePermissions());
+
+    $filters = ['start_date' => now()->startOfMonth()->toDateString(), 'end_date' => now()->endOfMonth()->toDateString()];
+
+    expect(app(InvoiceHeadlineWidget::class)->expensesPanel($filters))->toBeNull();
+
+    $other = AccountHelper::account('expense');
+    screenExpense(['amount' => 300]);
+    screenExpense(['amount' => 100, 'expense_account_id' => $other->id]);
+
+    $panel = app(InvoiceHeadlineWidget::class)->expensesPanel($filters);
+
+    expect($panel['breakdown']['items'])->toHaveCount(2)
+        ->and($panel['breakdown']['items'][0]['label'])->toBe($this->expenseAccount->name)
+        ->and($panel['breakdown']['items'][0]['percent'])->toBe(75)
+        ->and($panel['metrics'][0]['value'])->toContain('400');
+
+    FilamentHelper::actingAs([]);
+
+    expect(app(InvoiceHeadlineWidget::class)->expensesPanel($filters))->toBeNull();
 });

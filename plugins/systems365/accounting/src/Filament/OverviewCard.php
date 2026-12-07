@@ -91,13 +91,20 @@ class OverviewCard
         $lang = 'accounting::filament/overview-card';
         $figures = static::figures();
 
+        // An account in the company's own currency reads "Bank: GHS 1,200.00".
+        // The two-amount sentence is kept for a foreign-currency account
+        // only: repeated on every line it buried the figures (2026-12-07).
+        $companyCurrency = current_company()?->currency?->name;
+
         $cashAccountDetails = collect($figures['cash_accounts'])
-            ->map(fn (array $account): string => __('accounting::filament/overview-card.cash-account-line', [
-                'account'         => $account['account'],
-                'amount'          => compact_money($account['amount'], $account['currency']),
-                'companyAmount'   => compact_money($account['company_amount'], current_company()?->currency?->name),
-                'companyCurrency' => current_company()?->currency?->name,
-            ]))
+            ->map(fn (array $account): string => $account['currency'] === $companyCurrency
+                ? $account['account'].': '.compact_money($account['company_amount'], $companyCurrency)
+                : __('accounting::filament/overview-card.cash-account-line', [
+                    'account'         => $account['account'],
+                    'amount'          => compact_money($account['amount'], $account['currency']),
+                    'companyAmount'   => compact_money($account['company_amount'], current_company()?->currency?->name),
+                    'companyCurrency' => current_company()?->currency?->name,
+                ]))
             ->all();
 
         return [

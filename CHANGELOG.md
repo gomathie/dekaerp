@@ -10,6 +10,19 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Improvements
+
+- **Profit & Loss shows gross profit.** Cost of goods sold now has its own section under revenue, with Gross Profit below it, then your other expenses and Net Profit. Net Profit is the same as before. If you use no cost of goods sold account, the report looks as it did.
+- **Expenses: accounts are grouped.** The account list on a new expense shows Cost of Goods Sold accounts first, then Expenses, so the cost of what you sell is easy to pick.
+- **Choose your cost of goods sold account.** On the company page you can pick the account used for goods bought on a bill when the product has none. Leave it empty and DEKA uses the first one in your chart, as before.
+- **Overview: money out now counts your expenses.** Expenses paid from a bank, cash or Mobile Money account are added to vendor payments, so "Money out" shows what really left.
+- **Overview: a new Expenses panel.** See what you paid out in expenses for the period, how it compares with the period before, and the three accounts that took the most.
+- **Overview: cash at bank is easier to read.** Each account shows one amount. The longer line with two amounts is kept only for an account in another currency.
+
+### Fixes
+
+- **Overview amounts are no longer cut off.** Long amounts such as "GHS 18,632.00" now show in full instead of ending in "...".
+
 # CHANGELOG — v1.19.0 — 2026-12-06
 
 ### Improvements

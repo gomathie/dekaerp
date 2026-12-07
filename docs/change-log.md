@@ -1,5 +1,83 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-07, Overview after a look at Zoho Books' dashboard: expenses in money out, Expenses panel, readable cash lines, amounts not cut (HiTrace, unreleased)
+
+- **Why:** user, 2026-12-07: compare Zoho's dashboard with ours, build what
+  is worth having, keep it simple. Zoho shows receivables, payables, cash
+  flow, income and expense, top expenses and bank balances. Ours already
+  covers receivables, cash flow and bank balances. Seen on production for
+  HiTrace the same day:
+  - "Money out GHS 0.00" for a company with hundreds of expenses. Root
+    cause: the chart read only `Payment` rows; an expense posts a journal
+    entry from the bank journal and has no payment.
+  - No view of where the money went (Zoho: Top Expenses).
+  - Cash at bank repeated "in account currency; company total" on every
+    line, also for accounts in the company's own currency.
+  - "GHS 287K ...", "GHS 18,63...": `.ovb-val` cut amounts with an ellipsis.
+- **How:**
+  - `Account\Support\RecordedExpenses::between()`: posted expenses by date
+    paid, company scope. `OverviewCashFlowChart::readDailyPayments()` adds
+    them to outbound payments (vendor filter applies).
+  - `InvoiceHeadlineWidget::expensesPanel()`, shown by `OverviewBoard`
+    between the cash chart and Purchases: total, trend against the previous
+    period, top three accounts plus Other. Null without
+    `ExpenseResource::canViewAny()` or without expenses in both periods.
+  - `Accounting\Filament\OverviewCard::data()`: one amount per account in
+    the company currency; the long sentence only for a foreign account.
+  - `overview-board.blade.php`: amounts wrap; the three invoice figures
+    scale with their panel (container query).
+- **Not built, on purpose:** total payables card (bills are little used by
+  these clients; the Invoices tab has it), income-and-expense bars (the cash
+  chart and Profit & Loss cover it), account watchlist.
+- **Trade-off / risk:** Money out is higher than before wherever expenses
+  exist; that is the correction. The payments-list cards still count
+  payments only (`recordedPayments()` unchanged).
+- **Verification:** database `aureuserp_testing_cogs`, one file at a time:
+  invoices `ExpenseResourceTest` 20 passed (104 assertions), invoices
+  `Dashboard/OverviewTest` 23 passed (106). Pint run on the changed files.
+  Browser check: BROWSER_RESULT
+- **Rollback:** revert the commit; no schema change.
+
+## 2026-12-07, Cost of goods sold as in Zoho Books: gross profit, grouped expense accounts, a chosen default account (HiTrace, unreleased)
+
+- **Why:** HiTrace is moving from Zoho Books. Read from its live Zoho books
+  (user-approved, 2026-12-07): cost of sales is entered as plain expenses on
+  three accounts of type Cost of Goods Sold (52 of 232 expenses), with no
+  stock tracking. A GHS 1 test expense on a test account of that type (both
+  deleted afterwards) appeared under Cost of Goods Sold above Gross Profit.
+  DEKA accepted such accounts on an expense already, but listed them among
+  all expenses on Profit & Loss with no gross profit, and mixed them into one
+  flat list on the expense form. User decisions, 2026-12-07: gross profit as
+  Zoho, grouped list, a default account per company, ship as a hotfix.
+- **How:**
+  - `Accounting\...\Pages\ProfitLoss`: direct-cost accounts form their own
+    section with a `subtotal` (gross profit or loss); the screen, PDF and
+    Excel draw it. No cost-of-sales balance: two sections as before. Net
+    profit is computed from the same balances.
+  - `Invoice\...\ExpenseForm::accountOptions()`: options grouped by account
+    type, cost of goods sold first. English type label "Cost of Revenue" is
+    now "Cost of Goods Sold".
+  - `accounts_company_settings.goods_cost_account_id` (migration
+    `2026_12_07_000001`, listed in `hasMigrations`). `Product::goodsCostAccountId()`
+    uses it when it is still one of the company's active cost-of-sales
+    accounts (`goodsCostAccountsQuery()`, the one rule), else first by code.
+    Set on the company page (`CompanyCurrencyContributions::goodsCostSection()`);
+    the save re-checks the id against the same query. Not fillable.
+- **Benefit:** gross margin can be read; the default no longer depends on
+  account codes.
+- **Trade-off / risk:** tests that read `sections[1]` as expenses must use a
+  period with no cost-of-sales postings, or index 2. Posted lines keep their
+  account (UF-030); the default changes only lines not yet posted.
+- **Verification:** database `aureuserp_testing_cogs`, one file at a time:
+  accounts `GoodsCostAccountTest` 6 passed (10 assertions), accounting
+  `ProfitLossTest` 11 passed (38), invoices `ExpenseResourceTest` 20 passed
+  (104). `php -l` on every locale file touched. The first run of the two new
+  Profit & Loss tests failed on their own setup: the helper's bill line
+  carries a goods product, which books to cost of goods sold whatever account
+  is named; the tests now set the account on the posted line.
+- **Rollback:** revert the commit; the column is nullable and unused once
+  reverted (`down()` drops it).
+
 ## 2026-12-06, Test runs start from an empty database; Attendance and Plugin Manager failures (tests only)
 
 - **Why:** four tests failed on develop and on the rebrand branch, and a set

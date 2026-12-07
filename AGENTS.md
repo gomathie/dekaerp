@@ -1538,6 +1538,25 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Overview money out, 2026-12-07 (HiTrace; `docs/change-log.md`): "Money
+  out" is outbound payments plus posted expenses
+  (`Account\Support\RecordedExpenses`, the one rule, also behind the
+  Expenses panel). Do not go back to payments only: an expense has no
+  payment row and the chart read 0. Overview amounts wrap and are never cut
+  with an ellipsis. Tests: invoices `ExpenseResourceTest` "counts posted
+  expenses in money out", "shows the expenses panel".
+
+• Cost of goods sold, 2026-12-07 (HiTrace, user; `docs/change-log.md`):
+  Profit & Loss shows direct-cost accounts in their own section with gross
+  profit under it, and only when one has a balance; do not merge them back
+  into Expenses. The expense form groups accounts, cost of goods sold first.
+  A company's chosen cost account is `accounts_company_settings.goods_cost_account_id`
+  (never the default-company fallback store, not fillable), read only through
+  `Product::goodsCostAccountId()`; list and save go through
+  `Product::goodsCostAccountsQuery()`, so another company's account is never
+  stored. Tests: accounting `ProfitLossTest`, accounts `GoodsCostAccountTest`,
+  invoices `ExpenseResourceTest` "groups the expense account list".
+
 • Namespace `Systems365\`, 2026-12-06 (rebrand, v1.19.0; user; plan
   `docs/completed/rebrand-namespace-plan.md` §4a): the code lives in
   `Systems365\` under `plugins/systems365` (not `365systems`: Pest cannot

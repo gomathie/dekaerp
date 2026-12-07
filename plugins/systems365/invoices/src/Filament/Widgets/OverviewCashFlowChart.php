@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
 use Systems365\Account\Enums\PaymentType;
+use Systems365\Account\Support\RecordedExpenses;
 use Systems365\Account\Support\RecordedPayments;
 use Systems365\Support\Filament\DashboardPeriod;
 
@@ -173,10 +174,26 @@ class OverviewCashFlowChart extends RevenueOverTimeWidget
             ->pluck('bucket_value', 'bucket_day')
             ->mapWithKeys(fn ($value, $key): array => [Carbon::parse($key)->format('Y-m-d') => (float) $value]);
 
+        // Money out is vendor payments plus expenses (HiTrace, 2026-12-07).
+        // An expense is paid straight from the bank and has no payment row,
+        // so without this a company that only records expenses read
+        // "Money out 0". Do not drop it. No double count: an expense never
+        // creates a payment.
+        $expensesByDay = $type === PaymentType::SEND
+            ? RecordedExpenses::between($start, $end)
+                ->when(! empty($filters['vendor_id']), fn (Builder $q) => $q->whereIn('accounts_expenses.partner_id', (array) $filters['vendor_id']))
+                ->toBase()
+                ->selectRaw('accounts_expenses.date as bucket_day, SUM(accounts_expenses.amount_total_company) as bucket_value')
+                ->groupBy('accounts_expenses.date')
+                ->pluck('bucket_value', 'bucket_day')
+                ->mapWithKeys(fn ($value, $key): array => [Carbon::parse($key)->format('Y-m-d') => (float) $value])
+            : collect();
+
         $series = [];
 
         for ($date = (clone $start)->startOfDay(); $date->lte($end); $date->addDay()) {
-            $series[] = round($byDay->get($date->format('Y-m-d'), 0.0), 2);
+            $day = $date->format('Y-m-d');
+            $series[] = round($byDay->get($day, 0.0) + $expensesByDay->get($day, 0.0), 2);
         }
 
         return $series;

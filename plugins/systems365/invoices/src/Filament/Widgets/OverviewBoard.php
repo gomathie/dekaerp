@@ -65,6 +65,19 @@ class OverviewBoard extends Widget
             }
         }
 
+        // Expenses sit with Invoices & bills, so they follow that section.
+        $invoiceHeadline = $sections['invoices']['headline'] ?? null;
+
+        if ($invoiceHeadline !== null && method_exists($invoiceHeadline, 'expensesPanel')) {
+            try {
+                if ($expenses = app($invoiceHeadline)->expensesPanel($filters)) {
+                    $panels['expenses'] = $expenses;
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
         return [
             'panels'       => $panels,
             'attention'    => OverviewRegistry::attentionItems(),

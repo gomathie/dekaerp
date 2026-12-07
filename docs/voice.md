@@ -35,3 +35,5 @@ when he says he likes or dislikes something. Add the date and his words.
 ## Log
 
 - 2026-12-07: file created. "I like simplicity and good design."
+- 2026-12-07: "Pay attention to simplicity and what works and works well, as we
+  are in competition with top players in the industry."

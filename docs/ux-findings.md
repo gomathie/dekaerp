@@ -471,3 +471,16 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | # | Finding | Proposal | Size | State |
 |---|---|---|---|---|
 | U128 | Record pages carry rows of long text buttons (Send test, Stop schedule, Stop messages), which crowd the header on a phone and push the main action off the screen | Secondary actions as icon-only buttons with a hover/long-press tooltip, the main action keeps its label (user: "make the app clean and simple to use, adapt it where needed"). Done in the Customer messages screens; apply app-wide as its own change | M | Open (app-wide) |
+
+## Overview against Zoho Books' dashboard (production check for HiTrace, 2026-12-07)
+
+| # | Seen | Proposal | Effort | Status |
+|---|---|---|---|---|
+| U129 | "Money out GHS 0.00" although the company records expenses every week | Count posted expenses with vendor payments | S | Built 2026-12-07 |
+| U130 | No view of where the money went; Zoho has "Top expenses" | An Expenses panel: total, trend, top three accounts | S | Built 2026-12-07 |
+| U131 | Cash at bank: every line reads "in account currency; company total: ... (GHS)", three lines of it | One amount per account; the long form only for a foreign-currency account | S | Built 2026-12-07 |
+| U132 | Headline amounts cut with "..." ("GHS 18,63...") in Sales and Invoices & bills | Let amounts wrap and scale with the panel | S | Built 2026-12-07 |
+| U133 | Purchases panel shows "GHS 0.00" and "0" for a company that buys nothing through purchase orders | Hide the panel while the period and the one before have no purchase orders | S | Open |
+| U134 | "Cash at bank (reconciled)" is negative for Bank and Cash because unreconciled receipts are left out; a clerk reads it as an overdraft | Show the book balance, with "to reconcile" beside it | M | Open (needs the user's decision) |
+| U135 | The greeting chips and the "Needs attention" panel list the same four items twice on one screen | Keep the count in the greeting and the list only in the panel | S | Open |
+
