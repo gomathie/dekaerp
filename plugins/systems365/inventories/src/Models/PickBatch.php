@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Auth;
 use Systems365\Inventory\Database\Factories\PickBatchFactory;
 use Systems365\Inventory\Enums\PickBatchState;
 use Systems365\Security\Models\User;
-use Systems365\Support\Enums\SequenceResetFrequency;
 use Systems365\Support\Services\SequenceService;
 use Systems365\Support\Traits\BelongsToCompany;
 
@@ -124,10 +123,8 @@ class PickBatch extends Model
         }
 
         $defaults = [
-            'name'            => 'Pick Batch',
-            'prefix'          => 'PICK/%(year)/',
-            'padding'         => 5,
-            'reset_frequency' => SequenceResetFrequency::YEARLY,
+            'name' => 'Pick Batch',
+            ...SequenceService::modernFormat('PICK'),
         ];
 
         SequenceService::ensure(self::SEQUENCE, (int) $this->company_id, $defaults);

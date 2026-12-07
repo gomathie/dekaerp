@@ -28,7 +28,7 @@ return [
 
                 'fields' => [
                     'prefix'           => 'Préfixe',
-                    'prefix-help'      => 'Espaces réservés : %(year), %(y), %(month), %(day). Exemple : INV/%(year)/',
+                    'prefix-help'      => 'Espaces réservés : %(year), %(y), %(month), %(day). Exemple : INV-%(y)',
                     'suffix'           => 'Suffixe',
                     'padding'          => 'Remplissage des chiffres',
                     'next-number'      => 'Numéro suivant',

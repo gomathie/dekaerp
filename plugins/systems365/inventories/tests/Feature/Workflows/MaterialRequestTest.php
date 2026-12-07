@@ -91,7 +91,11 @@ it('approves their own material request', function () {
     expect($approved->state)->toBe(MaterialRequestState::FULFILLED)
         ->and($approved->requested_by)->toBe($this->user->id)
         ->and($approved->decided_by)->toBe($this->user->id)
-        ->and($approved->name)->toStartWith('MR/')
+        // Changed on purpose, 2026-12-07 (owner: every document numbered
+        // like INV-260411): MR/2026/00001 became MR-260001, and the
+        // transfer WH/INT/00001 became WH-INT-260001.
+        ->and($approved->name)->toMatch('/^MR-'.now()->format('y').'\d{4}$/')
+        ->and($approved->operation->name)->toMatch('/^[^\/]+-'.now()->format('y').'\d{4,}$/')
         ->and($approved->operation->state)->toBe(OperationState::ASSIGNED)
         ->and((float) $approved->operation->moves->first()->product_uom_qty)->toBe(10.0)
         ->and($approved->purchase_order_id)->toBeNull();

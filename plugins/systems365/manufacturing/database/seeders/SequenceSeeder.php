@@ -14,8 +14,9 @@ class SequenceSeeder extends Seeder
     public function run(): void
     {
         SequenceService::ensure('manufacturing.order', null, [
-            'name'         => 'Manufacturing Order',
-            'prefix'       => 'MO-',
+            'name' => 'Manufacturing Order',
+            // MO-260012 (owner, 2026-12-07); MO-00012 until then.
+            ...SequenceService::modernFormat('MO'),
             'initial_from' => Order::withoutGlobalScopes(),
         ]);
     }

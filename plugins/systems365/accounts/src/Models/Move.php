@@ -651,22 +651,21 @@ class Move extends Model implements Sortable
             $variants[] = 'payment';
         }
 
-        $prefix = implode('', array_map(fn (string $variant): string => strtoupper($variant[0]), $variants));
-
-        $this->sequence_prefix = sprintf(
-            '%s%s/%s',
-            $prefix,
-            $this->journal->code,
-            $this->date?->format('Y') ?? now()->format('Y'),
-        );
-
         $variant = implode('-', $variants);
+
+        $defaults = $this->journal->sequenceDefaults($variant);
+
+        // Read from the sequence, not built here: a second builder wrote
+        // "INV/2026" beside numbers that were INV-2026-00411, and would be
+        // wrong again for INV-260412 or a company's own layout.
+        $this->sequence_prefix = SequenceService::ensureFor($this->journal, $variant, $this->company_id, $defaults)
+            ->prefixFor($this->date);
 
         $this->name = SequenceService::nextFor(
             $this->journal,
             $variant,
             $this->company_id,
-            $this->journal->sequenceDefaults($variant),
+            $defaults,
             $this->date,
         );
     }

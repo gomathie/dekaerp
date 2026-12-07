@@ -20,7 +20,6 @@ use Systems365\Inventory\Models\StockCountLine;
 use Systems365\Inventory\Models\Warehouse;
 use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Security\Models\User;
-use Systems365\Support\Enums\SequenceResetFrequency;
 use Systems365\Support\Services\SequenceService;
 
 /**
@@ -600,10 +599,8 @@ class StockCounts
     protected function nextNumber(int $companyId): string
     {
         $defaults = [
-            'name'            => 'Stock count',
-            'prefix'          => 'CNT/%(year)/',
-            'padding'         => 5,
-            'reset_frequency' => SequenceResetFrequency::YEARLY,
+            'name' => 'Stock count',
+            ...SequenceService::modernFormat('CNT'),
         ];
 
         // Ensure first: next() alone creates a counter shared by every

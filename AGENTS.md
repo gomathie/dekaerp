@@ -1538,6 +1538,48 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Modern document numbers, 2026-12-07 (owner: "INV-260411 where the 26 is
+  the year", every company at the next release; `docs/change-log.md`):
+  - The layout is letters, a dash, the two-digit year, then the counter
+    with at least four digits and nothing between (INV-260001 ...
+    INV-269999, INV-2610000), restarting each year. It is written in one
+    place, `SequenceService::modernFormat()`; every numbering site passes
+    only its letters. Do not write a prefix, padding or `sprintf` name at a
+    numbering site again. It is the default, not a lock: a company may
+    still change its sequences (UF-029).
+  - Numbers already on documents never change. The counter continues:
+    INV-2026-00411, then INV-260412. `Sequence::legacyPeriodPrefixesFor()`
+    makes a modern sequence also read the same year's old layouts
+    (`INV-2026-`, `INV/2026/`), so no number at or below the highest in
+    either layout is handed out. Do not remove it while old-layout
+    documents exist.
+  - `highestUsedReader()` counts only a name that is the prefix followed
+    by digits alone, and for the sequence's own prefix only numbers padded
+    the way it writes them. Do not go back to "longest name first": with
+    the year glued to the counter it read INV-2026-00411 as number 26
+    under the year 2020, and an imported INV-2600412 would move the series.
+    A sequence found by code reads its own company's documents only.
+  - A new sequence whose prefix names its period starts at 1 and is lifted
+    per period by the reader; `initialFromNames()` is not used for it (the
+    trailing digits of INV-260412 are year and counter together).
+  - Existing rows are moved by `Support\Services\SequenceFormatUpgrade`
+    (support migration `2026_12_07_000001`): layout only, next number and
+    period counters kept. A customised sequence is left alone: a suffix,
+    padding other than 5, step other than 1, or a prefix and restart other
+    than the software's own old ones (`X-%(year)-` or `X/%(year)/` yearly;
+    exactly `SO-`, `PO-`, `MO-`, `SP-`, or an operation type's `WH/IN/`,
+    never restarting). Changed letters alone are kept in the new layout. A
+    company that refuses the write (read-only) is skipped and logged; run
+    `convertCompany($id)` for it later. Never force it.
+  - `Move::sequence_prefix` is read from the sequence (`prefixFor()`), not
+    built by hand. Purchase agreements are numbered once from a company
+    counter (BO-260001, PT-260001), no longer "BO/" and the id on every
+    save. Platform billing numbers (DEKA-INV-...) and imported Zoho numbers
+    are not part of this.
+  - Tests: accounts `Workflows/InvoiceSequenceTest`, support
+    `Workflows/ModernNumberLayoutTest`, sales and purchases
+    `Workflows/OrderNumberTest`.
+
 • Overview money out, 2026-12-07 (HiTrace; `docs/change-log.md`): "Money
   out" is outbound payments plus posted expenses
   (`Account\Support\RecordedExpenses`, the one rule, also behind the
@@ -1593,6 +1635,10 @@ log named):
   Do not go back to resetting the one counter to 1 on a period change: a
   back-dated invoice in January re-used last year's first number. Test:
   accounts `Workflows/InvoiceSequenceTest`.
+  *Widened 2026-12-07 (user: "INV-260411 where the 26 is the year", every
+  company at the next release):* the period's prefix is now `INV-26`, and
+  the reader also covers the same year's old layouts and counts only names
+  that are the prefix and digits. See "Modern document numbers" above.
 
 • Customer messages, 2026-12-05 (HiTrace, user; `customer-messages`
   plugin, `docs/change-log.md`): bulk SMS and email to a company's own
@@ -2919,6 +2965,10 @@ log named):
     `erp:sync-permissions` adds missing baseline permissions to the existing
     role via `grantMissingBasePermissions()`, adding only. Do not make it
     sync or remove.
+  - *Widened 2026-12-07 (user: "INV-260411 where the 26 is the year", every
+    company at the next release):* the sequences a company has not
+    customised were moved to the modern layout once, at that release. Who
+    may change a sequence is unchanged, and a company's own layout is kept.
   - The refused-page redirect in `bootstrap/app.php` returns
     `new RedirectResponse`, never `redirect()`: a page refused in `mount()`
     leaves Livewire's redirector bound and the panel middleware 500s.
@@ -3140,7 +3190,11 @@ log named):
     policy. Another currency uses invoices' rule (company to document rate on
     the date); a currency with no rate is refused, never booked 1:1.
   - Numbers are per company, `EXP/<year>/<5 digits>`, through
-    `SequenceService::ensure()` first.
+    `SequenceService::ensure()` first. *Superseded in part 2026-12-07
+    (user: "INV-260411 where the 26 is the year", every company at the next
+    release):* new expenses are `EXP-<2-digit year><4 digits>`
+    (EXP-260001); expenses already numbered keep EXP/2026/00001. Still per
+    company, `ensure()` first.
   - Receipts are stored only by `ExpenseRecorder::storeReceipt()`: type read
     from the content (photo or PDF, 10 MB), our own random name and
     extension, under the company prefix (`Support\Support\CompanyStorage`),

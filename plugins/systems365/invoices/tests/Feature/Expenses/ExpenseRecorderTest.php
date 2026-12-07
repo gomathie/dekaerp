@@ -300,14 +300,19 @@ it('refuses an expense for a company without the invoices module', function () {
     expect(Expense::query()->count())->toBe(0);
 });
 
+/**
+ * Expectation changed on purpose, 2026-12-07 (owner: "INV-260411 where the
+ * 26 is the year", every document): EXP/2026/00001 became EXP-260001.
+ * Still per company and per year.
+ */
 it('numbers expenses per company and per year', function () {
     $first = $this->recorder->create(expenseData(), $this->company->id);
     $second = $this->recorder->create(expenseData(), $this->company->id);
 
-    $year = now()->format('Y');
+    $year = now()->format('y');
 
-    expect($first->number)->toBe("EXP/{$year}/00001")
-        ->and($second->number)->toBe("EXP/{$year}/00002");
+    expect($first->number)->toBe("EXP-{$year}0001")
+        ->and($second->number)->toBe("EXP-{$year}0002");
 
     // The other company's expense is written as a job would, with nobody
     // signed in: the admin here works in the first company only.
@@ -326,7 +331,7 @@ it('numbers expenses per company and per year', function () {
         ]), $other->id);
     });
 
-    expect($theirs->number)->toBe("EXP/{$year}/00001");
+    expect($theirs->number)->toBe("EXP-{$year}0001");
 });
 
 it('refuses a receipt path outside the company receipt folder', function () {

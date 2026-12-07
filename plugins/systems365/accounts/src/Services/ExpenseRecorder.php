@@ -24,7 +24,6 @@ use Systems365\Account\Models\Partner;
 use Systems365\Account\Models\Tax;
 use Systems365\Partner\Enums\AccountType as PartnerAccountType;
 use Systems365\PluginManager\Support\PluginEntitlement;
-use Systems365\Support\Enums\SequenceResetFrequency;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
 use Systems365\Support\Models\Scopes\CompanyScope;
@@ -737,10 +736,9 @@ class ExpenseRecorder
     protected function nextNumber(int $companyId, string $date): string
     {
         $defaults = [
-            'name'            => 'Expense',
-            'prefix'          => 'EXP/%(year)/',
-            'padding'         => 5,
-            'reset_frequency' => SequenceResetFrequency::YEARLY,
+            'name' => 'Expense',
+            // EXP-260001 (owner, 2026-12-07); EXP/2026/00001 until then.
+            ...SequenceService::modernFormat('EXP'),
         ];
 
         // Ensure first: next() alone falls back to, and creates, a counter

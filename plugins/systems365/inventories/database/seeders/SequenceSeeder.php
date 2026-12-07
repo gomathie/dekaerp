@@ -15,8 +15,8 @@ class SequenceSeeder extends Seeder
     public function run(): void
     {
         SequenceService::ensure('inventories.scrap', null, [
-            'name'         => 'Scrap',
-            'prefix'       => 'SP-',
+            'name' => 'Scrap',
+            ...SequenceService::modernFormat('SP'),
             'initial_from' => Scrap::withoutGlobalScopes(),
         ]);
 

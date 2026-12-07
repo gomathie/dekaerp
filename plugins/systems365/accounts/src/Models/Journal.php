@@ -17,7 +17,6 @@ use Systems365\Account\Settings\DefaultAccountSettings;
 use Systems365\Field\Traits\HasCustomFields;
 use Systems365\Partner\Models\BankAccount;
 use Systems365\Security\Models\User;
-use Systems365\Support\Enums\SequenceResetFrequency;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
 use Systems365\Support\Services\SequenceService;
@@ -241,10 +240,10 @@ class Journal extends Model implements Sortable
         ));
 
         return [
-            'name'            => $variant ? "{$this->name} (".ucwords($variant, '-').')' : $this->name,
-            'prefix'          => $flag.$this->code.'-%(year)-',
-            'reset_frequency' => SequenceResetFrequency::YEARLY,
-            'initial_from'    => Move::withoutGlobalScopes()->where('journal_id', $this->id),
+            'name' => $variant ? "{$this->name} (".ucwords($variant, '-').')' : $this->name,
+            // INV-260412, RINV-260001, PBNK1-260001 (owner, 2026-12-07).
+            ...SequenceService::modernFormat($flag.$this->code),
+            'initial_from' => Move::withoutGlobalScopes()->where('journal_id', $this->id),
         ];
     }
 

@@ -28,7 +28,7 @@ return [
 
                 'fields' => [
                     'prefix'           => 'Prefixo',
-                    'prefix-help'      => 'Marcadores: %(year), %(y), %(month), %(day). Exemplo: INV/%(year)/',
+                    'prefix-help'      => 'Marcadores: %(year), %(y), %(month), %(day). Exemplo: INV-%(y)',
                     'suffix'           => 'Sufixo',
                     'padding'          => 'Preenchimento do Número',
                     'next-number'      => 'Próximo Número',

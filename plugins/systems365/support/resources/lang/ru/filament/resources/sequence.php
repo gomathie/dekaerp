@@ -28,7 +28,7 @@ return [
 
                 'fields' => [
                     'prefix'           => 'Префикс',
-                    'prefix-help'      => 'Подстановки: %(year), %(y), %(month), %(day). Пример: INV/%(year)/',
+                    'prefix-help'      => 'Подстановки: %(year), %(y), %(month), %(day). Пример: INV-%(y)',
                     'suffix'           => 'Суффикс',
                     'padding'          => 'Количество цифр',
                     'next-number'      => 'Следующий номер',

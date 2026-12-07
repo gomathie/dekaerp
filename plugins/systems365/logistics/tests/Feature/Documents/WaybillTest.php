@@ -177,3 +177,21 @@ it('loads the waybill translations in every supported locale', function () {
     expect($titles)->toHaveKeys($supported)
         ->and(array_unique($titles))->toHaveCount(count($supported));
 });
+
+/**
+ * Owner decision, 2026-12-07: "INV-260411 where the 26 is the year", for
+ * every document. Shipments were SHP-2026-00001 and waybills WB-2026-00001.
+ */
+it('numbers a shipment and its waybill with the letters, the two-digit year and a counter', function () {
+    $company = LogisticsHelper::enable(LogisticsHelper::company());
+    $shipment = LogisticsHelper::shipment($company);
+
+    FilamentHelper::actingAsCompanyUser($company, ['view_logistics_shipment']);
+
+    PrintWaybillAction::make()->download($shipment);
+
+    $year = now()->format('y');
+
+    expect($shipment->refresh()->name)->toBe("SHP-{$year}0001")
+        ->and($shipment->waybill_no)->toBe("WB-{$year}0001");
+});
