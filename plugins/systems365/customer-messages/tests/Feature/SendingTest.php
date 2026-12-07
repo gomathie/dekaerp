@@ -9,8 +9,8 @@ use Illuminate\Validation\ValidationException;
 use Systems365\CustomerMessage\Enums\Audience;
 use Systems365\CustomerMessage\Enums\MessageStatus;
 use Systems365\CustomerMessage\Mail\CustomerMessageMail;
+use Systems365\CustomerMessage\Models\CompanySetting;
 use Systems365\CustomerMessage\Models\Recipient;
-use Systems365\CustomerMessage\Services\CompanyProvisioner;
 use Systems365\CustomerMessage\Services\MessageAudience;
 use Systems365\CustomerMessage\Services\MessageSender;
 use Systems365\CustomerMessage\Services\OptOuts;
@@ -26,7 +26,7 @@ beforeEach(function (): void {
     Http::preventStrayRequests();
     Mail::fake();
 
-    $this->company = CustomerMessageHelper::enable(CustomerMessageHelper::company());
+    $this->company = CustomerMessageHelper::company();
     $this->user = CustomerMessageHelper::sender($this->company);
     $this->sender = app(MessageSender::class);
 });
@@ -159,7 +159,7 @@ it('refuses a user of another company, whoever has the permission', function () 
     $customer = CustomerMessageHelper::customer($this->company);
     $message = CustomerMessageHelper::message($this->company, ['partner_ids' => [$customer->id]]);
 
-    $outsider = CustomerMessageHelper::sender(CustomerMessageHelper::enable(CustomerMessageHelper::company()));
+    $outsider = CustomerMessageHelper::sender(CustomerMessageHelper::company());
 
     expect(fn () => $this->sender->schedule($message, null, $outsider))->toThrow(AuthorizationException::class);
     expect($message->fresh()->status)->toBe(MessageStatus::Draft);
@@ -203,22 +203,33 @@ it('stops a scheduled message and keeps it as a draft', function () {
     Mail::assertNothingSent();
 });
 
-it('holds a message that is sending when the company switches messages off', function () {
+/**
+ * Inverted on purpose, 2026-12-07 (user: customer messages merged into
+ * Contacts, every company). This test was "holds a message that is sending
+ * when the company switches messages off": the per-company switch held a
+ * scheduled message until it was switched on again. The switch is gone, so
+ * a company whose old settings row still says "off" sends like any other.
+ */
+it('sends a scheduled message for a company whose old switch was left off', function () {
     $customer = CustomerMessageHelper::customer($this->company);
     $message = CustomerMessageHelper::message($this->company, ['partner_ids' => [$customer->id]]);
     $this->sender->schedule($message, now()->addMinute(), $this->user);
 
-    app(CompanyProvisioner::class)->disable($this->company);
+    DB::table('customer_messages_company_settings')->insert([
+        'company_id'  => $this->company->id,
+        'is_enabled'  => false,
+        'disabled_at' => now(),
+        'created_at'  => now(),
+        'updated_at'  => now(),
+    ]);
+
+    expect(CompanySetting::forCompany($this->company->id)->is_enabled)->toBeFalse();
+
     $this->travel(2)->minutes();
     $this->sender->startDue();
 
-    expect($message->fresh()->status)->toBe(MessageStatus::Sending);
-    Mail::assertNothingSent();
-
-    CustomerMessageHelper::enable($this->company);
-    $this->sender->runStep($message->id);
-
     expect($message->fresh()->status)->toBe(MessageStatus::Sent);
+    Mail::assertSent(CustomerMessageMail::class, 1);
 });
 
 it('turns stored numbers into the international form', function (?string $number, ?string $expected) {
