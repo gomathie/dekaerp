@@ -5,6 +5,7 @@ namespace Systems365\CustomerMessage\Filament\Resources\MessageResource\Pages;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
 use Systems365\CustomerMessage\Enums\Audience;
+use Systems365\CustomerMessage\Filament\PartnerContributions;
 use Systems365\CustomerMessage\Filament\Resources\MessageResource;
 use Systems365\CustomerMessage\Filament\Resources\MessageResource\Pages\Concerns\SendsMessage;
 use Systems365\CustomerMessage\Filament\Resources\MessageResource\Schemas\MessageForm;
@@ -34,6 +35,21 @@ class CreateMessage extends CreateRecord
                 ...$this->data,
                 'audience'    => Audience::One->value,
                 'partner_ids' => [$partnerId],
+            ]);
+
+            return;
+        }
+
+        // "Send message" on the Contacts list opens the form with the
+        // contacts ticked there. takePicked() checks them again against the
+        // current company, and the form's own rule checks them on save.
+        $picked = PartnerContributions::takePicked();
+
+        if ($picked !== []) {
+            $this->form->fill([
+                ...$this->data,
+                'audience'    => count($picked) === 1 ? Audience::One->value : Audience::Picked->value,
+                'partner_ids' => $picked,
             ]);
         }
     }

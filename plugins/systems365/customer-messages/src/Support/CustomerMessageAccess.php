@@ -2,22 +2,24 @@
 
 namespace Systems365\CustomerMessage\Support;
 
-use Illuminate\Support\Facades\Schema;
-use Systems365\CustomerMessage\Models\CompanySetting;
-use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Security\Models\User;
 use Systems365\Security\Services\MultiCompanyAdminService;
 use Systems365\Security\Services\TenantRoleResolver;
-use Systems365\Support\Models\Scopes\CompanyScope;
 use Systems365\Support\Services\CompanyContext;
 
 /**
  * Who may use customer messages, and where. The one rule: the policy, the
- * pages, the contact page and MessageSender all call it. The sender calls it
- * again because a super-admin Gate::before skips policies.
+ * pages, the contact page, the Contacts list and MessageSender all call it.
+ * The sender calls it again because a super-admin Gate::before skips policies.
  *
- * Installing the plugin is global; each company must also switch it on
- * (user, 2026-12-05: "an option to turn on for company").
+ * Messages are part of Contacts for every company (user, 2026-12-07: "merge
+ * into Contacts, available to every company"). There is no module to grant
+ * and no per-company switch any more; what is left is the tenant boundary
+ * (membership of the company) and the Shield permission.
+ *
+ * Superseded 2026-12-07: "Installing the plugin is global; each company must
+ * also switch it on" (user, 2026-12-05). The `is_enabled` column of
+ * `customer_messages_company_settings` is no longer read.
  */
 class CustomerMessageAccess
 {
@@ -26,17 +28,28 @@ class CustomerMessageAccess
     public const SETTINGS_PERMISSION = 'page_customer_message_manage_settings';
 
     /**
-     * @var array<int, bool>|null
+     * Every permission Shield generates for messages. One list, read by the
+     * migration that gives them to the existing Sales Manager role.
+     *
+     * @var list<string>
      */
-    protected ?array $enabled = null;
+    public const PERMISSIONS = [
+        'view_any_customer_message_message',
+        'view_customer_message_message',
+        'create_customer_message_message',
+        'update_customer_message_message',
+        'delete_customer_message_message',
+        'send_customer_message_message',
+        self::SETTINGS_PERMISSION,
+    ];
 
+    /**
+     * Every company has messages. Only a missing company is refused: with no
+     * company there is no customer list to send to, so this fails closed.
+     */
     public static function enabledFor(?int $companyId): bool
     {
-        if (! $companyId || ! PluginEntitlement::enabledForCompany('customer-messages', $companyId)) {
-            return false;
-        }
-
-        return app(static::class)->flags()[$companyId] ?? false;
+        return (bool) $companyId;
     }
 
     public static function currentCompanyId(): ?int
@@ -68,7 +81,7 @@ class CustomerMessageAccess
     }
 
     /**
-     * Switching messaging on or off, and its settings: the settings page
+     * The message settings (the line added to every SMS): the settings page
      * permission, or an administrator of that company.
      */
     public static function mayManageSettings(?User $user, ?int $companyId): bool
@@ -97,29 +110,5 @@ class CustomerMessageAccess
     protected static function isMember(User $user, int $companyId): bool
     {
         return in_array($companyId, app(TenantRoleResolver::class)->membershipIds($user), true);
-    }
-
-    public static function flush(): void
-    {
-        app(static::class)->enabled = null;
-    }
-
-    /**
-     * @return array<int, bool>
-     */
-    protected function flags(): array
-    {
-        if ($this->enabled !== null) {
-            return $this->enabled;
-        }
-
-        if (! Schema::hasTable('customer_messages_company_settings')) {
-            return $this->enabled = [];
-        }
-
-        return $this->enabled = CompanySetting::withoutGlobalScope(CompanyScope::class)
-            ->pluck('is_enabled', 'company_id')
-            ->map(fn ($value): bool => (bool) $value)
-            ->all();
     }
 }

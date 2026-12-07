@@ -1598,6 +1598,35 @@ log named):
   plugin, `docs/change-log.md`): bulk SMS and email to a company's own
   customers, every rule in `CustomerMessage\Services\MessageSender`,
   `MessageAudience` and `OptOuts`.
+  *Superseded in part 2026-12-07 (user: merged into Contacts, every
+  company):* it is no longer a module with its own per-company switch.
+  New rule:
+  - `customer-messages` is a **core plugin** (`->isCore()`), exempt in
+    `plugin-manager.entitlements.exempt` and off the
+    `switched_on_per_company` list. No install command, no row in
+    `plugins`, no grant, no switch: every company has messages, under the
+    Contact menu. Never ask `Package::isPluginInstalled('customer-messages')`
+    (always false for a core plugin; it would unregister the pages and
+    stop the minute command), and never bring back a per-company switch
+    or a module check without asking the user.
+    `customer_messages_company_settings.is_enabled` is no longer read.
+  - What still decides access is `CustomerMessageAccess::allows()`:
+    membership of the company first, then the Shield permission, or an
+    administrator of that company. Do not drop the membership check: a
+    role is true for every company id.
+  - "Send message" on the Contacts list (`PartnerContributions`, registry
+    slot `bulkActions`) hands the ticked contacts to the new-message form
+    through the session. `pickForMessage()` asks `MessageAudience` and
+    refuses the whole selection when one id is foreign, deleted or
+    unknown; `takePicked()` asks again for the current company. Do not
+    pass the ids in the URL, do not drop a refused id silently, and do
+    not write a second "own contact" rule.
+  - The Sales Manager template holds messages at "standard" (no delete);
+    an existing role got them once from customer-messages migration
+    `2026_12_07_000001`, which also removes a stale `plugins` row.
+  - Tests: customer-messages `AccessTest` ("is there for every company",
+    "works without being installed as a plugin"), `ContactsListTest`.
+  The sending rules below are unchanged.
   - A customer who said no is skipped, unless the message is marked an
     important notice; the sender's id is stored (`important_by_id`) and
     that email has no unsubscribe link. Do not drop the record of who

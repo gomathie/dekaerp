@@ -10,7 +10,13 @@ use Systems365\Support\Models\Scopes\CompanyScope;
 use Systems365\Support\Traits\BelongsToCompany;
 
 /**
- * Per-company messaging switch. One row per company, default off.
+ * A company's message settings (the line added to every SMS). One row per
+ * company, made when its settings are first saved.
+ *
+ * Superseded 2026-12-07 (user: merged into Contacts, every company): the
+ * row was the per-company on/off switch. `is_enabled`, `enabled_at`,
+ * `disabled_at` and `enabled_by_id` stay in the table and are no longer
+ * read; they are not dropped, so a rollback keeps what companies had set.
  */
 class CompanySetting extends Model
 {

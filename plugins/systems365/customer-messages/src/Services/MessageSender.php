@@ -218,9 +218,10 @@ class MessageSender
             return;
         }
 
-        // Switched off, or the module was taken away, after scheduling:
-        // stop here. The message stays "sending" with its pending rows, and
-        // carries on if messaging is switched on again.
+        // Every company has messages (user, 2026-12-07), so this stops only
+        // a message with no company: there is no customer list to read.
+        // Superseded 2026-12-07: it also held a message whose company had
+        // switched messages off after scheduling; that switch is gone.
         if (! CustomerMessageAccess::enabledFor((int) $message->company_id)) {
             return;
         }

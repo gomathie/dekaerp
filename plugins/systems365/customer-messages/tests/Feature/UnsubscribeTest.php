@@ -13,7 +13,7 @@ beforeEach(function (): void {
     CustomerMessageHelper::install();
     Mail::fake();
 
-    $this->company = CustomerMessageHelper::enable(CustomerMessageHelper::company());
+    $this->company = CustomerMessageHelper::company();
     $user = CustomerMessageHelper::sender($this->company);
     $this->customer = CustomerMessageHelper::customer($this->company);
 

@@ -157,9 +157,6 @@ return [
         'title'                => 'Messages aux clients',
         'subheading'           => 'Pour :company',
         'status'               => 'Statut',
-        'off-explanation'      => 'Les messages sont désactivés pour cette société. Activez-les pour envoyer des SMS et des e-mails aux clients.',
-        'on'                   => 'Activés',
-        'off'                  => 'Désactivés',
         'sms-provider'         => 'Compte SMS',
         'sms-provider-ready'   => 'Prêt (:provider)',
         'sms-provider-missing' => 'Non configuré. L’e-mail fonctionne ; les SMS ont besoin du compte SMS de la société (Sociétés → E-mail et SMS).',
@@ -168,12 +165,6 @@ return [
         'sms-footer-help'      => 'Par exemple comment arrêter les messages : « Pour arrêter, appelez le 024 000 0000 ». Les clients ne peuvent pas répondre STOP à un nom d’expéditeur.',
         'save'                 => 'Enregistrer',
         'saved'                => 'Enregistré',
-        'enable'               => 'Activer',
-        'enable-description'   => 'Le personnel autorisé pourra alors envoyer des SMS et des e-mails aux clients de cette société.',
-        'enabled'              => 'Les messages aux clients sont activés',
-        'disable'              => 'Désactiver',
-        'disable-description'  => 'Les messages programmés s’arrêtent jusqu’à ce que les messages soient réactivés.',
-        'disabled'             => 'Les messages aux clients sont désactivés',
     ],
 
     'contact' => [
@@ -191,5 +182,7 @@ return [
         'receives'          => 'Reçoit les messages',
         'history'           => 'Derniers messages',
         'empty'             => 'Aucun message envoyé pour l’instant.',
+        'bulk-refused'      => 'Ces contacts ne peuvent pas recevoir un même message',
+        'bulk-refused-body' => 'Cochez uniquement des contacts de la société dans laquelle vous travaillez, et aucun contact supprimé.',
     ],
 ];

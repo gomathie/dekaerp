@@ -4,7 +4,6 @@ namespace Systems365\CustomerMessage;
 
 use Filament\Contracts\Plugin;
 use Filament\Panel;
-use Systems365\PluginManager\Package;
 
 class CustomerMessagePlugin implements Plugin
 {
@@ -19,16 +18,15 @@ class CustomerMessagePlugin implements Plugin
     }
 
     /**
-     * Only the global install is checked here. Per-company gating is in
-     * canAccess()/canViewAny() and the policy: routes are cached once for
-     * every company.
+     * Nothing is checked here. This is a core plugin (part of Contacts for
+     * every company, user 2026-12-07): it has no row in `plugins`, so
+     * Package::isPluginInstalled() is always false and would leave the
+     * message pages without routes. The current company is not read either:
+     * routes are cached once for every company. Who may open a page is
+     * decided per request, in canAccess()/canViewAny() and the policy.
      */
     public function register(Panel $panel): void
     {
-        if (! Package::isPluginInstalled($this->getId())) {
-            return;
-        }
-
         $panel->when($panel->getId() === 'admin', function (Panel $panel): void {
             $panel
                 ->discoverResources(
