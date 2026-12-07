@@ -157,9 +157,6 @@ return [
         'title'                => 'Jumbe kwa wateja',
         'subheading'           => 'Kwa :company',
         'status'               => 'Hali',
-        'off-explanation'      => 'Jumbe zimezimwa kwa kampuni hii. Ziwashe ili kutuma SMS na barua pepe kwa wateja.',
-        'on'                   => 'Zimewashwa',
-        'off'                  => 'Zimezimwa',
         'sms-provider'         => 'Akaunti ya SMS',
         'sms-provider-ready'   => 'Tayari (:provider)',
         'sms-provider-missing' => 'Haijawekwa. Barua pepe inafanya kazi; SMS zinahitaji akaunti ya SMS ya kampuni yenyewe (Makampuni → Barua pepe na SMS).',
@@ -168,12 +165,6 @@ return [
         'sms-footer-help'      => 'Kwa mfano jinsi ya kusimamisha jumbe: "Kusimamisha, piga 024 000 0000". Wateja hawawezi kujibu STOP kwa jina la mtumaji.',
         'save'                 => 'Hifadhi',
         'saved'                => 'Imehifadhiwa',
-        'enable'               => 'Washa',
-        'enable-description'   => 'Wafanyakazi wenye ruhusa wataweza kutuma SMS na barua pepe kwa wateja wa kampuni hii.',
-        'enabled'              => 'Jumbe kwa wateja zimewashwa',
-        'disable'              => 'Zima',
-        'disable-description'  => 'Jumbe zilizopangwa zinasimama hadi jumbe ziwashwe tena.',
-        'disabled'             => 'Jumbe kwa wateja zimezimwa',
     ],
 
     'contact' => [
@@ -191,5 +182,7 @@ return [
         'receives'          => 'Anapokea jumbe',
         'history'           => 'Jumbe za mwisho',
         'empty'             => 'Bado hakuna ujumbe uliotumwa.',
+        'bulk-refused'      => 'Anwani hizi haziwezi kutumiwa ujumbe mmoja',
+        'bulk-refused-body' => 'Chagua tu anwani za kampuni unayofanyia kazi, na usichague iliyofutwa.',
     ],
 ];

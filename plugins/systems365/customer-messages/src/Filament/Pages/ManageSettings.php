@@ -16,7 +16,6 @@ use Filament\Schemas\Schema;
 use Systems365\CustomerMessage\Models\CompanySetting;
 use Systems365\CustomerMessage\Services\CompanyProvisioner;
 use Systems365\CustomerMessage\Support\CustomerMessageAccess;
-use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Support\Enums\NavigationGroup;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
@@ -24,9 +23,13 @@ use Systems365\Support\Services\CompanySms;
 use UnitEnum;
 
 /**
- * Customer messages for the current company: the on/off switch and the SMS
- * footer. Reachable while messaging is off - that is where it is switched
- * on (user, 2026-12-05: "an option to turn on for company").
+ * Message settings for the current company: its SMS account's state and the
+ * line added to every SMS.
+ *
+ * Superseded 2026-12-07 (user: merged into Contacts, every company): this
+ * page also held an on/off switch per company (user, 2026-12-05: "an option
+ * to turn on for company"). Every company has messages now, so the switch
+ * and its buttons are gone.
  *
  * No HasPageShield: a canAccess() here would replace its check anyway (see
  * AGENTS.md), so the permission is checked explicitly, through the one rule.
@@ -48,7 +51,6 @@ class ManageSettings extends Page
         $companyId = CustomerMessageAccess::currentCompanyId();
 
         return $companyId !== null
-            && PluginEntitlement::enabledForCompany('customer-messages', $companyId)
             && CustomerMessageAccess::mayManageSettings(auth()->user(), $companyId);
     }
 
@@ -88,15 +90,7 @@ class ManageSettings extends Page
             ->components([
                 Section::make(__(static::$lang.'.status'))
                     ->compact()
-                    ->description(fn (): ?string => $this->setting()?->is_enabled ? null : __(static::$lang.'.off-explanation'))
                     ->schema([
-                        TextEntry::make('state')
-                            ->hiddenLabel()
-                            ->badge()
-                            ->state(fn (): string => $this->setting()?->is_enabled
-                                ? __(static::$lang.'.on')
-                                : __(static::$lang.'.off'))
-                            ->color(fn (): string => $this->setting()?->is_enabled ? 'success' : 'gray'),
                         TextEntry::make('sms_provider')
                             ->label(__(static::$lang.'.sms-provider'))
                             ->state(fn (): string => ($provider = CompanySms::provider($this->company()?->getKey()))
@@ -141,46 +135,6 @@ class ManageSettings extends Page
         $setting->forceFill(['sms_footer' => filled($values['sms_footer'] ?? null) ? trim($values['sms_footer']) : null])->save();
 
         Notification::make()->success()->title(__(static::$lang.'.saved'))->send();
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            Action::make('enable')
-                ->label(__(static::$lang.'.enable'))
-                ->icon('heroicon-o-power')
-                ->color('success')
-                ->visible(fn (): bool => ! $this->setting()?->is_enabled)
-                ->requiresConfirmation()
-                ->modalDescription(__(static::$lang.'.enable-description'))
-                ->action(function (): void {
-                    abort_unless(static::canAccess(), 403);
-
-                    app(CompanyProvisioner::class)->enable($this->company());
-
-                    Notification::make()->success()->title(__(static::$lang.'.enabled'))->send();
-
-                    // Reload so the menu shows Messages at once.
-                    $this->redirect(static::getUrl());
-                }),
-
-            Action::make('disable')
-                ->label(__(static::$lang.'.disable'))
-                ->icon('heroicon-o-no-symbol')
-                ->color('danger')
-                ->visible(fn (): bool => (bool) $this->setting()?->is_enabled)
-                ->requiresConfirmation()
-                ->modalDescription(__(static::$lang.'.disable-description'))
-                ->action(function (): void {
-                    abort_unless(static::canAccess(), 403);
-
-                    app(CompanyProvisioner::class)->disable($this->company());
-
-                    Notification::make()->success()->title(__(static::$lang.'.disabled'))->send();
-
-                    $this->redirect(static::getUrl());
-                }),
-        ];
     }
 
     protected function company(): ?Company
