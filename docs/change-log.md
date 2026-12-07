@@ -1,5 +1,81 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-07, Modern document numbers: INV-260412 for every document and company (owner, unreleased)
+
+- **Why:** owner decision, 2026-12-07: "INV-260411 where the 26 is the
+  year", once and for all, for all documents, every company at the next
+  release. Numbers were INV-2026-00411 (journals, logistics),
+  EXP/2026/00012 (expenses, material requests, pick batches, stock
+  counts), SO-00012 / PO-00012 / MO-00012 / SP-00012 with no year,
+  WH/IN/00012 on transfers, and "BO/" plus the database id on purchase
+  agreements. Each site wrote its own prefix and padding.
+- **How:**
+  - One layout, one place: `SequenceService::modernFormat($letters)` gives
+    prefix `LETTERS-%(y)`, padding 4, yearly restart. Every numbering site
+    passes only its letters: `Journal::sequenceDefaults()` (invoices,
+    credit notes `R`, payments `P`, bills, bank, cash, misc), expenses,
+    sales and purchase orders (new `Order::sequenceDefaults()` in each, so
+    the seeder, the Zoho import and material requests no longer repeat the
+    defaults), manufacturing orders, scrap, operation types
+    (`WH-IN-260012`), material requests, pick batches, stock counts,
+    logistics shipments, trips and waybills, and purchase agreements
+    (`Requisition::updateName()`, now a company counter, given once).
+  - Continuation and no reuse: `Sequence::legacyPeriodPrefixesFor()` adds
+    the same year's old layouts (`INV-2026-`, `INV/2026/`) to what
+    `atLeastUnused()` reads. `SequenceService::highestUsedReader()` now
+    matches the prefix followed by digits only (regular expression on
+    PostgreSQL and MySQL, in PHP elsewhere) and takes the highest as a
+    number; for the sequence's own prefix it counts only numbers padded as
+    the sequence writes them. A sequence found by code reads its own
+    company's documents (a shared one: the companies without their own).
+  - A new sequence whose prefix names its period starts at 1 (the reader
+    lifts it per period); `initialFromNames()` would read the year and the
+    counter of INV-260412 as one number.
+  - `Move::computeName()` reads `sequence_prefix` from the sequence
+    (`Sequence::prefixFor()`); it was a second, hand-built "INV/2026".
+  - `OperationType::syncSequence()` writes the padding and yearly restart
+    with the prefix it always wrote.
+  - Existing rows: support migration
+    `2026_12_07_000001_move_sequences_to_the_modern_number_layout`
+    (listed in `hasMigrations`) calls
+    `Support\Services\SequenceFormatUpgrade::run()`. Layout only; the next
+    number and the period counters stay. One transaction per company, a
+    `ValidationException` (read-only company) skips and logs that company.
+    Customised sequences are left alone: suffix, padding other than 5, step
+    other than 1, or a prefix and restart other than the software's old
+    ones (`X-%(year)-` / `X/%(year)/` yearly; exactly `SO-`, `PO-`, `MO-`,
+    `SP-`, or an operation type's `WH/IN/`, never restarting). Changed
+    letters alone are kept in the new layout (`FACT-%(year)-` becomes
+    `FACT-%(y)`).
+  - The prefix example on the Sequences form reads `INV-%(y)` in all seven
+    locales.
+- **Benefit:** one short number shape everywhere, with the year readable;
+  no "/" in a number (file names, URLs); numbering sites can no longer
+  drift apart. Year-less series (orders, transfers) now restart each year.
+- **Trade-off / risk:**
+  - Orders, transfers, scrap and manufacturing orders now restart at 0001
+    each January; before they never restarted.
+  - A company skipped as read-only keeps the old layout until
+    `app(SequenceFormatUpgrade::class)->convertCompany($id)` is run for it.
+  - Not changed: numbers already on documents; platform billing
+    (DEKA-INV-...); imported Zoho numbers; a sequence continued from Zoho
+    (`continueNumbering`); the placeholder name of a draft payment with no
+    journal entry yet ("BNK1/2026/<id>", replaced by the entry's number
+    when it is posted); lot names.
+  - Sales, purchase and manufacturing orders still share one counter
+    across companies unless a company has its own row (unchanged,
+    `SequenceService::next()`); the reader now respects that split.
+  - One more indexed read per numbered document for a modern sequence
+    with `initial_from` (two old layouts of the year).
+  - Expenses, material requests, pick batches, stock counts and logistics
+    pass no `initial_from`, so they continue by their counter alone, as
+    before.
+- **Verification actually run:** VERIFICATION_PLACEHOLDER
+- **Rollback:** revert the commits. The migration has no `down()`: numbers
+  issued in the new layout stay. To put a sequence back, set its prefix,
+  padding and restart on the Sequences screen (or in `sequences`); the
+  counter is untouched either way.
+
 ## 2026-12-07, Overview after a look at Zoho Books' dashboard: expenses in money out, Expenses panel, readable cash lines, amounts not cut (HiTrace, unreleased)
 
 - **Why:** user, 2026-12-07: compare Zoho's dashboard with ours, build what

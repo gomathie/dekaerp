@@ -12,6 +12,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Improvements
 
+- **Shorter document numbers.** New invoices, bills, payments, expenses, quotations, purchase orders, transfers and every other document are numbered like INV-260412: the letters, the year (26), then the number. Your numbering carries on where it was, so INV-2026-00411 is followed by INV-260412. Documents you already have keep their numbers. If you set up your own numbering under Settings, it stays as you set it.
 - **Profit & Loss shows gross profit.** Cost of goods sold now has its own section under revenue, with Gross Profit below it, then your other expenses and Net Profit. Net Profit is the same as before. If you use no cost of goods sold account, the report looks as it did.
 - **Expenses: accounts are grouped.** The account list on a new expense shows Cost of Goods Sold accounts first, then Expenses, so the cost of what you sell is easy to pick.
 - **Choose your cost of goods sold account.** On the company page you can pick the account used for goods bought on a bill when the product has none. Leave it empty and DEKA uses the first one in your chart, as before.

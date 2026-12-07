@@ -74,7 +74,9 @@ it('numbers a new count and lists the stock of the location and the places under
 
     $lines = StockCountLine::withoutGlobalScopes()->where('stock_count_id', $count->id)->where('product_id', $product->id)->get();
 
-    expect($count->name)->toStartWith('CNT/'.now()->year.'/')
+    // Changed on purpose, 2026-12-07 (owner: every document numbered like
+    // INV-260411): CNT/2026/00001 became CNT-260001.
+    expect($count->name)->toMatch('/^CNT-'.now()->format('y').'\d{4}$/')
         ->and($count->state)->toBe(StockCountState::DRAFT)
         ->and($lines)->toHaveCount(2)
         ->and((float) $lines->sum('expected_quantity'))->toBe(13.0)
