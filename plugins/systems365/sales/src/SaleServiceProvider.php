@@ -3,6 +3,7 @@
 namespace Systems365\Sale;
 
 use Filament\Panel;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\AliasLoader;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
@@ -24,6 +25,7 @@ use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Sale\Console\Commands\BackfillOrdersFromInvoices;
 use Systems365\Sale\Console\Commands\RefreshOrderDeliveryStatus;
+use Systems365\Sale\Console\Commands\SendDueBooksSync;
 use Systems365\Sale\Console\Commands\ZohoCompare;
 use Systems365\Sale\Console\Commands\ZohoImport;
 use Systems365\Sale\Console\Commands\ZohoMap;
@@ -33,12 +35,14 @@ use Systems365\Sale\Filament\Pages\SalesDashboard;
 use Systems365\Sale\Filament\Widgets\SaleHeadlineWidget;
 use Systems365\Sale\Listeners\ComputeSaleOrderFromMoveListener;
 use Systems365\Sale\Listeners\ComputeSaleOrderListener;
+use Systems365\Sale\Listeners\QueueBooksSyncListener;
 use Systems365\Sale\Listeners\RecomputeOrdersOfDeletedInvoiceListener;
 use Systems365\Sale\Listeners\SendSMSNotificationListener;
 use Systems365\Sale\Listeners\SyncOrderFromInvoiceListener;
 use Systems365\Sale\Livewire\QuotationSummary;
 use Systems365\Sale\Models\Order;
 use Systems365\Sale\Models\Team;
+use Systems365\Sale\Services\BooksSync\BooksSync;
 use Systems365\Sale\Services\DeletedInvoiceOrders;
 use Systems365\Support\Services\SequenceService;
 
@@ -90,6 +94,7 @@ class SaleServiceProvider extends PackageServiceProvider
                 '2026_12_01_000001_create_sales_product_forecasts_table',
                 // Order rate kept to 12 decimals: weak company currencies (2026-12-04).
                 '2026_12_04_000001_widen_sales_orders_currency_rate_precision',
+                '2026_12_07_000001_create_sales_books_sync_tables',
             ])
             ->runsMigrations()
             ->hasSettings([
@@ -106,6 +111,7 @@ class SaleServiceProvider extends PackageServiceProvider
                 ZohoMap::class,
                 ZohoImport::class,
                 ZohoCompare::class,
+                SendDueBooksSync::class,
             ])
             ->hasDependencies([
                 'invoices',
@@ -175,6 +181,14 @@ class SaleServiceProvider extends PackageServiceProvider
             RecomputeOrdersOfDeletedInvoiceListener::class,
         );
 
+        // Zoho Books sync (plan 10): confirmed work goes to the outbox.
+        // Safe if registered twice: the outbox holds one row per record.
+        Event::listen(
+            [MoveConfirmed::class, MoveCancelled::class, MoveDrafted::class, MoveDeleted::class],
+            QueueBooksSyncListener::class,
+        );
+        Event::listen(['eloquent.saved: *', 'eloquent.deleted: *'], [QueueBooksSyncListener::class, 'model']);
+
         InvoiceContributions::register();
     }
 
@@ -193,5 +207,15 @@ class SaleServiceProvider extends PackageServiceProvider
         // Per request: links are read before an invoice is deleted and used
         // after it, and must never carry over to another request.
         $this->app->scoped(DeletedInvoiceOrders::class);
+
+        // Per request: it remembers which companies are connected.
+        $this->app->scoped(BooksSync::class);
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('sales:books-sync-send')
+                ->everyFiveMinutes()
+                ->withoutOverlapping()
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+        });
     }
 }
