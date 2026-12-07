@@ -13,10 +13,6 @@ class SequenceSeeder extends Seeder
      */
     public function run(): void
     {
-        SequenceService::ensure('sales.order', null, [
-            'name'         => 'Sales Order',
-            'prefix'       => 'SO-',
-            'initial_from' => Order::withoutGlobalScopes(),
-        ]);
+        SequenceService::ensure('sales.order', null, Order::sequenceDefaults());
     }
 }

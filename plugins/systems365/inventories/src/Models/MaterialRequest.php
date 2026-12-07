@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Auth;
 use Systems365\Inventory\Database\Factories\MaterialRequestFactory;
 use Systems365\Inventory\Enums\MaterialRequestState;
 use Systems365\Security\Models\User;
-use Systems365\Support\Enums\SequenceResetFrequency;
 use Systems365\Support\Services\SequenceService;
 use Systems365\Support\Traits\BelongsToCompany;
 
@@ -106,10 +105,8 @@ class MaterialRequest extends Model
         }
 
         $defaults = [
-            'name'            => 'Material Request',
-            'prefix'          => 'MR/%(year)/',
-            'padding'         => 5,
-            'reset_frequency' => SequenceResetFrequency::YEARLY,
+            'name' => 'Material Request',
+            ...SequenceService::modernFormat('MR'),
         ];
 
         SequenceService::ensure(self::SEQUENCE, (int) $this->company_id, $defaults);

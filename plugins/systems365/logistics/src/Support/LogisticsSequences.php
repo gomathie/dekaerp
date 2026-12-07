@@ -2,7 +2,6 @@
 
 namespace Systems365\Logistics\Support;
 
-use Systems365\Support\Enums\SequenceResetFrequency;
 use Systems365\Support\Services\SequenceService;
 
 /**
@@ -25,9 +24,10 @@ class LogisticsSequences
     public static function defaults(string $code): array
     {
         return match ($code) {
-            self::SHIPMENT => ['name' => 'Logistics Shipment', 'prefix' => 'SHP-%(year)-', 'padding' => 5, 'reset_frequency' => SequenceResetFrequency::YEARLY],
-            self::TRIP     => ['name' => 'Logistics Trip', 'prefix' => 'TRP-%(year)-', 'padding' => 5, 'reset_frequency' => SequenceResetFrequency::YEARLY],
-            self::WAYBILL  => ['name' => 'Logistics Waybill', 'prefix' => 'WB-%(year)-', 'padding' => 5, 'reset_frequency' => SequenceResetFrequency::YEARLY],
+            // SHP-260001 (owner, 2026-12-07); SHP-2026-00001 until then.
+            self::SHIPMENT => ['name' => 'Logistics Shipment', ...SequenceService::modernFormat('SHP')],
+            self::TRIP     => ['name' => 'Logistics Trip', ...SequenceService::modernFormat('TRP')],
+            self::WAYBILL  => ['name' => 'Logistics Waybill', ...SequenceService::modernFormat('WB')],
         };
     }
 
