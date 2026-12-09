@@ -67,6 +67,11 @@ it('moves a sequence in the software\'s old layout to the modern one and keeps i
     'a company\'s own letters'            => [['scope_type' => 'test-journal', 'scope_id' => 1, 'prefix' => 'FACT-%(year)-'], 'FACT-%(y)'],
     'sales orders (SO-00411)'             => [['code' => 'sales.order', 'prefix' => 'SO-', 'reset_frequency' => SequenceResetFrequency::NEVER], 'SO-%(y)'],
     'purchase orders (PO-00411)'          => [['code' => 'purchases.order', 'prefix' => 'PO-', 'reset_frequency' => SequenceResetFrequency::NEVER], 'PO-%(y)'],
+    // The software wrote SO/ and PO/ until commit dcc6b2d9dc; production's
+    // shared counters were still those after v1.20.0 (2026-12-10).
+    'sales orders, older (SO/00411)'      => [['code' => 'sales.order', 'prefix' => 'SO/', 'reset_frequency' => SequenceResetFrequency::NEVER], 'SO-%(y)'],
+    'purchase orders, older (PO/00411)'   => [['code' => 'purchases.order', 'prefix' => 'PO/', 'reset_frequency' => SequenceResetFrequency::NEVER], 'PO-%(y)'],
+    'scrap, older (SP/00411)'             => [['code' => 'inventories.scrap', 'prefix' => 'SP/', 'reset_frequency' => SequenceResetFrequency::NEVER], 'SP-%(y)'],
     'manufacturing orders (MO-00411)'     => [['code' => 'manufacturing.order', 'prefix' => 'MO-', 'reset_frequency' => SequenceResetFrequency::NEVER], 'MO-%(y)'],
     'scrap (SP-00411)'                    => [['code' => 'inventories.scrap', 'prefix' => 'SP-', 'reset_frequency' => SequenceResetFrequency::NEVER], 'SP-%(y)'],
     'a warehouse transfer (WH/IN/00411)'  => [['scope_type' => 'test-operation-type', 'scope_id' => 1, 'prefix' => 'WH/IN/', 'reset_frequency' => SequenceResetFrequency::NEVER], 'WH-IN-%(y)'],
