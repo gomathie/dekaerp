@@ -1910,6 +1910,10 @@
                                                 "name": "markSaleOrderDelivered"
                                             }
                                         ]
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "books_sync_status"
                                     }
                                 ]
                             },
@@ -2964,6 +2968,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }
@@ -3278,6 +3286,10 @@
                                                 "name": "markSaleOrderDelivered"
                                             }
                                         ]
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "books_sync_status"
                                     }
                                 ]
                             },
@@ -7782,6 +7794,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }

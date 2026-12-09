@@ -117,6 +117,8 @@ class TestBootstrapHelper
             ->pluck('name')
             ->all();
 
+        $bootedAny = false;
+
         foreach (array_keys(app()->getLoadedProviders()) as $providerClass) {
             if (! is_subclass_of($providerClass, PackageServiceProvider::class)) {
                 continue;
@@ -143,7 +145,39 @@ class TestBootstrapHelper
             static::loadPluginRoutes($pluginName);
 
             static::$bootedPluginProviders[$pluginName] = true;
+
+            $bootedAny = true;
         }
+
+        if ($bootedAny) {
+            static::loadPanelRoutes();
+        }
+    }
+
+    /**
+     * Register the panels' routes again, now that the plugin's resources are
+     * on them.
+     *
+     * Filament builds every resource and page route once, at boot. The first
+     * test of a run boots on the empty database TestCase leaves, so no plugin
+     * is installed yet and none of its resources gets a route; that test's
+     * `Resource::getUrl()` then threw RouteNotFoundException (invoices
+     * DraftInvoiceAttentionTest, 2026-12-08), while every later test, booted
+     * after the install, passed. Re-adding a route replaces the one already
+     * there, so this changes nothing for a plugin that had them.
+     */
+    private static function loadPanelRoutes(): void
+    {
+        $panelRoutes = base_path('vendor/filament/filament/routes/web.php');
+
+        if (app()->routesAreCached() || ! file_exists($panelRoutes)) {
+            return;
+        }
+
+        require $panelRoutes;
+
+        app('router')->getRoutes()->refreshNameLookups();
+        app('router')->getRoutes()->refreshActionLookups();
     }
 
     private static function ensurePluginSeeded(string $pluginName): void

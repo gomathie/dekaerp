@@ -17,7 +17,7 @@ when he says he likes or dislikes something. Add the date and his words.
 ## What I hate
 
 - Extra steps, extra screens, extra settings.
-- Accounting jargon on screens that clerks use.
+- Accounting complexities and many on screens flow that clerks use.
 - Things that look finished and are not.
 
 ## How I write

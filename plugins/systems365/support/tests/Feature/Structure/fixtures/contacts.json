@@ -1172,6 +1172,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }
