@@ -63,6 +63,15 @@ class ProfitAndLossExport implements FromCollection, WithColumnWidths, WithStyle
                 ]);
                 $this->rowMetadata[$rowIndex] = 'section_total';
                 $rowIndex++;
+
+                if (isset($section['subtotal'])) {
+                    $rows->push([
+                        $section['subtotal']['label'],
+                        number_format($section['subtotal']['amount'], 2),
+                    ]);
+                    $this->rowMetadata[$rowIndex] = 'net_income';
+                    $rowIndex++;
+                }
             } else {
                 $rows->push([
                     '            '.$section['empty_message'],

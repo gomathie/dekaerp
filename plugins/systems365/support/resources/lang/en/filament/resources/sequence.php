@@ -28,7 +28,7 @@ return [
 
                 'fields' => [
                     'prefix'           => 'Prefix',
-                    'prefix-help'      => 'Placeholders: %(year), %(y), %(month), %(day). Example: INV/%(year)/',
+                    'prefix-help'      => 'Placeholders: %(year), %(y), %(month), %(day). Example: INV-%(y)',
                     'suffix'           => 'Suffix',
                     'padding'          => 'Number Padding',
                     'next-number'      => 'Next Number',

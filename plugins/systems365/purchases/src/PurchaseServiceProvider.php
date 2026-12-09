@@ -96,7 +96,7 @@ class PurchaseServiceProvider extends PackageServiceProvider
                 $command->endWith(function () {
                     ChatterCleanupService::purgeForModels([Order::class, Requisition::class]);
 
-                    SequenceService::purge(['purchases.order']);
+                    SequenceService::purge(['purchases.order', Requisition::BLANKET_ORDER_SEQUENCE, Requisition::PURCHASE_TEMPLATE_SEQUENCE]);
                 });
             })
             ->icon('purchases');

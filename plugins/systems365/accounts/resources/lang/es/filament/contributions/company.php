@@ -19,4 +19,11 @@ return [
         'field'       => 'Preguntar la moneda de cada venta',
         'helper'      => 'Una factura, un presupuesto o un pedido nuevo pregunta primero la moneda y, si es extranjera, hace confirmar el tipo del día. Solo se pregunta si la empresa tiene más de una moneda.',
     ],
+
+    'goods-cost' => [
+        'title'       => 'Cuenta de coste de los bienes vendidos',
+        'description' => 'Para empresas que compran bienes para revender.',
+        'field'       => 'Cuenta predeterminada de coste de los bienes vendidos',
+        'helper'      => 'Se usa para los bienes comprados en una factura cuando ni el producto ni su categoría tienen cuenta. Déjelo vacío para usar la primera cuenta de coste de los bienes vendidos del plan.',
+    ],
 ];

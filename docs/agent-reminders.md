@@ -1,5 +1,33 @@
 # Agent Reminders
 
+## 2026-12-07, customer messages merged into Contacts
+
+**Requested (owner):** merge the `customer-messages` capability fully into
+Contacts, available to every company, with no module to install or grant.
+
+**Done on** branch `feature/messages-in-contacts` (worktree
+`dekaerp-messages`), not pushed and not merged. The plugin is now a core
+plugin (always on, exempt from entitlement), its per-company switch is
+gone, and the Contacts list has a "Send message" bulk action. Details,
+verification and rollback: `docs/change-log.md`, same date. The protected
+decision "Customer messages, 2026-12-05" in `AGENTS.md` is marked
+superseded in part.
+
+**Edited outside the package:** `security` `RoleTemplateProvisioner::TEMPLATES`
+(Sales Manager), `plugin-manager` config and `InstallInBackgroundTest`.
+
+**Test database:** `aureuserp_testing_msg`.
+
+## 2026-12-07, modern document numbers
+
+Branch `feature/modern-numbers`, worktree `dekaerp-numbering`. Owner: "INV-260411
+where the 26 is the year", every document, every company at the next release.
+One layout in `SequenceService::modernFormat()`; existing rows moved by support
+migration `2026_12_07_000001` (`SequenceFormatUpgrade`), customised sequences
+left alone. Test database `aureuserp_testing_num`. Details, verification and
+rollback: `docs/change-log.md`; protected decision "Modern document numbers" in
+`AGENTS.md`. Merged into develop 2026-12-07; not pushed.
+
 ## 2026-11-30 — CR-10 continuation status
 
 Branch `chore/cr-10-finish` from `develop`; owner authorized continued work and

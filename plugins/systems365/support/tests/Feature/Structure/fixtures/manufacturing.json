@@ -2539,6 +2539,27 @@
                 ]
             },
             {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "expiration_date"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "use_date"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "removal_date"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "alert_date"
+                    }
+                ]
+            },
+            {
                 "type": "Filament\\Schemas\\Components\\Section"
             }
         ],
@@ -2634,6 +2655,17 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "total_quantity",
                     "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "expiration_date",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "removal_date",
+                    "sortable": true,
+                    "toggleable": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",

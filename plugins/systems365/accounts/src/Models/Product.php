@@ -3,6 +3,7 @@
 namespace Systems365\Account\Models;
 
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Systems365\Account\Casts\CompanyProperty;
@@ -149,8 +150,10 @@ class Product extends BaseProduct
     }
 
     /**
-     * The company's cost-of-goods-sold account: its first active direct-cost
-     * account by code.
+     * The company's cost-of-goods-sold account: the one it chose on its
+     * company page (user, 2026-12-07), else its first active direct-cost
+     * account by code. A chosen account that was since retired, retyped or
+     * is not the company's own is ignored, so goods never land on it.
      */
     public static function goodsCostAccountId(?int $companyId = null): ?int
     {
@@ -160,12 +163,26 @@ class Product extends BaseProduct
             return null;
         }
 
+        $accounts = static::goodsCostAccountsQuery($companyId);
+        $chosenId = CompanySetting::forCompany($companyId)->goods_cost_account_id;
+
+        if ($chosenId && (clone $accounts)->whereKey($chosenId)->exists()) {
+            return $chosenId;
+        }
+
+        return $accounts->orderBy('code')->value('id');
+    }
+
+    /**
+     * The active cost-of-sales accounts a company may use: the one rule for
+     * the fallback above and for the choice on the company page.
+     */
+    public static function goodsCostAccountsQuery(int $companyId): Builder
+    {
         return Account::withoutGlobalScopes()
             ->where('account_type', AccountType::EXPENSE_DIRECT_COST)
             ->where('deprecated', false)
-            ->where(owned_by_company($companyId))
-            ->orderBy('code')
-            ->value('id');
+            ->where(owned_by_company($companyId));
     }
 
     protected function resolveAccount(string $field, mixed $fallbackId, ?int $companyId): ?Account

@@ -62,6 +62,15 @@
                                         {{ number_format($section['total'], 2) }}
                                     </td>
                                 </tr>
+
+                                @isset($section['subtotal'])
+                                    <tr class="border-t border-gray-300 font-bold bg-gray-100/80 dark:border-white/5! dark:bg-white/5">
+                                        <td class="px-4 py-3 text-gray-900 dark:text-white">{{ $section['subtotal']['label'] }}</td>
+                                        <td class="px-4 py-3 text-right {{ $section['subtotal']['is_profit'] ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400' }}">
+                                            {{ number_format($section['subtotal']['amount'], 2) }}
+                                        </td>
+                                    </tr>
+                                @endisset
                             @else
                                 <tr>
                                     <td colspan="2" class="px-4 py-2 text-sm italic text-gray-500 dark:text-gray-400" style="padding-left: 2rem;">

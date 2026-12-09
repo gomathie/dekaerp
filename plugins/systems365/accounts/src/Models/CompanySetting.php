@@ -28,6 +28,7 @@ class CompanySetting extends Model
         'invoice_reminder_days'        => 7,
         'invoice_reminder_user_id'     => null,
         'invoice_reminders_started_at' => null,
+        'goods_cost_account_id'        => null,
     ];
 
     protected $fillable = [
@@ -43,6 +44,7 @@ class CompanySetting extends Model
             'invoice_reminder_days'        => 'integer',
             'invoice_reminder_user_id'     => 'integer',
             'invoice_reminders_started_at' => 'immutable_datetime',
+            'goods_cost_account_id'        => 'integer',
         ];
     }
 

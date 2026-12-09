@@ -254,11 +254,23 @@ class Order extends Model
             return;
         }
 
-        $this->name = SequenceService::next('sales.order', $this->company_id, [
-            'name'         => 'Sales Order',
-            'prefix'       => 'SO-',
+        $this->name = SequenceService::next('sales.order', $this->company_id, static::sequenceDefaults());
+    }
+
+    /**
+     * The one description of the quotation and sales order counter, for
+     * every place that makes or reads it (the seeder, the Zoho import).
+     * SO-260012 (owner, 2026-12-07); SO-00012 until then.
+     *
+     * @return array<string, mixed>
+     */
+    public static function sequenceDefaults(): array
+    {
+        return [
+            'name' => 'Sales Order',
+            ...SequenceService::modernFormat('SO', followsCompanyRestart: true),
             'initial_from' => static::withoutGlobalScopes(),
-        ]);
+        ];
     }
 
     public function handleOrderCreation()

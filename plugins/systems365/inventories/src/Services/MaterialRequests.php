@@ -436,10 +436,7 @@ class MaterialRequests
         $company = Company::withoutGlobalScopes()->findOrFail($request->company_id);
         $warehouse = Warehouse::withoutGlobalScopes()->findOrFail($request->warehouse_id);
 
-        SequenceService::ensure('purchases.order', (int) $request->company_id, [
-            'name'   => 'Purchase Order',
-            'prefix' => 'PO-',
-        ]);
+        SequenceService::ensure('purchases.order', (int) $request->company_id, PurchaseOrder::sequenceDefaults());
 
         $order = PurchaseOrder::query()->create([
             'company_id'        => $request->company_id,

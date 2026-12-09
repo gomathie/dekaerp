@@ -2,8 +2,6 @@
 
 use Systems365\CustomerMessage\Enums\Audience;
 use Systems365\CustomerMessage\Models\Message;
-use Systems365\CustomerMessage\Services\CompanyProvisioner;
-use Systems365\CustomerMessage\Support\CustomerMessageAccess;
 use Systems365\Partner\Models\Partner;
 use Systems365\Security\Models\User;
 use Systems365\Support\Enums\CompanySmsProviderType;
@@ -26,26 +24,20 @@ class CustomerMessageHelper
         'send_customer_message_message',
     ];
 
+    /**
+     * Only Contacts is installed. Customer messages are a core plugin since
+     * 2026-12-07 (user: merged into Contacts, every company): there is no
+     * install command, and its tables come with the ERP's own migrations,
+     * as they do on a production deploy.
+     */
     public static function install(): void
     {
         TestBootstrapHelper::ensurePluginInstalled('contacts');
-        TestBootstrapHelper::ensurePluginInstalled('customer-messages');
-
-        CustomerMessageAccess::flush();
     }
 
     public static function company(array $overrides = []): Company
     {
         return CompanyHelper::company($overrides);
-    }
-
-    public static function enable(Company $company): Company
-    {
-        app(CompanyProvisioner::class)->enable($company);
-
-        CustomerMessageAccess::flush();
-
-        return $company;
     }
 
     /**

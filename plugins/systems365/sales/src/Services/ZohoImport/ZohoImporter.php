@@ -1960,7 +1960,9 @@ class ZohoImporter
      * import would jump to INV-2026-2250884. Every counter the company's
      * journals and quotations use is therefore made now, before the first
      * Zoho number exists. Counters already there are left exactly as they
-     * are.
+     * are. (Since 2026-12-07 a new counter in the standard layout starts
+     * from the numbers of its own year and layout only, so that jump is
+     * gone; the counters are still made here so the import changes none.)
      */
     protected function protectNumbering(): void
     {
@@ -1980,11 +1982,7 @@ class ZohoImporter
 
         if (! $exists) {
             // The defaults Order::updateName() would use, read now.
-            SequenceService::ensure('sales.order', (int) $this->company->id, [
-                'name'         => 'Sales Order',
-                'prefix'       => 'SO-',
-                'initial_from' => Order::withoutGlobalScopes(),
-            ]);
+            SequenceService::ensure('sales.order', (int) $this->company->id, Order::sequenceDefaults());
         }
     }
 
@@ -2015,7 +2013,7 @@ class ZohoImporter
 
         if (($sequences['quotations']['action'] ?? 'keep') === 'apply' && $this->quotationsEnabled()) {
             $this->advance(
-                SequenceService::ensure('sales.order', (int) $this->company->id, ['name' => 'Sales Order', 'prefix' => 'SO-']),
+                SequenceService::ensure('sales.order', (int) $this->company->id, Order::sequenceDefaults()),
                 $sequences['quotations'],
             );
         }

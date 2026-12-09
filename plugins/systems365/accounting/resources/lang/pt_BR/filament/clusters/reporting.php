@@ -114,6 +114,12 @@ return [
                         'total-label'   => 'Receita total',
                         'empty-message' => 'Nenhuma conta de receita com transações neste período',
                     ],
+                    'cost-of-sales' => [
+                        'title'        => 'CUSTO DAS MERCADORIAS VENDIDAS',
+                        'total-label'  => 'Total do custo das mercadorias vendidas',
+                        'gross-profit' => 'Lucro bruto',
+                        'gross-loss'   => 'Prejuízo bruto',
+                    ],
                     'expenses' => [
                         'title'         => 'DESPESAS',
                         'total-label'   => 'Total de despesas',

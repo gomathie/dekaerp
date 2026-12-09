@@ -6,7 +6,9 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
+use Systems365\Account\Enums\AccountType;
 use Systems365\Account\Enums\MoveState;
+use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Journal;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Services\ExpenseRecorder;
@@ -19,6 +21,8 @@ use Systems365\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pages
 use Systems365\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pages\EditExpense;
 use Systems365\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pages\ListExpenses;
 use Systems365\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource\Pages\ViewExpense;
+use Systems365\Invoice\Filament\Widgets\InvoiceHeadlineWidget;
+use Systems365\Invoice\Filament\Widgets\OverviewCashFlowChart;
 use Systems365\Invoice\Models\Expense;
 use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Support\Support\CompanyStorage;
@@ -330,4 +334,77 @@ it('offers record a cost only to someone who may make both a bill and an expense
     FilamentHelper::actingAs(expensePermissions());
 
     Livewire::test(ListExpenses::class)->assertActionHidden('recordCost');
+});
+
+/**
+ * User, 2026-12-07 (HiTrace, as Zoho Books): the account list is grouped by
+ * kind, cost of goods sold first. In one flat list those accounts were lost
+ * among rent and fuel.
+ */
+it('groups the expense account list, cost of goods sold first', function () {
+    FilamentHelper::actingAs(expensePermissions());
+
+    $costOfSales = Account::factory()->expense()->create([
+        'account_type' => AccountType::EXPENSE_DIRECT_COST,
+        'currency_id'  => AccountHelper::currency()->id,
+    ]);
+
+    $page = Livewire::test(CreateExpense::class)->instance();
+    $options = collect($page->form->getFlatFields())
+        ->first(fn ($field): bool => $field->getName() === 'expense_account_id')
+        ->getOptions();
+
+    expect(array_key_first($options))->toBe(AccountType::EXPENSE_DIRECT_COST->getLabel())
+        ->and($options[AccountType::EXPENSE_DIRECT_COST->getLabel()])->toHaveKey($costOfSales->id)
+        ->and($options[AccountType::EXPENSE->getLabel()])->toHaveKey($this->expenseAccount->id)
+        ->and($options[AccountType::EXPENSE->getLabel()])->not->toHaveKey($costOfSales->id);
+});
+
+/**
+ * HiTrace, 2026-12-07: an expense is paid straight from the bank and has no
+ * payment row, so the Overview read "Money out 0" for a company that records
+ * only expenses. Money out is vendor payments plus posted expenses; a
+ * cancelled (deleted) expense paid nothing.
+ */
+it('counts posted expenses in money out on the overview chart', function () {
+    FilamentHelper::actingAs(expensePermissions());
+
+    screenExpense(['amount' => 84.50]);
+    $deleted = screenExpense(['amount' => 500]);
+    app(ExpenseRecorder::class)->delete($deleted, 'Entered twice');
+
+    $chart = new OverviewCashFlowChart;
+    $chart->pageFilters = ['start_date' => now()->subDays(2)->toDateString(), 'end_date' => now()->toDateString()];
+
+    $data = (fn (): array => $this->getData())->call($chart);
+
+    expect($data['datasets'][1]['data'])->toBe([0.0, 0.0, 84.5]);
+});
+
+/**
+ * The Expenses panel on the Overview (as Zoho Books' "Top expenses"): the
+ * period's total and the accounts that took most of it. Nothing recorded, or
+ * a viewer who may not open Expenses: no panel.
+ */
+it('shows the expenses panel with the top accounts, and none without expenses or access', function () {
+    FilamentHelper::actingAs(expensePermissions());
+
+    $filters = ['start_date' => now()->startOfMonth()->toDateString(), 'end_date' => now()->endOfMonth()->toDateString()];
+
+    expect(app(InvoiceHeadlineWidget::class)->expensesPanel($filters))->toBeNull();
+
+    $other = AccountHelper::account('expense');
+    screenExpense(['amount' => 300]);
+    screenExpense(['amount' => 100, 'expense_account_id' => $other->id]);
+
+    $panel = app(InvoiceHeadlineWidget::class)->expensesPanel($filters);
+
+    expect($panel['breakdown']['items'])->toHaveCount(2)
+        ->and($panel['breakdown']['items'][0]['label'])->toBe($this->expenseAccount->name)
+        ->and($panel['breakdown']['items'][0]['percent'])->toBe(75)
+        ->and($panel['metrics'][0]['value'])->toContain('400');
+
+    FilamentHelper::actingAs([]);
+
+    expect(app(InvoiceHeadlineWidget::class)->expensesPanel($filters))->toBeNull();
 });

@@ -30,6 +30,7 @@ class Sequence extends Model
         'reset_frequency',
         'period_key',
         'company_id',
+        'follows_company_restart',
     ];
 
     protected $casts = [
@@ -38,6 +39,9 @@ class Sequence extends Model
         'step'            => 'integer',
         'reset_frequency' => SequenceResetFrequency::class,
         'period_numbers'  => 'array',
+        // Orders and transfers: restart follows the company's choice
+        // (CompanyNumbering, owner 2026-12-09).
+        'follows_company_restart' => 'boolean',
     ];
 
     public static function autoAssignsCompany(): bool
@@ -76,11 +80,11 @@ class Sequence extends Model
      * becomes the current one.
      *
      * `$highestUsed`, when given, returns the highest number already used
-     * under a prefix (the documents themselves). A number is never handed
+     * under a prefix (the documents themselves; see atLeastUnused()). A number is never handed
      * out at or below it: that covers periods the counters have never seen
      * (a year before this fix) and a next number lowered by hand.
      *
-     * @param  (Closure(string): int)|null  $highestUsed
+     * @param  (Closure(string, ?int): int)|null  $highestUsed
      */
     public function consumeNumber(?CarbonInterface $date = null, ?Closure $highestUsed = null): string
     {
@@ -134,22 +138,77 @@ class Sequence extends Model
             return null;
         }
 
+        $namesYear = str_contains($this->prefix, '%(year)') || str_contains($this->prefix, '%(y)');
+
+        // A counter that never restarts but whose prefix names the year
+        // (SO-%(y) for a company that keeps counting, owner 2026-12-09)
+        // still writes the year into each number, so the numbers already used
+        // under this year's prefix are known and must not be handed out
+        // again. It also keeps a new such sequence from being started from
+        // the digits of an existing number: those are year and counter
+        // together (SO-260412 would have started it at 260413).
         $namesPeriod = match ($this->reset_frequency) {
-            SequenceResetFrequency::YEARLY  => str_contains($this->prefix, '%(year)') || str_contains($this->prefix, '%(y)'),
-            SequenceResetFrequency::MONTHLY => (str_contains($this->prefix, '%(year)') || str_contains($this->prefix, '%(y)')) && str_contains($this->prefix, '%(month)'),
-            default                         => false,
+            SequenceResetFrequency::YEARLY  => $namesYear,
+            SequenceResetFrequency::MONTHLY => $namesYear && str_contains($this->prefix, '%(month)'),
+            SequenceResetFrequency::NEVER   => $namesYear,
         };
 
         return $namesPeriod ? $this->interpolate($this->prefix, $date) : null;
     }
 
+    /**
+     * The earlier layouts of the same period, for a sequence in the modern
+     * layout (`INV-%(y)`, owner decision 2026-12-07): `INV-2026-` (the
+     * default until then) and `INV/2026/` (before the sequences table).
+     * Numbers already issued keep their old layout, so the first modern
+     * number of a year must come after them: INV-2026-00411, then
+     * INV-260412, never INV-260001 again.
+     *
+     * @return list<string>
+     */
+    public function legacyPeriodPrefixesFor(CarbonInterface $date): array
+    {
+        if (
+            $this->reset_frequency !== SequenceResetFrequency::YEARLY
+            || filled($this->suffix)
+            || ! preg_match('/^(.+)-%\(y\)$/', (string) $this->prefix, $matches)
+            || str_contains($matches[1], '%(')
+        ) {
+            return [];
+        }
+
+        $year = $date->format('Y');
+
+        return ["{$matches[1]}-{$year}-", "{$matches[1]}/{$year}/"];
+    }
+
+    /**
+     * `$highestUsed($prefix, $padding)`: with a padding it counts only names
+     * this sequence itself would write (the prefix, then the number padded
+     * that way), with null any number after the prefix.
+     */
     protected function atLeastUnused(int $number, CarbonInterface $date, ?Closure $highestUsed): int
     {
         if (! $highestUsed || ($prefix = $this->periodPrefixFor($date)) === null) {
             return $number;
         }
 
-        return max($number, $highestUsed($prefix) + 1);
+        $highest = $highestUsed($prefix, max(1, $this->padding));
+
+        foreach ($this->legacyPeriodPrefixesFor($date) as $legacyPrefix) {
+            $highest = max($highest, $highestUsed($legacyPrefix, null));
+        }
+
+        return max($number, $highest + 1);
+    }
+
+    /**
+     * The part of a number before its counter, for a document of this date
+     * ("INV-26" of INV-260412).
+     */
+    public function prefixFor(?CarbonInterface $date = null): string
+    {
+        return $this->interpolate($this->prefix, $date ?? now());
     }
 
     public function formatNumber(int $number, ?CarbonInterface $date = null): string

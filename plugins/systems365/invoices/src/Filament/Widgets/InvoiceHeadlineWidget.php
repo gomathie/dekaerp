@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\MoveType;
+use Systems365\Account\Support\RecordedExpenses;
 use Systems365\Invoice\Filament\Clusters\Customers\Resources\InvoiceResource;
 use Systems365\Invoice\Filament\Clusters\Vendors\Resources\BillResource;
+use Systems365\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource;
 use Systems365\Invoice\Filament\Pages\Invoices;
 use Systems365\Invoice\Filament\Widgets\Concerns\HasInvoiceDashboardFilters;
 use Systems365\Invoice\Models\Invoice;
@@ -213,6 +215,79 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
                     'open'    => ['label' => __($lang.'.tab-open'), 'count' => $counts['open']],
                 ],
                 'rows' => $rows,
+            ],
+        ];
+    }
+
+    /**
+     * The Expenses panel on the Overview's All tab (HiTrace, 2026-12-07, as
+     * Zoho Books' "Top expenses"): what was paid out in expenses this period,
+     * against the previous one, and the three accounts that took most of it.
+     * Null when the viewer may not open Expenses, or when neither period has
+     * any, so a company that records none has no empty panel.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>|null
+     */
+    public function expensesPanel(array $filters): ?array
+    {
+        if (! ExpenseResource::canViewAny()) {
+            return null;
+        }
+
+        $this->pageFilters = $filters;
+
+        [$start, $end] = $this->periodRange();
+        [$previousStart, $previousEnd] = $this->previousPeriodRange();
+
+        $byAccount = RecordedExpenses::between($start, $end)
+            ->toBase()
+            ->leftJoin('accounts_accounts', 'accounts_accounts.id', '=', 'accounts_expenses.expense_account_id')
+            ->selectRaw('accounts_accounts.name as name, SUM(accounts_expenses.amount_total_company) as total')
+            ->groupBy('accounts_accounts.name')
+            ->orderByDesc('total')
+            ->get();
+
+        $total = (float) $byAccount->sum('total');
+        $previous = (float) RecordedExpenses::between($previousStart, $previousEnd)->toBase()->sum('accounts_expenses.amount_total_company');
+
+        if ($total <= 0 && $previous <= 0) {
+            return null;
+        }
+
+        [$text, $icon] = $this->statTrend($total, $previous, lowerIsBetter: true, money: true);
+
+        $breakdown = [];
+
+        foreach ($byAccount->take(3) as $row) {
+            $breakdown[] = ['label' => (string) ($row->name ?? __('invoices::filament/pages/overview.board.other')), 'amount' => (float) $row->total];
+        }
+
+        $rest = (float) $byAccount->slice(3)->sum('total');
+
+        if ($rest > 0) {
+            $breakdown[] = ['label' => __('invoices::filament/pages/overview.board.other'), 'amount' => $rest];
+        }
+
+        foreach ($breakdown as &$item) {
+            $item['percent'] = $total > 0 ? (int) round($item['amount'] / $total * 100) : 0;
+            $item['value'] = DashboardCurrency::displayMoney($item['amount'], $filters);
+        }
+
+        unset($item);
+
+        return [
+            'label'   => __('invoices::filament/pages/overview.board.expenses'),
+            'url'     => ExpenseResource::getUrl('index'),
+            'metrics' => [[
+                'label' => __('invoices::filament/pages/overview.board.expenses-paid'),
+                'value' => DashboardCurrency::displayMoney($total, $filters),
+                'trend' => ['text' => $text, 'direction' => str_contains($icon, 'down') ? 'down' : (str_contains($icon, 'up') ? 'up' : 'flat')],
+                'viz'   => null,
+            ]],
+            'breakdown' => [
+                'label' => __('invoices::filament/pages/overview.board.top-expenses'),
+                'items' => $breakdown,
             ],
         ];
     }

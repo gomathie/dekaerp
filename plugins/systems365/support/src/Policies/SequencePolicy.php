@@ -75,6 +75,17 @@ class SequencePolicy
         return $this->mayManage($user, 'update_support_sequence', $this->companyOf($sequence));
     }
 
+    /**
+     * Choosing whether a company's orders and transfers restart each January
+     * (owner, 2026-12-09). It changes that company's sequences, so it is the
+     * same right as changing them: the company's own numbering permission,
+     * with membership, or installation staff. Never a shared choice.
+     */
+    public function chooseRestartIn(User $user, ?int $companyId): bool
+    {
+        return $companyId !== null && $this->mayManage($user, 'update_support_sequence', $companyId);
+    }
+
     public function delete(User $user, Sequence $sequence): bool
     {
         return $this->mayManage($user, 'delete_support_sequence', $this->companyOf($sequence));

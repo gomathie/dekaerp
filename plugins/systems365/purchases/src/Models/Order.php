@@ -251,11 +251,23 @@ class Order extends Model
             return;
         }
 
-        $this->name = SequenceService::next('purchases.order', $this->company_id, [
-            'name'         => 'Purchase Order',
-            'prefix'       => 'PO-',
+        $this->name = SequenceService::next('purchases.order', $this->company_id, static::sequenceDefaults());
+    }
+
+    /**
+     * The one description of the purchase order counter, for every place
+     * that makes it (the seeder, material requests). PO-260012 (owner,
+     * 2026-12-07); PO-00012 until then.
+     *
+     * @return array<string, mixed>
+     */
+    public static function sequenceDefaults(): array
+    {
+        return [
+            'name' => 'Purchase Order',
+            ...SequenceService::modernFormat('PO', followsCompanyRestart: true),
             'initial_from' => static::withoutGlobalScopes(),
-        ]);
+        ];
     }
 
     protected static function newFactory(): OrderFactory

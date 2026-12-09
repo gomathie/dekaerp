@@ -84,29 +84,6 @@
                                 "type": "Filament\\Schemas\\Components\\Section",
                                 "children": [
                                     {
-                                        "type": "Filament\\Schemas\\Components\\Actions",
-                                        "children": [
-                                            {
-                                                "type": "Filament\\Actions\\Action",
-                                                "name": "changeBaseCurrency"
-                                            }
-                                        ]
-                                    }
-                                ]
-                            },
-                            {
-                                "type": "Filament\\Schemas\\Components\\Section",
-                                "children": [
-                                    {
-                                        "type": "Filament\\Forms\\Components\\Toggle",
-                                        "name": "ask_sale_currency"
-                                    }
-                                ]
-                            },
-                            {
-                                "type": "Filament\\Schemas\\Components\\Section",
-                                "children": [
-                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "onboarding_price_id"
                                     }
@@ -193,6 +170,38 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\CheckboxList",
                                         "name": "company_modules"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "Filament\\Schemas\\Components\\Section",
+                                "children": [
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Actions",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "changeBaseCurrency"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "Filament\\Schemas\\Components\\Section",
+                                "children": [
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "ask_sale_currency"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "Filament\\Schemas\\Components\\Section",
+                                "children": [
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Select",
+                                        "name": "goods_cost_account_id"
                                     }
                                 ]
                             }
@@ -1016,6 +1025,25 @@
                                                 "children": [
                                                     {
                                                         "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\CustomerMessage\\Filament\\Resources\\MessageResource"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "Filament\\Schemas\\Components\\Section",
+                                "children": [
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Grid",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
                                                         "name": "Systems365\\Employee\\Filament\\Clusters\\Configurations\\Resources\\ActivityPlanResource"
                                                     }
                                                 ]
@@ -1270,6 +1298,24 @@
                                                 "children": [
                                                     {
                                                         "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Inventory\\Filament\\Clusters\\Operations\\Resources\\MaterialRequestResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Inventory\\Filament\\Clusters\\Operations\\Resources\\PickBatchResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
                                                         "name": "Systems365\\Inventory\\Filament\\Clusters\\Operations\\Resources\\QuantityResource"
                                                     }
                                                 ]
@@ -1298,6 +1344,15 @@
                                                     {
                                                         "type": "Filament\\Forms\\Components\\CheckboxList",
                                                         "name": "Systems365\\Inventory\\Filament\\Clusters\\Operations\\Resources\\ScrapResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Inventory\\Filament\\Clusters\\Operations\\Resources\\StockCountResource"
                                                     }
                                                 ]
                                             },
@@ -2757,6 +2812,20 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\CheckboxList",
                                                 "name": "Accounting_pages_tab"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "Filament\\Schemas\\Components\\Section",
+                                "children": [
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Grid",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                "name": "CustomerMessage_pages_tab"
                                             }
                                         ]
                                     }

@@ -15,6 +15,7 @@ When work on one begins, mark its status "in progress" here and in the plan.
 | 7 | [CRM](07-crm-plan.md) | Phased port of upstream's core (leads, pipeline, teams, won/lost, quotation link) | Decisions accepted 2026-11-11. Waits for upstream CRM to be stable |
 | 8 | [Point of Sale](08-pos-extraction-plan.md) | Point of Sale from upstream | Planning only; first-version scope decided 2026-11-11. Least needed (user, 2026-11-13). Counter sales are partly covered in production (since 2026-11-22): "New direct sale" (walk-in customer, paid now, order and delivery in one save) and a printed receipt |
 | 9 | [Payroll](09-payroll.md) | Multi-country payroll (Ghana, Zambia; Congo pending) | Planning only; all decisions made (DP-13 to DP-18 settled 2026-11-11). Needed by the pilots but the largest plan |
+| 10 | [Zoho Books sync](10-zoho-books-sync-plan.md) | What is confirmed, changed or deleted in DEKA appears in the company's Zoho Books (one way): customers, invoices, payments received, expenses | **In progress** (user, 2026-12-07, for HiTrace's parallel run; last in number, first in work). Plan and mockup done; ZS-1 next. Go-live needs a Zoho API client from the user |
 
 Renumbered 2026-12-06: the rebrand (#2) shipped in v1.19.0 and moved to
 `docs/completed/rebrand-namespace-plan.md`; every later plan moved up one.

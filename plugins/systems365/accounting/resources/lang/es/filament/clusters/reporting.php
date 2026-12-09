@@ -114,6 +114,12 @@ return [
                         'total-label'   => 'Total ingresos',
                         'empty-message' => 'No hay cuentas de ingresos con transacciones en este período',
                     ],
+                    'cost-of-sales' => [
+                        'title'        => 'COSTE DE LOS BIENES VENDIDOS',
+                        'total-label'  => 'Total coste de los bienes vendidos',
+                        'gross-profit' => 'Beneficio bruto',
+                        'gross-loss'   => 'Pérdida bruta',
+                    ],
                     'expenses' => [
                         'title'         => 'GASTOS',
                         'total-label'   => 'Total gastos',

@@ -49,7 +49,10 @@ it('derives attendance ownership from its employee rather than the active compan
     $employeeCompany = AttendanceHelper::company();
     $activeCompany = AttendanceHelper::company();
 
-    CompanyHelper::actingAsCompanyUser($activeCompany);
+    // A member of both companies, working in the active one. As a member of
+    // the active company only, UF-025 refused the employee write in the
+    // other company before the ownership rule could be tested.
+    CompanyHelper::actingAsCompanyUser([$activeCompany, $employeeCompany], [], [$activeCompany->id]);
 
     $employee = AttendanceHelper::employee($employeeCompany);
 

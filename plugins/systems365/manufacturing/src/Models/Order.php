@@ -439,8 +439,9 @@ class Order extends Model
         }
 
         $this->name = SequenceService::next('manufacturing.order', $this->company_id, [
-            'name'         => 'Manufacturing Order',
-            'prefix'       => 'MO-',
+            'name' => 'Manufacturing Order',
+            // MO-260012 (owner, 2026-12-07); MO-00012 until then.
+            ...SequenceService::modernFormat('MO', followsCompanyRestart: true),
             'initial_from' => static::withoutGlobalScopes(),
         ]);
     }

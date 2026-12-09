@@ -87,6 +87,14 @@ docker exec dekaerp-pgsql-1 psql -U sail -d postgres -c "DROP DATABASE aureuserp
 docker exec dekaerp-pgsql-1 psql -U sail -d postgres -c "CREATE DATABASE aureuserp_testing OWNER sail;"
 ```
 
+*Since 2026-12-06* `tests/TestCase.php` empties the test database itself
+before the first application of each run (local PostgreSQL databases whose
+name contains `_testing` only), so a reused or interrupted database usually
+needs no manual reset. Before this, a database left by another suite made
+plugins boot whose tables `migrate:fresh` then removed, and tests failed with
+`Undefined table` (for example `accounts_company_settings`). Keep the manual
+reset for a run that is still connected or a database you cannot drop.
+
 ## Speed
 
 Each test re-runs `migrate:fresh` and the installer, so a six-test file takes

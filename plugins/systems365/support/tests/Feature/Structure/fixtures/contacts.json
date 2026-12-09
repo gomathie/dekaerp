@@ -983,6 +983,19 @@
                         "children": [
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_opt_out"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_history"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "logistics_recent_shipments"
                             },
                             {
@@ -1159,6 +1172,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }

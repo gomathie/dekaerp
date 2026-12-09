@@ -21,18 +21,20 @@ beforeEach(function () {
 it('numbers shipments and trips per company, each starting at one', function () {
     $a = LogisticsHelper::enable(LogisticsHelper::company());
     $b = LogisticsHelper::enable(LogisticsHelper::company());
-    $year = now()->format('Y');
+    $year = now()->format('y');
 
     $a1 = LogisticsHelper::shipment($a);
     $a2 = LogisticsHelper::shipment($a);
     $b1 = LogisticsHelper::shipment($b);
 
     // Hyphenated since 2026-10-21: a document number travels into filenames,
-    // URLs and barcodes, and a slash is invalid in all three.
-    expect($a1->name)->toBe("SHP-{$year}-00001")
-        ->and($a2->name)->toBe("SHP-{$year}-00002")
-        ->and($b1->name)->toBe("SHP-{$year}-00001")
-        ->and(Trip::factory()->create(['company_id' => $a->id])->name)->toBe("TRP-{$year}-00001");
+    // URLs and barcodes, and a slash is invalid in all three. Since 2026-12-07
+    // (owner: "INV-260411 where the 26 is the year") the year has two digits
+    // and the counter follows it directly: SHP-260001, no longer SHP-2026-00001.
+    expect($a1->name)->toBe("SHP-{$year}0001")
+        ->and($a2->name)->toBe("SHP-{$year}0002")
+        ->and($b1->name)->toBe("SHP-{$year}0001")
+        ->and(Trip::factory()->create(['company_id' => $a->id])->name)->toBe("TRP-{$year}0001");
 });
 
 it('gives child records the company of their shipment, not the session company', function () {

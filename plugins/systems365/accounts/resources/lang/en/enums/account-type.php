@@ -44,7 +44,7 @@ return [
         'options' => [
             'expense'      => 'Expenses',
             'depreciation' => 'Depreciation',
-            'direct-cost'  => 'Cost of Revenue',
+            'direct-cost'  => 'Cost of Goods Sold',
         ],
     ],
 

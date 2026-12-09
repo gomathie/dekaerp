@@ -61,9 +61,13 @@ class RoleTemplateProvisioner
             'payroll'    => self::STANDARD, 'employee' => self::VIEW, 'time_off' => self::VIEW,
             'attendance' => self::VIEW, 'timesheet' => self::VIEW,
         ],
+        // Messages to customers are part of Contacts (user, 2026-12-07), so
+        // the role that works with customers may write and send them. An
+        // existing Sales Manager role got them once, from customer-messages
+        // migration 2026_12_07_000001.
         'Sales Manager' => [
             'sale'    => self::FULL, 'contact' => self::STANDARD, 'partner' => self::STANDARD,
-            'product' => self::VIEW, 'invoice' => self::VIEW,
+            'product' => self::VIEW, 'invoice' => self::VIEW, 'customer_message' => self::STANDARD,
         ],
         'Inventory Manager' => ['inventory' => self::FULL, 'product' => self::STANDARD, 'purchase' => self::VIEW],
         'Logistics Manager' => ['logistics' => self::FULL, 'contact' => self::VIEW, 'partner' => self::VIEW],

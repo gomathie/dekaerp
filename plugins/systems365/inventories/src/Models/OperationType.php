@@ -20,6 +20,7 @@ use Systems365\Inventory\Enums\OperationType as OperationTypeEnum;
 use Systems365\Inventory\Enums\ReservationMethod;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
+use Systems365\Support\Models\CompanyNumbering;
 use Systems365\Support\Models\Scopes\CompanyScope;
 use Systems365\Support\Models\Sequence;
 use Systems365\Support\Services\SequenceService;
@@ -150,10 +151,9 @@ class OperationType extends Model implements Sortable
         $warehouse = $this->warehouse;
 
         return [
-            'name'   => $warehouse ? "{$this->name} ({$warehouse->code})" : $this->name,
-            'prefix' => $warehouse
-                ? $warehouse->code.'/'.$this->sequence_code.'/'
-                : $this->sequence_code.'/',
+            'name' => $warehouse ? "{$this->name} ({$warehouse->code})" : $this->name,
+            // WH-IN-260012 (owner, 2026-12-07); WH/IN/00012 until then.
+            ...SequenceService::modernFormat(($warehouse ? $warehouse->code.'-' : '').$this->sequence_code, followsCompanyRestart: true),
             'initial_from' => Operation::withoutGlobalScopes()->where('operation_type_id', $this->id),
         ];
     }
@@ -179,9 +179,19 @@ class OperationType extends Model implements Sortable
             ->where('scope_type', $this->getMorphClass())
             ->where('scope_id', $this->id)
             ->get()
+            // The prefix always followed the type's codes here. It now comes
+            // with its padding and yearly restart: the modern prefix ends in
+            // the year, and on an old row (five digits, never restarting) it
+            // would write WH-IN-2600013 and never start a year at 1.
+            // The restart is the company's choice (owner, 2026-12-09:
+            // restart each January by default, or keep counting); saving
+            // the type must not undo a company that chose to keep counting.
             ->each(fn (Sequence $sequence) => $sequence->update([
-                'name'   => $defaults['name'],
-                'prefix' => $defaults['prefix'],
+                'name'                    => $defaults['name'],
+                'prefix'                  => $defaults['prefix'],
+                'padding'                 => $defaults['padding'],
+                'reset_frequency'         => CompanyNumbering::restartFor($sequence->company_id === null ? null : (int) $sequence->company_id),
+                ...(Schema::hasColumn('sequences', 'follows_company_restart') ? ['follows_company_restart' => true] : []),
             ]));
     }
 

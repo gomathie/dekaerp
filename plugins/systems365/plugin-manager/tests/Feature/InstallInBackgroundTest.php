@@ -116,6 +116,13 @@ it('tells the user to switch on a plugin that has its own per-company switch', f
         ->toContain($nextStep);
 });
 
-it('lists attendance and logistics as switched on per company', function (): void {
+/**
+ * Changed on purpose, 2026-12-07 (user: customer messages merged into
+ * Contacts, every company). This test used to expect customer-messages in
+ * the list (2026-12-05: its own per-company switch, off by default). It is
+ * no longer a module and has no switch, so it must not be named as a next
+ * step after an install.
+ */
+it('lists attendance and logistics, and no longer customer messages, as switched on per company', function (): void {
     expect(config('plugin-manager.switched_on_per_company'))->toBe(['attendances', 'logistics']);
 });

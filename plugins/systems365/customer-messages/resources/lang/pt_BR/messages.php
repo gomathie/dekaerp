@@ -157,9 +157,6 @@ return [
         'title'                => 'Mensagens para clientes',
         'subheading'           => 'Para :company',
         'status'               => 'Situação',
-        'off-explanation'      => 'As mensagens estão desligadas para esta empresa. Ligue-as para enviar SMS e e-mails aos clientes.',
-        'on'                   => 'Ligadas',
-        'off'                  => 'Desligadas',
         'sms-provider'         => 'Conta de SMS',
         'sms-provider-ready'   => 'Pronta (:provider)',
         'sms-provider-missing' => 'Não configurada. O e-mail funciona; o SMS precisa da conta de SMS da própria empresa (Empresas → E-mail e SMS).',
@@ -168,12 +165,6 @@ return [
         'sms-footer-help'      => 'Por exemplo como parar as mensagens: "Para parar, ligue para 024 000 0000". Os clientes não podem responder STOP a um nome de remetente.',
         'save'                 => 'Salvar',
         'saved'                => 'Salvo',
-        'enable'               => 'Ligar',
-        'enable-description'   => 'A equipe com permissão poderá enviar SMS e e-mails aos clientes desta empresa.',
-        'enabled'              => 'As mensagens para clientes estão ligadas',
-        'disable'              => 'Desligar',
-        'disable-description'  => 'As mensagens agendadas param até que as mensagens sejam ligadas de novo.',
-        'disabled'             => 'As mensagens para clientes estão desligadas',
     ],
 
     'contact' => [
@@ -191,5 +182,7 @@ return [
         'receives'          => 'Recebe mensagens',
         'history'           => 'Últimas mensagens',
         'empty'             => 'Nenhuma mensagem enviada ainda.',
+        'bulk-refused'      => 'Não é possível enviar uma mesma mensagem a estes contatos',
+        'bulk-refused-body' => 'Marque apenas contatos da empresa em que você está trabalhando, e nenhum excluído.',
     ],
 ];

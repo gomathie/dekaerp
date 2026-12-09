@@ -10,6 +10,30 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.20.0 — 2026-12-10
+
+### Features
+
+- **Messages to customers are now part of Contacts, for every company.** Send an SMS or an email to one customer or to many, now or at a time you choose. Nothing to install and nothing to switch on: open Contacts and you will find Messages in the menu. SMS still goes through your company's own SMS account; email works straight away.
+- **Zoho Books copy, kept up to date.** If you still keep your books in Zoho Books as well, connect it once under Settings › Zoho Books. From then on every invoice you confirm, change, cancel or delete in DEKA, every payment you receive and every expense you record is copied to Zoho by itself, under the same number. Anything Zoho refuses is listed with the reason and a Retry button, and each invoice shows whether it is in Zoho Books.
+- **Send a message from the Contacts list.** Tick the contacts you want, choose Send message, and the new message opens with them already filled in.
+
+### Improvements
+
+- **Message settings are simpler.** The on/off switch is gone. The page keeps the line added to every SMS and shows whether your SMS account is ready.
+- **Shorter document numbers.** New invoices, bills, payments, expenses, quotations, purchase orders, transfers and every other document are numbered like INV-260412: the letters, the year (26), then the number. Your numbering carries on where it was, so INV-2026-00411 is followed by INV-260412. Documents you already have keep their numbers. If you set up your own numbering under Settings, it stays as you set it.
+- **Order numbers: restart each January, or keep counting.** Quotations, sales and purchase orders, transfers, scrap and manufacturing orders start again at 0001 each January (SO-270001). If you would rather keep counting (SO-260412, then SO-270413), choose it under Settings › Sequences › Order numbering. Invoices, bills and payments still start again each year.
+- **Profit & Loss shows gross profit.** Cost of goods sold now has its own section under revenue, with Gross Profit below it, then your other expenses and Net Profit. Net Profit is the same as before. If you use no cost of goods sold account, the report looks as it did.
+- **Expenses: accounts are grouped.** The account list on a new expense shows Cost of Goods Sold accounts first, then Expenses, so the cost of what you sell is easy to pick.
+- **Choose your cost of goods sold account.** On the company page you can pick the account used for goods bought on a bill when the product has none. Leave it empty and DEKA uses the first one in your chart, as before.
+- **Overview: money out now counts your expenses.** Expenses paid from a bank, cash or Mobile Money account are added to vendor payments, so "Money out" shows what really left.
+- **Overview: a new Expenses panel.** See what you paid out in expenses for the period, how it compares with the period before, and the three accounts that took the most.
+- **Overview: cash at bank is easier to read.** Each account shows one amount. The longer line with two amounts is kept only for an account in another currency.
+
+### Fixes
+
+- **Overview amounts are no longer cut off.** Long amounts such as "GHS 18,632.00" now show in full instead of ending in "...".
+
 # CHANGELOG — v1.19.0 — 2026-12-06
 
 ### Improvements

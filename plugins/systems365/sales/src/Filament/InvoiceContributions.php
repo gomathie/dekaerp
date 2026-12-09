@@ -22,7 +22,9 @@ use Systems365\PluginManager\Package;
 use Systems365\Product\Models\Product;
 use Systems365\Sale\Enums\OrderState;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\OrderResource;
+use Systems365\Sale\Models\BooksSyncItem;
 use Systems365\Sale\Models\Order;
+use Systems365\Sale\Services\BooksSync\BooksSync;
 use Systems365\Sale\Services\DeletedInvoiceOrders;
 use Systems365\Sale\Services\OrderFromInvoice;
 use Systems365\Sale\Services\ProcurementRequester;
@@ -69,6 +71,7 @@ class InvoiceContributions
             static::linkedOrderEntry(),
             static::deliveryEntry(),
             static::markDeliveredActions(),
+            static::booksSyncEntry(),
         ] : []);
 
         // The delete confirmation of a customer invoice (production,
@@ -196,6 +199,29 @@ class InvoiceContributions
             })
             ->visible(fn (Get $get, ?Move $record, $livewire): bool => (bool) $get('create_sale_order') && static::mayRequest($record, $livewire) && static::sellsGoods($get, $record))
             ->disabled(fn (?Move $record): bool => $record !== null && $record->state !== MoveState::DRAFT);
+    }
+
+    /**
+     * Whether this customer invoice is in the company's Zoho Books (ZS-5).
+     * Shown only while the invoice's company is connected; Zoho's reason
+     * for a refusal only to whoever may manage that connection.
+     */
+    protected static function booksSyncEntry(): TextEntry
+    {
+        $status = fn (Move $record): ?string => $record->move_type === MoveType::OUT_INVOICE
+            ? app(BooksSync::class)->recordStatus(
+                (int) $record->company_id,
+                BooksSyncItem::INVOICE,
+                (int) $record->getKey(),
+                app(BooksSync::class)->mayManage(auth()->user(), (int) $record->company_id),
+            )
+            : null;
+
+        return TextEntry::make('books_sync_status')
+            ->label(__('sales::filament/pages/books-sync.record.label'))
+            ->icon('heroicon-o-arrow-path-rounded-square')
+            ->state($status)
+            ->visible(fn (Move $record): bool => $status($record) !== null);
     }
 
     protected static function linkedOrderEntry(): TextEntry

@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
+use Systems365\Account\Enums\AccountType;
+use Systems365\Account\Models\Account;
 use Systems365\Accounting\Filament\Clusters\Reporting\Pages\ProfitLoss;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
@@ -126,4 +128,63 @@ it('drops revenue when filtering on an unrelated journal', function () {
     ]);
 
     expect((float) $data['sections'][0]['total'])->toBe(0.0);
+});
+
+/**
+ * Put a posted bill's product line on the given account. The helper's bill
+ * line carries a goods product, which books to the company's cost of goods
+ * sold account whatever account the test names (user decision 2026-12-01),
+ * so a test that needs a plain expense sets the account on the posted line.
+ */
+function billOnAccount(string $date, float $amount, Account $account, $partner): void
+{
+    $bill = ReportHelper::postedBill($date, 1, $amount, $account, $partner);
+
+    DB::table('accounts_account_move_lines')
+        ->where('move_id', $bill->id)
+        ->where('display_type', 'product')
+        ->update(['account_id' => $account->id]);
+}
+
+/**
+ * User, 2026-12-07 (HiTrace, as Zoho Books): cost of goods sold stands in its
+ * own section with gross profit under it, and the other expenses follow. Net
+ * profit is unchanged. A company that used no cost-of-sales account keeps the
+ * two sections it had.
+ */
+it('shows cost of goods sold apart from expenses, with gross profit under it', function () {
+    $costOfSales = Account::factory()->expense()->create([
+        'account_type' => AccountType::EXPENSE_DIRECT_COST,
+        'currency_id'  => AccountHelper::currency()->id,
+    ]);
+
+    ReportHelper::postedSale('2026-03-10', 2, 100, $this->income, $this->partner);
+    billOnAccount('2026-03-11', 80, $costOfSales, $this->partner);
+    billOnAccount('2026-03-12', 60, $this->expense, $this->partner);
+
+    $data = ReportHelper::data(ProfitLoss::class, 'profitLossData', ['date_range' => '2026-03-01 - 2026-03-31']);
+
+    expect($data['sections'])->toHaveCount(3)
+        ->and($data['sections'][1]['title'])->toBe('COST OF GOODS SOLD')
+        ->and((float) $data['sections'][1]['total'])->toBe(80.0)
+        ->and($data['sections'][1]['subtotal']['label'])->toBe('Gross Profit')
+        ->and((float) $data['sections'][1]['subtotal']['amount'])->toBe(120.0)
+        ->and(collect($data['sections'][2]['accounts'])->pluck('id')->all())->toBe([$this->expense->id])
+        ->and((float) $data['sections'][2]['total'])->toBe(60.0)
+        ->and((float) $data['net_income'])->toBe(60.0);
+
+    Livewire::test(ProfitLoss::class)
+        ->set('data.date_range', '2026-03-01 - 2026-03-31')
+        ->call('showReport')
+        ->assertSee('Gross Profit');
+});
+
+it('keeps two sections and no gross profit line when no cost of goods sold account was used', function () {
+    ReportHelper::postedSale('2026-03-10', 2, 100, $this->income, $this->partner);
+    billOnAccount('2026-03-12', 60, $this->expense, $this->partner);
+
+    $data = ReportHelper::data(ProfitLoss::class, 'profitLossData', ['date_range' => '2026-03-01 - 2026-03-31']);
+
+    expect($data['sections'])->toHaveCount(2)
+        ->and(collect($data['sections'])->contains(fn (array $section): bool => isset($section['subtotal'])))->toBeFalse();
 });

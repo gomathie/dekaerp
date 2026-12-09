@@ -1212,6 +1212,15 @@
                         "type": "Filament\\Schemas\\Components\\Section",
                         "children": [
                             {
+                                "type": "Filament\\Forms\\Components\\Select",
+                                "name": "cost_method"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Section",
+                        "children": [
+                            {
                                 "type": "Filament\\Schemas\\Components\\Fieldset",
                                 "children": [
                                     {
@@ -1247,6 +1256,15 @@
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "parent_path"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Section",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "cost_method"
                             }
                         ]
                     },
@@ -3669,6 +3687,191 @@
             "headerActions": []
         }
     },
+    "Systems365\\Inventory\\Filament\\Clusters\\Operations\\Resources\\MaterialRequestResource": {
+        "model": "Systems365\\Inventory\\Models\\MaterialRequest",
+        "form": [
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "warehouse_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "location_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "needed_on"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Textarea",
+                        "name": "note"
+                    }
+                ]
+            },
+            {
+                "type": "Systems365\\Support\\Filament\\Forms\\Components\\Repeater",
+                "name": "lines",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "product_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "quantity"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "description"
+                    }
+                ]
+            }
+        ],
+        "infolist": [
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "state"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "warehouse.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "location.full_name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "needed_on"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "requester.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "decider.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "operation.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "purchase_order_id"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "refusal_reason"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "unordered_reason"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "note"
+                    }
+                ]
+            },
+            {
+                "type": "Filament\\Infolists\\Components\\RepeatableEntry",
+                "name": "lines",
+                "children": [
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "product.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "quantity"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "transfer_quantity"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "purchase_quantity"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "description"
+                    }
+                ]
+            }
+        ],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "name",
+                    "sortable": true,
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "state",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "warehouse.name"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "location.name"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "requester.name"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "needed_on",
+                    "sortable": true
+                }
+            ],
+            "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "state"
+                },
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "warehouse_id"
+                },
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "location_id"
+                },
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "requested_by"
+                }
+            ],
+            "groups": [],
+            "defaultSort": null,
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\ViewAction",
+                    "name": "view"
+                }
+            ],
+            "toolbarActions": [],
+            "headerActions": []
+        }
+    },
     "Systems365\\Inventory\\Filament\\Clusters\\Operations\\Resources\\OperationResource": {
         "model": "Systems365\\Inventory\\Models\\Operation",
         "form": [
@@ -3924,6 +4127,123 @@
         ],
         "table": null
     },
+    "Systems365\\Inventory\\Filament\\Clusters\\Operations\\Resources\\PickBatchResource": {
+        "model": "Systems365\\Inventory\\Models\\PickBatch",
+        "form": [
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "warehouse_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "user_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DateTimePicker",
+                        "name": "scheduled_at"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Textarea",
+                        "name": "note"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "operations"
+                    }
+                ]
+            }
+        ],
+        "infolist": [
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "state"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "warehouse.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "picker.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "scheduled_at"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "note"
+                    }
+                ]
+            },
+            {
+                "type": "Filament\\Infolists\\Components\\ViewEntry",
+                "name": "pick_list"
+            }
+        ],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "name",
+                    "sortable": true,
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "state",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "warehouse.name"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "picker.name"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "scheduled_at",
+                    "sortable": true
+                }
+            ],
+            "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "state"
+                },
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "warehouse_id"
+                },
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "user_id"
+                }
+            ],
+            "groups": [],
+            "defaultSort": null,
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\ViewAction",
+                    "name": "view"
+                }
+            ],
+            "toolbarActions": [],
+            "headerActions": []
+        }
+    },
     "Systems365\\Inventory\\Filament\\Clusters\\Operations\\Resources\\QuantityResource": {
         "model": "Systems365\\Inventory\\Models\\ProductQuantity",
         "form": [
@@ -3946,6 +4266,10 @@
             {
                 "type": "Filament\\Forms\\Components\\TextInput",
                 "name": "counted_quantity"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Toggle",
+                "name": "apply_now"
             },
             {
                 "type": "Filament\\Forms\\Components\\DatePicker",
@@ -4764,6 +5088,124 @@
             "headerActions": []
         }
     },
+    "Systems365\\Inventory\\Filament\\Clusters\\Operations\\Resources\\StockCountResource": {
+        "model": "Systems365\\Inventory\\Models\\StockCount",
+        "form": [
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "location_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "counter_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "scheduled_at"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Textarea",
+                        "name": "note"
+                    }
+                ]
+            }
+        ],
+        "infolist": [
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "state"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "kind"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "location.full_name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "counter.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "scheduled_at"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "appliedBy.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "applied_at"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "note"
+                    }
+                ]
+            }
+        ],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "name",
+                    "sortable": true,
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "location.full_name",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "counter.name"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "scheduled_at",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "lines_count"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "state",
+                    "sortable": true
+                }
+            ],
+            "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "state"
+                }
+            ],
+            "groups": [],
+            "defaultSort": "id",
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\ViewAction",
+                    "name": "view"
+                }
+            ],
+            "toolbarActions": [],
+            "headerActions": []
+        }
+    },
     "Systems365\\Inventory\\Filament\\Clusters\\Products\\Resources\\LotResource": {
         "model": "Systems365\\Inventory\\Models\\Lot",
         "form": [
@@ -4794,6 +5236,27 @@
                                 "name": "description"
                             }
                         ]
+                    }
+                ]
+            },
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "expiration_date"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "use_date"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "removal_date"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "alert_date"
                     }
                 ]
             },
@@ -4893,6 +5356,17 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "total_quantity",
                     "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "expiration_date",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "removal_date",
+                    "sortable": true,
+                    "toggleable": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",

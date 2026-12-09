@@ -19,6 +19,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Systems365\Account\Enums\AccountType;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Expense;
 use Systems365\Account\Models\Tax;
@@ -73,12 +74,7 @@ class ExpenseForm
                                     ->helperText(__(self::LANG.'.hints.currency')),
                                 Select::make('expense_account_id')
                                     ->label(__(self::LANG.'.fields.expense-account'))
-                                    ->options(fn (?Model $record): array => static::recorder()
-                                        ->accountsQuery(static::companyId($record))
-                                        ->orderBy('code')
-                                        ->get()
-                                        ->mapWithKeys(fn (Account $account): array => [$account->id => trim($account->code.' '.$account->name)])
-                                        ->all())
+                                    ->options(fn (?Model $record): array => static::accountOptions($record))
                                     ->default(fn (): ?int => static::recorder()->lastUsedAccountId(static::companyId(null)))
                                     ->searchable()
                                     ->required()
@@ -277,6 +273,32 @@ class ExpenseForm
      *
      * @return array<int, string>
      */
+    /**
+     * The company's expense accounts grouped by kind, cost of goods sold
+     * first (user, 2026-12-07, HiTrace: in one flat list the cost-of-sales
+     * accounts were lost among rent and fuel; Zoho Books groups them).
+     *
+     * @return array<string, array<int, string>>
+     */
+    protected static function accountOptions(?Model $record): array
+    {
+        $accounts = static::recorder()
+            ->accountsQuery(static::companyId($record))
+            ->orderBy('code')
+            ->get()
+            ->groupBy(fn (Account $account): string => $account->account_type->value);
+
+        $options = [];
+
+        foreach ([AccountType::EXPENSE_DIRECT_COST, AccountType::EXPENSE, AccountType::EXPENSE_DEPRECIATION] as $type) {
+            foreach ($accounts->get($type->value, []) as $account) {
+                $options[$type->getLabel()][$account->id] = trim($account->code.' '.$account->name);
+            }
+        }
+
+        return $options;
+    }
+
     protected static function journalOptions(?Model $record): array
     {
         $companyId = static::companyId($record);

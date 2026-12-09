@@ -3,16 +3,20 @@
 namespace Systems365\CustomerMessage\Filament;
 
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\HtmlString;
+use Systems365\CustomerMessage\Enums\Audience;
 use Systems365\CustomerMessage\Filament\Resources\MessageResource;
 use Systems365\CustomerMessage\Models\Message;
 use Systems365\CustomerMessage\Models\Recipient;
+use Systems365\CustomerMessage\Services\MessageAudience;
 use Systems365\CustomerMessage\Services\OptOuts;
 use Systems365\CustomerMessage\Support\CustomerMessageAccess;
 use Systems365\Partner\Filament\Resources\PartnerResource\Support\PartnerSchemaRegistry;
@@ -20,14 +24,19 @@ use Systems365\Partner\Models\Partner;
 
 /**
  * On a contact's page: "Send message", "Stop messages" / "Allow messages",
- * and a Messages tab with what was sent. Contributed through the registry;
- * the contacts plugin is not edited and never references this one.
+ * and a Messages tab with what was sent. On the Contacts list: "Send
+ * message" for the contacts ticked (user, 2026-12-07: messages are part of
+ * Contacts). Contributed through the registry; the contacts plugin is not
+ * edited and never references this one.
  *
  * Icon buttons with a tooltip (user, 2026-12-05: keep the page clean).
  */
 class PartnerContributions
 {
     public const LANG = 'customer-messages::messages.contact';
+
+    /** Where the contacts ticked on the list wait for the new-message form. */
+    public const PICKED_SESSION_KEY = 'customer-messages.picked';
 
     /** packageBooted() runs again and the registry is static. */
     protected static bool $registered = false;
@@ -47,6 +56,110 @@ class PartnerContributions
         ]);
 
         PartnerSchemaRegistry::infolist('tabs.append', fn (): array => [static::tab()]);
+
+        PartnerSchemaRegistry::table('bulkActions', fn (): array => [static::bulkSendAction()]);
+    }
+
+    /**
+     * Keeps the contacts ticked on the list for the new-message form, and
+     * says whether they were accepted.
+     *
+     * Checked on the server, whatever the list showed: the sender must be
+     * allowed to write messages in the current company, and every id must
+     * be one MessageAudience would send to from that company (its own
+     * contacts and shared ones). One foreign, deleted or unknown id refuses
+     * the whole selection; dropping it silently would send to fewer people
+     * than were ticked. In "All companies" mode a Super Admin can tick
+     * another client's contact, which is exactly what this refuses.
+     *
+     * The ids wait in the session, not in the link: a selection of
+     * hundreds does not fit in a URL, and a link could be edited.
+     *
+     * @param  array<int, mixed>  $partnerIds
+     */
+    public static function pickForMessage(array $partnerIds): bool
+    {
+        $companyId = CustomerMessageAccess::currentCompanyId();
+
+        if (! CustomerMessageAccess::allows(auth()->user(), $companyId, 'create')) {
+            return false;
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $partnerIds))));
+
+        if ($ids === []) {
+            return false;
+        }
+
+        $own = static::messageable((int) $companyId, $ids);
+
+        if (count($own) !== count($ids)) {
+            return false;
+        }
+
+        session()->put(self::PICKED_SESSION_KEY, ['company_id' => (int) $companyId, 'partner_ids' => $own]);
+
+        return true;
+    }
+
+    /**
+     * The contacts kept by pickForMessage(), once, for the new-message
+     * form. Asked again here: the company may have been switched, or a
+     * contact deleted, between the list and the form.
+     *
+     * @return list<int>
+     */
+    public static function takePicked(): array
+    {
+        $picked = session()->pull(self::PICKED_SESSION_KEY);
+        $companyId = CustomerMessageAccess::currentCompanyId();
+
+        if (! is_array($picked) || ! $companyId || (int) ($picked['company_id'] ?? 0) !== $companyId) {
+            return [];
+        }
+
+        return static::messageable($companyId, (array) ($picked['partner_ids'] ?? []));
+    }
+
+    /**
+     * Which of these ids the company may message. MessageAudience is the
+     * one rule; nothing is decided here.
+     *
+     * @param  array<int, mixed>  $partnerIds
+     * @return list<int>
+     */
+    protected static function messageable(int $companyId, array $partnerIds): array
+    {
+        return app(MessageAudience::class)
+            ->query($companyId, Audience::Picked, null, $partnerIds)
+            ->pluck((new Partner)->getQualifiedKeyName())
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    protected static function bulkSendAction(): BulkAction
+    {
+        return BulkAction::make('customerMessagesSendMany')
+            ->label(__(self::LANG.'.send'))
+            ->icon(Heroicon::OutlinedChatBubbleLeftEllipsis)
+            ->visible(fn (): bool => static::routesReady()
+                && CustomerMessageAccess::allows(auth()->user(), CustomerMessageAccess::currentCompanyId(), 'create'))
+            ->deselectRecordsAfterCompletion()
+            ->action(function (Collection $records, $livewire): void {
+                // Asked again on the server: visibility is not the check.
+                if (! static::pickForMessage($records->modelKeys())) {
+                    Notification::make()
+                        ->danger()
+                        ->title(__(self::LANG.'.bulk-refused'))
+                        ->body(__(self::LANG.'.bulk-refused-body'))
+                        ->send();
+
+                    return;
+                }
+
+                $livewire->redirect(MessageResource::getUrl('create'));
+            });
     }
 
     /**
@@ -66,9 +179,10 @@ class PartnerContributions
     }
 
     /**
-     * The resource registers only once the plugin is installed. With routes
-     * cached before that, a link to it would take the contact page down
-     * (AGENTS.md, Sentry DEKAERP-2J/2K), so the route is checked first.
+     * The resource is always registered now (core plugin, 2026-12-07), but
+     * a route cache built by the release before this one does not hold it
+     * yet. A link to a missing route would take the contact page down
+     * (AGENTS.md, Sentry DEKAERP-2J/2K), so the route is still checked.
      */
     protected static function routesReady(): bool
     {

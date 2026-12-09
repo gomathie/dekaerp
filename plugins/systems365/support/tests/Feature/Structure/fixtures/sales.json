@@ -2079,6 +2079,19 @@
                         "children": [
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_opt_out"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_history"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "logistics_recent_shipments"
                             },
                             {
@@ -2255,6 +2268,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }
@@ -2596,6 +2613,10 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "sale_currency_contact"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\ToggleButtons",
                                                 "name": "sale_currency_chip"
                                             },
@@ -2820,6 +2841,10 @@
                                                 "name": "markSaleOrderDelivered"
                                             }
                                         ]
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "books_sync_status"
                                     }
                                 ]
                             },
@@ -3953,6 +3978,10 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "sale_currency_contact"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\ToggleButtons",
                                                 "name": "sale_currency_chip"
                                             },
@@ -4177,6 +4206,10 @@
                                                 "name": "markSaleOrderDelivered"
                                             }
                                         ]
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "books_sync_status"
                                     }
                                 ]
                             },

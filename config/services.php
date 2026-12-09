@@ -35,6 +35,13 @@ return [
         ],
     ],
 
+    // One DEKA-wide Zoho API client for the Zoho Books sync (plan 10,
+    // ZS-D10). Each company signs in to its own Zoho organisation.
+    'zoho_books' => [
+        'client_id'     => env('ZOHO_BOOKS_CLIENT_ID'),
+        'client_secret' => env('ZOHO_BOOKS_CLIENT_SECRET'),
+    ],
+
     'msg91' => [
         'auth_key'     => env('MSG91_AUTH_KEY'),
         'sender_id'    => env('MSG91_SENDER_ID', 'AUREUS'),

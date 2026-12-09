@@ -114,6 +114,12 @@ return [
                         'total-label'   => 'Total des produits',
                         'empty-message' => 'Aucun compte de produits avec des transactions durant cette période',
                     ],
+                    'cost-of-sales' => [
+                        'title'        => 'COÛT DES MARCHANDISES VENDUES',
+                        'total-label'  => 'Total du coût des marchandises vendues',
+                        'gross-profit' => 'Marge brute',
+                        'gross-loss'   => 'Perte brute',
+                    ],
                     'expenses' => [
                         'title'         => 'CHARGES',
                         'total-label'   => 'Total des charges',

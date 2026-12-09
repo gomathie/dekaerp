@@ -1440,6 +1440,15 @@
                         "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
                         "children": [
                             {
+                                "type": "Filament\\Infolists\\Components\\ViewEntry",
+                                "name": "landed_cost_summary"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
                                 "type": "Filament\\Schemas\\Components\\Grid",
                                 "children": [
                                     {
@@ -2117,6 +2126,31 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "linked_purchase_orders"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_order_goods"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_landed_costs"
+                                    },
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Actions",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billGoodsReceived"
+                                            },
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billAddLandedCost"
+                                            }
+                                        ]
                                     }
                                 ]
                             },
@@ -2823,6 +2857,15 @@
                         "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
                         "children": [
                             {
+                                "type": "Filament\\Infolists\\Components\\ViewEntry",
+                                "name": "landed_cost_summary"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
                                 "type": "Filament\\Schemas\\Components\\Grid",
                                 "children": [
                                     {
@@ -3271,6 +3314,31 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "linked_purchase_orders"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_order_goods"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_landed_costs"
+                                    },
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Actions",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billGoodsReceived"
+                                            },
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billAddLandedCost"
+                                            }
+                                        ]
                                     }
                                 ]
                             },
@@ -3977,6 +4045,15 @@
                         "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
                         "children": [
                             {
+                                "type": "Filament\\Infolists\\Components\\ViewEntry",
+                                "name": "landed_cost_summary"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
                                 "type": "Filament\\Schemas\\Components\\Grid",
                                 "children": [
                                     {
@@ -4619,6 +4696,19 @@
                         "children": [
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_opt_out"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_history"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "logistics_recent_shipments"
                             },
                             {
@@ -4795,6 +4885,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }

@@ -201,7 +201,15 @@ it('shows What\'s New in the profile menu, with a dot only while a release is un
         ->not->toContain('data-whats-new-dot');
 });
 
-it('streams the PDF inline for all releases and for one, and 404s an unknown release', function (): void {
+/**
+ * An unknown release is still refused, but a signed-in user no longer sees a
+ * bare 404 page: since 2026-12-03 (v1.18.35, user) every signed-in GET under
+ * /admin that ends in a 404 goes to the dashboard with a notice
+ * (bootstrap/app.php, support Http/RefusedPageRedirectTest). This PDF route
+ * is under /admin, so it follows that rule; the assertion was inverted on
+ * 2026-12-09, when the full suite first ran it after that change.
+ */
+it('streams the PDF inline for all releases and for one, and refuses an unknown release', function (): void {
     FilamentHelper::bootAdminPanel();
     CompanyHelper::actingAsCompanyUser(CompanyHelper::company(), []);
 
@@ -213,7 +221,9 @@ it('streams the PDF inline for all releases and for one, and 404s an unknown rel
     $id = WhatsNew::loadReleases()[0]['id'];
     $this->get(route('support.whats-new.pdf', ['release' => $id]))->assertOk();
 
-    $this->get(route('support.whats-new.pdf', ['release' => 'no-such-release']))->assertNotFound();
+    $this->get(route('support.whats-new.pdf', ['release' => 'no-such-release']))
+        ->assertRedirect(url('/admin'))
+        ->assertSessionHas('filament.notifications');
 });
 
 it('refuses the PDF to a guest', function (): void {

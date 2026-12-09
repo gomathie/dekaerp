@@ -31,11 +31,13 @@ return [
     | looking for a module that was not yet on anywhere, so the install
     | notice names this next step for them (PluginInstallRunner::installedMessage).
     |
+    | Customer messages left this list on 2026-12-07 (user: merged into
+    | Contacts, every company): it is no longer a module and has no switch.
+    |
     */
 
     'switched_on_per_company' => [
         'attendances',
-        'customer-messages',
         'logistics',
     ],
 
@@ -62,6 +64,9 @@ return [
             // Invoicing and the rest all read contacts, so turning it off for one
             // company would break them. User decision, 2026-11-05.
             'contacts',
+            // Customer messages are part of Contacts for every company (user
+            // decision, 2026-12-07): a core plugin, never granted or revoked.
+            'customer-messages',
             'fields',
             'full-calendar',
             'partners',

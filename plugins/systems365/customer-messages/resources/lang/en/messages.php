@@ -157,9 +157,6 @@ return [
         'title'                => 'Customer messages',
         'subheading'           => 'For :company',
         'status'               => 'Status',
-        'off-explanation'      => 'Messages are off for this company. Switch them on to send SMS and email to customers.',
-        'on'                   => 'On',
-        'off'                  => 'Off',
         'sms-provider'         => 'SMS account',
         'sms-provider-ready'   => 'Ready (:provider)',
         'sms-provider-missing' => 'Not set up. Email works; SMS needs the company\'s own SMS account (Companies → Email and SMS).',
@@ -168,12 +165,6 @@ return [
         'sms-footer-help'      => 'For example how to stop messages: "To stop, call 024 000 0000". Customers cannot reply STOP to a sender name.',
         'save'                 => 'Save',
         'saved'                => 'Saved',
-        'enable'               => 'Switch on',
-        'enable-description'   => 'Staff with permission can then send SMS and email to this company\'s customers.',
-        'enabled'              => 'Customer messages are on',
-        'disable'              => 'Switch off',
-        'disable-description'  => 'Scheduled messages stop until messages are switched on again.',
-        'disabled'             => 'Customer messages are off',
     ],
 
     'contact' => [
@@ -191,5 +182,7 @@ return [
         'receives'          => 'Receives messages',
         'history'           => 'Last messages',
         'empty'             => 'No message sent yet.',
+        'bulk-refused'      => 'These contacts cannot be messaged together',
+        'bulk-refused-body' => 'Tick only contacts of the company you are working in, and none that were deleted.',
     ],
 ];

@@ -386,7 +386,9 @@ it('shows the lifecycle refusal when a draft is cancelled from the screen', func
 it('adds trial days, switches an assigned company, and refuses the other company actions', function () {
     $company = billingCompany([
         'account_type' => 'test',
-        'test_ends_at' => '2026-12-01 00:00:00',
+        // An open trial: a month ahead of today, not a fixed date that passes
+        // (2026-12-01 did, and the company became read-only before the test ran).
+        'test_ends_at' => now()->addMonth(),
     ]);
     $admin = billingAdmin();
     billingSession($company);
@@ -462,7 +464,9 @@ it('adds trial days, switches an assigned company, and refuses the other company
 it('hides billing actions from a company admin and does not let them change modules', function () {
     $company = billingCompany([
         'account_type' => 'test',
-        'test_ends_at' => '2026-12-01 00:00:00',
+        // An open trial: a month ahead of today, not a fixed date that passes
+        // (2026-12-01 did, and the company became read-only before the test ran).
+        'test_ends_at' => now()->addMonth(),
     ]);
     $plugin = Plugin::query()->updateOrCreate(
         ['name' => 'screens-mca-module'],

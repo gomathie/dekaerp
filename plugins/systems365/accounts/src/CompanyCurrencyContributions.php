@@ -11,6 +11,7 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Illuminate\Support\Facades\Auth;
 use Systems365\Account\Models\CompanySetting;
+use Systems365\Account\Models\Product;
 use Systems365\Account\Services\BaseCurrencyChange;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
@@ -42,6 +43,7 @@ class CompanyCurrencyContributions
 
         CompanySchemaRegistry::form('main.after', fn (): array => [static::baseCurrencySection()]);
         CompanySchemaRegistry::form('main.after', fn (): array => [static::saleCurrencySection()]);
+        CompanySchemaRegistry::form('main.after', fn (): array => [static::goodsCostSection()]);
     }
 
     /**
@@ -74,6 +76,53 @@ class CompanyCurrencyContributions
                             ['company_id' => $record->getKey()],
                             ['ask_sale_currency' => (bool) $state],
                         );
+                    }),
+            ])
+            ->collapsible();
+    }
+
+    /**
+     * The account that takes the cost of goods bought to resell when neither
+     * the product nor its category names one (user, 2026-12-07, HiTrace). A
+     * company's own choice, kept in accounts_company_settings like the switch
+     * above. The list and the save both go through
+     * Product::goodsCostAccountsQuery(), so only the company's own active
+     * cost-of-sales accounts can be chosen: a submitted id from another
+     * company's chart is dropped, not stored.
+     */
+    protected static function goodsCostSection(): Section
+    {
+        return Section::make(__('accounts::filament/contributions/company.goods-cost.title'))
+            ->description(__('accounts::filament/contributions/company.goods-cost.description'))
+            ->icon('heroicon-o-archive-box')
+            ->visible(fn (string $operation): bool => $operation === 'edit')
+            ->schema([
+                Select::make('goods_cost_account_id')
+                    ->label(__('accounts::filament/contributions/company.goods-cost.field'))
+                    ->helperText(__('accounts::filament/contributions/company.goods-cost.helper'))
+                    ->options(fn (?Company $record): array => $record
+                        ? Product::goodsCostAccountsQuery($record->getKey())
+                            ->orderBy('code')
+                            ->get()
+                            ->mapWithKeys(fn ($account): array => [$account->id => trim($account->code.' '.$account->name)])
+                            ->all()
+                        : [])
+                    ->searchable()
+                    ->dehydrated(false)
+                    ->afterStateHydrated(fn (Select $component, ?Company $record) => $component->state(
+                        $record ? CompanySetting::forCompany($record->getKey())->goods_cost_account_id : null,
+                    ))
+                    ->saveRelationshipsUsing(function (?Company $record, $state): void {
+                        if (! $record instanceof Company) {
+                            return;
+                        }
+
+                        $accountId = $state && Product::goodsCostAccountsQuery($record->getKey())->whereKey((int) $state)->exists()
+                            ? (int) $state
+                            : null;
+
+                        $setting = CompanySetting::withoutGlobalScopes()->firstOrNew(['company_id' => $record->getKey()]);
+                        $setting->forceFill(['goods_cost_account_id' => $accountId])->save();
                     }),
             ])
             ->collapsible();

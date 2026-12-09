@@ -674,6 +674,31 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "linked_purchase_orders"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_order_goods"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_landed_costs"
+                                    },
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Actions",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billGoodsReceived"
+                                            },
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billAddLandedCost"
+                                            }
+                                        ]
                                     }
                                 ]
                             },
@@ -1274,6 +1299,10 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "sale_currency_contact"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\ToggleButtons",
                                                 "name": "sale_currency_chip"
                                             },
@@ -1498,6 +1527,10 @@
                                                 "name": "markSaleOrderDelivered"
                                             }
                                         ]
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "books_sync_status"
                                     }
                                 ]
                             },
@@ -1867,6 +1900,10 @@
                 {
                     "type": "Filament\\Actions\\ActionGroup",
                     "children": [
+                        {
+                            "type": "Systems365\\Account\\Filament\\Resources\\InvoiceResource\\Actions\\PreviewAction",
+                            "name": "quick-look"
+                        },
                         {
                             "type": "Filament\\Actions\\ViewAction",
                             "name": "view"
@@ -2359,6 +2396,19 @@
                         "children": [
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_opt_out"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_history"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "logistics_recent_shipments"
                             },
                             {
@@ -2535,6 +2585,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }
@@ -2978,6 +3032,10 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "sale_currency_contact"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\ToggleButtons",
                                                 "name": "sale_currency_chip"
                                             },
@@ -3202,6 +3260,10 @@
                                                 "name": "markSaleOrderDelivered"
                                             }
                                         ]
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "books_sync_status"
                                     }
                                 ]
                             },
@@ -3571,6 +3633,10 @@
                 {
                     "type": "Filament\\Actions\\ActionGroup",
                     "children": [
+                        {
+                            "type": "Systems365\\Account\\Filament\\Resources\\InvoiceResource\\Actions\\PreviewAction",
+                            "name": "quick-look"
+                        },
                         {
                             "type": "Filament\\Actions\\ViewAction",
                             "name": "view"
@@ -4491,6 +4557,19 @@
                         "children": [
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_opt_out"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_history"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "logistics_recent_shipments"
                             },
                             {
@@ -4667,6 +4746,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }
@@ -6236,6 +6319,31 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "linked_purchase_orders"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_order_goods"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_landed_costs"
+                                    },
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Actions",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billGoodsReceived"
+                                            },
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billAddLandedCost"
+                                            }
+                                        ]
                                     }
                                 ]
                             },
@@ -7592,6 +7700,19 @@
                         "children": [
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_opt_out"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_history"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "logistics_recent_shipments"
                             },
                             {
@@ -7768,6 +7889,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }
@@ -10935,6 +11060,10 @@
                                                 "name": "journal_id"
                                             },
                                             {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "sale_currency_contact"
+                                            },
+                                            {
                                                 "type": "Filament\\Forms\\Components\\ToggleButtons",
                                                 "name": "sale_currency_chip"
                                             },
@@ -11159,6 +11288,10 @@
                                                 "name": "markSaleOrderDelivered"
                                             }
                                         ]
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "books_sync_status"
                                     }
                                 ]
                             },
@@ -11528,6 +11661,10 @@
                 {
                     "type": "Filament\\Actions\\ActionGroup",
                     "children": [
+                        {
+                            "type": "Systems365\\Account\\Filament\\Resources\\InvoiceResource\\Actions\\PreviewAction",
+                            "name": "quick-look"
+                        },
                         {
                             "type": "Filament\\Actions\\ViewAction",
                             "name": "view"
@@ -12020,6 +12157,19 @@
                         "children": [
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_opt_out"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_history"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "logistics_recent_shipments"
                             },
                             {
@@ -12196,6 +12346,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }
@@ -12280,6 +12434,10 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\Select",
                                                 "name": "journal_id"
+                                            },
+                                            {
+                                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                                "name": "sale_currency_contact"
                                             },
                                             {
                                                 "type": "Filament\\Forms\\Components\\ToggleButtons",
@@ -12506,6 +12664,10 @@
                                                 "name": "markSaleOrderDelivered"
                                             }
                                         ]
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "books_sync_status"
                                     }
                                 ]
                             },
@@ -12875,6 +13037,10 @@
                 {
                     "type": "Filament\\Actions\\ActionGroup",
                     "children": [
+                        {
+                            "type": "Systems365\\Account\\Filament\\Resources\\InvoiceResource\\Actions\\PreviewAction",
+                            "name": "quick-look"
+                        },
                         {
                             "type": "Filament\\Actions\\ViewAction",
                             "name": "view"
@@ -14032,6 +14198,31 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "linked_purchase_orders"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_order_goods"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_landed_costs"
+                                    },
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Actions",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billGoodsReceived"
+                                            },
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billAddLandedCost"
+                                            }
+                                        ]
                                     }
                                 ]
                             },
@@ -15536,6 +15727,31 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "reference"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "linked_purchase_orders"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_order_goods"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "purchase_landed_costs"
+                                    },
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Actions",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billGoodsReceived"
+                                            },
+                                            {
+                                                "type": "Filament\\Actions\\Action",
+                                                "name": "billAddLandedCost"
+                                            }
+                                        ]
                                     }
                                 ]
                             },
@@ -16375,6 +16591,19 @@
                         "children": [
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_opt_out"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "customer_messages_history"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Tabs\\Tab",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "logistics_recent_shipments"
                             },
                             {
@@ -16551,6 +16780,10 @@
                         {
                             "type": "Filament\\Actions\\ForceDeleteBulkAction",
                             "name": "forceDelete"
+                        },
+                        {
+                            "type": "Filament\\Actions\\BulkAction",
+                            "name": "customerMessagesSendMany"
                         }
                     ]
                 }

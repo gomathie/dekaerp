@@ -1110,6 +1110,13 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
 • Test suites share one database: run one suite at a time **per database**. An
   interrupted run poisons `aureuserp_testing`; drop and recreate it before
   re-running.
+  *Narrowed 2026-12-06:* `tests/TestCase.php` now empties the test database
+  (local PostgreSQL, name containing `_testing`) before the first application
+  of every run, so a database reused from another suite no longer leaves
+  plugins booted whose tables do not exist. "Undefined table" failures in
+  Support, Product, PlatformBilling and PluginManager came from that and
+  passed on an empty database. Do not remove the reset; one run at a time
+  per database still applies.
 • **Which database to use.** One per work package, never share:
     aureuserp_testing          default from phpunit.xml. This is what you get
                                if you FORGET the -e flag, so treat it as the
@@ -1531,6 +1538,96 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Zoho Books sync, 2026-12-07 (plan `docs/planned/10-zoho-books-sync-plan.md`,
+  ZS-D1..D14; `docs/change-log.md`): one way, DEKA to Zoho, through the
+  outbox `sales_books_sync_items` only. Never send from inside the clerk's
+  save: the listener only queues, inside a savepoint, and a failed send never
+  blocks DEKA (ZS-D7). Records the import brought in are updated through
+  their link, never created again (ZS-D11). Accounts and taxes: link, then
+  the import's approved mapping, then exact name in the company's own chart;
+  never guess (ZS-D14). One DEKA-wide Zoho client (ZS-D10); each company
+  connects its own organisation, and a second organisation is refused while
+  the first's links exist. Only a Super Admin or a member Company Admin
+  manages the connection (`BooksSync::mayManage()`), and only they see
+  Zoho's refusal reason on a record. Mark a row only at the version it was
+  read (`version`), never by time. Test: sales `BooksSync/BooksSyncTest`.
+
+• Modern document numbers, 2026-12-07 (owner: "INV-260411 where the 26 is
+  the year", every company at the next release; `docs/change-log.md`):
+  - The layout is letters, a dash, the two-digit year, then the counter
+    with at least four digits and nothing between (INV-260001 ...
+    INV-269999, INV-2610000), restarting each year. It is written in one
+    place, `SequenceService::modernFormat()`; every numbering site passes
+    only its letters. Do not write a prefix, padding or `sprintf` name at a
+    numbering site again. It is the default, not a lock: a company may
+    still change its sequences (UF-029).
+  - Numbers already on documents never change. The counter continues:
+    INV-2026-00411, then INV-260412. `Sequence::legacyPeriodPrefixesFor()`
+    makes a modern sequence also read the same year's old layouts
+    (`INV-2026-`, `INV/2026/`), so no number at or below the highest in
+    either layout is handed out. Do not remove it while old-layout
+    documents exist.
+  - `highestUsedReader()` counts only a name that is the prefix followed
+    by digits alone, and for the sequence's own prefix only numbers padded
+    the way it writes them. Do not go back to "longest name first": with
+    the year glued to the counter it read INV-2026-00411 as number 26
+    under the year 2020, and an imported INV-2600412 would move the series.
+    A sequence found by code reads its own company's documents only.
+  - A new sequence whose prefix names its period starts at 1 and is lifted
+    per period by the reader; `initialFromNames()` is not used for it (the
+    trailing digits of INV-260412 are year and counter together).
+  - Existing rows are moved by `Support\Services\SequenceFormatUpgrade`
+    (support migration `2026_12_07_000001`): layout only, next number and
+    period counters kept. A customised sequence is left alone: a suffix,
+    padding other than 5, step other than 1, or a prefix and restart other
+    than the software's own old ones (`X-%(year)-` or `X/%(year)/` yearly;
+    exactly `SO-`, `PO-`, `MO-`, `SP-`, or an operation type's `WH/IN/`,
+    never restarting). Changed letters alone are kept in the new layout. A
+    company that refuses the write (read-only) is skipped and logged; run
+    `convertCompany($id)` for it later. Never force it.
+  - `Move::sequence_prefix` is read from the sequence (`prefixFor()`), not
+    built by hand. Purchase agreements are numbered once from a company
+    counter (BO-260001, PT-260001), no longer "BO/" and the id on every
+    save. Platform billing numbers (DEKA-INV-...) and imported Zoho numbers
+    are not part of this.
+  - Tests: accounts `Workflows/InvoiceSequenceTest`, support
+    `Workflows/ModernNumberLayoutTest`, sales and purchases
+    `Workflows/OrderNumberTest`.
+  - *Widened 2026-12-09 (owner: "ask the client whether they want to
+    continue or restart. Both should work, but restart by default"):*
+    orders, transfers, scrap and manufacturing orders
+    (`sequences.follows_company_restart`) restart each January unless the
+    company chose to keep counting (`support_company_numbering`, read only
+    through `CompanyNumbering::restartFor()`, written only by
+    `CompanyNumberingChoice`, "Order numbering" on Settings › Sequences).
+    A company that keeps counting gets its own counter in
+    `SequenceService::next()` instead of the shared one; never change the
+    shared counter for one company. Invoices, bills, payments and expenses
+    always restart. A customised sequence is never switched.
+  - *Same day (owner: "convert when they're writable again"):* a company the
+    upgrade skipped while read-only is marked pending and converted by
+    `sequences:finish-layout-upgrade` (hourly) once writable, never forced.
+    Test: support `Workflows/CompanyNumberingChoiceTest`.
+
+• Overview money out, 2026-12-07 (HiTrace; `docs/change-log.md`): "Money
+  out" is outbound payments plus posted expenses
+  (`Account\Support\RecordedExpenses`, the one rule, also behind the
+  Expenses panel). Do not go back to payments only: an expense has no
+  payment row and the chart read 0. Overview amounts wrap and are never cut
+  with an ellipsis. Tests: invoices `ExpenseResourceTest` "counts posted
+  expenses in money out", "shows the expenses panel".
+
+• Cost of goods sold, 2026-12-07 (HiTrace, user; `docs/change-log.md`):
+  Profit & Loss shows direct-cost accounts in their own section with gross
+  profit under it, and only when one has a balance; do not merge them back
+  into Expenses. The expense form groups accounts, cost of goods sold first.
+  A company's chosen cost account is `accounts_company_settings.goods_cost_account_id`
+  (never the default-company fallback store, not fillable), read only through
+  `Product::goodsCostAccountId()`; list and save go through
+  `Product::goodsCostAccountsQuery()`, so another company's account is never
+  stored. Tests: accounting `ProfitLossTest`, accounts `GoodsCostAccountTest`,
+  invoices `ExpenseResourceTest` "groups the expense account list".
+
 • Namespace `Systems365\`, 2026-12-06 (rebrand, v1.19.0; user; plan
   `docs/completed/rebrand-namespace-plan.md` §4a): the code lives in
   `Systems365\` under `plugins/systems365` (not `365systems`: Pest cannot
@@ -1567,11 +1664,44 @@ log named):
   Do not go back to resetting the one counter to 1 on a period change: a
   back-dated invoice in January re-used last year's first number. Test:
   accounts `Workflows/InvoiceSequenceTest`.
+  *Widened 2026-12-07 (user: "INV-260411 where the 26 is the year", every
+  company at the next release):* the period's prefix is now `INV-26`, and
+  the reader also covers the same year's old layouts and counts only names
+  that are the prefix and digits. See "Modern document numbers" above.
 
 • Customer messages, 2026-12-05 (HiTrace, user; `customer-messages`
   plugin, `docs/change-log.md`): bulk SMS and email to a company's own
   customers, every rule in `CustomerMessage\Services\MessageSender`,
   `MessageAudience` and `OptOuts`.
+  *Superseded in part 2026-12-07 (user: merged into Contacts, every
+  company):* it is no longer a module with its own per-company switch.
+  New rule:
+  - `customer-messages` is a **core plugin** (`->isCore()`), exempt in
+    `plugin-manager.entitlements.exempt` and off the
+    `switched_on_per_company` list. No install command, no row in
+    `plugins`, no grant, no switch: every company has messages, under the
+    Contact menu. Never ask `Package::isPluginInstalled('customer-messages')`
+    (always false for a core plugin; it would unregister the pages and
+    stop the minute command), and never bring back a per-company switch
+    or a module check without asking the user.
+    `customer_messages_company_settings.is_enabled` is no longer read.
+  - What still decides access is `CustomerMessageAccess::allows()`:
+    membership of the company first, then the Shield permission, or an
+    administrator of that company. Do not drop the membership check: a
+    role is true for every company id.
+  - "Send message" on the Contacts list (`PartnerContributions`, registry
+    slot `bulkActions`) hands the ticked contacts to the new-message form
+    through the session. `pickForMessage()` asks `MessageAudience` and
+    refuses the whole selection when one id is foreign, deleted or
+    unknown; `takePicked()` asks again for the current company. Do not
+    pass the ids in the URL, do not drop a refused id silently, and do
+    not write a second "own contact" rule.
+  - The Sales Manager template holds messages at "standard" (no delete);
+    an existing role got them once from customer-messages migration
+    `2026_12_07_000001`, which also removes a stale `plugins` row.
+  - Tests: customer-messages `AccessTest` ("is there for every company",
+    "works without being installed as a plugin"), `ContactsListTest`.
+  The sending rules below are unchanged.
   - A customer who said no is skipped, unless the message is marked an
     important notice; the sender's id is stored (`important_by_id`) and
     that email has no unsubscribe link. Do not drop the record of who
@@ -2864,6 +2994,10 @@ log named):
     `erp:sync-permissions` adds missing baseline permissions to the existing
     role via `grantMissingBasePermissions()`, adding only. Do not make it
     sync or remove.
+  - *Widened 2026-12-07 (user: "INV-260411 where the 26 is the year", every
+    company at the next release):* the sequences a company has not
+    customised were moved to the modern layout once, at that release. Who
+    may change a sequence is unchanged, and a company's own layout is kept.
   - The refused-page redirect in `bootstrap/app.php` returns
     `new RedirectResponse`, never `redirect()`: a page refused in `mount()`
     leaves Livewire's redirector bound and the panel middleware 500s.
@@ -3085,7 +3219,11 @@ log named):
     policy. Another currency uses invoices' rule (company to document rate on
     the date); a currency with no rate is refused, never booked 1:1.
   - Numbers are per company, `EXP/<year>/<5 digits>`, through
-    `SequenceService::ensure()` first.
+    `SequenceService::ensure()` first. *Superseded in part 2026-12-07
+    (user: "INV-260411 where the 26 is the year", every company at the next
+    release):* new expenses are `EXP-<2-digit year><4 digits>`
+    (EXP-260001); expenses already numbered keep EXP/2026/00001. Still per
+    company, `ensure()` first.
   - Receipts are stored only by `ExpenseRecorder::storeReceipt()`: type read
     from the content (photo or PDF, 10 MB), our own random name and
     extension, under the company prefix (`Support\Support\CompanyStorage`),
