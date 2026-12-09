@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.20.0 — 2026-12-10
+
 ### Features
 
 - **Messages to customers are now part of Contacts, for every company.** Send an SMS or an email to one customer or to many, now or at a time you choose. Nothing to install and nothing to switch on: open Contacts and you will find Messages in the menu. SMS still goes through your company's own SMS account; email works straight away.
