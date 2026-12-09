@@ -424,6 +424,6 @@ the model they extend.
 ## References
 
 - [`AGENTS.md`](../../AGENTS.md) — binding conventions, multi-company traps.
-- [`06-logistics-plan.md`](06-logistics-plan.md) — reference for per-company plugin gating (five-layer shape).
+- [`07-logistics-plan.md`](07-logistics-plan.md) — reference for per-company plugin gating (five-layer shape).
 - [`docs/running-tests.md`](../running-tests.md) — how to run suites.
 - Upstream source: `aureus/master` remote, `plugins/systems365/point-of-sale/`.

@@ -820,7 +820,7 @@ tests.
 > `docs/upstream-fix-adoption-plan.md`, which record what happened rather than
 > what is.
 >
-> Also corrected while checking: `docs/planned/06-logistics-plan.md` listed `website` as one
+> Also corrected while checking: `docs/planned/07-logistics-plan.md` listed `website` as one
 > of three plugins that subclass `PartnerResource` to add a customer tab. It no
 > longer does — since the CMS removal it contributes only registry entries
 > (`plugins/systems365/website/src/PortalContributions.php`). The argument that table

@@ -15,7 +15,7 @@ use Throwable;
 
 /**
  * Puts what staff confirm, change or delete in the Zoho Books outbox
- * (docs/planned/10-zoho-books-sync-plan.md).
+ * (docs/planned/04-zoho-books-sync-plan.md).
  *
  * ZS-D7: this must never stop the clerk's own save. Anything that goes
  * wrong here is reported and swallowed; the record is saved in DEKA either

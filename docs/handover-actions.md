@@ -171,7 +171,7 @@ again. Leaving it costs nothing in data terms but it is one more public route th
 the application needs.
 
 **Step 7 - close the gate.** Note the value you set and the date in this file, and
-move WP-5b to `done` on the board in `docs/planned/06-logistics-plan.md` if 0b is also
+move WP-5b to `done` on the board in `docs/planned/07-logistics-plan.md` if 0b is also
 settled.
 
 ---
@@ -256,7 +256,7 @@ wait a minute and refresh the Plugins page.
 
 ## 0c. Set TRUSTED_PROXIES, or the POD throttle is one shared bucket (2026-09-30)
 
-**Found by the second WP-5b security pass** (`docs/planned/06-logistics-plan.md`, handoff log).
+**Found by the second WP-5b security pass** (`docs/planned/07-logistics-plan.md`, handoff log).
 
 `bootstrap/app.php` calls `trustProxies()` only when `TRUSTED_PROXIES` is non-empty,
 and `.env.example` ships it **empty**. With nothing trusted, `$request->ip()` returns
@@ -649,7 +649,7 @@ database password.
 **Infrastructure:** Laravel Cloud, Supabase PostgreSQL  
 **DNS Provider:** Cloudflare  
 **Module:** Logistics — Proof of Delivery (POD)  
-**References:** `docs/handover-actions.md` §§0b–0c, `docs/planned/06-logistics-plan.md` WP-5b
+**References:** `docs/handover-actions.md` §§0b–0c, `docs/planned/07-logistics-plan.md` WP-5b
 
 **Overall Status: PROXY DIAGNOSTICS COMPLETED — POD TOKEN REMEDIATION REQUIRED**
 

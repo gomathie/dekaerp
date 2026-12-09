@@ -1,7 +1,7 @@
 # Help assistant: a chat that answers questions inside DEKA
 
-Status: **planning** (drafted 2026-12-05). No code. Decisions AQ1 to AQ10
-below are open.
+Status: **decided, building** (user, 2026-12-10: "build plan 2 and 5 in its
+entirety"). Decisions AQ1 to AQ10 decided 2026-12-10, see §8.
 
 ## 1. Why
 
@@ -224,6 +224,16 @@ Tools in A1, all read-only, all built on existing code:
 | AQ8 | Name in the app | "Ask DEKA" |
 | AQ9 | Pilot company | TRACE365 (their questions already ship as hotfixes) |
 | AQ10 | Should the guide be translated so articles match the answer's language? | Not now. Answers are in the person's language, and the cited article stays in English. Revisit after the pilot. |
+
+**Decided 2026-12-10 (user):** AQ1 yes (`laravel/ai`), AQ2 Anthropic Claude
+(Haiku 5.5, switchable), AQ3 every user of a company that switched it on, AQ5
+keyword search first, AQ6 90 days and the person can clear theirs, AQ7 a
+default monthly budget per company included in the plan (answers stop above
+it until next month; a paid add-on later), AQ8 "Ask DEKA", AQ9 TRACE365, AQ10
+not now. **AQ4 differs from the recommendation: build the company-data tools
+(phase A3) now**, still opt-in per company (the company agrees when switching
+them on) and each tool with its own permission tests. Go-live needs an
+Anthropic API key in Laravel Cloud.
 
 ## 9. Risks
 

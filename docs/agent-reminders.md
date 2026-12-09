@@ -240,7 +240,7 @@ relation-manager slot or edit `PartnerResource`. A shared contact shows only
 the company the viewer is working in.
 
 **Implementation and verification:** See the WP-9b handoff in
-`docs/planned/06-logistics-plan.md` and `docs/change-log.md`. Database
+`docs/planned/07-logistics-plan.md` and `docs/change-log.md`. Database
 `aureuserp_testing_logistics`. LogisticsFeature 201 passed (833 assertions).
 No browser smoke. No navigation change. PILOT was not started.
 
@@ -446,7 +446,7 @@ reachable (CI, cloud agents, another contributor), record that in the handoff
 and carry on. This standing instruction was added 2026-10-28 and is pointed to
 from `AGENTS.md` so every agent that loads that file sees it.
 
-**Logistics plugin** work follows `docs/planned/06-logistics-plan.md`: claim a package on
+**Logistics plugin** work follows `docs/planned/07-logistics-plan.md`: claim a package on
 its status board, touch only the files that package owns, and fill in the
 handoff log.
 
@@ -659,7 +659,7 @@ dirty Security, plugin-manager, or `docs/change-log.md` work.
   git-in-parallel lesson in `AGENTS.md`).
 - Fix the Plugins page "⋮" menu opening behind the next card.
 - Build a new plugin: review a Logistics prompt, produce a Phase 0 plan (page
-  and `docs/planned/06-logistics-plan.md`), split it into packages for several agents,
+  and `docs/planned/07-logistics-plan.md`), split it into packages for several agents,
   consider companies that adopt Logistics later, refine the recommendations
   with research, write prompts for a weaker agent (WP-1a, WP-12 enums, WP-12
   foundation), accept all decisions D1–D15, then build WP-1 Foundation.
@@ -680,7 +680,7 @@ dirty Security, plugin-manager, or `docs/change-log.md` work.
 
 **Open items:**
 - WP-1 regression runs (`SupportFeature`, `AccountFeature`) and the WP-1
-  handoff; see the status board in `docs/planned/06-logistics-plan.md`.
+  handoff; see the status board in `docs/planned/07-logistics-plan.md`.
 - The Logistics icon has never been rendered in the browser; check it on the
   Plugins page after installing.
 - The WP-12 foundation-slice translations were handed to the weaker agent.

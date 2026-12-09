@@ -8,7 +8,7 @@ return new class extends Migration
 {
     /**
      * Sending a company's confirmed work to its other accounting system
-     * (docs/planned/10-zoho-books-sync-plan.md; Zoho Books is the first).
+     * (docs/planned/04-zoho-books-sync-plan.md; Zoho Books is the first).
      *
      * `sales_books_connections`: one row per company. The provider is a
      * column and everything provider-specific (tokens, data centre) sits in
