@@ -159,7 +159,7 @@ class Scrap extends Model
 
         $this->name = SequenceService::next('inventories.scrap', $this->company_id, [
             'name' => 'Scrap',
-            ...SequenceService::modernFormat('SP'),
+            ...SequenceService::modernFormat('SP', followsCompanyRestart: true),
             'initial_from' => static::withoutGlobalScopes(),
         ]);
     }

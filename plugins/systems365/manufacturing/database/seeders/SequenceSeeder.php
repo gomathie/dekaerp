@@ -16,7 +16,7 @@ class SequenceSeeder extends Seeder
         SequenceService::ensure('manufacturing.order', null, [
             'name' => 'Manufacturing Order',
             // MO-260012 (owner, 2026-12-07); MO-00012 until then.
-            ...SequenceService::modernFormat('MO'),
+            ...SequenceService::modernFormat('MO', followsCompanyRestart: true),
             'initial_from' => Order::withoutGlobalScopes(),
         ]);
     }

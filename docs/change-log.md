@@ -1,5 +1,74 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-09, Order numbering: restart each January or keep counting; skipped read-only companies finished later (owner, unreleased)
+
+- **Why:** two open points of the modern numbers release, answered by the
+  owner on 2026-12-09:
+  - "Both. Ask the client whether they want to continue or restart. Both
+    should work, but restart by default." Orders, transfers, scrap and
+    manufacturing orders used to count on for ever (SO-00412); the modern
+    layout restarts them each January (SO-270001).
+  - "Convert when they're writable again." The layout upgrade skips a
+    read-only company (trial ended, invoice overdue) and nothing returned
+    to it.
+- **How:**
+  - Support migration `2026_12_07_000000` (listed before `000001` in
+    `hasMigrations`): `support_company_numbering` (one row per company,
+    `orders_restart_yearly` default true, `layout_upgrade_pending`) and
+    `sequences.follows_company_restart`, backfilled for `sales.order`,
+    `purchases.order`, `manufacturing.order`, `inventories.scrap` and
+    operation-type sequences.
+  - `CompanyNumbering::restartFor()` is the one reader. `SequenceService::
+    modernFormat($letters, followsCompanyRestart: true)` at the six
+    numbering sites; `attributes()` gives a new following sequence the
+    company's restart; `OperationType::syncSequence()` keeps it.
+  - `SequenceService::next()`: a company that keeps counting no longer uses
+    the counter shared by all companies (production has only shared
+    `sales.order` and `purchases.order` rows, read-only check 2026-12-09);
+    it gets its own on its next number. Without this the choice did nothing
+    for orders. The shared counter and every other company are untouched.
+  - `Sequence::periodPrefixFor()` also answers for a never-restarting
+    prefix that names the year, so a company that keeps counting still
+    gets the floor of numbers already used this year, and its own new
+    counter starts after them (TST-260413), not from the digits
+    (TST-26260413).
+  - `CompanyNumberingChoice::choose()`: checks `SequencePolicy::
+    chooseRestartIn` (membership + `update_support_sequence`, or staff),
+    saves the choice, and changes the restart of the company's own
+    following sequences in the standard layout only. A customised one (no
+    year, suffix, other padding) is left as set. "Order numbering" header
+    action on Settings › Sequences, 7 languages.
+  - `SequenceFormatUpgrade::run()` marks a skipped company pending (query
+    write: the guard would refuse a model save); `finishPending()` converts
+    each pending company in its own transaction once writable, clears the
+    flag, and leaves a still read-only one pending. Command
+    `sequences:finish-layout-upgrade`, hourly in the scheduler.
+- **Test infrastructure fixed during the full run (tests only):**
+  `TestBootstrapHelper::loadPanelRoutes()` (the first test of a run booted
+  plugins after Filament's routes were read: RouteNotFoundException in
+  invoices `DraftInvoiceAttentionTest`); `WhatsNewPageTest` expects the
+  dashboard redirect for an unknown release (2026-12-03 decision);
+  logistics `RecordIntegrityTest` expects SHP-260001; structure snapshot
+  fixtures re-recorded from the full file (additive only: Zoho status
+  entry, Send message bulk action, messages role checkboxes). Lane test
+  databases renamed to contain `_testing` so `TestCase` empties them.
+- **Benefit:** a client that wants continuous order numbers can have them,
+  without touching anyone else; no company stays on the old layout because
+  it was read-only on release day.
+- **Trade-off / risk:** a company that keeps counting gets a new own
+  counter, made from the software's standard layout, not from a shared
+  counter installation staff may have customised. Its numbers may equal
+  another company's; numbers are per company, as for invoices.
+  Invoices, bills, payments and expenses still restart yearly; the choice
+  is not offered for them.
+- **Verification actually run:** support `CompanyNumberingChoiceTest`
+  6 passed (54 assertions) on `aureuserp_testing_lane1`; `php -l` on the
+  seven locale files; Pint on the changed files. Related files: see the
+  handoff below.
+- **Rollback:** revert the commit; the migration's `down()` drops the table
+  and the column. Sequences already switched to never-restarting keep it
+  until changed on the Sequences page.
+
 ## 2026-12-07, Zoho Books sync, DEKA to Zoho (plan 10, ZS-1 to ZS-5, unreleased)
 
 Owner decision, 2026-12-07 ("yes now. start and save the plan, show me the
@@ -371,7 +440,11 @@ fully into Contacts, available to every company". Supersedes part of the
   Reset proof on the same database: PaymentDeleteTest (installs Accounts,
   3 passed), then CompanyModulesTest with `accounts,products` installed
   beforehand: 9 passed (it failed the same way before the reset).
-  Full suites: SUITES_RESULT.
+  Full suites (2026-12-08/09, lanes `aureuserp_testing_lane1`/`lane2`, one
+  suite per database at a time): all 24 suites green after the fixes in the
+  2026-12-09 entry (Account 782, Inventory 1000, Sale 325, Security 227,
+  Purchase 266, Product 279, Logistics 217, Support 405 with the snapshot,
+  and the rest).
 - **Rollback:** revert the commit.
 
 ## 2026-12-06, Platform billing trial tests no longer expire with the calendar (tests only)

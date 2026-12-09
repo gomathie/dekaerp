@@ -16,7 +16,7 @@ class SequenceSeeder extends Seeder
     {
         SequenceService::ensure('inventories.scrap', null, [
             'name' => 'Scrap',
-            ...SequenceService::modernFormat('SP'),
+            ...SequenceService::modernFormat('SP', followsCompanyRestart: true),
             'initial_from' => Scrap::withoutGlobalScopes(),
         ]);
 

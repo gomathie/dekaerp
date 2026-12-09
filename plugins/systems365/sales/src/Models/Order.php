@@ -268,7 +268,7 @@ class Order extends Model
     {
         return [
             'name' => 'Sales Order',
-            ...SequenceService::modernFormat('SO'),
+            ...SequenceService::modernFormat('SO', followsCompanyRestart: true),
             'initial_from' => static::withoutGlobalScopes(),
         ];
     }

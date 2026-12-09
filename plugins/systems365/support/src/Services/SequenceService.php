@@ -10,6 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Systems365\Support\Enums\SequenceResetFrequency;
+use Systems365\Support\Models\CompanyNumbering;
 use Systems365\Support\Models\Scopes\CompanyScope;
 use Systems365\Support\Models\Sequence;
 use Systems365\Support\Traits\BelongsToCompany;
@@ -20,11 +21,22 @@ class SequenceService
     {
         $lookups = [['code' => $code, 'company_id' => $companyId]];
 
-        if ($companyId !== null) {
+        // Orders, scrap and manufacturing orders number from one counter
+        // shared by every company without its own, and that counter restarts
+        // each January. A company that chose to keep counting (owner,
+        // 2026-12-09) cannot change a shared counter, so it gets its own
+        // here, on its next number, with its restart. Without this the
+        // choice did nothing for orders: production has only shared ones.
+        $ownCounter = $companyId !== null
+            && (bool) ($defaults['follows_company_restart'] ?? false)
+            && Schema::hasTable('support_company_numbering')
+            && CompanyNumbering::restartFor($companyId) === SequenceResetFrequency::NEVER;
+
+        if ($companyId !== null && ! $ownCounter) {
             $lookups[] = ['code' => $code, 'company_id' => null];
         }
 
-        return static::consume($lookups, ['code' => $code, 'company_id' => null], $defaults, $date);
+        return static::consume($lookups, ['code' => $code, 'company_id' => $ownCounter ? $companyId : null], $defaults, $date);
     }
 
     public static function nextFor(Model $scope, string $variant = '', ?int $companyId = null, array $defaults = [], ?CarbonInterface $date = null): string
@@ -172,14 +184,22 @@ class SequenceService
      * written; every numbering site passes its letters here. It is only the
      * default: a company may still change its sequences.
      *
-     * @return array{prefix: string, padding: int, reset_frequency: SequenceResetFrequency}
+     * `$followsCompanyRestart`: orders, transfers, scrap and manufacturing
+     * orders, which counted up forever before the year was in the number.
+     * Whether they restart each January is the company's choice (owner,
+     * 2026-12-09, restart by default; CompanyNumbering). The flag is stored
+     * on the sequence, and its restart is set from the company's choice
+     * when it is created.
+     *
+     * @return array{prefix: string, padding: int, reset_frequency: SequenceResetFrequency, follows_company_restart?: true}
      */
-    public static function modernFormat(string $letters): array
+    public static function modernFormat(string $letters, bool $followsCompanyRestart = false): array
     {
         return [
             'prefix'          => $letters.'-%(y)',
             'padding'         => 4,
             'reset_frequency' => SequenceResetFrequency::YEARLY,
+            ...($followsCompanyRestart ? ['follows_company_restart' => true] : []),
         ];
     }
 
@@ -231,7 +251,7 @@ class SequenceService
         try {
             $sequence = DB::transaction(fn (): Sequence => Sequence::create([
                 ...$keys,
-                ...static::attributes($defaults),
+                ...static::attributes($defaults, $keys['company_id'] ?? null),
             ]));
         } catch (UniqueConstraintViolationException) {
             return static::lockedQuery($keys)->firstOrFail();
@@ -240,7 +260,7 @@ class SequenceService
         return static::lockedQuery($keys)->whereKey($sequence->getKey())->firstOrFail();
     }
 
-    protected static function attributes(array $defaults): array
+    protected static function attributes(array $defaults, ?int $companyId = null): array
     {
         $initial = $defaults['initial'] ?? null;
 
@@ -250,6 +270,19 @@ class SequenceService
 
         $resetFrequency = $defaults['reset_frequency'] ?? SequenceResetFrequency::NEVER;
 
+        // Not before support's 2026_12_07_000000 migration has run: a
+        // sequence made between a deploy's code going live and its migrate
+        // must still be created, as it was before.
+        $followsCompanyRestart = (bool) ($defaults['follows_company_restart'] ?? false)
+            && Schema::hasColumn('sequences', 'follows_company_restart');
+
+        // A company that chose to keep counting its orders and transfers
+        // (owner, 2026-12-09) gets that on sequences made later too, a new
+        // warehouse's transfers included. Only the restart changes.
+        if ($followsCompanyRestart) {
+            $resetFrequency = CompanyNumbering::restartFor($companyId);
+        }
+
         $attributes = [
             'name'            => $defaults['name'] ?? null,
             'prefix'          => $defaults['prefix'] ?? null,
@@ -257,6 +290,7 @@ class SequenceService
             'padding'         => $defaults['padding'] ?? 5,
             'step'            => $defaults['step'] ?? 1,
             'reset_frequency' => $resetFrequency instanceof SequenceResetFrequency ? $resetFrequency : SequenceResetFrequency::from($resetFrequency),
+            ...($followsCompanyRestart ? ['follows_company_restart' => true] : []),
         ];
 
         // A prefix that names its period gets its start per period, from

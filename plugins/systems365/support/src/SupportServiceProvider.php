@@ -13,6 +13,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use RuntimeException;
 use Systems365\PluginManager\Package;
@@ -20,6 +21,7 @@ use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Security\Livewire\AcceptInvitation;
 use Systems365\Security\Models\Role;
 use Systems365\Security\Policies\RolePolicy;
+use Systems365\Support\Console\Commands\FinishNumberLayoutUpgrade;
 use Systems365\Support\Console\Commands\SyncExchangeRates;
 use Systems365\Support\Database\Dialects\DatabaseDialect;
 use Systems365\Support\Database\Dialects\MySqlDialect;
@@ -104,6 +106,8 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_12_05_000001_add_period_numbers_to_sequences_table',
                 // Rebrand R3: stored class names follow the code to the Systems365 namespace.
                 '2026_12_06_000001_rename_webkul_class_names',
+                // Owner, 2026-12-09: per-company yearly restart for orders and transfers; read-only skips recorded.
+                '2026_12_07_000000_create_support_company_numbering_table',
                 // Owner, 2026-12-07: existing sequences move to INV-260412; customised ones stay.
                 '2026_12_07_000001_move_sequences_to_the_modern_number_layout',
             ])
@@ -112,7 +116,7 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_06_12_000001_create_brand_settings',
             ])
             ->runsSettings()
-            ->hasCommands([SyncExchangeRates::class])
+            ->hasCommands([SyncExchangeRates::class, FinishNumberLayoutUpgrade::class])
             ->hasSeeder('Systems365\\Support\\Database\\Seeders\\DatabaseSeeder');
     }
 
@@ -129,6 +133,16 @@ class SupportServiceProvider extends PackageServiceProvider
                     return;
                 }
             }
+
+            // Companies the number layout upgrade skipped while read-only
+            // are converted once they can be written to again (owner,
+            // 2026-12-09). Hourly, so a company that pays is done the same
+            // hour; the table check covers a deploy's code going live before
+            // its migrate.
+            $schedule->command('sequences:finish-layout-upgrade')
+                ->hourly()
+                ->withoutOverlapping()
+                ->when(fn (): bool => Schema::hasTable('support_company_numbering'));
 
             $event = $schedule->command('currencies:sync-rates')
                 ->dailyAt('01:30')

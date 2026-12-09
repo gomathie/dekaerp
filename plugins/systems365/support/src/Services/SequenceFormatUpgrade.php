@@ -4,8 +4,10 @@ namespace Systems365\Support\Services;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Systems365\Support\Enums\SequenceResetFrequency;
+use Systems365\Support\Models\CompanyNumbering;
 use Systems365\Support\Models\Scopes\CompanyScope;
 use Systems365\Support\Models\Sequence;
 
@@ -70,6 +72,8 @@ class SequenceFormatUpgrade
             } catch (ValidationException) {
                 $skipped[] = (int) $companyId;
 
+                $this->markPending((int) $companyId);
+
                 Log::warning('Number layout upgrade skipped a company that refused the write.', [
                     'company_id' => $companyId,
                 ]);
@@ -77,6 +81,75 @@ class SequenceFormatUpgrade
         }
 
         return ['converted' => $converted, 'skipped_companies' => $skipped];
+    }
+
+    /**
+     * The companies run() skipped while read-only, converted once they can
+     * be written to again (owner, 2026-12-09). Run hourly by
+     * `sequences:finish-layout-upgrade`. Only recorded companies: running
+     * the upgrade again everywhere would also re-convert a sequence a
+     * company deliberately put back to its old layout after the release.
+     *
+     * @return array{converted: int, finished_companies: list<int>, still_read_only: list<int>}
+     */
+    public function finishPending(): array
+    {
+        $converted = 0;
+        $finished = [];
+        $stillReadOnly = [];
+
+        if (! Schema::hasTable('support_company_numbering')) {
+            return ['converted' => 0, 'finished_companies' => [], 'still_read_only' => []];
+        }
+
+        $companyIds = DB::table('support_company_numbering')
+            ->where('layout_upgrade_pending', true)
+            ->orderBy('company_id')
+            ->pluck('company_id');
+
+        foreach ($companyIds as $companyId) {
+            try {
+                $converted += DB::transaction(function () use ($companyId): int {
+                    $count = $this->convertCompany((int) $companyId);
+
+                    $this->clearPending((int) $companyId);
+
+                    return $count;
+                });
+
+                $finished[] = (int) $companyId;
+            } catch (ValidationException) {
+                // Still read-only: left pending for the next run, never forced.
+                $stillReadOnly[] = (int) $companyId;
+            }
+        }
+
+        return ['converted' => $converted, 'finished_companies' => $finished, 'still_read_only' => $stillReadOnly];
+    }
+
+    /**
+     * A query write, not a model save: the company is read-only, and the
+     * guard would refuse the record of the very skip it caused. This is the
+     * upgrade's own bookkeeping, not the company's data.
+     */
+    protected function markPending(int $companyId): void
+    {
+        if (! Schema::hasTable('support_company_numbering')) {
+            return;
+        }
+
+        DB::table('support_company_numbering')->upsert(
+            [['company_id' => $companyId, 'layout_upgrade_pending' => true, 'created_at' => now(), 'updated_at' => now()]],
+            ['company_id'],
+            ['layout_upgrade_pending', 'updated_at'],
+        );
+    }
+
+    protected function clearPending(int $companyId): void
+    {
+        DB::table('support_company_numbering')
+            ->where('company_id', $companyId)
+            ->update(['layout_upgrade_pending' => false, 'updated_at' => now()]);
     }
 
     /**
@@ -97,6 +170,12 @@ class SequenceFormatUpgrade
 
                 if ($format === null) {
                     return;
+                }
+
+                // Orders and transfers restart as the company chose (owner,
+                // 2026-12-09; yearly unless it chose to keep counting).
+                if ($sequence->follows_company_restart) {
+                    $format['reset_frequency'] = CompanyNumbering::restartFor($sequence->company_id === null ? null : (int) $sequence->company_id);
                 }
 
                 // Through the model on purpose: the read-only guard must be

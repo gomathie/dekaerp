@@ -1593,6 +1593,21 @@ log named):
   - Tests: accounts `Workflows/InvoiceSequenceTest`, support
     `Workflows/ModernNumberLayoutTest`, sales and purchases
     `Workflows/OrderNumberTest`.
+  - *Widened 2026-12-09 (owner: "ask the client whether they want to
+    continue or restart. Both should work, but restart by default"):*
+    orders, transfers, scrap and manufacturing orders
+    (`sequences.follows_company_restart`) restart each January unless the
+    company chose to keep counting (`support_company_numbering`, read only
+    through `CompanyNumbering::restartFor()`, written only by
+    `CompanyNumberingChoice`, "Order numbering" on Settings › Sequences).
+    A company that keeps counting gets its own counter in
+    `SequenceService::next()` instead of the shared one; never change the
+    shared counter for one company. Invoices, bills, payments and expenses
+    always restart. A customised sequence is never switched.
+  - *Same day (owner: "convert when they're writable again"):* a company the
+    upgrade skipped while read-only is marked pending and converted by
+    `sequences:finish-layout-upgrade` (hourly) once writable, never forced.
+    Test: support `Workflows/CompanyNumberingChoiceTest`.
 
 • Overview money out, 2026-12-07 (HiTrace; `docs/change-log.md`): "Money
   out" is outbound payments plus posted expenses
