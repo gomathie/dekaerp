@@ -110,6 +110,8 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_12_07_000000_create_support_company_numbering_table',
                 // Owner, 2026-12-07: existing sequences move to INV-260412; customised ones stay.
                 '2026_12_07_000001_move_sequences_to_the_modern_number_layout',
+                // 2026-12-10: the same for order counters still in the old SO/ and PO/ layout.
+                '2026_12_10_000001_move_slash_order_sequences_to_the_modern_number_layout',
             ])
             ->runsMigrations()
             ->hasSettings([

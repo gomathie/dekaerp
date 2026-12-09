@@ -40,12 +40,17 @@ class SequenceFormatUpgrade
      * Named here, although they belong to other plugins, because this is a
      * one-time repair of rows in the support table; the layout itself is
      * SequenceService::modernFormat() only.
+     *
+     * Both separators: the software wrote SO/ until commit dcc6b2d9dc and
+     * SO- after it, and installations made before kept SO/. Production's
+     * shared order counters were SO/ and PO/, so v1.20.0 left every
+     * company's orders in the old layout (found 2026-12-10, read-only check).
      */
     protected const YEARLESS_DEFAULTS = [
-        'sales.order'         => 'SO-',
-        'purchases.order'     => 'PO-',
-        'manufacturing.order' => 'MO-',
-        'inventories.scrap'   => 'SP-',
+        'sales.order'         => ['SO-', 'SO/'],
+        'purchases.order'     => ['PO-', 'PO/'],
+        'manufacturing.order' => ['MO-', 'MO/'],
+        'inventories.scrap'   => ['SP-', 'SP/'],
     ];
 
     /**
@@ -214,8 +219,8 @@ class SequenceFormatUpgrade
         }
 
         if ($sequence->code !== null) {
-            return (self::YEARLESS_DEFAULTS[$sequence->code] ?? null) === $prefix
-                ? $this->modern(rtrim($prefix, '-'))
+            return in_array($prefix, self::YEARLESS_DEFAULTS[$sequence->code] ?? [], true)
+                ? $this->modern($prefix)
                 : null;
         }
 

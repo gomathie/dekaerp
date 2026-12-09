@@ -1,5 +1,32 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-10, v1.20.0 released; hotfix v1.20.1: order counters in the older SO/ layout move too
+
+- **Released v1.20.0** (production commit `b616cbb5c`): messages in
+  Contacts, Zoho Books sync, modern document numbers, order numbering
+  choice, Overview expenses. Read-only check on production: What's New
+  shows 1.20.0; Sequences, Overview, Zoho Books, Contacts, invoices,
+  quotations, purchase orders and receipts answer 200 with no error text;
+  "Order numbering" is on Sequences; HiTrace's Overview shows the Expenses
+  panel. Migrations ran (support_company_numbering present, 57 sequences
+  follow the company choice, none pending). Sentry: no new DEKA ERP issue.
+- **Why the hotfix:** the same check found production's shared order
+  counters still `SO/` and `PO/` (orders SO/00019, PO/00003). The upgrade
+  knew only `SO-`, `PO-`, `MO-`, `SP-`; the software wrote the slash form
+  until commit dcc6b2d9dc and older installations kept it. So no company's
+  orders moved to SO-26xxxx, against the owner's "every document" decision.
+- **How:** `SequenceFormatUpgrade::YEARLESS_DEFAULTS` accepts both
+  separators; support migration `2026_12_10_000001` runs the upgrade again
+  (rows already moved do not match). Next numbers are kept: SO/00019 is
+  followed by SO-260020.
+- **Benefit:** orders follow the layout every other document already has.
+- **Trade-off / risk:** none beyond the 2026-12-07 upgrade; a read-only
+  company is skipped and marked pending as before.
+- **Verification actually run:** `aureuserp_testing_lane1`, one file at a
+  time: support `ModernNumberLayoutTest` 30 passed (47 assertions, three
+  new cases SO/, PO/, SP/), `MigrationRegistrationTest` 2 passed. Pint run.
+- **Rollback:** revert the commit; sequences moved stay in the new layout.
+
 ## 2026-12-09, Order numbering: restart each January or keep counting; skipped read-only companies finished later (owner, unreleased)
 
 - **Why:** two open points of the modern numbers release, answered by the
@@ -353,7 +380,9 @@ fully into Contacts, available to every company". Supersedes part of the
 - **Verification:** database `aureuserp_testing_cogs`, one file at a time:
   invoices `ExpenseResourceTest` 20 passed (104 assertions), invoices
   `Dashboard/OverviewTest` 23 passed (106). Pint run on the changed files.
-  Browser check: BROWSER_RESULT
+  Browser check (production, v1.20.0, 2026-12-10, read-only as the Super
+  Admin test account): HiTrace's Overview shows the Expenses panel and
+  "Money out GHS 18,492.21"; no error text.
 - **Rollback:** revert the commit; no schema change.
 
 ## 2026-12-07, Cost of goods sold as in Zoho Books: gross profit, grouped expense accounts, a chosen default account (HiTrace, unreleased)

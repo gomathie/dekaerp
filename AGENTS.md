@@ -1581,7 +1581,9 @@ log named):
     period counters kept. A customised sequence is left alone: a suffix,
     padding other than 5, step other than 1, or a prefix and restart other
     than the software's own old ones (`X-%(year)-` or `X/%(year)/` yearly;
-    exactly `SO-`, `PO-`, `MO-`, `SP-`, or an operation type's `WH/IN/`,
+    exactly `SO-`, `PO-`, `MO-`, `SP-` or their older `SO/`, `PO/`, `MO/`,
+    `SP/` (v1.20.1: production's shared order counters were `SO/`, `PO/`),
+    or an operation type's `WH/IN/`,
     never restarting). Changed letters alone are kept in the new layout. A
     company that refuses the write (read-only) is skipped and logged; run
     `convertCompany($id)` for it later. Never force it.

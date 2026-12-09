@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.20.1 — 2026-12-10
+
+### Fixes
+
+- **Sales and purchase orders now use the new numbers too.** Orders that were still numbered like SO/00019 now continue as SO-260020, like your invoices and other documents.
+
 # CHANGELOG — v1.20.0 — 2026-12-10
 
 ### Features
