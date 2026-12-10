@@ -41,7 +41,7 @@ in §4 under "Where it lives" (VB10).
 | Step | What | Depends on | Status |
 |---|---|---|---|
 | B0 | Mockup and decisions | — | done 2026-12-05 (mockup published; VB1-VB12 decided) |
-| F0 | Extract the Fleet plugin from Logistics (details in §4, "Where it lives") | — | waiting for "start F0" |
+| F0 | Extract the Fleet plugin from Logistics (details in §4, "Where it lives") | — | done 2026-12-10 (handoff in §6) |
 | B1 | `VehicleAvailability`, off-the-road periods, Bookable switch | F0 | todo |
 | B2 | Bookings model, policy, permissions, request and decide | B1 | todo |
 | B3 | Booking screens | B2 | todo |
@@ -500,7 +500,13 @@ Other class and table names below are written as they were in Logistics; after F
 **Decided 2026-12-10 (user):** TQ6, TQ7 and TQ8 as recommended. TQ5 answered
 "both": read as HTTPS by default, plain HTTP only as a fallback the company
 switches on knowingly, with a warning, and only when ProTrack365 has no HTTPS.
-To confirm with the user before T4 (ProTrack365, built last).
+*Confirmed 2026-12-10 (user): "HTTPS, HTTP opt-in".* Every other platform
+stays HTTPS only.
+
+**Billing (user, 2026-12-10): Fleet is its own module.** Every plan that
+contains Logistics includes Fleet (F0 migration), Logistics depends on Fleet
+(unticking Fleet while Logistics is granted is refused), and Fleet-only
+plans may be sold to companies without Logistics.
 
 ### Verification plan
 

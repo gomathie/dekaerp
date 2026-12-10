@@ -1,0 +1,30 @@
+{
+    "name": "365systems/fleet",
+    "description": "Vehicles, drivers, GPS tracking and vehicle bookings",
+    "version": "1.0.0",
+    "authors": [
+        {
+            "name": "365 Systems"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Fleet\\FleetServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Fleet\\": "src/",
+            "Systems365\\Fleet\\Database\\Factories\\": "database/factories/",
+            "Systems365\\Fleet\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Fleet\\Tests\\": "tests/"
+        }
+    }
+}

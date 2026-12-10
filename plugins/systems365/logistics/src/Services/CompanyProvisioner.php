@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Systems365\Account\Enums\JournalType;
 use Systems365\Account\Models\Journal;
+use Systems365\Fleet\Services\CompanyProvisioner as FleetProvisioner;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Logistics\Support\LogisticsAccess;
 use Systems365\Logistics\Support\LogisticsSequences;
@@ -91,6 +92,10 @@ class CompanyProvisioner
     {
         $setting = DB::transaction(function () use ($company): CompanySetting {
             $setting = $this->provision($company);
+
+            // Trips need vehicles and drivers, which are Fleet's (F0): a
+            // company that ships has Fleet on too.
+            app(FleetProvisioner::class)->enable($company);
 
             if (! $setting->is_enabled) {
                 $setting->forceFill([

@@ -20,12 +20,10 @@ use Systems365\Account\Enums\JournalType;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Journal;
 use Systems365\Logistics\Enums\CapacityCheck;
-use Systems365\Logistics\Enums\TelematicsProvider;
 use Systems365\Logistics\Filament\Clusters\Configurations;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Logistics\Models\ServiceType;
 use Systems365\Logistics\Services\CompanyProvisioner;
-use Systems365\Logistics\Services\PilotClient;
 use Systems365\Logistics\Services\StopLinkService;
 use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
@@ -202,50 +200,7 @@ class ManageCompanySettings extends Page
                         Toggle::make('expense_approval_required')
                             ->label(__(static::$lang.'.fields.expense-approval-required')),
                     ]),
-
-                Section::make(__(static::$lang.'.sections.integrations'))
-                    ->description(__(static::$lang.'.sections.integrations-description'))
-                    ->icon('heroicon-o-signal')
-                    ->compact()
-                    ->columns(2)
-                    ->schema([
-                        Select::make('telematics_provider')
-                            ->label(__(static::$lang.'.fields.telematics-provider'))
-                            ->helperText(__(static::$lang.'.fields.telematics-provider-helper'))
-                            ->options(TelematicsProvider::options())
-                            ->native(false)
-                            ->live()
-                            ->columnSpanFull(),
-                        TextInput::make('telematics_server')
-                            ->label(__(static::$lang.'.fields.telematics-server'))
-                            ->helperText(__(static::$lang.'.fields.telematics-server-helper'))
-                            ->placeholder(fn ($get): ?string => $get('telematics_provider') === TelematicsProvider::PILOT->value
-                                ? 'https://africa.pilot-gps.com'
-                                : null)
-                            ->url()
-                            ->maxLength(500)
-                            ->visible(fn ($get): bool => filled($get('telematics_provider'))),
-                        TextInput::make('telematics_options.node')
-                            ->label(__(static::$lang.'.fields.telematics-node'))
-                            ->helperText(__(static::$lang.'.fields.telematics-node-helper'))
-                            ->numeric()
-                            ->integer()
-                            ->minValue(1)
-                            ->default(1)
-                            ->visible(fn ($get): bool => $get('telematics_provider') === TelematicsProvider::PILOT->value),
-                        TextInput::make('telematics_username')
-                            ->label(__(static::$lang.'.fields.telematics-username'))
-                            ->autocomplete('off')
-                            ->maxLength(255)
-                            ->visible(fn ($get): bool => filled($get('telematics_provider'))),
-                        TextInput::make('telematics_password')
-                            ->label(__(static::$lang.'.fields.telematics-password'))
-                            ->password()
-                            ->revealable()
-                            ->autocomplete('new-password')
-                            ->maxLength(255)
-                            ->visible(fn ($get): bool => filled($get('telematics_provider'))),
-                    ]),
+                // GPS tracking moved to Fleet › Configuration › Settings (F0).
             ]);
     }
 
@@ -278,16 +233,6 @@ class ManageCompanySettings extends Page
 
         $setting = CompanySetting::forCompany($company->id);
 
-        // Credential fields are not pre-filled for security. Preserve the
-        // stored value when the user submits without entering a new one.
-        if (blank($data['telematics_username'] ?? null) && $setting->exists) {
-            unset($data['telematics_username']);
-        }
-
-        if (blank($data['telematics_password'] ?? null) && $setting->exists) {
-            unset($data['telematics_password']);
-        }
-
         $setting->fill(collect($data)->only(static::editableFields())->all());
         $setting->save();
 
@@ -300,42 +245,6 @@ class ManageCompanySettings extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('telematics_sync')
-                ->label(__(static::$lang.'.actions.telematics-sync.label'))
-                ->icon('heroicon-o-arrow-path')
-                ->color('info')
-                // Only PILOT has a driver today. A second provider needs its own
-                // client and a resolver here, not a widened condition.
-                ->visible(fn (): bool => $this->setting()?->hasTelematics()
-                    && $this->setting()?->telematics_provider === TelematicsProvider::PILOT)
-                ->requiresConfirmation()
-                ->modalHeading(__(static::$lang.'.actions.telematics-sync.heading'))
-                ->modalDescription(__(static::$lang.'.actions.telematics-sync.description'))
-                ->action(function (): void {
-                    $company = $this->company();
-
-                    if (! $company) {
-                        return;
-                    }
-
-                    $settings = CompanySetting::forCompany($company->id);
-
-                    try {
-                        $result = app(PilotClient::class)->syncFleet($company, $settings);
-
-                        Notification::make()
-                            ->success()
-                            ->title(__(static::$lang.'.actions.telematics-sync.notification', $result))
-                            ->send();
-                    } catch (\Throwable $e) {
-                        Notification::make()
-                            ->danger()
-                            ->title(__(static::$lang.'.actions.telematics-sync.error'))
-                            ->body($e->getMessage())
-                            ->send();
-                    }
-                }),
-
             Action::make('enable')
                 ->label(__(static::$lang.'.actions.enable.label'))
                 ->icon('heroicon-o-power')
@@ -396,11 +305,6 @@ class ManageCompanySettings extends Page
             'bill_journal_id',
             'default_expense_account_id',
             'expense_approval_required',
-            'telematics_provider',
-            'telematics_server',
-            'telematics_username',
-            'telematics_password',
-            'telematics_options',
         ];
     }
 

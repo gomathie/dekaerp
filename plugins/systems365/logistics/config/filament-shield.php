@@ -4,12 +4,8 @@ use Systems365\Logistics\Filament\Clusters\Configurations;
 use Systems365\Logistics\Filament\Clusters\Configurations\Resources\ExpenseCategoryResource;
 use Systems365\Logistics\Filament\Clusters\Configurations\Resources\PackageTypeResource;
 use Systems365\Logistics\Filament\Clusters\Configurations\Resources\ServiceTypeResource;
-use Systems365\Logistics\Filament\Clusters\Configurations\Resources\VehicleTypeResource;
 use Systems365\Logistics\Filament\Clusters\Finance;
 use Systems365\Logistics\Filament\Clusters\Finance\Resources\ExpenseResource;
-use Systems365\Logistics\Filament\Clusters\Fleet;
-use Systems365\Logistics\Filament\Clusters\Fleet\Resources\DriverResource;
-use Systems365\Logistics\Filament\Clusters\Fleet\Resources\VehicleResource;
 use Systems365\Logistics\Filament\Clusters\Operations;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource;
@@ -23,6 +19,9 @@ use Systems365\Logistics\Filament\Clusters\Reporting;
  * resources.manage and the exclude lists from a plugin config, so pages.manage
  * and custom_permissions would be ignored. Page permissions are generated
  * automatically as page_logistics_<page>.
+ *
+ * Vehicles, drivers and vehicle types are Fleet's since F0 (fleet's own
+ * filament-shield.php).
  */
 
 $basic = ['view_any', 'view', 'create', 'update'];
@@ -40,11 +39,8 @@ return [
                 'send_pod_link', 'cancel', 'create_opening', 'create_invoice', 'view_financials',
             ],
             TripResource::class              => [...$basic, ...$delete, ...$restore, ...$forceDelete, 'dispatch', 'complete'],
-            VehicleResource::class           => [...$basic, ...$delete, ...$restore, ...$forceDelete],
-            DriverResource::class            => [...$basic, ...$delete, ...$restore, ...$forceDelete],
             ExpenseResource::class           => [...$basic, ...$delete, ...$restore, ...$forceDelete, 'approve', 'post_bill'],
             ServiceTypeResource::class       => [...$basic, ...$delete, ...$restore, ...$forceDelete, ...$reorder],
-            VehicleTypeResource::class       => [...$basic, ...$delete, ...$reorder],
             PackageTypeResource::class       => [...$basic, ...$delete, ...$reorder],
             ExpenseCategoryResource::class   => [...$basic, ...$delete, ...$reorder],
         ],
@@ -54,7 +50,6 @@ return [
     'pages' => [
         'exclude' => [
             Operations::class,
-            Fleet::class,
             Finance::class,
             Reporting::class,
             Configurations::class,

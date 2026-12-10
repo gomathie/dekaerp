@@ -45,3 +45,14 @@ foreach (['companies', 'users', 'shield/roles', 'teams', 'fields', 'sequences', 
         return redirect('/admin/settings/'.$movedSlug.($path ? '/'.$path : '').($query ? '?'.$query : ''), 301);
     })->where('path', '[A-Za-z0-9/_-]*');
 }
+
+// Vehicles, drivers and vehicle types moved from Logistics to the Fleet module
+// (F0, docs/planned/03-fleet-plan.md). Same pattern: plain segments only, and
+// the target is always under /admin/fleet.
+foreach (['logistics/fleet' => 'fleet', 'logistics/configurations/vehicle-types' => 'fleet/configurations/vehicle-types'] as $oldPrefix => $newPrefix) {
+    Route::get('/admin/'.$oldPrefix.'/{path?}', function (?string $path = null) use ($newPrefix) {
+        $query = request()->getQueryString();
+
+        return redirect('/admin/'.$newPrefix.($path ? '/'.$path : '').($query ? '?'.$query : ''), 301);
+    })->where('path', '[A-Za-z0-9/_-]*');
+}

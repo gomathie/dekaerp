@@ -6,10 +6,10 @@ use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;
+use Systems365\Fleet\Models\Driver;
+use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Enums\TripState;
-use Systems365\Logistics\Models\Driver;
 use Systems365\Logistics\Models\Trip;
-use Systems365\Logistics\Models\Vehicle;
 use Systems365\Logistics\Support\LogisticsAccess;
 
 /**

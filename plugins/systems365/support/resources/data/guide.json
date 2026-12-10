@@ -147,6 +147,65 @@
             "tip": "Users with multi-company access can see consolidated overview widgets on the executive dashboard if granted Group Supervisor permissions."
           }
         ]
+      },
+      {
+        "id": "ask-deka",
+        "title": "Ask DEKA: Answers in Your Own Words",
+        "badge": "New",
+        "readTime": "2 min read",
+        "summary": "Type a question about using DEKA and get the answer from this guide, with a link to the article or screen it came from.",
+        "workflow": [
+          "Open Ask DEKA",
+          "Ask",
+          "Check the article",
+          "Rate the answer"
+        ],
+        "steps": [
+          {
+            "title": "Find the Ask DEKA button",
+            "description": "Ask DEKA is in the top bar, next to the search box, with a sparkle icon. It is there on every page once your company has switched it on and your role allows it.",
+            "instructions": [
+              "Click <strong>Ask DEKA</strong> in the top bar.",
+              "A panel opens at the side. The page you were working on stays open behind it."
+            ],
+            "tip": "No button? Ask your company administrator to switch Ask DEKA on under <strong>Settings</strong> > <strong>Ask DEKA</strong>."
+          },
+          {
+            "title": "Ask your question",
+            "description": "Write it the way you would ask a colleague. Ask DEKA knows which page you are on.",
+            "instructions": [
+              "Type your question, for example <strong>How do I record a part payment on an invoice?</strong>",
+              "Press <strong>Send</strong>, or pick one of the suggested questions.",
+              "Ask a follow-up in the same conversation to go further, or click <strong>New question</strong> to start again."
+            ]
+          },
+          {
+            "title": "Check the answer",
+            "description": "Every answer lists the guide articles and screens it is based on.",
+            "instructions": [
+              "Open a link under <strong>Based on</strong> to read the full article or go straight to the screen.",
+              "Click the thumbs up or thumbs down to say whether the answer helped."
+            ],
+            "important": "Answers can be wrong. Check the linked article before you post, pay or delete anything."
+          },
+          {
+            "title": "When AI answers are not available",
+            "description": "If your company has no AI service yet, has used its monthly allowance, or the AI service cannot be reached, Ask DEKA still helps: it lists the guide articles that best match your question.",
+            "instructions": [
+              "Open the article that fits under <strong>Guide articles that match</strong>.",
+              "No match? Try other words, or open <strong>Help</strong>."
+            ]
+          },
+          {
+            "title": "Find your past questions",
+            "description": "Your questions are private: only you see them, and only in the company where you asked them.",
+            "instructions": [
+              "Click <strong>Past questions</strong> in the Ask DEKA panel to continue an earlier conversation.",
+              "Click <strong>Clear history</strong> to delete your conversations in this company."
+            ],
+            "tip": "Conversations are deleted automatically 90 days after the last message."
+          }
+        ]
       }
     ]
   },

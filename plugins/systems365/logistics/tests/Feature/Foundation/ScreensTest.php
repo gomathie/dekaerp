@@ -6,7 +6,6 @@ use Systems365\Logistics\Filament\Clusters\Configurations\Pages\ManageCompanySet
 use Systems365\Logistics\Filament\Clusters\Configurations\Resources\ExpenseCategoryResource\Pages\ManageExpenseCategories;
 use Systems365\Logistics\Filament\Clusters\Configurations\Resources\PackageTypeResource\Pages\ManagePackageTypes;
 use Systems365\Logistics\Filament\Clusters\Configurations\Resources\ServiceTypeResource\Pages\ManageServiceTypes;
-use Systems365\Logistics\Filament\Clusters\Configurations\Resources\VehicleTypeResource\Pages\ManageVehicleTypes;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Logistics\Models\ServiceType;
 use Systems365\Logistics\Support\LogisticsAccess;
@@ -28,7 +27,6 @@ it('renders the configuration lists for users with permission', function (string
     Livewire::test($page)->assertOk();
 })->with([
     'service types'      => [ManageServiceTypes::class, 'service::type'],
-    'vehicle types'      => [ManageVehicleTypes::class, 'vehicle::type'],
     'package types'      => [ManagePackageTypes::class, 'package::type'],
     'expense categories' => [ManageExpenseCategories::class, 'expense::category'],
 ]);

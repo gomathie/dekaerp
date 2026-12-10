@@ -1538,6 +1538,30 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Fleet is its own module, 2026-12-10 (plan `docs/planned/03-fleet-plan.md`
+  F0, VB10; user: "Fleet is included in every plan that has Logistics"):
+  - Vehicles, vehicle types, drivers, GPS settings and the PILOT client
+    live in `Systems365\Fleet`. Logistics declares `fleet` a dependency and
+    switching Logistics on switches Fleet on (`Logistics\Services\CompanyProvisioner::enable()`).
+    Fleet refuses to be switched off while that company's Logistics is on
+    (`fleet::exceptions.logistics-needs-fleet`). Do not let Fleet reference
+    a Logistics class: `trips()` on Vehicle and Driver is added by
+    Logistics (`resolveRelationUsing` in its provider).
+  - Tables keep their `logistics_` names (models set them); renaming is a
+    separate, optional change. Telematics settings live in
+    `fleet_company_settings` only; the old Logistics columns are emptied
+    and no longer read.
+  - Permissions are `<affix>_fleet_vehicle`, `_fleet_driver`,
+    `_fleet_vehicle::type` and `page_fleet_manage_settings`. Logistics
+    migration `2026_12_10_000002_hand_vehicles_to_fleet` installed Fleet,
+    copied each role's grants, each company's settings and grant, and
+    added Fleet to every billing plan and subscription with Logistics.
+    It is idempotent; do not remove it or its `hasMigrations` entry.
+  - Old `/admin/logistics/fleet/...` and
+    `/admin/logistics/configurations/vehicle-types` addresses redirect
+    (301) in `routes/web.php`.
+  - Tests: fleet `FleetModuleTest`, logistics `Foundation/FleetHandoverTest`.
+
 • Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
   - Every rule is in `Assistant\Support\AssistantAccess`, and
@@ -1565,6 +1589,13 @@ log named):
     when its key is set (`ProviderChain`). Never a key in code or config.
   - Limits: 30 questions per person per hour across companies, and a
     monthly token budget per company (Super Admin sets it on the Usage page).
+  - *Widened 2026-12-10 (user: "is there a way for Ask DEKA to work if no
+    AI ... key is set"):* with no provider key, past the budget, or when
+    every provider fails, `AssistantService::ask()` answers with the best
+    matching guide articles (`guideSources()`, `SearchGuide::rank()`, the
+    person's own guide audience; provider `guide`, no tokens). Do not go
+    back to refusing, and do not build those links from model text.
+    Test: assistant `AskingTest` "answers with matching guide articles ...".
   - Role templates get `page_assistant_ask_deka` through
     `RoleTemplateProvisioner::EXTRA_PERMISSIONS`; existing roles get it once,
     on the plugin's first install, never on every sync.

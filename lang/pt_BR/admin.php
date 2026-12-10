@@ -11,6 +11,7 @@ return [
         'accounting'    => 'Contabilidade',
         'inventory'     => 'Estoque',
         'logistics'     => 'Logística',
+        'fleet'         => 'Frota',
         'maintenance'   => 'Manutenção',
         'manufacturing' => 'Produção',
         'project'       => 'Projetos',

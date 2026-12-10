@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Systems365\Fleet\Models\Driver;
+use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Enums\ShipmentState;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Filament\OverviewCard;
@@ -9,10 +11,8 @@ use Systems365\Logistics\Filament\Pages\Dashboard as LogisticsDashboard;
 use Systems365\Logistics\Filament\Widgets\FleetStatsWidget;
 use Systems365\Logistics\Filament\Widgets\ShipmentStatsWidget;
 use Systems365\Logistics\Filament\Widgets\UnbilledRevenueWidget;
-use Systems365\Logistics\Models\Driver;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Trip;
-use Systems365\Logistics\Models\Vehicle;
 
 require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/DashboardWidgetGuardHelper.php';

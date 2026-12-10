@@ -11,6 +11,7 @@ return [
         'accounting'    => 'Accounting',
         'inventory'     => 'Inventory',
         'logistics'     => 'Logistics',
+        'fleet'         => 'Fleet',
         'maintenance'   => 'Maintenance',
         'manufacturing' => 'Manufacturing',
         'project'       => 'Project',

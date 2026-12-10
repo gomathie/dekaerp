@@ -15,7 +15,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             ServiceTypeSeeder::class,
-            VehicleTypeSeeder::class,
             PackageTypeSeeder::class,
             ExpenseCategorySeeder::class,
         ]);

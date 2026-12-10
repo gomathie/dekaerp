@@ -3,8 +3,8 @@
 namespace Systems365\Logistics\Exceptions;
 
 use RuntimeException;
-use Systems365\Logistics\Models\Driver;
-use Systems365\Logistics\Models\Vehicle;
+use Systems365\Fleet\Models\Driver;
+use Systems365\Fleet\Models\Vehicle;
 
 /**
  * A trip cannot leave because of who or what is on it.

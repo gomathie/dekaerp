@@ -30,6 +30,10 @@ enum NavigationGroup: string implements HasIcon, HasLabel
 
     case Logistics = 'logistics';
 
+    // Vehicles, drivers, GPS and bookings, sold apart from Logistics
+    // (docs/planned/03-fleet-plan.md, VB10).
+    case Fleet = 'fleet';
+
     case Barcode = 'barcode';
 
     case Project = 'project';
@@ -71,7 +75,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Contact                                                                           => 'contacts-crm',
             self::Sale, self::Purchase, self::Invoice, self::Expenditure                            => 'sales-purchases',
             self::Accounting                                                                        => 'finance',
-            self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Barcode => 'operations',
+            self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Fleet, self::Barcode => 'operations',
             self::Project                                                                           => 'projects',
             self::Employee, self::TimeOff, self::Attendance, self::Recruitment                      => 'human-resources',
             self::Plugin, self::Setting, self::Help                                                 => 'administration',
@@ -96,6 +100,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Manufacturing => 'icon-manufacturing',
             self::Inventory     => 'icon-inventories',
             self::Logistics     => 'icon-logistics',
+            self::Fleet         => 'heroicon-o-truck',
             self::Invoice       => 'icon-invoices',
             self::Expenditure   => 'heroicon-o-banknotes',
             self::Accounting    => 'icon-accounting',

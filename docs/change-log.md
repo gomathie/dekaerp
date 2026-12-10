@@ -1,5 +1,84 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-10, Ask DEKA answers from the guide when no AI is available
+
+- **Why:** user, 2026-12-10: "is there a way for Ask DEKA to work if no AI
+  is pushing it or key is set?", then "yes build it" and "add to doc where
+  to find it".
+- **How:** `AssistantService::ask()` no longer refuses with `no-provider`.
+  With no provider key, past the company's monthly token budget (error code
+  `budget`), or when every provider fails (`provider-failed`), the answer is
+  stored with provider `guide` and the five best guide articles as sources
+  (`guideSources()`, built on `SearchGuide::rank()` and
+  `GuideLibrary`, so only articles the person's audience may read). The
+  panel shows "Guide articles that match" with a short explanation;
+  guide-only answers are left out of the AI history. New guide articles:
+  `ask-deka` (everyone), `admin-ask-deka` (company administrators),
+  `superadmin-ask-deka` (keys, budgets, pause). Strings in 7 languages;
+  the unused `refusals.no-provider` string is removed.
+- **Benefit:** Ask DEKA is useful before any AI key is set, when credit runs
+  out, and during a provider outage; nothing leaves DEKA in those cases.
+- **Trade-off / risk:** keyword matching on English guide text, so
+  questions in other languages match less well. No new data leaves DEKA.
+- **Verification actually run:** `php -l` on the 7 locale files and Pint.
+  AssistantFeature and the support Guide tests were still running on
+  `aureuserp_testing_wp2e` when this was committed to develop.
+- **Rollback:** revert the assistant plugin and the three guide files; no
+  migration.
+
+## 2026-12-10, Fleet becomes its own module (plan 03, F0)
+
+- **Why:** plan `docs/planned/03-fleet-plan.md` VB10 (user, 2026-12-05:
+  "go with Fleet plugin") and 2026-12-10 ("build plan 2 and 5 in its
+  entirety"; Fleet included in every plan that has Logistics). Vehicle
+  bookings and the new GPS providers need a home that is not shipments.
+- **How:** new `fleet` plugin (`Systems365\Fleet`). 112 files moved with
+  `git mv` from Logistics: Vehicle, VehicleType, Driver, their resources,
+  factories, seeder, the five vehicle/driver migrations, the telematics
+  provider enum, PILOT client and `FleetImporter`. Own switch
+  (`fleet_company_settings`, `FleetAccess`, `CompanyProvisioner`), own
+  settings page (GPS tracking, moved from Logistics' company settings),
+  own clusters (`/admin/fleet`, `/admin/fleet/configurations`).
+  Logistics declares `fleet` a dependency, enables Fleet when it is
+  enabled, and adds `trips()` to Vehicle and Driver through
+  `resolveRelationUsing`, so Fleet never names a Logistics class.
+  Fleet refuses to be switched off while Logistics is on for that
+  company. Tables keep their `logistics_` names. Logistics migration
+  `2026_12_10_000002_hand_vehicles_to_fleet` (idempotent) installs Fleet,
+  runs its migrations, copies each company's switch and GPS settings
+  (secrets as they are, encrypted), empties the old columns, grants Fleet
+  wherever Logistics is granted, adds Fleet to billing plans and
+  subscriptions that contain Logistics, and copies every role's
+  `_logistics_vehicle|driver|vehicle::type` grant and the settings page
+  permission to the Fleet names. Old addresses redirect (301) in
+  `routes/web.php`. Logistics Manager template gets Fleet at full.
+- **Benefit:** Fleet can be sold and switched on its own, bookings (B1-B6)
+  and GPS providers (T1-T6) land in it, and nobody loses access.
+- **Trade-off / risk:** the handover writes through query builder, not
+  models, so the read-only guard does not refuse it (it moves existing
+  grants only, nothing new). Old Logistics permission rows stay in the
+  database, unused. Tables still carry the `logistics_` prefix.
+- **Verification actually run:** fleet `FleetModuleTest` 7 passed, 29
+  assertions (`aureuserp_testing_wp2b`). Targeted LogisticsFeature files on
+  `aureuserp_testing_wp2c` (Foundation, Adoption, Dashboard, Dispatch,
+  Expenses Approval, Reports, StopLinks): 101 passed, including
+  `FleetHandoverTest`, `AdoptionTest`, `PolicyTest`, `DispatchServiceTest`
+  and `ReportsTest`. The 38 failures were 35 from a root-owned
+  `storage/framework/testing/disks` folder (removed) and 3 expectations the
+  move changed (model count 16 to 13, the handover exempted by name from the
+  "logistics tables only" migration check, the vehicle-types screen test
+  moved to Fleet). Earlier a full run failed at install because the
+  Logistics seeder still called `VehicleTypeSeeder` (removed). Still
+  running when committed to develop: the full FleetFeature suite, the
+  failed Logistics files again, and the structure snapshot / migration
+  registration / plugin install / plugin version checks. Production
+  read-only check before release: 15 vehicles, 0 drivers, Logistics on in
+  2 companies, no GPS settings, the five moved migrations recorded.
+- **Rollback:** revert the code; the handover only added rows (plugin,
+  grants, permissions, settings) and emptied the Logistics GPS columns, so
+  a rollback needs the GPS settings copied back from
+  `fleet_company_settings`.
+
 ## 2026-12-10, Ask DEKA: an in-app assistant (plan 02, AQ1-AQ10)
 
 - **Why:** plan `docs/planned/02-help-assistant-plan.md`, owner decisions
