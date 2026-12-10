@@ -27,6 +27,8 @@ use Systems365\Logistics\Models\ServiceType;
 use Systems365\Logistics\Services\CompanyProvisioner;
 use Systems365\Logistics\Services\PilotClient;
 use Systems365\Logistics\Services\StopLinkService;
+use Systems365\PluginManager\Support\PluginEntitlement;
+use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
 
@@ -34,11 +36,23 @@ use Systems365\Support\Services\CompanyContext;
  * Logistics settings of the current company, including the per-company switch.
  *
  * Reachable while Logistics is off (that's where it is switched on); guarded by
- * the page permission page_logistics_manage_company_settings.
+ * the page permission page_logistics_manage_company_settings and, since U136
+ * (2026-12-10), by the company's Logistics grant: a plan without Logistics
+ * must not reach the switch.
  */
 class ManageCompanySettings extends Page
 {
+    use ChecksPagePermission;
     use HasPageShield;
+
+    /**
+     * Replaces HasPageShield's canAccess(), so the permission is checked here
+     * as well (see ChecksPagePermission).
+     */
+    public static function canAccess(): bool
+    {
+        return PluginEntitlement::enabledForCurrent('logistics') && static::hasPagePermission();
+    }
 
     protected static ?string $cluster = Configurations::class;
 

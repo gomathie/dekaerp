@@ -484,3 +484,17 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U134 | "Cash at bank (reconciled)" is negative for Bank and Cash because unreconciled receipts are left out; a clerk reads it as an overdraft | Show the book balance, with "to reconcile" beside it | M | Open (needs the user's decision) |
 | U135 | The greeting chips and the "Needs attention" panel list the same four items twice on one screen | Keep the count in the greeting and the list only in the panel | S | Open |
 
+
+## Investor demo dry run (production, company #10, 2026-12-10)
+
+| # | Seen | Proposal | Effort | Status |
+|---|---|---|---|---|
+| U136 | A Growth company without Logistics or Attendance still has "Logistics" (Configuration) and "Employees" (Attendance settings) in its menu. Logistics configuration was left open on purpose so it can be set up before the company switch, but it never checks the module grant | Keep setup before the switch, but require the company's Logistics grant (and Attendances' for its settings page) | S | Open (fix next) |
+| U137 | Add user starts on "Standard Employee"; the role is easy to leave unchanged | Leave the role empty and required, or put it first | S | Open |
+| U138 | Users page shows "Resend invitation" and "Revoke invitation" with no pending invitation | Show them only while one is pending | S | Open |
+| U139 | Platform Billing lists (Subscriptions, Invoices, Payments) show only the company in the switcher, so a Super Admin on "My Company" reads "No subscriptions yet" | On the platform billing pages, list every company, or say which company is shown and offer All companies | S | Open (user's decision: it follows the switcher rule) |
+| U140 | Company Billing panel offers "Switch to commercial" on a company already commercial | Hide it once the account is commercial | S | Open |
+| U141 | After granting Logistics the administrator sees only Configuration until someone presses Enable Logistics; the grant gives no hint | After a grant, say "Logistics is granted; enable it in Logistics → Settings" on the company page | S | Open |
+| U142 | Additional currencies are listed by name only; staff type "USD" and find nothing | Search and show the ISO code too ("USD, United States dollar") | S | Open |
+| U143 | The Super Admin's notifications repeat "Someone created All 5 days ago, a new Category was created" on every save | Name the actor or "System"; do not re-show old notifications | S | Open |
+| U144 | New invoice opens with an empty invoice date | Start it on today | S | Open (check against the date rule first) |

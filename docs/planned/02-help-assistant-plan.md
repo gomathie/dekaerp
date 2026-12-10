@@ -232,8 +232,15 @@ default monthly budget per company included in the plan (answers stop above
 it until next month; a paid add-on later), AQ8 "Ask DEKA", AQ9 TRACE365, AQ10
 not now. **AQ4 differs from the recommendation: build the company-data tools
 (phase A3) now**, still opt-in per company (the company agrees when switching
-them on) and each tool with its own permission tests. Go-live needs an
-Anthropic API key in Laravel Cloud.
+them on) and each tool with its own permission tests. Go-live needs at
+least one provider key in Laravel Cloud.
+
+**AQ2 widened 2026-12-10 (user):** "add OpenAI, Gemini and DeepSeek, and the
+key available will power it just in case one key is unavailable." Four
+providers (Anthropic, OpenAI, Gemini, DeepSeek), tried in a fixed order;
+a provider with no key is skipped, and one that fails or is rate-limited
+hands the question to the next. To check before building: DeepSeek and
+failover support in `laravel/ai`.
 
 ## 9. Risks
 

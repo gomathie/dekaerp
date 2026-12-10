@@ -1,10 +1,13 @@
 <?php
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Systems365\Attendance\Filament\Pages\ManageSettings;
 use Systems365\Attendance\Models\CompanySetting;
 use Systems365\Attendance\Support\AttendanceAccess;
+use Systems365\PluginManager\Models\Plugin;
+use Systems365\PluginManager\Support\PluginAccess;
 
 require_once __DIR__.'/../Helpers/AttendanceHelper.php';
 
@@ -90,4 +93,25 @@ it('explains why the attendance list is missing while attendance is off', functi
 
     Livewire::test(ManageSettings::class)
         ->assertDontSee($explanation);
+});
+
+/**
+ * U136 (investor demo dry run, 2026-12-10): a company whose plan has no
+ * Attendance still saw Employees → Attendance settings. The page needs the
+ * company's Attendances grant as well as its permission.
+ */
+it('stays closed for a company without the attendances grant, even with the permission', function (): void {
+    $company = AttendanceHelper::company();
+    CompanyHelper::actingAsCompanyUser($company, ['page_attendance_manage_settings']);
+
+    expect(ManageSettings::canAccess())->toBeTrue();
+
+    $pluginId = Plugin::query()->where('name', 'attendances')->value('id');
+    DB::table('company_plugin')
+        ->where('company_id', $company->id)
+        ->where('plugin_id', $pluginId)
+        ->delete();
+    PluginAccess::flush();
+
+    expect(ManageSettings::canAccess())->toBeFalse();
 });
