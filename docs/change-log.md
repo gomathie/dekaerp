@@ -1,5 +1,101 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-10, Ask DEKA: an in-app assistant (plan 02, AQ1-AQ10)
+
+- **Why:** plan `docs/planned/02-help-assistant-plan.md`, owner decisions
+  AQ1-AQ10 (all users, help guides first, company figures only with an
+  administrator's consent, pilot TRACE365, keys for Anthropic, OpenAI and
+  DeepSeek).
+- **How:** new `assistant` plugin on `laravel/ai` 0.11.3 (approved
+  dependency; `composer audit --locked` lists the same 22 packages as
+  before, none of them laravel/ai). One agent (`DekaAgent`) with tools:
+  guide search and article reading filtered by `GuideAudience`, the API
+  reference for administrators, and three count-only data tools
+  (overdue invoices, late transfers, purchases to receive). Every access
+  rule is in `AssistantAccess` and repeated in `AssistantService::ask()`:
+  the company's grant, its own switch (`assistant_company_settings`), the
+  platform pause, membership, then `page_assistant_ask_deka` or Company
+  Admin. Answers are escaped by `AnswerRenderer`, which keeps paragraphs,
+  lists and bold and drops every link the model writes; sources come only
+  from our own tools. Conversations are read through
+  `Conversation::ownedBy()` and pruned 90 days after the last message
+  (`assistant:prune`, daily). Limits: 30 questions per person per hour,
+  a monthly token budget per company (Usage page, Super Admin). Providers
+  in order Anthropic, OpenAI, Gemini, DeepSeek, each only when its key is
+  set; failover on rate limit, overload, connection or credit errors only.
+- **Shared rules reused, not copied:** `Purchase\Models\Order::awaitingGoods()`
+  (new scope, now behind the "To receive" tab and the purchases headline
+  too), `InvoiceAttention::open()` (made public),
+  `Operation::late()`. `RoleTemplateProvisioner::EXTRA_PERMISSIONS` gives
+  every template `page_assistant_ask_deka`; existing roles get it once, on
+  the plugin's first install. `plugin-manager.switched_on_per_company`
+  names the assistant (its switch is off by default).
+- **Benefit:** users ask how to do something in DEKA in their own words
+  and get the guide's answer with links to the right screen; an
+  administrator can allow simple counts from the company's own figures.
+- **Trade-off / risk:** answers cost provider tokens (budget per
+  company); nothing is sent to a provider until a company switches the
+  assistant on and a key is set. Model text is never trusted as HTML or
+  links. No question or answer text goes to logs or Sentry.
+- **Verification actually run:** `aureuserp_testing_wp2`: assistant
+  `AccessTest` 7 passed; `AskingTest` 11 passed; `ToolsTest` 15 passed,
+  1 failed: the renderer printed "Steps:" followed by a list as one
+  paragraph, and left a stray ")" after a link whose address held
+  brackets. Fixed in `AnswerRenderer` (a block is read as runs of text,
+  bullets and numbers; the link pattern allows one level of brackets);
+  rerun `ToolsTest` 5 passed (17 assertions). Regression runs, one
+  database each: support `MigrationRegistrationTest` + plugin-manager
+  `InstallInBackgroundTest` 8 passed (19 assertions,
+  `aureuserp_testing_wp2b`); security `RoleTemplateTest` 6 passed (30
+  assertions, `wp2c`); purchases `PurchaseOrderResourceTest` +
+  `PurchaseDashboardTest` 25 passed (89 assertions, `wp2d`). Pint
+  clean. Not run: the full suites, a browser check.
+- **Released as v1.21.0** together with U136 below, on the owner's
+  instruction while away ("push all done to production"). Plugins:
+  assistant 1.0.0 (new), security 1.21.0, purchases 1.30.1, invoices
+  1.26.1, plugin-manager 1.13.1, logistics 1.10.1, attendances 1.3.1.
+  The assistant is not installed by the deploy: a Super Admin installs it
+  on the Plugins page, sets `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and
+  `DEEPSEEK_API_KEY` in Laravel Cloud, then TRACE365 switches it on.
+  Fleet (plan 03, F0) is in progress and not part of this release.
+- **Rollback:** uninstall the assistant plugin from the Plugins page
+  (drops its tables), revert the plugin folder and the shared files
+  listed above.
+
+## 2026-12-10, Investor demo dry run; module settings pages need the module grant (U136, released in v1.21.0)
+
+- **Dry run (CR-9):** the ten-step demo script on production, company #10
+  "DEKA Demo Ghana (dry run)", Ghana, Growth. All steps passed, no new
+  Sentry issue. Timings and presenter notes in `docs/investor-demo.md` §3,
+  findings U136-U144 in `docs/ux-findings.md`. Cleaned up the same night:
+  subscription set to cancel at period end, both users archived. Email was
+  skipped (passwords set), so the invitation email check is still open.
+- **Why the fix (U136):** the demo company, whose plan has no Logistics or
+  Attendance, still saw Logistics → Configuration (service types, create
+  allowed) and Employees → Attendance settings. Both are deliberately open
+  before a company switches the module on, because that is where it is
+  switched on, but neither checked the company's grant (`company_plugin`),
+  which SAAS-05 added later. No other company's data was exposed.
+- **How:** Logistics `Configurations::canAccess()`, `ManageCompanySettings`
+  and `ConfigurationPolicy` (list, create, and changes to a company's own
+  rows) ask `PluginEntitlement` for `logistics`; Attendance
+  `ManageSettings::canAccess()` asks for `attendances` and keeps its page
+  permission through `ChecksPagePermission` (a canAccess() written on the
+  page replaces HasPageShield's). The switch is still not required.
+  The enable services are unchanged: a switch without the grant gives no
+  access (`LogisticsAccess` and `AttendanceAccess` read the grant first).
+- **Benefit:** a module outside a company's plan is out of its menu and
+  its configuration, as gating is meant to be all or nothing.
+- **Trade-off / risk:** a company that set up Logistics configuration
+  while it had no grant can no longer see those rows until granted; none
+  should exist.
+- **Verification actually run:** logistics `PluginEntitlementTest` on
+  `aureuserp_testing_lane1`: 2 passed, 14 assertions; attendances
+  `SettingsPageTest` on `aureuserp_testing_lane2`: 5 passed, 23
+  assertions. Pint clean on the changed files. The full Logistics and
+  Attendance suites were not run.
+- **Rollback:** revert the five files.
+
 ## 2026-12-10, v1.20.0 released; hotfix v1.20.1: order counters in the older SO/ layout move too
 
 - **Released v1.20.0** (production commit `b616cbb5c`): messages in

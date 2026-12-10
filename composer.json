@@ -21,6 +21,7 @@
         "guava/filament-icon-picker": "^4.0",
         "khaled.alshamaa/ar-php": "^7.0",
         "knuckleswtf/scribe": "^5.6",
+        "laravel/ai": "^0.11.3",
         "laravel/framework": "^13.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",

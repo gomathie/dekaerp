@@ -1,5 +1,19 @@
 # UX findings
 
+## Ask DEKA (2026-12-10, plan 02, built while the owner was away)
+
+- No mockup step was taken: the panel follows the Help page's look and
+  was checked only through Livewire tests, not in a browser. Check on
+  production with TRACE365 (the pilot) before widening it: the answer
+  width on a phone, and whether the sources list under an answer is easy
+  to tell apart from the answer itself.
+- The model often answers "Steps:" followed by a list; the first renderer
+  printed that as one paragraph with dashes. It now keeps the list. Long
+  answers may still need a "show more" fold.
+- With no provider key set the button stays visible to people who may
+  ask, and they get "Ask DEKA is not set up yet. Help still works." Hiding the button until a
+  key is set may read better.
+
 ## New invoice in a Zambia and a DRC test company (2026-12-04, CR-6 check)
 
 - Typing an item that is not a product stopped the form with a server

@@ -6,7 +6,6 @@ use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
-use Systems365\Purchase\Enums\OrderReceiptStatus;
 use Systems365\Purchase\Enums\OrderState;
 use Systems365\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrderResource;
 use Systems365\Purchase\Filament\Admin\Clusters\Orders\Resources\QuotationResource;
@@ -163,10 +162,7 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
         $confirmedOrders = $this->borrowedStats(PurchaseStatsWidget::class, [2]);
 
         // Today's state, whatever the period: goods ordered and not all in.
-        $toReceive = PurchaseOrder::query()
-            ->whereIn('state', [OrderState::PURCHASE->value, OrderState::DONE->value])
-            ->whereIn('receipt_status', [OrderReceiptStatus::PENDING->value, OrderReceiptStatus::PARTIAL->value])
-            ->count();
+        $toReceive = PurchaseOrder::query()->awaitingGoods()->count();
 
         return [
             Stat::make(__('invoices::filament/pages/overview.headline.spend'), $displaySpend === null ? '—' : compact_money($displaySpend, $currency))

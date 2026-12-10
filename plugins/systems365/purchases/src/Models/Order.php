@@ -2,6 +2,7 @@
 
 namespace Systems365\Purchase\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -124,6 +125,18 @@ class Order extends Model
     public function getQtyToInvoiceAttribute()
     {
         return $this->lines->sum('qty_to_invoice');
+    }
+
+    /**
+     * Confirmed orders whose goods are not all in. One rule for the "To
+     * receive" tab, the purchases headline and Ask DEKA (2026-12-10): it was
+     * written out twice already, and copies drift.
+     */
+    public function scopeAwaitingGoods(Builder $query): Builder
+    {
+        return $query
+            ->whereIn($query->qualifyColumn('state'), [OrderState::PURCHASE->value, OrderState::DONE->value])
+            ->whereIn($query->qualifyColumn('receipt_status'), [OrderReceiptStatus::PENDING->value, OrderReceiptStatus::PARTIAL->value]);
     }
 
     public function requisition(): BelongsTo

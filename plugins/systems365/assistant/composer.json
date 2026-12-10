@@ -1,0 +1,30 @@
+{
+    "name": "365systems/assistant",
+    "description": "Ask DEKA: answers questions from the guide and, when the company agrees, from its own figures",
+    "version": "1.0.0",
+    "authors": [
+        {
+            "name": "DEKA ERP",
+            "email": "support@dekaerp.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\Assistant\\AssistantServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\Assistant\\": "src/",
+            "Systems365\\Assistant\\Database\\Factories\\": "database/factories/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\Assistant\\Tests\\": "tests/"
+        }
+    }
+}

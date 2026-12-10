@@ -1,0 +1,117 @@
+<?php
+
+return [
+    'navigation' => [
+        'group' => 'Ask DEKA',
+    ],
+
+    'panel' => [
+        'button'          => 'Ask DEKA',
+        'heading'         => 'Ask DEKA',
+        'description'     => 'Questions about using DEKA, answered from the guide.',
+        'try'             => 'Try one of these, or type your own question:',
+        'placeholder'     => 'Ask a question about DEKA',
+        'send'            => 'Send',
+        'thinking'        => 'Looking in the guide…',
+        'sources'         => 'Based on',
+        'helpful'         => 'Helpful',
+        'not-helpful'     => 'Not helpful',
+        'thanks'          => 'Thank you for the feedback.',
+        'failed'          => 'Ask DEKA could not answer just now. Try again in a moment, or open Help.',
+        'new'             => 'New question',
+        'clear'           => 'Clear history',
+        'clear-confirm'   => 'Delete all your Ask DEKA conversations in this company?',
+        'history-cleared' => 'Your Ask DEKA history in this company is cleared.',
+        'history'         => 'Past questions',
+        'open-help'       => 'Open Help',
+        'disclaimer'      => 'Answers come from the DEKA guide and can be wrong. Check the linked article before acting.',
+    ],
+
+    'suggestions' => [
+        '0' => 'How do I record a part payment on an invoice?',
+        '1' => 'How do I add a new user to my company?',
+        '2' => 'What changed in DEKA recently?',
+    ],
+
+    'sources' => [
+        'whats-new'       => 'What\'s new',
+        'invoices'        => 'Customer invoices',
+        'late-deliveries' => 'Late deliveries',
+        'late-receipts'   => 'Late receipts',
+        'to-receive'      => 'Purchase orders to receive',
+    ],
+
+    'refusals' => [
+        'not-allowed'  => 'Ask DEKA is not available to you in this company.',
+        'paused'       => 'Ask DEKA is paused for the moment. Help still works.',
+        'empty'        => 'Type a question first.',
+        'too-long'     => 'That question is too long. Keep it under 1,000 characters.',
+        'no-provider'  => 'Ask DEKA is not set up yet. Help still works.',
+        'rate-limited' => 'You have asked many questions in the last hour. Try again a little later.',
+        'budget'       => 'This company has used its Ask DEKA allowance for this month. It starts again next month. Help still works.',
+        'not-found'    => 'That conversation is no longer available. Start a new question.',
+        'read-only'    => 'This company is read-only at the moment, so Ask DEKA cannot save your question.',
+    ],
+
+    'conversations' => [
+        'title' => 'Your Ask DEKA questions',
+        'kept'  => 'Conversations are kept for :days days after the last message.',
+        'empty' => 'You have not asked anything yet. Use the Ask DEKA button in the top bar.',
+    ],
+
+    'settings' => [
+        'title'            => 'Ask DEKA',
+        'saved'            => 'Saved.',
+        'on'               => 'On',
+        'off'              => 'Off',
+        'provider'         => 'AI service',
+        'provider-ready'   => 'Ready',
+        'provider-missing' => 'No AI service is set up yet. Contact DEKA support.',
+        'usage'            => 'Use this month',
+        'usage-value'      => ':used of :budget tokens',
+        'status-help'      => 'When on, everyone in this company whose role allows it sees the Ask DEKA button in the top bar. Questions and the guide text are sent to the AI service to write the answer.',
+        'data-help'        => 'Ask DEKA can also answer questions about this company\'s own figures, such as overdue invoices, late deliveries and purchase orders waiting for goods. Those figures are then sent to the AI service. Each person still sees only the figures their role allows.',
+        'data-off'         => 'Not allowed. Ask DEKA answers from the guide only.',
+        'data-on'          => 'Allowed by :name on :date.',
+
+        'sections' => [
+            'status' => 'Status',
+            'data'   => 'Questions about your own figures',
+        ],
+
+        'actions' => [
+            'enable'                 => 'Switch on',
+            'enable-description'     => 'Questions typed into Ask DEKA, and the guide articles used to answer them, will be sent to the AI service.',
+            'disable'                => 'Switch off',
+            'allow-data'             => 'Allow questions about our figures',
+            'allow-data-description' => 'This company\'s figures (counts and totals, never names or notes) will be sent to the AI service when someone asks about them. Your agreement is recorded with your name and the date. You can stop it at any time.',
+            'stop-data'              => 'Stop questions about our figures',
+        ],
+    ],
+
+    'usage' => [
+        'title'     => 'Ask DEKA use',
+        'running'   => 'Ask DEKA is running.',
+        'paused'    => 'Ask DEKA is paused for every company.',
+        'providers' => 'AI services with a key, in the order they are tried: :providers',
+        'empty'     => 'No company has switched Ask DEKA on yet.',
+
+        'columns' => [
+            'company'   => 'Company',
+            'enabled'   => 'On',
+            'figures'   => 'Figures allowed',
+            'questions' => 'Questions this month',
+            'tokens'    => 'Tokens this month',
+            'budget'    => 'Monthly budget',
+        ],
+
+        'actions' => [
+            'budget'            => 'Budget',
+            'budget-field'      => 'Monthly budget in tokens',
+            'budget-help'       => 'Leave empty for the default of :default tokens.',
+            'pause'             => 'Pause for everyone',
+            'pause-description' => 'No company can ask questions until Ask DEKA is resumed. Use this during an AI service incident.',
+            'resume'            => 'Resume',
+        ],
+    ],
+];

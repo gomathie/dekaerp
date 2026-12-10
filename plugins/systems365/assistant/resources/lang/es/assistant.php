@@ -1,0 +1,117 @@
+<?php
+
+return [
+    'navigation' => [
+        'group' => 'Ask DEKA',
+    ],
+
+    'panel' => [
+        'button'          => 'Ask DEKA',
+        'heading'         => 'Ask DEKA',
+        'description'     => 'Preguntas sobre el uso de DEKA, respondidas con la guía.',
+        'try'             => 'Pruebe una de estas o escriba su propia pregunta:',
+        'placeholder'     => 'Haga una pregunta sobre DEKA',
+        'send'            => 'Enviar',
+        'thinking'        => 'Buscando en la guía…',
+        'sources'         => 'Según',
+        'helpful'         => 'Útil',
+        'not-helpful'     => 'No útil',
+        'thanks'          => 'Gracias por su opinión.',
+        'failed'          => 'Ask DEKA no pudo responder ahora. Inténtelo de nuevo en un momento o abra la Ayuda.',
+        'new'             => 'Nueva pregunta',
+        'clear'           => 'Borrar historial',
+        'clear-confirm'   => '¿Eliminar todas sus conversaciones de Ask DEKA en esta empresa?',
+        'history-cleared' => 'Su historial de Ask DEKA en esta empresa se ha borrado.',
+        'history'         => 'Preguntas anteriores',
+        'open-help'       => 'Abrir la Ayuda',
+        'disclaimer'      => 'Las respuestas vienen de la guía de DEKA y pueden ser incorrectas. Revise el artículo enlazado antes de actuar.',
+    ],
+
+    'suggestions' => [
+        '0' => '¿Cómo registro un pago parcial en una factura?',
+        '1' => '¿Cómo agrego un usuario a mi empresa?',
+        '2' => '¿Qué ha cambiado en DEKA recientemente?',
+    ],
+
+    'sources' => [
+        'whats-new'       => 'Novedades',
+        'invoices'        => 'Facturas de clientes',
+        'late-deliveries' => 'Entregas atrasadas',
+        'late-receipts'   => 'Recepciones atrasadas',
+        'to-receive'      => 'Órdenes de compra por recibir',
+    ],
+
+    'refusals' => [
+        'not-allowed'  => 'Ask DEKA no está disponible para usted en esta empresa.',
+        'paused'       => 'Ask DEKA está en pausa por el momento. La Ayuda sigue funcionando.',
+        'empty'        => 'Escriba primero una pregunta.',
+        'too-long'     => 'La pregunta es demasiado larga. Use menos de 1.000 caracteres.',
+        'no-provider'  => 'Ask DEKA aún no está configurado. La Ayuda sigue funcionando.',
+        'rate-limited' => 'Ha hecho muchas preguntas en la última hora. Inténtelo un poco más tarde.',
+        'budget'       => 'Esta empresa ha usado su asignación de Ask DEKA de este mes. Se renueva el próximo mes. La Ayuda sigue funcionando.',
+        'not-found'    => 'Esa conversación ya no está disponible. Haga una nueva pregunta.',
+        'read-only'    => 'Esta empresa está en modo de solo lectura, por lo que Ask DEKA no puede guardar su pregunta.',
+    ],
+
+    'conversations' => [
+        'title' => 'Sus preguntas a Ask DEKA',
+        'kept'  => 'Las conversaciones se conservan :days días después del último mensaje.',
+        'empty' => 'Aún no ha preguntado nada. Use el botón Ask DEKA de la barra superior.',
+    ],
+
+    'settings' => [
+        'title'            => 'Ask DEKA',
+        'saved'            => 'Guardado.',
+        'on'               => 'Activado',
+        'off'              => 'Desactivado',
+        'provider'         => 'Servicio de IA',
+        'provider-ready'   => 'Listo',
+        'provider-missing' => 'Aún no hay ningún servicio de IA configurado. Contacte con el soporte de DEKA.',
+        'usage'            => 'Uso este mes',
+        'usage-value'      => ':used de :budget tokens',
+        'status-help'      => 'Al activarlo, cada persona de esta empresa cuyo rol lo permita ve el botón Ask DEKA en la barra superior. Las preguntas y el texto de la guía se envían al servicio de IA para redactar la respuesta.',
+        'data-help'        => 'Ask DEKA también puede responder sobre las cifras de esta empresa, como facturas vencidas, entregas atrasadas y órdenes de compra pendientes de mercancía. Esas cifras se envían entonces al servicio de IA. Cada persona solo ve las cifras que su rol permite.',
+        'data-off'         => 'No permitido. Ask DEKA responde solo con la guía.',
+        'data-on'          => 'Permitido por :name el :date.',
+
+        'sections' => [
+            'status' => 'Estado',
+            'data'   => 'Preguntas sobre sus propias cifras',
+        ],
+
+        'actions' => [
+            'enable'                 => 'Activar',
+            'enable-description'     => 'Las preguntas escritas en Ask DEKA, y los artículos de la guía usados para responderlas, se enviarán al servicio de IA.',
+            'disable'                => 'Desactivar',
+            'allow-data'             => 'Permitir preguntas sobre nuestras cifras',
+            'allow-data-description' => 'Las cifras de esta empresa (cantidades y totales, nunca nombres ni notas) se enviarán al servicio de IA cuando alguien pregunte por ellas. Su acuerdo queda registrado con su nombre y la fecha. Puede detenerlo en cualquier momento.',
+            'stop-data'              => 'Detener las preguntas sobre nuestras cifras',
+        ],
+    ],
+
+    'usage' => [
+        'title'     => 'Uso de Ask DEKA',
+        'running'   => 'Ask DEKA está funcionando.',
+        'paused'    => 'Ask DEKA está en pausa para todas las empresas.',
+        'providers' => 'Servicios de IA con clave, en el orden en que se prueban: :providers',
+        'empty'     => 'Ninguna empresa ha activado Ask DEKA todavía.',
+
+        'columns' => [
+            'company'   => 'Empresa',
+            'enabled'   => 'Activado',
+            'figures'   => 'Cifras permitidas',
+            'questions' => 'Preguntas este mes',
+            'tokens'    => 'Tokens este mes',
+            'budget'    => 'Presupuesto mensual',
+        ],
+
+        'actions' => [
+            'budget'            => 'Presupuesto',
+            'budget-field'      => 'Presupuesto mensual en tokens',
+            'budget-help'       => 'Déjelo vacío para usar el valor por defecto de :default tokens.',
+            'pause'             => 'Pausar para todos',
+            'pause-description' => 'Ninguna empresa podrá hacer preguntas hasta que Ask DEKA se reanude. Úselo durante un incidente del servicio de IA.',
+            'resume'            => 'Reanudar',
+        ],
+    ],
+];

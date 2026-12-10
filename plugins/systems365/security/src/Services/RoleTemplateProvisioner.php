@@ -89,7 +89,17 @@ class RoleTemplateProvisioner
      * @var array<string, list<string>>
      */
     public const EXTRA_PERMISSIONS = [
-        'Sales Manager' => ['create_invoice_payment'],
+        // Ask DEKA for every template (AQ3, user 2026-12-10: "all users").
+        // Existing roles get it once, when the assistant plugin is first
+        // installed (AssistantServiceProvider), never on every sync.
+        'Finance Manager'   => ['page_assistant_ask_deka'],
+        'Accountant'        => ['page_assistant_ask_deka'],
+        'HR Manager'        => ['page_assistant_ask_deka'],
+        'Payroll Officer'   => ['page_assistant_ask_deka'],
+        'Sales Manager'     => ['create_invoice_payment', 'page_assistant_ask_deka'],
+        'Inventory Manager' => ['page_assistant_ask_deka'],
+        'Logistics Manager' => ['page_assistant_ask_deka'],
+        'Standard Employee' => ['page_assistant_ask_deka'],
     ];
 
     /** Never granted by a template, whatever a plugin key happens to match. */

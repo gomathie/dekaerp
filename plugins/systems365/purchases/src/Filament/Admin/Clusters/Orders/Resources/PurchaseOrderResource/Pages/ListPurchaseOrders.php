@@ -5,7 +5,6 @@ namespace Systems365\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseO
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Systems365\Purchase\Enums\OrderInvoiceStatus;
-use Systems365\Purchase\Enums\OrderReceiptStatus;
 use Systems365\Purchase\Enums\OrderState;
 use Systems365\Purchase\Filament\Admin\Clusters\Orders\Resources\OrderResource\Pages\ListOrders;
 use Systems365\Purchase\Filament\Admin\Clusters\Orders\Resources\PurchaseOrderResource;
@@ -68,9 +67,7 @@ class ListPurchaseOrders extends ListOrders
             'to-receive' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.to-receive'))
                 ->icon('heroicon-o-truck')
                 ->favorite()
-                ->modifyQueryUsing(fn (Builder $query) => $query
-                    ->whereIn('state', [OrderState::PURCHASE, OrderState::DONE])
-                    ->whereIn('receipt_status', [OrderReceiptStatus::PENDING, OrderReceiptStatus::PARTIAL])),
+                ->modifyQueryUsing(fn (Builder $query) => $query->awaitingGoods()),
 
             'to-bill' => PresetView::make(__('purchases::filament/admin/clusters/orders/resources/purchase-order/pages/list-purchase-orders.tabs.to-bill'))
                 ->icon('heroicon-o-banknotes')

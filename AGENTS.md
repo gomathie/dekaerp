@@ -1538,6 +1538,38 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
+  AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
+  - Every rule is in `Assistant\Support\AssistantAccess`, and
+    `AssistantService::ask()` repeats it (Gate::before skips policies, a
+    Livewire call can be forged). Three switches, all required: the
+    company's grant, the company's own switch (`assistant_company_settings`,
+    never the default-company fallback store) and the platform pause. Then
+    membership first, then `page_assistant_ask_deka` or Company Admin of
+    that company. Do not drop the membership check.
+  - Company figures (OverdueInvoices, LateTransfers, PurchasesToReceive)
+    go to the provider only after a company administrator agreed
+    (`data_tools_enabled`, who and when stored), and each tool only for
+    someone who may open that dashboard or list. Counts only, never a name
+    or a note. A new data tool needs the same two gates.
+  - The model never writes a link we show: `AnswerRenderer` escapes the
+    answer and removes every link; sources come only from our own code
+    (`ToolContext::addSource`, resource links checked with `Route::has` and
+    `canViewAny`). Do not render model text raw or let it add links.
+  - Conversations are read only through `Conversation::ownedBy(user,
+    company)`; an id from the browser is just a pointer. Deleted 90 days
+    after the last message (`assistant:prune`, daily).
+  - No question or answer text in logs or Sentry: only ids, token counts
+    and the exception class.
+  - Providers: Anthropic, OpenAI, Gemini, DeepSeek in that order, each only
+    when its key is set (`ProviderChain`). Never a key in code or config.
+  - Limits: 30 questions per person per hour across companies, and a
+    monthly token budget per company (Super Admin sets it on the Usage page).
+  - Role templates get `page_assistant_ask_deka` through
+    `RoleTemplateProvisioner::EXTRA_PERMISSIONS`; existing roles get it once,
+    on the plugin's first install, never on every sync.
+  - Tests: assistant `AccessTest`, `AskingTest`, `ToolsTest`.
+
 • Zoho Books sync, 2026-12-07 (plan `docs/planned/04-zoho-books-sync-plan.md`,
   ZS-D1..D14; `docs/change-log.md`): one way, DEKA to Zoho, through the
   outbox `sales_books_sync_items` only. Never send from inside the clerk's
@@ -2151,6 +2183,14 @@ log named):
     Website is installed.
   - Tests: plugin-manager `PluginEntitlementGuardTest`, Sales and Purchases
     `PluginEntitlementTest`.
+  - *Widened 2026-12-10 (U136, investor demo dry run):* a module's settings
+    and configuration screens stay open before its company switch is on
+    (that is where it is switched on) but need the company's grant:
+    Logistics `Configurations`, `ManageCompanySettings`,
+    `ConfigurationPolicy`; Attendance `ManageSettings`. Do not go back to
+    "open to everyone, it is only configuration": a plan without the module
+    showed it in the menu. Tests: logistics `PluginEntitlementTest`,
+    attendances `SettingsPageTest`.
 
 • A page's own canAccess() keeps its Shield permission, 2026-11-07
   (`docs/change-log.md`, CRITICAL):
