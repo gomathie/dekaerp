@@ -55,7 +55,7 @@ class FleetServiceProvider extends PackageServiceProvider
             ->hasUninstallCommand(function (UninstallCommand $command): void {
                 //
             })
-            ->icon('heroicon-o-truck');
+            ->icon('fleet');
     }
 
     public function packageRegistered(): void

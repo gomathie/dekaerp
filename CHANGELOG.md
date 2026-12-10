@@ -19,6 +19,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 ### Improvements
 
 - **Ask DEKA works without AI too.** When no AI service is set up, the company has used its monthly allowance, or the AI service cannot be reached, Ask DEKA lists the guide articles that best match your question instead of stopping. New Help articles explain where to find Ask DEKA, how to switch it on, and how to run it.
+- **Billing plans and subscriptions open beside the list.** View opens a side panel with the same buttons (add a price, activate, cancel and the rest), so you stay on the list.
+
+### Fixes
+
+- **Settings opens Companies again.** For a Super Admin, the Settings link had started opening Billing › Plans, which hid Companies and its tabs (modules, billing, users and logins). Billing now comes after it.
+- Ask DEKA and Fleet have their own icons on the Plugins page.
 
 # CHANGELOG — v1.21.0 — 2026-12-10
 

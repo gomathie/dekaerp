@@ -10,7 +10,13 @@ class Billing extends Cluster
 {
     protected static ?string $slug = 'billing';
 
-    protected static ?int $navigationSort = 90;
+    /**
+     * After the Settings cluster (1000). The sidebar's Settings entry opens
+     * the first item of its group; at 90 that was Billing › Plans, and a
+     * Super Admin could no longer find Companies, modules or impersonation
+     * (production, 2026-12-10). Do not move Billing ahead of Settings.
+     */
+    protected static ?int $navigationSort = 1010;
 
     /**
      * Platform billing is not a company module. A module check would open

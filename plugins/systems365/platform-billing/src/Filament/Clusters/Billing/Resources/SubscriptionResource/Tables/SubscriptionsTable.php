@@ -7,6 +7,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PlanResource\Schemas\PlanForm;
+use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\SubscriptionResource\Actions\SubscriptionRecordActions;
 use Systems365\PlatformBilling\Models\Subscription;
 use Systems365\PlatformBilling\Support\Money;
 
@@ -45,7 +46,12 @@ class SubscriptionsTable
                     ->boolean(),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    // Why (user, 2026-12-10): open the record beside the list instead of
+                    // leaving it. The list page drops the default link to the view page
+                    // (getDefaultActionUrl), and the panel carries the same buttons.
+                    ->slideOver()
+                    ->extraModalFooterActions(fn (Subscription $record): array => SubscriptionRecordActions::make($record)),
             ])
             ->defaultSort('id', 'desc')
             ->paginated([10, 25, 50])

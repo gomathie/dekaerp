@@ -1538,6 +1538,17 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Settings opens Companies, 2026-12-10 (production, hotfix v1.21.1;
+  `docs/change-log.md`): the Billing cluster sorts after the Settings
+  cluster (`Billing::$navigationSort` 1010 > 1000). The sidebar's Settings
+  entry opens the first item of its group; with Billing first a Super Admin
+  landed on Billing › Plans and could not find Companies, modules or
+  impersonation. Do not move Billing ahead. Plan and subscription buttons
+  live in `PlanRecordActions` / `SubscriptionRecordActions`, shared by the
+  view pages and the lists' slide-over View (user: "a mini pop up"); the
+  list pages return no URL for View. Test: platform-billing
+  `AdministrationScreensTest`.
+
 • Fleet is its own module, 2026-12-10 (plan `docs/planned/03-fleet-plan.md`
   F0, VB10; user: "Fleet is included in every plan that has Logistics"):
   - Vehicles, vehicle types, drivers, GPS settings and the PILOT client

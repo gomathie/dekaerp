@@ -6,6 +6,8 @@ use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PlanResource\Actions\PlanRecordActions;
+use Systems365\PlatformBilling\Models\Plan;
 
 class PlansTable
 {
@@ -34,7 +36,12 @@ class PlansTable
                     ->label(__(static::$lang.'.columns.prices')),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    // Why (user, 2026-12-10): open the record beside the list instead of
+                    // leaving it. The list page drops the default link to the view page
+                    // (getDefaultActionUrl), and the panel carries the same buttons.
+                    ->slideOver()
+                    ->extraModalFooterActions(fn (Plan $record): array => PlanRecordActions::make($record)),
             ])
             ->defaultSort('name')
             ->paginated([10, 25, 50])

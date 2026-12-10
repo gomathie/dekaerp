@@ -1,5 +1,37 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-10, Settings opens Companies again; billing records open in a side panel (hotfix v1.21.1)
+
+- **Why:** on production a Super Admin's sidebar "Settings" opened
+  Billing › Plans. The sidebar entry for the Setting group opens its first
+  item; the `Billing` cluster sorted at 90, ahead of the `Settings` cluster
+  (1000), so Companies, its tabs and the company page (modules, billing,
+  administrators, impersonation) looked gone. All of them were still there
+  by address. The user also asked that View on plans and subscriptions open
+  a pop-up instead of a new page.
+- **How:** `Billing::$navigationSort` = 1010 (why-comment). The plan and
+  subscription buttons moved from `ViewPlan`/`ViewSubscription` into
+  `PlanRecordActions`/`SubscriptionRecordActions`, used by the view pages
+  and by a slide-over `ViewAction` on each list
+  (`extraModalFooterActions`). `ListPlans`/`ListSubscriptions` override
+  `getDefaultActionUrl()` so View is not turned into a link. The services
+  (`PlanCatalog`, `SubscriptionLifecycle`) still check the actor; the
+  buttons are not the guard. Ask DEKA got a speech-bubble icon, Fleet a car
+  icon (`public/svg`).
+- **Benefit:** Settings lands on Companies with all its tabs; billing
+  records are read and changed without leaving the list.
+- **Trade-off / risk:** Billing is now the last item of the Settings group.
+- **Verification:** platform-billing `AdministrationScreensTest` 15 passed
+  on `aureuserp_testing_wp2f` (13 in the full file, the two side-panel tests
+  rerun after a test-only fix), including "keeps billing after the settings
+  list so the settings link opens companies" and the two side-panel tests.
+- **Rollback:** revert the sort and the two list overrides.
+- Release checks the same day: logistics Foundation/Expenses/StopLink rerun
+  86 passed (wp2c), Fleet `FleetResourceTest` 3 passed (wp2e),
+  `MigrationRegistrationTest` + `PluginVersionTest` 6 passed (wp2f).
+  `ResourceStructureSnapshotTest` was stopped after 6 hours without output
+  (slow bind mount, three runs at once) and is still to run.
+
 ## 2026-12-10, Ask DEKA answers from the guide when no AI is available
 
 - **Why:** user, 2026-12-10: "is there a way for Ask DEKA to work if no AI
