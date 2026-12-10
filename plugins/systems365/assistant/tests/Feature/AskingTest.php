@@ -71,10 +71,52 @@ it('refuses in the right order and sends nothing to a provider', function (): vo
     expect(askRefusal(fn () => $service->ask($user, $company->id, '   ')))->toBe('empty')
         ->and(askRefusal(fn () => $service->ask($user, $company->id, str_repeat('a', 1001))))->toBe('too-long');
 
+    DekaAgent::assertNeverPrompted();
+});
+
+it('answers with matching guide articles when no AI service is set up', function (): void {
+    // User, 2026-12-10: Ask DEKA must still help without an AI key. No
+    // provider is asked and no tokens count, so the budget does not apply.
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $user = AssistantHelper::user($company);
+
+    AssistantHelper::fakeAnswers([]);
     config(['ai.providers.anthropic.key' => null]);
-    expect(askRefusal(fn () => $service->ask($user, $company->id, 'Hello?')))->toBe('no-provider');
+    CompanySetting::forCompany($company->id)->forceFill(['monthly_token_budget' => 0])->save();
+
+    $result = app(AssistantService::class)->ask($user, $company->id, 'How do I add a new user and record a part payment on an invoice?');
+
+    $sources = collect($result['answer']->sources);
+
+    expect($result['answer']->provider)->toBe(Message::PROVIDER_GUIDE)
+        ->and($result['answer']->error_code)->toBeNull()
+        ->and($result['answer']->input_tokens + $result['answer']->output_tokens)->toBe(0)
+        ->and($sources)->not->toBeEmpty()
+        ->and($sources->pluck('kind')->unique()->all())->toBe(['guide'])
+        // Links are our own guide pages, and only articles this person may
+        // read: a clerk never gets an administrator's article.
+        ->and($sources->every(fn (array $source): bool => str_contains($source['url'], 'article=')))->toBeTrue()
+        ->and($sources->contains(fn (array $source): bool => str_contains($source['url'], 'article=admin-')))->toBeFalse();
 
     DekaAgent::assertNeverPrompted();
+});
+
+it('lists matching guide articles when every AI service fails', function (): void {
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $user = AssistantHelper::user($company);
+
+    AssistantHelper::fakeAnswers(fn () => throw new RuntimeException('Overloaded'));
+
+    $result = app(AssistantService::class)->ask($user, $company->id, 'How do I record a part payment on an invoice?');
+
+    expect($result['answer']->error_code)->toBe('provider-failed')
+        ->and($result['answer']->provider)->toBe(Message::PROVIDER_GUIDE)
+        ->and($result['answer']->sources)->not->toBeEmpty();
+
+    Livewire::test(AskDekaPanel::class)
+        ->set('conversationId', $result['conversation']->id)
+        ->assertSee(__('assistant::assistant.panel.failed-with-guide'))
+        ->assertSee($result['answer']->sources[0]['title']);
 });
 
 it('limits questions per person per hour, across companies', function (): void {
@@ -94,7 +136,7 @@ it('limits questions per person per hour, across companies', function (): void {
     RateLimiter::clear('assistant:questions:'.$user->getKey());
 });
 
-it('stops a company at its monthly token budget', function (): void {
+it('answers from the guide only once a company has used its monthly token budget', function (): void {
     $company = AssistantHelper::enable(AssistantHelper::company());
     $user = AssistantHelper::user($company);
 
@@ -106,7 +148,16 @@ it('stops a company at its monthly token budget', function (): void {
 
     app(AssistantService::class)->ask($user, $company->id, 'First?');
 
-    expect(askRefusal(fn () => app(AssistantService::class)->ask($user, $company->id, 'Second?')))->toBe('budget');
+    // Past the budget no AI is asked; the person gets the matching guide
+    // articles instead (user, 2026-12-10).
+    $second = app(AssistantService::class)->ask($user, $company->id, 'How do I record a part payment on an invoice?')['answer'];
+
+    expect($second->error_code)->toBe('budget')
+        ->and($second->provider)->toBe(Message::PROVIDER_GUIDE)
+        ->and($second->sources)->not->toBeEmpty()
+        ->and(app(AssistantService::class)->usedThisMonth($company->id))->toBe(110);
+
+    DekaAgent::assertPrompted('First?');
 });
 
 it('lists only the providers that have a key, in the configured order', function (): void {

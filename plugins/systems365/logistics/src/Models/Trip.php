@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 use Systems365\Chatter\Traits\HasChatter;
 use Systems365\Chatter\Traits\HasLogActivity;
+use Systems365\Fleet\Models\Driver;
+use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Database\Factories\TripFactory;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Support\LogisticsSequences;

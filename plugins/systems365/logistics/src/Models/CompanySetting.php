@@ -2,14 +2,11 @@
 
 namespace Systems365\Logistics\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Crypt;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Journal;
 use Systems365\Logistics\Enums\CapacityCheck;
-use Systems365\Logistics\Enums\TelematicsProvider;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Scopes\CompanyScope;
@@ -70,11 +67,6 @@ class CompanySetting extends Model
         'invoice_journal_id',
         'bill_journal_id',
         'default_expense_account_id',
-        'telematics_provider',
-        'telematics_server',
-        'telematics_username',
-        'telematics_password',
-        'telematics_options',
     ];
 
     protected $casts = [
@@ -91,40 +83,10 @@ class CompanySetting extends Model
         'capture_driver_on_pod'     => 'boolean',
         'capture_recipient_id'      => 'boolean',
         'capacity_check'            => CapacityCheck::class,
-        'telematics_provider'       => TelematicsProvider::class,
-        'telematics_options'        => 'array',
     ];
 
-    // Custom accessors so that null values (columns absent before migration,
-    // or credentials never set) do not crash Laravel's built-in encrypted cast,
-    // which calls Crypt::decrypt(null) and throws DecryptException.
-    protected function telematicsUsername(): Attribute
-    {
-        return Attribute::make(
-            get: fn (?string $value) => $value ? Crypt::decryptString($value) : null,
-            set: fn (?string $value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    protected function telematicsPassword(): Attribute
-    {
-        return Attribute::make(
-            get: fn (?string $value) => $value ? Crypt::decryptString($value) : null,
-            set: fn (?string $value) => $value ? Crypt::encryptString($value) : null,
-        );
-    }
-
-    /**
-     * A telematics platform is connected when a provider is selected and the
-     * connection has somewhere to go. Replaces the former pilot_enabled flag,
-     * which could be true with no server configured.
-     */
-    public function hasTelematics(): bool
-    {
-        return $this->telematics_provider !== null
-            && filled($this->telematics_server)
-            && filled($this->telematics_username);
-    }
+    // GPS tracking (telematics_*) moved to Fleet's own settings in F0; the
+    // columns stay, emptied by the handover migration, for a rollback.
 
     /**
      * The settings row of a given company, whether or not that company is active in

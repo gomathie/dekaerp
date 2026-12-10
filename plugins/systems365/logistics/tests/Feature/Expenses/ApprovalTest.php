@@ -7,6 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
+use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Enums\ExpensePaidBy;
 use Systems365\Logistics\Enums\ExpenseState;
 use Systems365\Logistics\Exceptions\ExpenseNotAttributable;
@@ -14,7 +15,6 @@ use Systems365\Logistics\Exceptions\ReceiptRequired;
 use Systems365\Logistics\Filament\Clusters\Finance\Resources\ExpenseResource\Pages\CreateExpense;
 use Systems365\Logistics\Models\Expense;
 use Systems365\Logistics\Models\ExpenseCategory;
-use Systems365\Logistics\Models\Vehicle;
 use Systems365\Logistics\Services\ExpenseApproval;
 use Systems365\Support\Models\Company;
 

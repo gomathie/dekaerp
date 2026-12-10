@@ -11,6 +11,7 @@ return [
         'accounting'    => 'Uhasibu',
         'inventory'     => 'Hisa',
         'logistics'     => 'Lojistiki',
+        'fleet'         => 'Magari',
         'maintenance'   => 'Matengenezo',
         'manufacturing' => 'Uzalishaji',
         'project'       => 'Miradi',

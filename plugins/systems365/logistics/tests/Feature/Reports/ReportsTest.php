@@ -2,6 +2,8 @@
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Livewire\Livewire;
+use Systems365\Fleet\Models\Driver;
+use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Enums\ExpenseState;
 use Systems365\Logistics\Enums\ShipmentState;
 use Systems365\Logistics\Filament\Clusters\Reporting\Pages\DeliveryPerformance;
@@ -9,12 +11,10 @@ use Systems365\Logistics\Filament\Clusters\Reporting\Pages\DriverTripHistory;
 use Systems365\Logistics\Filament\Clusters\Reporting\Pages\ShipmentProfitability;
 use Systems365\Logistics\Filament\Clusters\Reporting\Pages\ShipmentRegister;
 use Systems365\Logistics\Filament\Clusters\Reporting\Pages\VehicleTripHistory;
-use Systems365\Logistics\Models\Driver;
 use Systems365\Logistics\Models\Expense;
 use Systems365\Logistics\Models\ExpenseCategory;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Trip;
-use Systems365\Logistics\Models\Vehicle;
 
 require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 

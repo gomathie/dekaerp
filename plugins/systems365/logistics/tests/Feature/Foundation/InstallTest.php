@@ -2,12 +2,12 @@
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use Systems365\Fleet\Models\VehicleType;
 use Systems365\Logistics\Exceptions\UninstallBlockedException;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Logistics\Models\ExpenseCategory;
 use Systems365\Logistics\Models\PackageType;
 use Systems365\Logistics\Models\ServiceType;
-use Systems365\Logistics\Models\VehicleType;
 use Systems365\Logistics\Support\LogisticsSequences;
 use Systems365\Logistics\Support\UninstallGuard;
 use Systems365\PluginManager\Package;
@@ -61,6 +61,14 @@ it('can run the seeders again without duplicating shared rows', function () {
 
 it('only touches logistics tables in its migrations', function () {
     foreach (glob(base_path('plugins/systems365/logistics/database/migrations/*.php')) as $file) {
+        // The one exception, by name: the F0 handover moves vehicles, drivers
+        // and their grants to Fleet, so it must write plugins, grants and
+        // permissions. It creates no table. FleetHandoverTest pins what it
+        // writes and that it can run twice.
+        if (str_ends_with($file, '2026_12_10_000002_hand_vehicles_to_fleet.php')) {
+            continue;
+        }
+
         $source = file_get_contents($file);
 
         // Raw queries would bypass the schema builder entirely and could reach

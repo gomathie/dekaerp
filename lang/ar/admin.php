@@ -11,6 +11,7 @@ return [
         'accounting'    => 'المحاسبة',
         'inventory'     => 'المخزون',
         'logistics'     => 'اللوجستيات',
+        'fleet'         => 'الأسطول',
         'maintenance'   => 'الصيانة',
         'manufacturing' => 'التصنيع',
         'project'       => 'المشاريع',

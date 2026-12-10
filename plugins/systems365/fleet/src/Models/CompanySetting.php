@@ -1,0 +1,109 @@
+<?php
+
+namespace Systems365\Fleet\Models;
+
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Crypt;
+use Systems365\Fleet\Enums\TelematicsProvider;
+use Systems365\Security\Models\User;
+use Systems365\Support\Models\Company;
+use Systems365\Support\Models\Scopes\CompanyScope;
+use Systems365\Support\Traits\BelongsToCompany;
+
+/**
+ * Per-company Fleet switch and GPS settings (one row per company).
+ *
+ * The GPS fields moved here from logistics_company_settings in F0 (Logistics
+ * handover migration 2026_12_10_000001); the old columns are no longer read.
+ */
+class CompanySetting extends Model
+{
+    use BelongsToCompany;
+
+    protected $table = 'fleet_company_settings';
+
+    /**
+     * Mirrors the column defaults, so an unsaved instance from forCompany()
+     * reads as switched off rather than null.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_enabled' => false,
+    ];
+
+    protected $fillable = [
+        'company_id',
+        'is_enabled',
+        'enabled_at',
+        'disabled_at',
+        'enabled_by_id',
+        'telematics_provider',
+        'telematics_server',
+        'telematics_username',
+        'telematics_password',
+        'telematics_options',
+    ];
+
+    protected $casts = [
+        'is_enabled'          => 'boolean',
+        'enabled_at'          => 'datetime',
+        'disabled_at'         => 'datetime',
+        'telematics_provider' => TelematicsProvider::class,
+        'telematics_options'  => 'array',
+    ];
+
+    // Null-safe, unlike Laravel's encrypted cast, which throws on null.
+    // Stored with the same Crypt::encryptString as in Logistics, so values
+    // copied across by the handover migration decrypt unchanged.
+    protected function telematicsUsername(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $value ? Crypt::decryptString($value) : null,
+            set: fn (?string $value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    protected function telematicsPassword(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $value ? Crypt::decryptString($value) : null,
+            set: fn (?string $value) => $value ? Crypt::encryptString($value) : null,
+        );
+    }
+
+    /**
+     * A GPS platform is connected when a provider is chosen and the connection
+     * has somewhere to go.
+     */
+    public function hasTelematics(): bool
+    {
+        return $this->telematics_provider !== null
+            && filled($this->telematics_server)
+            && filled($this->telematics_username);
+    }
+
+    /**
+     * The settings row of a company, whether or not it is active in the
+     * session; an unsaved default instance when there is none.
+     */
+    public static function forCompany(int $companyId): self
+    {
+        return static::withoutGlobalScope(CompanyScope::class)
+            ->where('company_id', $companyId)
+            ->first()
+            ?? new static(['company_id' => $companyId]);
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function enabledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'enabled_by_id');
+    }
+}

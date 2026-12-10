@@ -10,12 +10,14 @@ use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\UserMessage;
 use Systems365\Assistant\Ai\DekaAgent;
 use Systems365\Assistant\Ai\ToolContext;
+use Systems365\Assistant\Ai\Tools\SearchGuide;
 use Systems365\Assistant\Exceptions\AssistantRefusal;
 use Systems365\Assistant\Models\CompanySetting;
 use Systems365\Assistant\Models\Conversation;
 use Systems365\Assistant\Models\Message;
 use Systems365\Assistant\Support\AssistantAccess;
 use Systems365\Security\Models\User;
+use Systems365\Support\Filament\Pages\Guide;
 use Throwable;
 
 /**
@@ -23,6 +25,12 @@ use Throwable;
  * (a super-admin Gate::before skips policies, and a Livewire call can be
  * forged), in this order: access, platform pause, question length, rate
  * limit, monthly budget, conversation ownership.
+ *
+ * Without an AI service (no key set, or every provider failed) the question
+ * is still answered: with the guide articles that best match it, found by
+ * SearchGuide::rank() under this person's guide audience. No AI, no tokens,
+ * nothing leaves DEKA (user, 2026-12-10: "is there a way for Ask DEKA to work
+ * if no AI is set").
  *
  * No question or answer text is logged or sent to Sentry (plan §5); only ids,
  * token counts and error codes.
@@ -62,9 +70,7 @@ class AssistantService
             throw new AssistantRefusal('too-long');
         }
 
-        if (! ProviderChain::isAvailable()) {
-            throw new AssistantRefusal('no-provider');
-        }
+        $guideOnly = ! ProviderChain::isAvailable();
 
         // Per person across companies: an abuser cannot reset the count by
         // switching company.
@@ -74,9 +80,9 @@ class AssistantService
             throw new AssistantRefusal('rate-limited');
         }
 
-        if ($this->usedThisMonth($companyId) >= CompanySetting::forCompany($companyId)->monthlyBudget()) {
-            throw new AssistantRefusal('budget');
-        }
+        // The budget counts AI tokens. Once it is used up the person still
+        // gets the matching guide articles, which use none.
+        $overBudget = ! $guideOnly && $this->usedThisMonth($companyId) >= CompanySetting::forCompany($companyId)->monthlyBudget();
 
         $conversation = $this->conversation($user, $companyId, $conversationId, $question);
 
@@ -88,6 +94,20 @@ class AssistantService
             'role'    => Message::ROLE_USER,
             'content' => $question,
         ]);
+
+        if ($guideOnly || $overBudget) {
+            $answer = $this->store($conversation, [
+                'role'       => Message::ROLE_ASSISTANT,
+                'content'    => '',
+                'sources'    => static::guideSources($question),
+                'provider'   => Message::PROVIDER_GUIDE,
+                'error_code' => $overBudget ? 'budget' : null,
+            ]);
+
+            $this->touch($conversation);
+
+            return ['conversation' => $conversation, 'question' => $questionMessage, 'answer' => $answer];
+        }
 
         $context = new ToolContext($user, $companyId, AssistantAccess::dataToolsAllowed($companyId));
         $agent = new DekaAgent($context, $history, $pageTitle, $this->language());
@@ -103,10 +123,14 @@ class AssistantService
                 'exception'       => $exception::class,
             ]);
 
+            // The person still gets the matching guide articles, so a provider
+            // outage or an empty credit balance never leaves them with nothing.
             $answer = $this->store($conversation, [
                 'role'       => Message::ROLE_ASSISTANT,
                 'content'    => '',
                 'error_code' => 'provider-failed',
+                'sources'    => static::guideSources($question),
+                'provider'   => Message::PROVIDER_GUIDE,
             ]);
 
             $this->touch($conversation);
@@ -127,6 +151,22 @@ class AssistantService
         $this->touch($conversation);
 
         return ['conversation' => $conversation, 'question' => $questionMessage, 'answer' => $answer];
+    }
+
+    /**
+     * The guide articles that best match the question, as answer sources.
+     * Links are built here from our own guide, never from model text, and
+     * GuideLibrary only returns articles this person's audience may read.
+     *
+     * @return array<int, array{title: string, url: string, kind: string}>
+     */
+    public static function guideSources(string $question): array
+    {
+        return array_map(fn (array $article): array => [
+            'title' => (string) $article['title'],
+            'url'   => Guide::getUrl(['article' => $article['id']]),
+            'kind'  => 'guide',
+        ], SearchGuide::rank($question, 5));
     }
 
     /**
@@ -207,6 +247,8 @@ class AssistantService
     {
         return $conversation->messages()
             ->whereNull('error_code')
+            // A guide-only answer has no text of its own to remember.
+            ->where(fn ($query) => $query->whereNull('provider')->orWhere('provider', '!=', Message::PROVIDER_GUIDE))
             ->reorder('id', 'desc')
             ->limit(max(0, (int) config('assistant.history_messages', 10)))
             ->get()

@@ -20,6 +20,12 @@ class Message extends Model
 
     public const ROLE_ASSISTANT = 'assistant';
 
+    /**
+     * Answered with matching guide articles, without an AI service: none was
+     * set up, or every provider failed.
+     */
+    public const PROVIDER_GUIDE = 'guide';
+
     protected $table = 'assistant_messages';
 
     protected $fillable = [

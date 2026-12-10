@@ -10,6 +10,22 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.1 — 2026-12-10
+
+### Features
+
+- **Fleet is now its own module.** Vehicles, vehicle types, drivers and GPS tracking moved from Logistics to a new Fleet menu. Nothing to do: every company with Logistics has Fleet, everyone keeps the same access, and old vehicle links still open. GPS settings are now under Fleet › Configuration › Settings.
+
+### Improvements
+
+- **Ask DEKA works without AI too.** When no AI service is set up, the company has used its monthly allowance, or the AI service cannot be reached, Ask DEKA lists the guide articles that best match your question instead of stopping. New Help articles explain where to find Ask DEKA, how to switch it on, and how to run it.
+- **Billing plans and subscriptions open beside the list.** View opens a side panel with the same buttons (add a price, activate, cancel and the rest), so you stay on the list.
+
+### Fixes
+
+- **Settings opens Companies again.** For a Super Admin, the Settings link had started opening Billing › Plans, which hid Companies and its tabs (modules, billing, users and logins). Billing now comes after it.
+- Ask DEKA and Fleet have their own icons on the Plugins page.
+
 # CHANGELOG — v1.21.0 — 2026-12-10
 
 ### Features

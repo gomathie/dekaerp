@@ -11,6 +11,7 @@ use Systems365\Account\Models\Move;
 use Systems365\Chatter\Traits\HasChatter;
 use Systems365\Chatter\Traits\HasLogActivity;
 use Systems365\Employee\Models\Employee;
+use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Database\Factories\ExpenseFactory;
 use Systems365\Logistics\Enums\ExpensePaidBy;
 use Systems365\Logistics\Enums\ExpenseState;

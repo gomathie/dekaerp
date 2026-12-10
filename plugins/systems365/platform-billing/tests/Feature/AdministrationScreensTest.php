@@ -11,9 +11,11 @@ use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Systems365\PlatformBilling\BillingCompanyContributions;
 use Systems365\PlatformBilling\Filament\Clusters\Billing;
+use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PlanResource;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PlanResource\Pages\CreatePlan;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PlanResource\Pages\ListPlans;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PlanResource\Pages\ViewPlan;
+use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\SubscriptionResource;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\SubscriptionResource\Pages\CreateSubscription;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\SubscriptionResource\Pages\ListSubscriptions;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\SubscriptionResource\Pages\ViewSubscription;
@@ -30,6 +32,7 @@ use Systems365\Security\Models\Role;
 use Systems365\Security\Models\User;
 use Systems365\Security\Services\MultiCompanyAdminRoleProvisioner;
 use Systems365\Security\Services\SeatCapacityService;
+use Systems365\Support\Filament\Clusters\Settings;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
 
@@ -522,4 +525,51 @@ it('generates plan and subscription permissions and no billing cluster page perm
     expect($pages)->not->toContain('page_platform_billing_billing')
         ->and($resources)->toContain('view_any_platform_billing_plan')
         ->and($resources)->toContain('view_any_platform_billing_subscription');
+});
+
+// User, 2026-12-10: View on the plans and subscriptions lists opens a side
+// panel and the person stays on the list. The panel carries the same buttons
+// as the view page, which stays for direct addresses.
+it('opens a plan in a side panel on the list and runs its buttons there', function () {
+    $admin = billingAdmin();
+    $plan = app(PlanCatalog::class)->createPlan($admin, [
+        'name'            => 'Panel',
+        'code'            => 'panel-screen',
+        'amount'          => '10.00',
+        'interval_months' => 1,
+    ]);
+
+    Livewire::test(ListPlans::class)
+        ->assertActionDoesNotHaveUrl(TestAction::make('view')->table($plan), PlanResource::getUrl('view', ['record' => $plan]))
+        ->callAction([TestAction::make('view')->table($plan), TestAction::make('addPrice')], data: ['amount' => '80.00', 'interval_months' => 12])
+        ->assertNotified(__('platform-billing::filament/billing.plans.actions.saved'));
+
+    expect($plan->prices()->where('interval_months', 12)->value('amount_minor'))->toBe(8000);
+});
+
+it('opens a subscription in a side panel on the list and runs its buttons there', function () {
+    $company = billingCompany();
+    $admin = billingAdmin();
+    billingSession($company);
+    $plan = app(PlanCatalog::class)->createPlan($admin, [
+        'name'            => 'Panel sold',
+        'code'            => 'panel-sold',
+        'amount'          => '12.34',
+        'interval_months' => 1,
+    ]);
+    $subscription = app(SubscriptionDrafts::class)->create($admin, $company, $plan->prices()->firstOrFail(), new DateTimeImmutable('2026-11-10 00:00:00'));
+
+    Livewire::test(ListSubscriptions::class)
+        ->assertActionDoesNotHaveUrl(TestAction::make('view')->table($subscription), SubscriptionResource::getUrl('view', ['record' => $subscription]))
+        ->callAction([TestAction::make('view')->table($subscription), TestAction::make('activate')])
+        ->assertNotified(__('platform-billing::filament/billing.subscriptions.actions.saved'));
+
+    expect($subscription->fresh()->status)->toBe('active');
+});
+
+// Production, 2026-12-10: the sidebar's Settings entry opens the first item
+// of its group. With Billing first it opened Billing › Plans, and a Super
+// Admin could no longer find Companies, modules or impersonation.
+it('keeps billing after the settings list so the settings link opens companies', function () {
+    expect(Billing::getNavigationSort())->toBeGreaterThan(Settings::getNavigationSort());
 });

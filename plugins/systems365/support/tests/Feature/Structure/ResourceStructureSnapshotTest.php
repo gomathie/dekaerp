@@ -42,7 +42,7 @@ require_once __DIR__.'/../../Helpers/ResourceStructureHelper.php';
 const STRUCTURE_PLUGINS = [
     'accounts', 'accounting', 'inventories', 'sales', 'purchases', 'manufacturing',
     'products', 'projects', 'employees', 'recruitments', 'time-off',
-    'timesheets', 'maintenance', 'contacts', 'logistics',
+    'timesheets', 'maintenance', 'contacts', 'fleet', 'logistics',
 ];
 
 beforeEach(function () {
@@ -113,6 +113,7 @@ it('records the declared structure of a plugin’s resources', function (string 
     ['employees', 'Systems365\\Employee'],
     ['security', 'Systems365\\Security'],
     ['support', 'Systems365\\Support'],
+    ['fleet', 'Systems365\\Fleet'],
     ['logistics', 'Systems365\\Logistics'],
     ['recruitments', 'Systems365\\Recruitment'],
     ['time-off', 'Systems365\\TimeOff'],

@@ -70,7 +70,8 @@ class RoleTemplateProvisioner
             'product' => self::VIEW, 'invoice' => self::VIEW, 'customer_message' => self::STANDARD,
         ],
         'Inventory Manager' => ['inventory' => self::FULL, 'product' => self::STANDARD, 'purchase' => self::VIEW],
-        'Logistics Manager' => ['logistics' => self::FULL, 'contact' => self::VIEW, 'partner' => self::VIEW],
+        // fleet: vehicles and drivers left Logistics in F0 (2026-12-10).
+        'Logistics Manager' => ['logistics' => self::FULL, 'fleet' => self::FULL, 'contact' => self::VIEW, 'partner' => self::VIEW],
         'Standard Employee' => ['project' => self::VIEW, 'timesheet' => self::STANDARD, 'time_off' => self::VIEW],
     ];
 

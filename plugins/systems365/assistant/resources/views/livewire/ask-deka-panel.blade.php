@@ -59,17 +59,29 @@
                 @foreach ($messages as $message)
                     @if ($message->role === Message::ROLE_USER)
                         <div style="align-self: flex-end; max-width: 85%; border-radius: .75rem; padding: .5rem .75rem; background: rgb(var(--primary-50)); color: rgb(var(--gray-900)); font-size: .875rem; white-space: pre-wrap;">{{ $message->content }}</div>
-                    @elseif (filled($message->error_code))
-                        <div role="alert" style="font-size: .875rem; color: rgb(var(--danger-600));">
-                            {{ __('assistant::assistant.panel.failed') }}
-                        </div>
                     @else
+                        @php
+                            $guideOnly = $message->provider === Message::PROVIDER_GUIDE;
+                        @endphp
+
                         <div class="fi-prose" style="font-size: .875rem; line-height: 1.5;">
-                            {{ AnswerRenderer::toHtml($message->content) }}
+                            @if (filled($message->error_code))
+                                <p role="alert" style="color: rgb(var(--danger-600));">
+                                    @if ($message->error_code === 'budget')
+                                        {{ __('assistant::assistant.refusals.budget') }}
+                                    @else
+                                        {{ __(filled($message->sources) ? 'assistant::assistant.panel.failed-with-guide' : 'assistant::assistant.panel.failed') }}
+                                    @endif
+                                </p>
+                            @elseif ($guideOnly)
+                                <p>{{ __(filled($message->sources) ? 'assistant::assistant.guide-only.found' : 'assistant::assistant.guide-only.none') }}</p>
+                            @else
+                                {{ AnswerRenderer::toHtml($message->content) }}
+                            @endif
 
                             @if (filled($message->sources))
                                 <div style="margin-top: .5rem; display: flex; flex-direction: column; gap: .25rem;">
-                                    <span style="font-size: .75rem; color: rgb(var(--gray-500));">{{ __('assistant::assistant.panel.sources') }}</span>
+                                    <span style="font-size: .75rem; color: rgb(var(--gray-500));">{{ __($guideOnly ? 'assistant::assistant.panel.matching' : 'assistant::assistant.panel.sources') }}</span>
 
                                     @foreach ($message->sources as $source)
                                         <x-filament::link :href="$source['url']" size="sm" icon="{{ ($source['kind'] ?? '') === 'guide' ? 'heroicon-m-book-open' : 'heroicon-m-arrow-top-right-on-square' }}">

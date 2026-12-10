@@ -3,7 +3,6 @@
 use Systems365\Logistics\Models\ExpenseCategory;
 use Systems365\Logistics\Models\PackageType;
 use Systems365\Logistics\Models\ServiceType;
-use Systems365\Logistics\Models\VehicleType;
 
 require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 
@@ -11,7 +10,6 @@ $plugin = 'logistics';
 
 $shared = [
     ServiceType::class,
-    VehicleType::class,
     PackageType::class,
     ExpenseCategory::class,
 ];
@@ -21,7 +19,9 @@ beforeEach(function () {
 });
 
 it('finds the models of this plugin that opt into company scoping', function () use ($plugin) {
-    expect(CompanyScopeHelper::companyModels($plugin))->toHaveCount(16);
+    // 13 since F0: Vehicle, Driver and VehicleType moved to Fleet, which has
+    // its own invariants test.
+    expect(CompanyScopeHelper::companyModels($plugin))->toHaveCount(13);
 });
 
 it('stamps the active company on every model that is not declared shared', function () use ($plugin, $shared) {

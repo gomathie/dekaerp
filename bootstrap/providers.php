@@ -15,6 +15,7 @@ use Systems365\Contact\ContactServiceProvider;
 use Systems365\CustomerMessage\CustomerMessageServiceProvider;
 use Systems365\Employee\EmployeeServiceProvider;
 use Systems365\Field\FieldServiceProvider;
+use Systems365\Fleet\FleetServiceProvider;
 use Systems365\FullCalendar\FullCalendarServiceProvider;
 use Systems365\Inventory\InventoryServiceProvider;
 use Systems365\Invoice\InvoiceServiceProvider;
@@ -52,6 +53,7 @@ return [
     ContactServiceProvider::class,
     CustomerMessageServiceProvider::class,
     EmployeeServiceProvider::class,
+    FleetServiceProvider::class,
     FieldServiceProvider::class,
     InventoryServiceProvider::class,
     InvoiceServiceProvider::class,

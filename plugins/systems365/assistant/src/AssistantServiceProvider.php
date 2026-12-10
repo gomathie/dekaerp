@@ -89,7 +89,7 @@ class AssistantServiceProvider extends PackageServiceProvider
             ->hasUninstallCommand(function (UninstallCommand $command): void {
                 //
             })
-            ->icon('heroicon-o-sparkles');
+            ->icon('assistant');
     }
 
     public function packageBooted(): void

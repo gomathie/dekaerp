@@ -11,6 +11,7 @@ return [
         'accounting'    => 'Бухгалтерия',
         'inventory'     => 'Запасы',
         'logistics'     => 'Логистика',
+        'fleet'         => 'Автопарк',
         'maintenance'   => 'Обслуживание',
         'manufacturing' => 'Производство',
         'project'       => 'Проекты',

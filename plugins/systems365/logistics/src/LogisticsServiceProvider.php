@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Systems365\Chatter\Services\ChatterCleanupService;
+use Systems365\Fleet\Models\Driver;
+use Systems365\Fleet\Models\Vehicle;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\Logistics\Filament\Pages\Dashboard as LogisticsDashboard;
 use Systems365\Logistics\Filament\PartnerContributions;
@@ -41,12 +43,9 @@ class LogisticsServiceProvider extends PackageServiceProvider
             ->hasConfigFile('logistics')
             ->hasMigrations([
                 '2026_10_01_000001_create_logistics_service_types_table',
-                '2026_10_01_000002_create_logistics_vehicle_types_table',
                 '2026_10_01_000003_create_logistics_package_types_table',
                 '2026_10_01_000004_create_logistics_expense_categories_table',
                 '2026_10_01_000005_create_logistics_company_settings_table',
-                '2026_10_01_000006_create_logistics_drivers_table',
-                '2026_10_01_000007_create_logistics_vehicles_table',
                 '2026_10_01_000008_create_logistics_shipments_table',
                 '2026_10_01_000009_create_logistics_shipment_lines_table',
                 '2026_10_01_000010_create_logistics_trips_table',
@@ -63,15 +62,20 @@ class LogisticsServiceProvider extends PackageServiceProvider
                 '2026_10_21_000001_add_confidential_fields_to_logistics_shipments_table',
                 '2026_10_21_000002_add_product_fields_to_logistics_shipment_lines_table',
                 '2026_10_21_000003_add_telematics_to_logistics_company_settings_table',
-                '2026_10_21_000004_add_location_to_logistics_vehicles_table',
-                '2026_10_21_000005_add_telematics_agent_id_to_logistics_vehicles_table',
+                // Vehicles, drivers and vehicle types moved to Fleet (F0); their
+                // five migrations are Fleet's now. This one installs Fleet on
+                // servers that already run Logistics.
+                '2026_12_10_000002_hand_vehicles_to_fleet',
             ])
             ->runsMigrations()
             ->hasRoutes(['web'])
+            // Fleet holds the vehicles and drivers trips use (F0; user
+            // 2026-12-10: every plan with Logistics includes Fleet).
             ->hasDependencies([
                 'products',
                 'employees',
                 'accounts',
+                'fleet',
             ])
             ->hasSeeder('Systems365\\Logistics\\Database\\Seeders\\DatabaseSeeder')
             ->hasInstallCommand(function (InstallCommand $command): void {
@@ -96,6 +100,12 @@ class LogisticsServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        // Fleet's models do not know about trips: Fleet is sold on its own
+        // and must not name a Logistics class (F0). Logistics adds the
+        // relation, used by the dispatch board and the fleet widget.
+        Vehicle::resolveRelationUsing('trips', fn (Vehicle $vehicle) => $vehicle->hasMany(Trip::class));
+        Driver::resolveRelationUsing('trips', fn (Driver $driver) => $driver->hasMany(Trip::class));
+
         // The Logistics card on the Overview (2026-11-13). Keyed: re-booting replaces it.
         DashboardCardRegistry::card(
             'logistics',

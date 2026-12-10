@@ -2,6 +2,8 @@
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Systems365\Fleet\Models\Driver;
+use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Enums\CapacityCheck;
 use Systems365\Logistics\Enums\ShipmentEventSource;
 use Systems365\Logistics\Enums\ShipmentState;
@@ -10,11 +12,9 @@ use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Exceptions\InvalidTripTransition;
 use Systems365\Logistics\Exceptions\TripNotDispatchable;
 use Systems365\Logistics\Models\CompanySetting;
-use Systems365\Logistics\Models\Driver;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Stop;
 use Systems365\Logistics\Models\Trip;
-use Systems365\Logistics\Models\Vehicle;
 use Systems365\Logistics\Services\DispatchService;
 use Systems365\Logistics\Services\ShipmentWorkflow;
 use Systems365\Support\Models\Scopes\CompanyScope;

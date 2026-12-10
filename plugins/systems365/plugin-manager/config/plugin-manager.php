@@ -39,6 +39,7 @@ return [
     'switched_on_per_company' => [
         'assistant',
         'attendances',
+        'fleet',
         'logistics',
     ],
 
