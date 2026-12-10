@@ -1,0 +1,59 @@
+<?php
+
+namespace Systems365\Assistant\Ai;
+
+use Illuminate\Support\Facades\Route;
+use Systems365\Security\Models\User;
+
+/**
+ * What one question's tools share: who is asking, in which company, and the
+ * links our own code built while answering.
+ *
+ * The answer shows only the links collected here (plan §5, "links are only
+ * those our code built"). Addresses the model writes are removed by
+ * AnswerRenderer, so a guide article or an injected record text cannot send
+ * the person anywhere we did not choose.
+ */
+class ToolContext
+{
+    /**
+     * @var array<string, array{title: string, url: string, kind: string}>
+     */
+    protected array $sources = [];
+
+    public function __construct(
+        public readonly User $user,
+        public readonly int $companyId,
+        public readonly bool $dataTools,
+    ) {}
+
+    public function addSource(string $kind, string $title, string $url): void
+    {
+        $this->sources[$url] = ['title' => $title, 'url' => $url, 'kind' => $kind];
+    }
+
+    /**
+     * A link to a resource's list, only when its route exists. Some resources
+     * register conditionally, and a link built without the check took every
+     * dashboard down once (protected decision, 2026-12-03, DEKAERP-2J).
+     *
+     * @param  class-string  $resource
+     * @param  array<string, mixed>  $parameters
+     */
+    public function addResourceSource(string $title, string $resource, array $parameters = []): void
+    {
+        if (! Route::has($resource::getRouteBaseName().'.index') || ! $resource::canViewAny()) {
+            return;
+        }
+
+        $this->addSource('page', $title, $resource::getUrl('index', $parameters));
+    }
+
+    /**
+     * @return array<int, array{title: string, url: string, kind: string}>
+     */
+    public function sources(): array
+    {
+        return array_values($this->sources);
+    }
+}

@@ -40,7 +40,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../Helpers/ZohoImportHelper.php';
 
 /**
- * Zoho Books sync, DEKA to Zoho (docs/planned/10-zoho-books-sync-plan.md).
+ * Zoho Books sync, DEKA to Zoho (docs/planned/04-zoho-books-sync-plan.md).
  * Zoho is always faked: no test calls a real host. The company starts from
  * the invented import fixture, so it has contacts, taxes, accounts and
  * invoices Zoho already knows (linked) to update, beside new ones to create.

@@ -1,0 +1,117 @@
+<?php
+
+return [
+    'navigation' => [
+        'group' => 'Ask DEKA',
+    ],
+
+    'panel' => [
+        'button'          => 'Ask DEKA',
+        'heading'         => 'Ask DEKA',
+        'description'     => 'Questions sur l\'utilisation de DEKA, avec des réponses tirées du guide.',
+        'try'             => 'Essayez l\'une de ces questions, ou posez la vôtre :',
+        'placeholder'     => 'Posez une question sur DEKA',
+        'send'            => 'Envoyer',
+        'thinking'        => 'Recherche dans le guide…',
+        'sources'         => 'D\'après',
+        'helpful'         => 'Utile',
+        'not-helpful'     => 'Pas utile',
+        'thanks'          => 'Merci pour votre avis.',
+        'failed'          => 'Ask DEKA n\'a pas pu répondre pour le moment. Réessayez dans un instant, ou ouvrez l\'aide.',
+        'new'             => 'Nouvelle question',
+        'clear'           => 'Effacer l\'historique',
+        'clear-confirm'   => 'Supprimer toutes vos conversations Ask DEKA dans cette société ?',
+        'history-cleared' => 'Votre historique Ask DEKA dans cette société est effacé.',
+        'history'         => 'Questions précédentes',
+        'open-help'       => 'Ouvrir l\'aide',
+        'disclaimer'      => 'Les réponses viennent du guide DEKA et peuvent être fausses. Vérifiez l\'article indiqué avant d\'agir.',
+    ],
+
+    'suggestions' => [
+        '0' => 'Comment enregistrer un paiement partiel sur une facture ?',
+        '1' => 'Comment ajouter un utilisateur à ma société ?',
+        '2' => 'Quoi de neuf dans DEKA ?',
+    ],
+
+    'sources' => [
+        'whats-new'       => 'Nouveautés',
+        'invoices'        => 'Factures clients',
+        'late-deliveries' => 'Livraisons en retard',
+        'late-receipts'   => 'Réceptions en retard',
+        'to-receive'      => 'Commandes d\'achat à recevoir',
+    ],
+
+    'refusals' => [
+        'not-allowed'  => 'Ask DEKA n\'est pas disponible pour vous dans cette société.',
+        'paused'       => 'Ask DEKA est en pause pour le moment. L\'aide fonctionne toujours.',
+        'empty'        => 'Saisissez d\'abord une question.',
+        'too-long'     => 'Cette question est trop longue. Restez sous 1 000 caractères.',
+        'no-provider'  => 'Ask DEKA n\'est pas encore configuré. L\'aide fonctionne toujours.',
+        'rate-limited' => 'Vous avez posé beaucoup de questions cette dernière heure. Réessayez un peu plus tard.',
+        'budget'       => 'Cette société a utilisé son forfait Ask DEKA du mois. Il repart le mois prochain. L\'aide fonctionne toujours.',
+        'not-found'    => 'Cette conversation n\'est plus disponible. Posez une nouvelle question.',
+        'read-only'    => 'Cette société est en lecture seule pour le moment, Ask DEKA ne peut donc pas enregistrer votre question.',
+    ],
+
+    'conversations' => [
+        'title' => 'Vos questions Ask DEKA',
+        'kept'  => 'Les conversations sont conservées :days jours après le dernier message.',
+        'empty' => 'Vous n\'avez encore rien demandé. Utilisez le bouton Ask DEKA dans la barre du haut.',
+    ],
+
+    'settings' => [
+        'title'            => 'Ask DEKA',
+        'saved'            => 'Enregistré.',
+        'on'               => 'Activé',
+        'off'              => 'Désactivé',
+        'provider'         => 'Service d\'IA',
+        'provider-ready'   => 'Prêt',
+        'provider-missing' => 'Aucun service d\'IA n\'est encore configuré. Contactez le support DEKA.',
+        'usage'            => 'Utilisation ce mois-ci',
+        'usage-value'      => ':used sur :budget jetons',
+        'status-help'      => 'Une fois activé, chaque personne de cette société dont le rôle le permet voit le bouton Ask DEKA dans la barre du haut. Les questions et le texte du guide sont envoyés au service d\'IA pour rédiger la réponse.',
+        'data-help'        => 'Ask DEKA peut aussi répondre sur les chiffres de cette société, comme les factures en retard, les livraisons en retard et les commandes d\'achat en attente de marchandises. Ces chiffres sont alors envoyés au service d\'IA. Chacun ne voit que les chiffres que son rôle permet.',
+        'data-off'         => 'Non autorisé. Ask DEKA répond uniquement à partir du guide.',
+        'data-on'          => 'Autorisé par :name le :date.',
+
+        'sections' => [
+            'status' => 'Statut',
+            'data'   => 'Questions sur vos propres chiffres',
+        ],
+
+        'actions' => [
+            'enable'                 => 'Activer',
+            'enable-description'     => 'Les questions posées à Ask DEKA, et les articles du guide utilisés pour y répondre, seront envoyés au service d\'IA.',
+            'disable'                => 'Désactiver',
+            'allow-data'             => 'Autoriser les questions sur nos chiffres',
+            'allow-data-description' => 'Les chiffres de cette société (nombres et totaux, jamais de noms ni de notes) seront envoyés au service d\'IA quand quelqu\'un les demande. Votre accord est enregistré avec votre nom et la date. Vous pouvez l\'arrêter à tout moment.',
+            'stop-data'              => 'Arrêter les questions sur nos chiffres',
+        ],
+    ],
+
+    'usage' => [
+        'title'     => 'Utilisation d\'Ask DEKA',
+        'running'   => 'Ask DEKA fonctionne.',
+        'paused'    => 'Ask DEKA est en pause pour toutes les sociétés.',
+        'providers' => 'Services d\'IA avec une clé, dans l\'ordre où ils sont essayés : :providers',
+        'empty'     => 'Aucune société n\'a encore activé Ask DEKA.',
+
+        'columns' => [
+            'company'   => 'Société',
+            'enabled'   => 'Activé',
+            'figures'   => 'Chiffres autorisés',
+            'questions' => 'Questions ce mois-ci',
+            'tokens'    => 'Jetons ce mois-ci',
+            'budget'    => 'Budget mensuel',
+        ],
+
+        'actions' => [
+            'budget'            => 'Budget',
+            'budget-field'      => 'Budget mensuel en jetons',
+            'budget-help'       => 'Laissez vide pour la valeur par défaut de :default jetons.',
+            'pause'             => 'Mettre en pause pour tous',
+            'pause-description' => 'Aucune société ne peut poser de question tant qu\'Ask DEKA n\'est pas relancé. À utiliser lors d\'un incident du service d\'IA.',
+            'resume'            => 'Relancer',
+        ],
+    ],
+];

@@ -10,6 +10,16 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.0 — 2026-12-10
+
+### Features
+
+- **Ask DEKA: ask how to do something, in your own words.** A new button in the top bar answers questions from the DEKA guide and links to the article it used. A company administrator switches it on under Settings › Ask DEKA, and can also let it answer questions about the company's own figures (overdue invoices, late deliveries, orders waiting for goods). Each person sees only their own questions, and they are deleted after 90 days.
+
+### Fixes
+
+- **Modules outside your plan no longer show up in the menu.** Logistics configuration and Attendance settings now appear only when your company has that module.
+
 # CHANGELOG — v1.20.1 — 2026-12-10
 
 ### Fixes

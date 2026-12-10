@@ -7,6 +7,7 @@ use App\Providers\TenantFilesystemServiceProvider;
 use Systems365\Account\AccountServiceProvider;
 use Systems365\Accounting\AccountingServiceProvider;
 use Systems365\Analytic\AnalyticServiceProvider;
+use Systems365\Assistant\AssistantServiceProvider;
 use Systems365\Attendance\AttendanceServiceProvider;
 use Systems365\Barcode\BarcodeServiceProvider;
 use Systems365\Chatter\ChatterServiceProvider;
@@ -44,6 +45,7 @@ return [
     AccountingServiceProvider::class,
     AccountServiceProvider::class,
     AnalyticServiceProvider::class,
+    AssistantServiceProvider::class,
     AttendanceServiceProvider::class,
     BarcodeServiceProvider::class,
     ChatterServiceProvider::class,

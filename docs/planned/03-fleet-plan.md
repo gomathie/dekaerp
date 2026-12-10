@@ -3,9 +3,10 @@
 Status: **planning**. Plan drafted 2026-12-05 (user: "this plugin should
 have its own plan"). The plugin's name (Fleet) and the booking decisions
 VB1-VB12 were decided the same day (user: "go with Fleet, use your
-recommendations"). The mockup is published for review. Next step: **F0**,
-waiting for the user's "start F0". GPS decisions TQ5-TQ8 and vendor questions
-TQ1-TQ4 are open.
+recommendations"). The mockup is published for review. User, 2026-12-10: "build plan 2 and 5 in its
+entirety" (F0 started). GPS decisions TQ6-TQ8 decided 2026-12-10; TQ5 answered
+"both" (to confirm before T4, see below). Vendor questions TQ1-TQ4 are still
+open with the vendors.
 
 Mockup (private artifact): https://claude.ai/artifact/6WcgizfAtx9MEVZ62AMyWp
 
@@ -495,6 +496,11 @@ Other class and table names below are written as they were in Logistics; after F
 | TQ6 | Sync frequency | Fleet once a day, positions every 15 minutes, and "Sync now" at any time |
 | TQ7 | Order of T2-T4 | The platform our clients use first. Without that information: PILOT v3 (existing PILOT users), then Wialon (the most widely used), then ProTrack365 |
 | TQ8 | Default version for a new PILOT setup | v2 until v3 has been proven on a live account, then v3 |
+
+**Decided 2026-12-10 (user):** TQ6, TQ7 and TQ8 as recommended. TQ5 answered
+"both": read as HTTPS by default, plain HTTP only as a fallback the company
+switches on knowingly, with a warning, and only when ProTrack365 has no HTTPS.
+To confirm with the user before T4 (ProTrack365, built last).
 
 ### Verification plan
 

@@ -48,15 +48,47 @@ later fills the last column.
 
 | Measure | Before | Measured 2026-11-14 | Dry run |
 |---|---|---|---|
-| Create company: required fields | 3 of 22, 8 sections open | 5 to fill (name, country, currency, administrator, type or plan) | |
-| Create company: actions and time | not measurable: plan on another screen, two trips | ~13 actions, saved in 9.7 s, plan blocked (no plans existed) | |
-| Plan chosen on the same form | No | Built (v1.18.44 ticks its modules) | |
-| Administrator created automatically | Email only, no name, no status | Yes, with "Active" setup status (CR-7) | |
-| Administrator first sign-in | not measured | 13.5 s incl. forced password change | |
-| Ready-made roles offered to the administrator | 1 (Company Admin) | 8 templates (after v1.11.1/v1.11.2) | |
-| Impersonation | not available | Password + reason, banner with end time, audited | |
-| Currencies a company can use | 1 | Company currency + additional list (GHS, USD, ZMW, ZAR, CDF active) | |
-| Time from "New company" to the administrator's first screen | not measurable | not measured end to end | |
+| Create company: required fields | 3 of 22, 8 sections open | 5 to fill (name, country, currency, administrator, type or plan) | 5 filled; Ghana filled in GHS |
+| Create company: actions and time | not measurable: plan on another screen, two trips | ~13 actions, saved in 9.7 s, plan blocked (no plans existed) | fill 8.4 s + save 13.0 s = 21.4 s |
+| Plan chosen on the same form | No | Built (v1.18.44 ticks its modules) | Growth ticked exactly its 10 modules (database checked) |
+| Administrator created automatically | Email only, no name, no status | Yes, with "Active" setup status (CR-7) | Yes, listed under Administrator |
+| Administrator first sign-in | not measured | 13.5 s incl. forced password change | 13.1 s to "Choose your own password"; then Overview |
+| Ready-made roles offered to the administrator | 1 (Company Admin) | 8 templates (after v1.11.1/v1.11.2) | 8; colleague added in 14.6 s; seats 2 / 10 |
+| Impersonation | not available | Password + reason, banner with end time, audited | started 16 s, ended 13 s; colleague refused Users; start and end logged |
+| Currencies a company can use | 1 | Company currency + additional list (GHS, USD, ZMW, ZAR, CDF active) | GHS + USD + ZAR in one save; New invoice shows those three chips |
+| Time from "New company" to the administrator's first screen | not measurable | not measured end to end | about 35 s of system time (21.4 s + 13.1 s), plus typing |
+
+### Dry run, 2026-12-10 (v1.20.1, production, Claude driving)
+
+Company #10 "DEKA Demo Ghana (dry run)", Ghana, Growth. All ten steps passed;
+no new Sentry errors. Cleaned up the same night: subscription set to cancel at
+period end (9 Jan 2027, nothing invoiced), both users archived. Email was
+skipped (passwords set), so checklist item 2 is still open.
+
+Notes for the presenter (each one changes what you click on the day):
+
+- Step 3: the first sign-in lands on Profile with "Choose your own password";
+  press "Update Password" (top right), then Overview opens.
+- Step 4: "Add user" starts on "Send invitation" and the role "Standard
+  Employee". Choose the role before submitting; it is easy to miss.
+- Step 5: Billing → Subscriptions shows only the company in the switcher.
+  Switch to **All companies** first, or the list says "No subscriptions yet".
+- Step 6: ticking Logistics grants it (Employees comes with it), but the
+  administrator sees only Configuration until Logistics → Configuration →
+  Settings → **Enable Logistics** → Confirm. Then Operations, Fleet,
+  Finance and Reporting appear. Show both, or enable it before the demo.
+- Step 7: the Additional currencies list shows names ("United States
+  dollar"), not codes. The Currencies section is on the Super Admin's form
+  only.
+- Step 10: the impersonation record is in the security log (Sentry),
+  not on the company's Activity log page. Say "every step is logged" and
+  show Sentry only if asked.
+
+Found and to fix (not demo blockers): a company without the Logistics or
+Attendance module still sees Logistics → Configuration and Employees →
+Attendance settings in its menu (no other company's data); the company
+Billing panel offers "Switch to commercial" on a company that already is.
+Details in `docs/ux-findings.md`.
 
 ## 4. What is not shown, and why
 

@@ -1,7 +1,30 @@
 # Help assistant: a chat that answers questions inside DEKA
 
-Status: **planning** (drafted 2026-12-05). No code. Decisions AQ1 to AQ10
-below are open.
+Status: **decided, building** (user, 2026-12-10: "build plan 2 and 5 in its
+entirety"). Decisions AQ1 to AQ10 decided 2026-12-10, see §8.
+
+**Progress 2026-12-10:** H1, H2, H3 (without the mockup step), H4 (the
+question set and `assistant:evaluate`; not yet run against a real
+provider, no key locally), H5 (page title sent with the question;
+"Take me there" through the FindPage tool) and the H7 tools built in the
+`assistant` plugin, with the AQ4 company consent switch. H6 (pilot) is
+the user's: it needs a provider key in Laravel Cloud and one company
+switched on. *User, 2026-12-10:* pilot company **TRACE365**; keys to be set
+for Anthropic, OpenAI and DeepSeek (no Gemini), tried in that order. Deviations from §4, decided while building:
+
+- Conversations live in the plugin's own tables (`assistant_conversations`,
+  `assistant_messages`), not the SDK's conversation store: the owner and
+  company checks, the 90-day prune and the token budget all read them, and
+  the SDK's table has no company column.
+- The use permission is the Shield page permission `page_assistant_ask_deka`
+  (the history page), not a custom `use_assistant`: Shield ignores custom
+  permissions in a plugin config, and the page name is the one Shield
+  generates.
+- Providers (user, 2026-12-10, widening AQ2): Anthropic first, then OpenAI,
+  Gemini and DeepSeek, each only when its key is set
+  (`config/assistant.php`, `ProviderChain`). laravel/ai moves to the next one
+  when a provider is rate-limited, overloaded, unreachable or out of
+  credit; a wrong key is not skipped and the answer fails.
 
 ## 1. Why
 
@@ -224,6 +247,32 @@ Tools in A1, all read-only, all built on existing code:
 | AQ8 | Name in the app | "Ask DEKA" |
 | AQ9 | Pilot company | TRACE365 (their questions already ship as hotfixes) |
 | AQ10 | Should the guide be translated so articles match the answer's language? | Not now. Answers are in the person's language, and the cited article stays in English. Revisit after the pilot. |
+
+**Decided 2026-12-10 (user):** AQ1 yes (`laravel/ai`), AQ2 Anthropic Claude
+(Haiku 5.5, switchable), AQ3 every user of a company that switched it on, AQ5
+keyword search first, AQ6 90 days and the person can clear theirs, AQ7 a
+default monthly budget per company included in the plan (answers stop above
+it until next month; a paid add-on later), AQ8 "Ask DEKA", AQ9 TRACE365, AQ10
+not now. **AQ4 differs from the recommendation: build the company-data tools
+(phase A3) now**, still opt-in per company (the company agrees when switching
+them on) and each tool with its own permission tests. Go-live needs at
+least one provider key in Laravel Cloud.
+
+**AQ2 widened 2026-12-10 (user):** "add OpenAI, Gemini and DeepSeek, and the
+key available will power it just in case one key is unavailable." Four
+providers (Anthropic, OpenAI, Gemini, DeepSeek), tried in a fixed order;
+a provider with no key is skipped, and one that fails or is rate-limited
+hands the question to the next. To check before building: DeepSeek and
+failover support in `laravel/ai`.
+*Checked 2026-12-10 (Context7, `/laravel/ai` 1.x):* DeepSeek is a built-in
+provider (`Lab::DeepSeek`, `DEEPSEEK_API_KEY`). `prompt()` takes
+`provider:` as an ordered map of provider → model and moves to the next on
+any `FailoverableException` (provider error, rate limit), firing
+`AgentFailedOver`; it throws when no provider is configured. So the
+assistant builds the map from the providers whose key is set, in the order
+Anthropic, OpenAI, Gemini, DeepSeek, and answers "unavailable" when the map
+is empty. The `AgentFailedOver` event feeds the use page (which provider
+answered).
 
 ## 9. Risks
 

@@ -18,7 +18,9 @@ use Filament\Schemas\Schema;
 use Systems365\Attendance\Enums\CaptureLocation;
 use Systems365\Attendance\Models\CompanySetting;
 use Systems365\Attendance\Services\CompanyProvisioner;
+use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Support\Enums\NavigationGroup;
+use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
 use UnitEnum;
@@ -31,10 +33,24 @@ use UnitEnum;
  * company stayed off and the module never appeared. This page is reachable
  * while Attendance is off - that is where it is switched on - and is guarded
  * by its own Shield page permission, page_attendance_manage_settings.
+ *
+ * It also needs the company's Attendances grant (U136, 2026-12-10): without
+ * it a company whose plan has no Attendance still saw Employees → Attendance
+ * settings in its menu.
  */
 class ManageSettings extends Page
 {
+    use ChecksPagePermission;
     use HasPageShield;
+
+    /**
+     * Replaces HasPageShield's canAccess(), so the permission is checked here
+     * as well (see ChecksPagePermission).
+     */
+    public static function canAccess(): bool
+    {
+        return PluginEntitlement::enabledForCurrent('attendances') && static::hasPagePermission();
+    }
 
     protected static string|BackedEnum|null $navigationIcon = 'icon-attendance';
 

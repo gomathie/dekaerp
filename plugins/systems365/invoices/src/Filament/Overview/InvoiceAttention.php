@@ -160,8 +160,11 @@ class InvoiceAttention
             ->where('state', MoveState::DRAFT);
     }
 
-    /** Posted and not fully paid; company scope applies through the model. */
-    protected static function open(MoveType $type): Builder
+    /**
+     * Posted and not fully paid; company scope applies through the model.
+     * Public so Ask DEKA counts overdue invoices by this same rule.
+     */
+    public static function open(MoveType $type): Builder
     {
         return Invoice::query()
             ->where('move_type', $type)

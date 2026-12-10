@@ -1,0 +1,176 @@
+{{-- Ask DEKA (plan docs/planned/02-help-assistant-plan.md, H3). Everything the
+     model wrote is rendered through AnswerRenderer (escaped, no links); the
+     links under an answer are the ones our own tools built. Styles are inline
+     or Filament's own, because this plugin's classes are not in the compiled
+     theme. --}}
+@php
+    use Systems365\Assistant\Filament\Pages\AskDeka;
+    use Systems365\Assistant\Models\Message;
+    use Systems365\Assistant\Support\AnswerRenderer;
+    use Systems365\Support\Filament\Pages\Help;
+@endphp
+
+<div>
+    <x-filament::modal
+        id="ask-deka"
+        slide-over
+        width="md"
+        :heading="__('assistant::assistant.panel.heading')"
+        :description="__('assistant::assistant.panel.description')"
+    >
+        <x-slot name="trigger">
+            <x-filament::icon-button
+                icon="heroicon-o-sparkles"
+                color="gray"
+                :label="__('assistant::assistant.panel.button')"
+                :tooltip="__('assistant::assistant.panel.button')"
+            />
+        </x-slot>
+
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+            @if ($paused)
+                <p role="status" style="font-size: .875rem; color: rgb(var(--warning-600));">
+                    {{ __('assistant::assistant.refusals.paused') }}
+                </p>
+            @endif
+
+            @if ($messages->isEmpty())
+                <div style="display: flex; flex-direction: column; gap: .5rem;">
+                    <p style="font-size: .875rem; color: rgb(var(--gray-500));">
+                        {{ __('assistant::assistant.panel.try') }}
+                    </p>
+
+                    @foreach ($suggestions as $index => $suggestion)
+                        <x-filament::button
+                            color="gray"
+                            size="sm"
+                            outlined
+                            wire:click="suggest({{ $index }}, document.title)"
+                            wire:loading.attr="disabled"
+                            style="justify-content: flex-start; text-align: start;"
+                        >
+                            {{ $suggestion }}
+                        </x-filament::button>
+                    @endforeach
+                </div>
+            @endif
+
+            <div aria-live="polite" style="display: flex; flex-direction: column; gap: .75rem;">
+                @foreach ($messages as $message)
+                    @if ($message->role === Message::ROLE_USER)
+                        <div style="align-self: flex-end; max-width: 85%; border-radius: .75rem; padding: .5rem .75rem; background: rgb(var(--primary-50)); color: rgb(var(--gray-900)); font-size: .875rem; white-space: pre-wrap;">{{ $message->content }}</div>
+                    @elseif (filled($message->error_code))
+                        <div role="alert" style="font-size: .875rem; color: rgb(var(--danger-600));">
+                            {{ __('assistant::assistant.panel.failed') }}
+                        </div>
+                    @else
+                        <div class="fi-prose" style="font-size: .875rem; line-height: 1.5;">
+                            {{ AnswerRenderer::toHtml($message->content) }}
+
+                            @if (filled($message->sources))
+                                <div style="margin-top: .5rem; display: flex; flex-direction: column; gap: .25rem;">
+                                    <span style="font-size: .75rem; color: rgb(var(--gray-500));">{{ __('assistant::assistant.panel.sources') }}</span>
+
+                                    @foreach ($message->sources as $source)
+                                        <x-filament::link :href="$source['url']" size="sm" icon="{{ ($source['kind'] ?? '') === 'guide' ? 'heroicon-m-book-open' : 'heroicon-m-arrow-top-right-on-square' }}">
+                                            {{ $source['title'] }}
+                                        </x-filament::link>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            <div style="margin-top: .5rem; display: flex; align-items: center; gap: .25rem;">
+                                @if ($message->helpful === null)
+                                    <x-filament::icon-button
+                                        icon="heroicon-o-hand-thumb-up"
+                                        color="gray"
+                                        size="sm"
+                                        :label="__('assistant::assistant.panel.helpful')"
+                                        :tooltip="__('assistant::assistant.panel.helpful')"
+                                        wire:click="rate({{ $message->getKey() }}, true)"
+                                    />
+                                    <x-filament::icon-button
+                                        icon="heroicon-o-hand-thumb-down"
+                                        color="gray"
+                                        size="sm"
+                                        :label="__('assistant::assistant.panel.not-helpful')"
+                                        :tooltip="__('assistant::assistant.panel.not-helpful')"
+                                        wire:click="rate({{ $message->getKey() }}, false)"
+                                    />
+                                @else
+                                    <span style="font-size: .75rem; color: rgb(var(--gray-500));">{{ __('assistant::assistant.panel.thanks') }}</span>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+                @endforeach
+
+                <div wire:loading.flex wire:target="ask, suggest" role="status" style="align-items: center; gap: .5rem; font-size: .875rem; color: rgb(var(--gray-500));">
+                    <x-filament::loading-indicator style="width: 1rem; height: 1rem;" />
+                    {{ __('assistant::assistant.panel.thinking') }}
+                </div>
+            </div>
+
+            @if ($notice)
+                <p role="alert" style="font-size: .875rem; color: rgb(var(--warning-600));">{{ $notice }}</p>
+            @endif
+        </div>
+
+        <x-slot name="footer">
+            <form wire:submit="ask(document.title)" style="display: flex; flex-direction: column; gap: .5rem;">
+                <label for="ask-deka-question" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">
+                    {{ __('assistant::assistant.panel.placeholder') }}
+                </label>
+
+                <x-filament::input.wrapper>
+                    <textarea
+                        id="ask-deka-question"
+                        wire:model="question"
+                        rows="2"
+                        maxlength="{{ (int) config('assistant.max_question_length', 1000) }}"
+                        placeholder="{{ __('assistant::assistant.panel.placeholder') }}"
+                        class="fi-input"
+                        style="resize: vertical; width: 100%;"
+                        x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); $el.form.requestSubmit(); }"
+                        @disabled($paused)
+                    ></textarea>
+                </x-filament::input.wrapper>
+
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;">
+                    <div style="display: flex; gap: .75rem;">
+                        <x-filament::link tag="button" type="button" size="sm" color="gray" wire:click="newConversation">
+                            {{ __('assistant::assistant.panel.new') }}
+                        </x-filament::link>
+
+                        <x-filament::link
+                            tag="button"
+                            type="button"
+                            size="sm"
+                            color="gray"
+                            wire:click="clearHistory"
+                            wire:confirm="{{ __('assistant::assistant.panel.clear-confirm') }}"
+                        >
+                            {{ __('assistant::assistant.panel.clear') }}
+                        </x-filament::link>
+
+                        <x-filament::link :href="AskDeka::getUrl()" size="sm" color="gray">
+                            {{ __('assistant::assistant.panel.history') }}
+                        </x-filament::link>
+
+                        @if (class_exists(Help::class))
+                            <x-filament::link :href="Help::getUrl()" size="sm" color="gray">
+                                {{ __('assistant::assistant.panel.open-help') }}
+                            </x-filament::link>
+                        @endif
+                    </div>
+
+                    <x-filament::button type="submit" size="sm" icon="heroicon-m-paper-airplane" wire:loading.attr="disabled" :disabled="$paused">
+                        {{ __('assistant::assistant.panel.send') }}
+                    </x-filament::button>
+                </div>
+
+                <p style="font-size: .75rem; color: rgb(var(--gray-500));">{{ __('assistant::assistant.panel.disclaimer') }}</p>
+            </form>
+        </x-slot>
+    </x-filament::modal>
+</div>

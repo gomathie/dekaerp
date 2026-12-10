@@ -59,6 +59,9 @@
         <testsuite name="LogisticsFeature">
             <directory>plugins/systems365/logistics/tests/Feature</directory>
         </testsuite>
+        <testsuite name="AssistantFeature">
+            <directory>plugins/systems365/assistant/tests/Feature</directory>
+        </testsuite>
         <testsuite name="AttendanceFeature">
             <directory>plugins/systems365/attendances/tests/Feature</directory>
         </testsuite>
