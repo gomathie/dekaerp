@@ -26,6 +26,7 @@ use Systems365\Support\Console\Commands\SyncExchangeRates;
 use Systems365\Support\Database\Dialects\DatabaseDialect;
 use Systems365\Support\Database\Dialects\MySqlDialect;
 use Systems365\Support\Database\Dialects\PostgresDialect;
+use Systems365\Support\Filament\Clusters\Settings;
 use Systems365\Support\Http\Controllers\CompanyContextController;
 use Systems365\Support\Http\Middleware\ResolveApiCompany;
 use Systems365\Support\Livewire\QuickNavigation;
@@ -184,6 +185,23 @@ class SupportServiceProvider extends PackageServiceProvider
         Route::post('company-context/set', [CompanyContextController::class, 'set'])
             ->middleware(['web', 'auth'])
             ->name('company-context.set');
+
+        // The Settings list grew past one screen (user, 2026-12-10): only the
+        // current group starts open, with a search box above the groups.
+        // Decided per page from its render-hook scopes, which are the page and
+        // its resource; clusters are not scopes, so each is asked for its own.
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::PAGE_SUB_NAVIGATION_SIDEBAR_BEFORE,
+            function (array $scopes): string {
+                foreach ($scopes as $scope) {
+                    if (is_string($scope) && method_exists($scope, 'getCluster') && $scope::getCluster() === Settings::class) {
+                        return view('support::settings-menu')->render();
+                    }
+                }
+
+                return '';
+            },
+        );
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::GLOBAL_SEARCH_BEFORE,

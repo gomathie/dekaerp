@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.2 — 2026-12-11
+
+### Improvements
+
+- **A shorter Companies list for DEKA staff.** Each company now shows its account (commercial, or the test end date), plan, users and modules on one line, under its name with its country and currency. Tabs find commercial and test companies, and the ones that still need setting up. Email, currency, branches and status stay available from the column picker.
+- **A tidier Settings menu.** Only the group of the page you are on starts open, and a "Find a setting" box finds a setting in any group by name.
+
 # CHANGELOG — v1.21.1 — 2026-12-10
 
 ### Features

@@ -1,5 +1,55 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-11, Companies list and Settings menu (hotfix v1.21.2; user-approved mockup)
+
+- **Why:** the user found `/admin/settings/companies` a long scroll and
+  approved a mockup ("approved, build the companies list"): one line per
+  company with account, plan, users and modules, tabs instead of summary
+  cards, and a Settings menu that opens only the current group, with a
+  search.
+- **How:**
+  - `CompaniesTable` (support) eager-loads country and currency, puts
+    them under the name, and splats `CompanySchemaRegistry::renderTable('columns')`
+    after it. Branches, email, currency and status are toggled off by default.
+  - Columns are contributed by the plugin that owns each rule, by priority.
+    Security: Account 10 (`account_type`/`test_ends_at`), Users 30
+    (`SeatCapacityService::usedSeats()`/`limitFor()`). Platform billing:
+    Plan 20 (the active subscription, else the newest draft, read once per
+    request past the company scope). Plugin manager: Modules 40
+    (`PluginAccess::countFor()`, the same per-request grant map as every
+    module check). Each column is hidden from anyone who is not
+    installation staff. Modules is Super Admin only, like the modules section.
+  - Security `ListCompanies::getTabs()` for staff: All, Commercial, Test,
+    Needs attention, Archived, each with a count from the resource's own
+    query, so a Multi-Company Admin counts only assigned companies. Needs
+    attention is open companies whose `CompanyProvisioningStatus` is
+    invited, expired or no-administrator, plus tests that have ended. Other
+    users keep the base tabs. The design's summary cards became these tab
+    counts.
+  - Support registers a `PAGE_SUB_NAVIGATION_SIDEBAR_BEFORE` hook that
+    renders `support::settings-menu` only when a scope class's
+    `getCluster()` is the Settings cluster. Its Alpine code collapses every
+    sub-navigation group except the one holding the active item, via the
+    sidebar store's `collapsedGroups`. The search hides items and groups
+    that do not match.
+- **Benefit:** staff see a company's state at a glance and find unfinished
+  companies in one click; the Settings menu fits on a screen.
+- **Trade-off / risk:** the Users column runs `SeatCapacityService` per
+  row (a few queries per company on a 10-row page). Opening the Settings
+  menu now replaces a person's own collapse choices for Settings groups.
+  Not built from the mockup: the row menu (Open + ⋯), and Billing inside
+  the Settings menu (it is a separate cluster).
+- **Verification actually run** (database `aureuserp_testing_wp2f`):
+  - platform-billing `CompaniesListTest`: 3 passed, 29 assertions. The
+    first run failed because `CompanyFactory` picks `is_active` at random;
+    the helper now sets it.
+  - PlatformBillingFeature: 136 passed, 719 assertions.
+  - security `CompanyProvisioningStatusTest` (with the `MultiCompanyAdminTest`
+    it requires): 46 passed, 147 assertions.
+  - Pint, and `php -l` on all 28 new or changed locale files.
+  - Not run: a browser check of the Settings menu script.
+- **Rollback:** revert the files listed; there is no migration.
+
 ## 2026-12-10, Settings opens Companies again; billing records open in a side panel (hotfix v1.21.1)
 
 - **Why:** on production a Super Admin's sidebar "Settings" opened

@@ -8,10 +8,12 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Systems365\Security\Filament\Resources\CompanyResource\Schemas\AdministratorPanel;
 use Systems365\Security\Models\User;
+use Systems365\Security\Services\SeatCapacityService;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
@@ -53,6 +55,68 @@ class CompanyAdminContributions
         CompanySchemaRegistry::form('main.after', fn (): array => [static::administratorSection()]);
         CompanySchemaRegistry::form('main.after', fn (): array => [static::accountTypeSection()]);
         CompanySchemaRegistry::form('main.after', fn (): array => [static::currenciesSection()]);
+
+        // The companies list (user-approved design, 2026-12-10): account
+        // before the plan (billing, 20), users after it, modules last
+        // (plugin manager, 40).
+        CompanySchemaRegistry::table('columns', fn (): array => [static::accountColumn()], 10);
+        CompanySchemaRegistry::table('columns', fn (): array => [static::usersColumn()], 30);
+    }
+
+    /**
+     * Commercial, or the test end date. Installation staff only, like the
+     * account type section: a tenant has no use for it.
+     */
+    protected static function accountColumn(): TextColumn
+    {
+        $lang = 'security::filament/resources/company-list';
+
+        return TextColumn::make('account_type')
+            ->label(__($lang.'.columns.account'))
+            ->visible(fn (): bool => static::administersInstallation())
+            ->state(function (Company $record) use ($lang): string {
+                if ($record->account_type !== 'test') {
+                    return __($lang.'.account.commercial');
+                }
+
+                if (! $record->test_ends_at) {
+                    return __($lang.'.account.test');
+                }
+
+                return __($record->test_ends_at->isPast() ? $lang.'.account.test-ended' : $lang.'.account.test-until', [
+                    'date' => $record->test_ends_at->translatedFormat('j M Y'),
+                ]);
+            })
+            ->badge()
+            ->color(fn (Company $record): string => match (true) {
+                $record->account_type !== 'test'        => 'gray',
+                (bool) $record->test_ends_at?->isPast() => 'danger',
+                default                                 => 'info',
+            });
+    }
+
+    /**
+     * Seats in use, and the limit when there is one. Counted by
+     * SeatCapacityService, the same rule as the company form's billing
+     * section, so the two never disagree.
+     */
+    protected static function usersColumn(): TextColumn
+    {
+        $lang = 'security::filament/resources/company-list';
+
+        return TextColumn::make('seats_used')
+            ->label(__($lang.'.columns.users'))
+            ->visible(fn (): bool => static::administersInstallation())
+            ->alignEnd()
+            ->state(function (Company $record) use ($lang): string {
+                $seats = app(SeatCapacityService::class);
+                $used = $seats->usedSeats($record);
+                $limit = $seats->limitFor($record);
+
+                return $limit === null
+                    ? (string) $used
+                    : __($lang.'.users-of-limit', ['used' => $used, 'limit' => $limit]);
+            });
     }
 
     protected static function administratorSection(): Section
