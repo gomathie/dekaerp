@@ -83,6 +83,16 @@ class PluginAccess
         return $ids;
     }
 
+    /**
+     * How many installed plugins a company is granted. Read from the same
+     * per-request map as every check, so the companies list costs no query
+     * per row.
+     */
+    public static function countFor(int $companyId): int
+    {
+        return count(app(static::class)->flags()[$companyId] ?? []);
+    }
+
     public static function flush(): void
     {
         app(static::class)->grants = null;

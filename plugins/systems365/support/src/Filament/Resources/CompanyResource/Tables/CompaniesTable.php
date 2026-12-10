@@ -24,6 +24,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Systems365\Support\Enums\CompanyStatus;
 use Systems365\Support\Filament\Resources\CompanyResource;
+use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
 
 class CompaniesTable
@@ -31,25 +32,34 @@ class CompaniesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->with(['country', 'currency']))
             ->reorderableColumns()
             ->columns(CompanyResource::mergeCustomTableColumns([
                 ImageColumn::make('partner.avatar')
                     ->circular()
                     ->imageSize(50)
                     ->label(__('support::filament/resources/company.table.columns.logo')),
+                // Country and currency under the name, and the plugins'
+                // columns (account, plan, users, modules) right after it
+                // (user-approved list design, 2026-12-10). Email, currency,
+                // branches and status stay available from the column picker.
                 TextColumn::make('name')
                     ->label(__('support::filament/resources/company.table.columns.company-name'))
+                    ->description(fn (Company $record): ?string => collect([$record->country?->name, $record->currency?->code])->filter()->implode(' · ') ?: $record->email)
                     ->searchable()
                     ->sortable(),
+                ...CompanySchemaRegistry::renderTable('columns'),
                 TextColumn::make('branches.name')
                     ->label(__('support::filament/resources/company.table.columns.branches'))
                     ->placeholder('-')
                     ->badge()
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('email')
                     ->label(__('support::filament/resources/company.table.columns.email'))
                     ->sortable()
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('city')
                     ->label(__('support::filament/resources/company.table.columns.city'))
                     ->sortable()
@@ -63,11 +73,13 @@ class CompaniesTable
                 TextColumn::make('currency.full_name')
                     ->label(__('support::filament/resources/company.table.columns.currency'))
                     ->sortable()
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_active')
                     ->sortable()
                     ->label(__('support::filament/resources/company.table.columns.status'))
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('creator.name')
                     ->label(__('support::filament/resources/company.table.columns.created-by'))
                     ->sortable()

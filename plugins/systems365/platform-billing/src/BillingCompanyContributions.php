@@ -14,10 +14,14 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
+use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PlanResource\Schemas\PlanForm;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\SubscriptionResource\Schemas\SubscriptionForm;
 use Systems365\PlatformBilling\Filament\Support\ReportsServiceFailure;
 use Systems365\PlatformBilling\Models\Price;
+use Systems365\PlatformBilling\Models\Subscription;
 use Systems365\PlatformBilling\Services\CompanyAccountType;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Services\PluginEntitlementService;
@@ -57,6 +61,62 @@ class BillingCompanyContributions
         static::$registered = true;
 
         CompanySchemaRegistry::form('main.after', fn (): array => [static::planAtCreateSection(), static::section()]);
+
+        // The companies list (user-approved design, 2026-12-10): the plan
+        // sits between the account (security, 10) and the users (30).
+        CompanySchemaRegistry::table('columns', fn (): array => [static::planColumn()], 20);
+    }
+
+    /**
+     * The company's plan on the companies list, with its interval and when
+     * it renews or ends. Installation staff only, like the billing section.
+     */
+    protected static function planColumn(): TextColumn
+    {
+        $lang = 'platform-billing::filament/company-list';
+
+        return TextColumn::make('billing_plan')
+            ->label(__($lang.'.columns.plan'))
+            ->visible(fn (): bool => static::maySee())
+            ->state(fn (Company $record): string => static::listedSubscriptions()->get($record->getKey())?->plan_name
+                ?? __($lang.'.no-plan'))
+            ->color(fn (Company $record): ?string => static::listedSubscriptions()->has($record->getKey()) ? null : 'gray')
+            ->description(function (Company $record) use ($lang): ?string {
+                $subscription = static::listedSubscriptions()->get($record->getKey());
+
+                if (! $subscription) {
+                    return null;
+                }
+
+                if ($subscription->status === 'draft') {
+                    return __($lang.'.draft');
+                }
+
+                $interval = PlanForm::intervals()[$subscription->interval_months] ?? null;
+                $date = $subscription->period_end_at?->translatedFormat('j M Y');
+                $when = $date === null ? null : __($subscription->cancel_at_period_end ? $lang.'.ends' : $lang.'.renews', ['date' => $date]);
+
+                return collect([$interval, $when])->filter()->implode(' · ') ?: null;
+            });
+    }
+
+    /**
+     * Each company's current subscription, read once per request for the
+     * whole list: active first, else the newest draft. Read past the company
+     * scope because staff list companies they are not working in; the
+     * column is only rendered for the rows the list already allows.
+     *
+     * @return Collection<int, Subscription>
+     */
+    protected static function listedSubscriptions(): Collection
+    {
+        return once(fn (): Collection => Subscription::withoutGlobalScopes()
+            ->whereIn('status', ['active', 'draft'])
+            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->orderByDesc('id')
+            ->get(['id', 'company_id', 'status', 'plan_name', 'interval_months', 'period_end_at', 'cancel_at_period_end'])
+            ->unique('company_id')
+            ->keyBy('company_id'));
     }
 
     /**

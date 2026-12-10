@@ -5,11 +5,13 @@ namespace Systems365\PluginManager;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Schemas\Components\Section;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Services\PluginEntitlementService;
+use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
@@ -50,6 +52,27 @@ class CompanyContributions
         static::$registered = true;
 
         CompanySchemaRegistry::form('main.after', fn () => [static::modulesSection()]);
+
+        // The companies list (user-approved design, 2026-12-10): modules
+        // last, after account (10), plan (20) and users (30).
+        CompanySchemaRegistry::table('columns', fn (): array => [static::modulesColumn()], 40);
+    }
+
+    /**
+     * How many of the installed modules the company may use. Shown to the
+     * same people as the modules section: who cannot change the grants has
+     * no use for the count.
+     */
+    protected static function modulesColumn(): TextColumn
+    {
+        return TextColumn::make('granted_modules')
+            ->label(__('plugin-manager::filament/contributions/company.list.modules'))
+            ->visible(fn (): bool => static::administersInstallation())
+            ->alignEnd()
+            ->state(fn (Company $record): string => __('plugin-manager::filament/contributions/company.list.count', [
+                'count' => PluginAccess::countFor((int) $record->getKey()),
+                'total' => once(fn (): int => Plugin::query()->where('is_installed', true)->count()),
+            ]));
     }
 
     protected static function modulesSection(): Section

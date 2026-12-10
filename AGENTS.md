@@ -1538,6 +1538,19 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Companies list columns, 2026-12-10 (user-approved mockup;
+  `docs/change-log.md`): Account, Plan, Users and Modules are contributed
+  through `CompanySchemaRegistry::table('columns', ..., priority)` by the
+  plugin that owns each rule (security 10/30, platform-billing 20,
+  plugin-manager 40). Do not move them into support's `CompaniesTable`:
+  support must not reference those plugins. Every column is staff only
+  (Modules: Super Admin only); staff tabs count through
+  `CompanyResource::getEloquentQuery()`, so a Multi-Company Admin never
+  counts another company. Needs attention uses `CompanyProvisioningStatus`;
+  do not write a second setup rule. The Settings menu search is a support
+  render hook shown only on Settings-cluster pages. Test: platform-billing
+  `CompaniesListTest`.
+
 • Settings opens Companies, 2026-12-10 (production, hotfix v1.21.1;
   `docs/change-log.md`): the Billing cluster sorts after the Settings
   cluster (`Billing::$navigationSort` 1010 > 1000). The sidebar's Settings
