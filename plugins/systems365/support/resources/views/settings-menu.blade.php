@@ -1,7 +1,8 @@
 {{--
     Settings menu helper (user-approved design, 2026-12-10): only the group
     holding the current page starts open, and a search box finds a setting by
-    name across every group. Drawn before Filament's sub-navigation list and
+    its own name across every group, never by its group's name ("user"
+    listed every page under "Company and users", production 2026-12-11). Drawn before Filament's sub-navigation list and
     driven through the sidebar store's collapsed groups, so a group's own
     toggle keeps working.
 --}}
@@ -49,11 +50,10 @@
             let found = 0;
 
             this.groups().forEach((group) => {
-                const groupName = group.querySelector('.fi-sidebar-group-label')?.textContent.toLowerCase() ?? '';
                 let matches = 0;
 
                 group.querySelectorAll('.fi-sidebar-item').forEach((item) => {
-                    const hit = groupName.includes(term) || item.textContent.toLowerCase().includes(term);
+                    const hit = item.textContent.toLowerCase().includes(term);
 
                     item.hidden = ! hit;
                     matches += hit ? 1 : 0;

@@ -25,8 +25,10 @@ use Systems365\PlatformBilling\Models\Subscription;
 use Systems365\PlatformBilling\Services\CompanyAccountType;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Services\PluginEntitlementService;
+use Systems365\Security\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use Systems365\Security\Models\User;
 use Systems365\Security\Services\SeatCapacityService;
+use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanyOverviewCard;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
 use Throwable;
@@ -65,6 +67,39 @@ class BillingCompanyContributions
         // The companies list (user-approved design, 2026-12-10): the plan
         // sits between the account (security, 10) and the users (30).
         CompanySchemaRegistry::table('columns', fn (): array => [static::planColumn()], 20);
+
+        // The staff company page (user-approved design, 2026-12-10): the
+        // same billing section as the edit form, on its own tab, and the
+        // plan card first on Overview.
+        CompanySchemaRegistry::infolist('page.billing', fn (): array => [static::section()], 10);
+        CompanySchemaRegistry::infolist('page.overview', fn (): array => [static::planCard()], 10);
+    }
+
+    protected static function planCard(): Section
+    {
+        $lang = 'platform-billing::filament/company-list.card';
+
+        return CompanyOverviewCard::make(
+            'plan',
+            __($lang.'.heading'),
+            fn (Company $record): string => static::listedSubscriptions()->get($record->getKey())?->plan_name ?? __($lang.'.none'),
+            function (Company $record) use ($lang): string {
+                $subscription = static::listedSubscriptions()->get($record->getKey());
+
+                if (! $subscription) {
+                    return $record->account_type === 'test' ? __($lang.'.none-test') : __($lang.'.none-commercial');
+                }
+
+                return $subscription->status === 'draft'
+                    ? __('platform-billing::filament/company-list.draft')
+                    : collect([
+                        PlanForm::intervals()[$subscription->interval_months] ?? null,
+                        $subscription->period_end_at ? __($subscription->cancel_at_period_end ? 'platform-billing::filament/company-list.ends' : 'platform-billing::filament/company-list.renews', ['date' => $subscription->period_end_at->translatedFormat('j M Y')]) : null,
+                    ])->filter()->implode(' · ');
+            },
+            __($lang.'.cta'),
+            fn (Company $record): string => ViewCompany::tabUrl($record, 'billing'),
+        );
     }
 
     /**

@@ -2,9 +2,10 @@
 
 Status: **planning** (drafted 2026-12-03, user: "search for the zambian tax
 authority so we can also integrate their api for direct tax billing just
-like we got for gra"). Nothing is built. Decisions marked **D-ZRA-n** are
-the agent's recommendations, written while the user was away; they follow
-the GRA plan's accepted decisions wherever Zambia works the same way.
+like we got for gra"). Nothing is built. Decisions marked **D-ZRA-n** were
+the agent's recommendations; the user accepted all eight as recommended on
+2026-12-11. They follow the GRA plan's accepted decisions wherever Zambia
+works the same way.
 Questions marked **Q-ZRA-n** need ZRA's answer before the step that depends
 on them.
 

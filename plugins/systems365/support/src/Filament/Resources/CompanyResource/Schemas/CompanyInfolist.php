@@ -18,121 +18,132 @@ class CompanyInfolist
     {
         return $schema
             ->columns(1)
-            ->components([
-                // One column on phones, three from lg (TRACE365, 2026-11-23):
-                // 'default' => 3 kept the cards side by side at 390 px, so
-                // headings spilled out and "TRACE365" broke mid-word.
-                Grid::make(['default' => 1, 'lg' => 3])
-                    ->schema([
-                        Group::make()
-                            ->schema([
-                                Section::make(__('support::filament/resources/company.infolist.sections.company-information.title'))
-                                    ->schema([
-                                        TextEntry::make('name')
-                                            ->icon('heroicon-o-building-office')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.company-information.entries.name')),
-                                        TextEntry::make('registration_number')
-                                            ->icon('heroicon-o-document-text')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.company-information.entries.registration-number')),
-                                        TextEntry::make('company_id')
-                                            ->icon('heroicon-o-identification')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.company-information.entries.company-id')),
-                                        TextEntry::make('tax_id')
-                                            ->icon('heroicon-o-currency-dollar')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.company-information.entries.tax-id')),
-                                        TextEntry::make('website')
-                                            ->icon('heroicon-o-globe-alt')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.company-information.entries.website')),
-                                    ])
-                                    ->columns(2),
+            ->components(static::components());
+    }
 
-                                Section::make(__('support::filament/resources/company.infolist.sections.address-information.title'))
-                                    ->schema([
-                                        TextEntry::make('street1')
-                                            ->icon('heroicon-o-map-pin')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.street1')),
-                                        TextEntry::make('street2')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.street2')),
-                                        TextEntry::make('city')
-                                            ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.city'))
-                                            ->icon('heroicon-o-building-library')
-                                            ->placeholder('—'),
-                                        TextEntry::make('zip')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.zipcode')),
-                                        TextEntry::make('country.name')
-                                            ->icon('heroicon-o-globe-alt')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.country')),
-                                        TextEntry::make('state.name')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.state')),
-                                    ])
-                                    ->columns(2),
-
-                                Section::make(__('support::filament/resources/company.infolist.sections.additional-information.title'))
-                                    ->schema([
-                                        TextEntry::make('currency.full_name')
-                                            ->icon('heroicon-o-currency-dollar')
-                                            ->placeholder('—')
-                                            ->label(__('support::filament/resources/company.infolist.sections.additional-information.entries.default-currency')),
-                                        TextEntry::make('founded_date')
-                                            ->icon('heroicon-o-calendar')
-                                            ->placeholder('—')
-                                            ->date()
-                                            ->label(__('support::filament/resources/company.infolist.sections.additional-information.entries.company-foundation-date')),
-                                        IconEntry::make('is_active')
-                                            ->label(__('support::filament/resources/company.infolist.sections.additional-information.entries.status'))
-                                            ->boolean(),
-                                        ...CompanyResource::getCustomInfolistEntries(),
-                                    ])
-                                    ->columns(2),
-                            ])
-                            ->columnSpan(['default' => 'full', 'lg' => 2]),
-
-                        Group::make([
-                            Section::make(__('support::filament/resources/company.infolist.sections.branding.title'))
+    /**
+     * The company's details. Also the Details tab of the staff company page
+     * (security ViewCompany), so both show the same entries.
+     *
+     * @return array<int, mixed>
+     */
+    public static function components(): array
+    {
+        return [
+            // One column on phones, three from lg (TRACE365, 2026-11-23):
+            // 'default' => 3 kept the cards side by side at 390 px, so
+            // headings spilled out and "TRACE365" broke mid-word.
+            Grid::make(['default' => 1, 'lg' => 3])
+                ->schema([
+                    Group::make()
+                        ->schema([
+                            Section::make(__('support::filament/resources/company.infolist.sections.company-information.title'))
                                 ->schema([
-                                    // Scaled, never cropped or wider than the card:
-                                    // a circular crop cut wide logos and a large
-                                    // one overflowed the card on phones.
-                                    ImageEntry::make('partner.avatar')
-                                        ->label(__('support::filament/resources/company.infolist.sections.branding.entries.company-logo'))
-                                        ->imageHeight(64)
-                                        ->extraImgAttributes(['style' => 'max-width: 100%; width: auto; object-fit: contain;'])
+                                    TextEntry::make('name')
+                                        ->icon('heroicon-o-building-office')
+                                        ->placeholder('—')
+                                        ->label(__('support::filament/resources/company.infolist.sections.company-information.entries.name')),
+                                    TextEntry::make('registration_number')
+                                        ->icon('heroicon-o-document-text')
+                                        ->placeholder('—')
+                                        ->label(__('support::filament/resources/company.infolist.sections.company-information.entries.registration-number')),
+                                    TextEntry::make('company_id')
+                                        ->icon('heroicon-o-identification')
+                                        ->placeholder('—')
+                                        ->label(__('support::filament/resources/company.infolist.sections.company-information.entries.company-id')),
+                                    TextEntry::make('tax_id')
+                                        ->icon('heroicon-o-currency-dollar')
+                                        ->placeholder('—')
+                                        ->label(__('support::filament/resources/company.infolist.sections.company-information.entries.tax-id')),
+                                    TextEntry::make('website')
+                                        ->icon('heroicon-o-globe-alt')
+                                        ->placeholder('—')
+                                        ->label(__('support::filament/resources/company.infolist.sections.company-information.entries.website')),
+                                ])
+                                ->columns(2),
+
+                            Section::make(__('support::filament/resources/company.infolist.sections.address-information.title'))
+                                ->schema([
+                                    TextEntry::make('street1')
+                                        ->icon('heroicon-o-map-pin')
+                                        ->placeholder('—')
+                                        ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.street1')),
+                                    TextEntry::make('street2')
+                                        ->placeholder('—')
+                                        ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.street2')),
+                                    TextEntry::make('city')
+                                        ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.city'))
+                                        ->icon('heroicon-o-building-library')
                                         ->placeholder('—'),
-                                    ColorEntry::make('color')
+                                    TextEntry::make('zip')
                                         ->placeholder('—')
-                                        ->label(__('support::filament/resources/company.infolist.sections.branding.entries.color')),
-                                ]),
+                                        ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.zipcode')),
+                                    TextEntry::make('country.name')
+                                        ->icon('heroicon-o-globe-alt')
+                                        ->placeholder('—')
+                                        ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.country')),
+                                    TextEntry::make('state.name')
+                                        ->placeholder('—')
+                                        ->label(__('support::filament/resources/company.infolist.sections.address-information.entries.state')),
+                                ])
+                                ->columns(2),
 
-                            Section::make(__('support::filament/resources/company.infolist.sections.contact-information.title'))
+                            Section::make(__('support::filament/resources/company.infolist.sections.additional-information.title'))
                                 ->schema([
-                                    TextEntry::make('phone')
-                                        ->icon('heroicon-o-phone')
+                                    TextEntry::make('currency.full_name')
+                                        ->icon('heroicon-o-currency-dollar')
                                         ->placeholder('—')
-                                        ->label(__('support::filament/resources/company.infolist.sections.contact-information.entries.phone')),
-                                    TextEntry::make('mobile')
-                                        ->icon('heroicon-o-device-phone-mobile')
+                                        ->label(__('support::filament/resources/company.infolist.sections.additional-information.entries.default-currency')),
+                                    TextEntry::make('founded_date')
+                                        ->icon('heroicon-o-calendar')
                                         ->placeholder('—')
-                                        ->label(__('support::filament/resources/company.infolist.sections.contact-information.entries.mobile')),
-                                    TextEntry::make('email')
-                                        ->icon('heroicon-o-envelope')
-                                        ->placeholder('—')
-                                        ->label(__('support::filament/resources/company.infolist.sections.contact-information.entries.email'))
-                                        ->copyable()
-                                        ->copyMessage('Email address copied')
-                                        ->copyMessageDuration(1500),
-                                ]),
-                        ])->columnSpan(['default' => 'full', 'lg' => 1]),
-                    ]),
-            ]);
+                                        ->date()
+                                        ->label(__('support::filament/resources/company.infolist.sections.additional-information.entries.company-foundation-date')),
+                                    IconEntry::make('is_active')
+                                        ->label(__('support::filament/resources/company.infolist.sections.additional-information.entries.status'))
+                                        ->boolean(),
+                                    ...CompanyResource::getCustomInfolistEntries(),
+                                ])
+                                ->columns(2),
+                        ])
+                        ->columnSpan(['default' => 'full', 'lg' => 2]),
+
+                    Group::make([
+                        Section::make(__('support::filament/resources/company.infolist.sections.branding.title'))
+                            ->schema([
+                                // Scaled, never cropped or wider than the card:
+                                // a circular crop cut wide logos and a large
+                                // one overflowed the card on phones.
+                                ImageEntry::make('partner.avatar')
+                                    ->label(__('support::filament/resources/company.infolist.sections.branding.entries.company-logo'))
+                                    ->imageHeight(64)
+                                    ->extraImgAttributes(['style' => 'max-width: 100%; width: auto; object-fit: contain;'])
+                                    ->placeholder('—'),
+                                ColorEntry::make('color')
+                                    ->placeholder('—')
+                                    ->label(__('support::filament/resources/company.infolist.sections.branding.entries.color')),
+                            ]),
+
+                        Section::make(__('support::filament/resources/company.infolist.sections.contact-information.title'))
+                            ->schema([
+                                TextEntry::make('phone')
+                                    ->icon('heroicon-o-phone')
+                                    ->placeholder('—')
+                                    ->label(__('support::filament/resources/company.infolist.sections.contact-information.entries.phone')),
+                                TextEntry::make('mobile')
+                                    ->icon('heroicon-o-device-phone-mobile')
+                                    ->placeholder('—')
+                                    ->label(__('support::filament/resources/company.infolist.sections.contact-information.entries.mobile')),
+                                TextEntry::make('email')
+                                    ->icon('heroicon-o-envelope')
+                                    ->placeholder('—')
+                                    ->label(__('support::filament/resources/company.infolist.sections.contact-information.entries.email'))
+                                    ->copyable()
+                                    ->copyMessage('Email address copied')
+                                    ->copyMessageDuration(1500),
+                            ]),
+                    ])->columnSpan(['default' => 'full', 'lg' => 1]),
+                ]),
+        ];
     }
 }

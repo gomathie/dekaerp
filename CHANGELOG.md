@@ -10,6 +10,17 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.3 — 2026-12-11
+
+### Improvements
+
+- **A company page on tabs for DEKA staff.** Opening a company now shows its status under the name (active, commercial or test, country and currency, users, setup) and tabs: Overview, Details, Plan and billing, Modules, Users and logins, Money and Branches. The Overview cards say what still needs doing and link straight to it. Modules can be switched on or off from the Modules tab.
+- **Direct sale in the Sales menu.** "Direct sale" now sits next to Quotations, Orders and Customers and opens the counter-sale form (walk-in customer, paid now, order and delivery in one save).
+
+### Fixes
+
+- **Creating a test company after picking a plan works again.** Choosing a plan and then switching the account type to Test made Create do nothing. The company is now created as a test account, without a plan.
+
 # CHANGELOG — v1.21.2 — 2026-12-11
 
 ### Improvements

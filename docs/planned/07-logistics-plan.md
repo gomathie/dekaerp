@@ -1532,6 +1532,8 @@ approved.
 
 ### Decisions needed (user, at mockup review)
 
+**Decided 2026-12-11 (user, after reviewing the mockup https://claude.ai/artifact/WKZnXaAy5TPpQCrnyuaQyK):** K1 to K4 as recommended. WP-25 is ready to build.
+
 | # | Question | Recommendation |
 |---|---|---|
 | K1 | Does "deployed" mean at least one trip that day, or hours on trips? | A day with at least one trip. It is simple and matches the slide. |

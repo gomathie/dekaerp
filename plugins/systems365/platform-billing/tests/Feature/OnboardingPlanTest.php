@@ -203,3 +203,26 @@ it('refuses a plan on a test company and rolls the company back', function () {
 
     expect(Company::withoutGlobalScopes()->where('name', 'Test with plan')->exists())->toBeFalse();
 });
+
+/**
+ * Production, 2026-12-11: a plan chosen and then hidden by switching the
+ * account to Test still reached onboarding, which refused it on a field
+ * nobody could see; Create rolled back with no message. The page now passes
+ * only what the form shows, so the test company is created without a plan.
+ */
+it('creates a test company when a plan was picked before switching to test', function () {
+    FilamentHelper::bootAdminPanel();
+    onboardingSuperAdmin();
+    $price = onboardingPrice();
+
+    Livewire::test(CreateCompany::class)
+        ->fillForm([...onboardingPageFields('Switched to test'), 'onboarding_price_id' => $price->id])
+        ->fillForm(['account_type' => 'test', 'test_days' => 14])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $company = Company::withoutGlobalScopes()->where('name', 'Switched to test')->firstOrFail();
+
+    expect($company->account_type)->toBe('test')
+        ->and(Subscription::query()->where('company_id', $company->id)->exists())->toBeFalse();
+});

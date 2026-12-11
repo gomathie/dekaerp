@@ -43,10 +43,31 @@ class CreateCompany extends BaseCreateCompany
             (bool) ($this->data['administrator_must_change_password'] ?? true),
             (string) ($this->data['administrator_name'] ?? ''),
             // Read by plugins listening to CompanyOnboarded (CR-4: the plan).
-            $this->data ?? [],
+            $this->visibleFormData(),
         );
 
         return $this->onboardingResult['company'];
+    }
+
+    /**
+     * The form's values without those of fields it no longer shows.
+     *
+     * Production, 2026-12-11: choosing a plan and then switching the account
+     * to Test hid the plan field but kept its value, so onboarding refused
+     * "a test company cannot start a plan" on a field nobody could see, and
+     * Create rolled back with no message. A hidden field is not a choice.
+     *
+     * @return array<string, mixed>
+     */
+    protected function visibleFormData(): array
+    {
+        $data = $this->data ?? [];
+        $hidden = array_diff_key(
+            $this->form->getFlatFields(withHidden: true),
+            $this->form->getFlatFields(withHidden: false),
+        );
+
+        return array_diff_key($data, $hidden);
     }
 
     protected function afterCreate(): void

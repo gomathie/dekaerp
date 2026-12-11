@@ -10,4 +10,17 @@ return [
         'modules' => 'Modules',
         'count'   => ':count of :total',
     ],
+
+    'page' => [
+        'heading'            => 'Modules',
+        'description'        => 'Switch a module on or off for this company only. A module that another one needs stays on.',
+        'change'             => 'Change modules',
+        'change-description' => 'Tick the modules this company may use.',
+        'saved'              => 'Modules saved',
+        'on'                 => 'Switched on',
+        'off'                => 'Switched off',
+        'none'               => 'None',
+        'card-title'         => ':count of :total switched on',
+        'card-cta'           => 'Change modules',
+    ],
 ];

@@ -10,4 +10,17 @@ return [
         'modules' => 'Módulos',
         'count'   => ':count de :total',
     ],
+
+    'page' => [
+        'heading'            => 'Módulos',
+        'description'        => 'Ative ou desative um módulo só para esta empresa. Um módulo de que outro precisa continua ativo.',
+        'change'             => 'Alterar módulos',
+        'change-description' => 'Marque os módulos que esta empresa pode usar.',
+        'saved'              => 'Módulos salvos',
+        'on'                 => 'Ativados',
+        'off'                => 'Desativados',
+        'none'               => 'Nenhum',
+        'card-title'         => ':count de :total ativados',
+        'card-cta'           => 'Alterar módulos',
+    ],
 ];
