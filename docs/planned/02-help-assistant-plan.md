@@ -26,6 +26,16 @@ for Anthropic, OpenAI and DeepSeek (no Gemini), tried in that order. Deviations 
   when a provider is rate-limited, overloaded, unreachable or out of
   credit; a wrong key is not skipped and the answer fails.
 
+**2026-12-11 (user: "check zoho books and see how the help assistant
+appears and emulate"):** Zoho Books shows a floating "Need Assistance?"
+pill at the bottom right that opens a "Virtual Assistant" chat panel with a
+greeting, then choice buttons and a "Type your query" box. DEKA now has the
+same: a floating "Need help?" button (support render hook `BODY_END`,
+`assistant::launcher`) that opens the existing Ask DEKA panel, which greets
+the person before its suggested questions. Both buttons ask one rule,
+`AssistantServiceProvider::showsAssistant()`. Test: assistant `AccessTest`
+"shows the floating Need help button only to someone who may use Ask DEKA".
+
 ## 1. Why
 
 The user asked on 2026-12-05: "create a comprehensive plan to add a chat

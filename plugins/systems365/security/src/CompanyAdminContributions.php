@@ -5,15 +5,22 @@ namespace Systems365\Security;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
+use Systems365\Security\Filament\Resources\CompanyResource;
+use Systems365\Security\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use Systems365\Security\Filament\Resources\CompanyResource\Schemas\AdministratorPanel;
+use Systems365\Security\Models\Company as SecurityCompany;
 use Systems365\Security\Models\User;
+use Systems365\Security\Services\CompanyAdministratorAccount;
+use Systems365\Security\Services\CompanyProvisioningStatus;
 use Systems365\Security\Services\SeatCapacityService;
+use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanyOverviewCard;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
@@ -61,6 +68,83 @@ class CompanyAdminContributions
         // (plugin manager, 40).
         CompanySchemaRegistry::table('columns', fn (): array => [static::accountColumn()], 10);
         CompanySchemaRegistry::table('columns', fn (): array => [static::usersColumn()], 30);
+
+        // The staff company page (user-approved design, 2026-12-10): the
+        // users and setup cards on Overview, after plan (10) and modules (20),
+        // and the Money tab.
+        CompanySchemaRegistry::infolist('page.overview', fn (): array => [static::usersCard(), static::setupCard()], 30);
+        CompanySchemaRegistry::infolist('page.money', fn (): array => [static::moneySection()], 10);
+    }
+
+    protected static function usersCard(): Section
+    {
+        $lang = 'security::filament/resources/company-page.cards.users';
+
+        return CompanyOverviewCard::make(
+            'users',
+            __($lang.'.heading'),
+            fn (SecurityCompany $record): string => __($lang.'.title', [
+                'users'  => $record->users()->where('is_active', true)->count(),
+                'admins' => app(CompanyAdministratorAccount::class)->administrators($record)->count(),
+            ]),
+            fn (SecurityCompany $record): ?string => ($names = app(CompanyAdministratorAccount::class)->administrators($record)->pluck('name')->take(3)->implode(', ')) !== ''
+                ? __($lang.'.body', ['names' => $names])
+                : __($lang.'.body-none'),
+            __($lang.'.cta'),
+            fn (SecurityCompany $record): string => ViewCompany::tabUrl($record, 'people'),
+        );
+    }
+
+    /**
+     * What still stops the company working well: nobody who can sign in
+     * first (CompanyProvisioningStatus, the list's rule), then a missing
+     * logo, which every printed document shows.
+     */
+    protected static function setupCard(): Section
+    {
+        $lang = 'security::filament/resources/company-page.cards.setup';
+        $state = function (SecurityCompany $record): string {
+            if (app(CompanyProvisioningStatus::class)->status($record) !== CompanyProvisioningStatus::ACTIVE) {
+                return 'administrator';
+            }
+
+            return blank($record->partner?->avatar) ? 'logo' : 'ready';
+        };
+
+        return CompanyOverviewCard::make(
+            'setup',
+            __($lang.'.heading'),
+            fn (SecurityCompany $record): string => __($lang.'.'.$state($record).'.title'),
+            fn (SecurityCompany $record): string => __($lang.'.'.$state($record).'.body'),
+            __($lang.'.cta'),
+            fn (SecurityCompany $record): ?string => match ($state($record)) {
+                'administrator' => ViewCompany::tabUrl($record, 'people'),
+                'logo'          => CompanyResource::getUrl('edit', ['record' => $record]),
+                default         => null,
+            },
+        );
+    }
+
+    /**
+     * The company's currencies, read only; they are changed on the edit
+     * page's Currencies section, which stays the one place that writes them.
+     */
+    protected static function moneySection(): Section
+    {
+        $lang = 'security::filament/resources/company-page.money';
+
+        return Section::make(__($lang.'.title'))
+            ->icon('heroicon-o-currency-dollar')
+            ->schema([
+                TextEntry::make('currency.full_name')
+                    ->label(__($lang.'.default'))
+                    ->placeholder('—'),
+                TextEntry::make('permitted_currency_list')
+                    ->label(__($lang.'.permitted'))
+                    ->state(fn (Company $record): string => Currency::query()->active()->permittedFor($record->getKey())->orderBy('name')->pluck('name')->implode(', '))
+                    ->placeholder('—'),
+            ])
+            ->columns(2);
     }
 
     /**
@@ -119,7 +203,7 @@ class CompanyAdminContributions
             });
     }
 
-    protected static function administratorSection(): Section
+    public static function administratorSection(): Section
     {
         return Section::make(__('security::filament/contributions/company.administrator.title'))
             ->description(__('security::filament/contributions/company.administrator.description'))

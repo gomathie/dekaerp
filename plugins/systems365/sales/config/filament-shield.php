@@ -11,6 +11,7 @@ use Systems365\Sale\Filament\Clusters\Configuration\Resources\TagResource;
 use Systems365\Sale\Filament\Clusters\Configuration\Resources\TeamResource;
 use Systems365\Sale\Filament\Clusters\Configuration\Resources\UOMCategoryResource;
 use Systems365\Sale\Filament\Clusters\Orders;
+use Systems365\Sale\Filament\Clusters\Orders\Pages\DirectSale;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\CustomerResource;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\OrderResource;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource;
@@ -52,6 +53,8 @@ return [
         'exclude' => [
             Configuration::class,
             Orders::class,
+            // A link to the invoice form; it checks the invoice create permission.
+            DirectSale::class,
             Products::class,
             ToInvoice::class,
         ],

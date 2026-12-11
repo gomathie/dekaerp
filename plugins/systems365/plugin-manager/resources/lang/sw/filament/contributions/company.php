@@ -10,4 +10,17 @@ return [
         'modules' => 'Moduli',
         'count'   => ':count kati ya :total',
     ],
+
+    'page' => [
+        'heading'            => 'Moduli',
+        'description'        => 'Washa au zima moduli kwa kampuni hii pekee. Moduli inayohitajika na nyingine hubaki imewashwa.',
+        'change'             => 'Badilisha moduli',
+        'change-description' => 'Chagua moduli ambazo kampuni hii inaweza kutumia.',
+        'saved'              => 'Moduli zimehifadhiwa',
+        'on'                 => 'Zimewashwa',
+        'off'                => 'Zimezimwa',
+        'none'               => 'Hakuna',
+        'card-title'         => 'Zimewashwa :count kati ya :total',
+        'card-cta'           => 'Badilisha moduli',
+    ],
 ];

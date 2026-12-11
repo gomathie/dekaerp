@@ -1550,6 +1550,20 @@ log named):
   do not write a second setup rule. The Settings menu search is a support
   render hook shown only on Settings-cluster pages. Test: platform-billing
   `CompaniesListTest`.
+  *Widened 2026-12-11 (user: "mock up approved"):* the company page gives
+  staff tabs from `CompanySchemaRegistry` infolist slots `page.overview`,
+  `page.billing`, `page.modules` and `page.money`, each filled by the plugin
+  that owns the rule. Do not build them in security's `ViewCompany`. The
+  Modules tab saves only through `CompanyContributions::syncGrants()`, which
+  is Super Admin only; never write `company_plugin` from a screen. Same
+  test file.
+
+• Direct sale in the Sales menu, 2026-12-11 (user): `Sale\...\Orders\Pages\DirectSale`
+  is only a link to the customer invoice form with `direct_sale=1`. Do not
+  give it a form of its own, because Sales has no second sale path. It has
+  no Shield permission (it is in `pages.exclude`). It shows only to someone
+  who may create a customer invoice in a company that has Sales and
+  Invoices. Test: sales `Filament/DirectSaleMenuTest`.
 
 • Settings opens Companies, 2026-12-10 (production, hotfix v1.21.1;
   `docs/change-log.md`): the Billing cluster sorts after the Settings

@@ -1,5 +1,71 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-11, Company page on tabs; Direct sale in the Sales menu; Zoho invoice plan (hotfix v1.21.3)
+
+- **Why:** (1) the user approved the company page mockup ("mock up
+  approved"). (2) "direct sale too can come to the sales page", with a
+  screenshot asking for an item under Customers in the Sales menu. (3) "log
+  onto zoho books ... then create a plan": see
+  `docs/planned/11-invoice-zoho-parity-plan.md`.
+- **How, company page:**
+  - Security's `ViewCompany` gives installation staff tabs
+    (`persistTabInQueryString('tab')`, ids `company-<tab>`) and status chips
+    as the subheading (`security::company-chips`, Filament badges). Anyone
+    else keeps the old infolist.
+  - Tabs come from new `CompanySchemaRegistry` infolist slots:
+    - `page.overview` cards: billing plan, plugin-manager modules, security
+      users and setup;
+    - `page.billing`;
+    - `page.modules`;
+    - `page.money`.
+  - Each plugin contributes its own tab, so support references none of
+    them. An empty slot gives no tab.
+  - Users and Branches are the existing relation managers embedded in their
+    tabs; `getRelationManagers()` returns none for staff, so they are not
+    shown twice.
+  - The modules dialog (`changeCompanyModules`) saves through
+    `CompanyContributions::syncGrants()`, the edit form's own path, and
+    aborts 403 for anyone but a Super Admin.
+  - Shared card builder: `Support\...\CompanyResource\Support\CompanyOverviewCard`.
+  - `CompanyInfolist::components()` exposes the details for the Details tab.
+  - The Settings menu search now matches items only, not group names.
+- **How, direct sale:**
+  - New `Sale\Filament\Clusters\Orders\Pages\DirectSale`, sort 4. Its
+    `getNavigationUrl()` is the customer invoice create URL with
+    `direct_sale=1`, the same form as the Orders and Invoices list buttons;
+    `mount()` redirects there too.
+  - `canAccess()` = Orders cluster (Sales switch) + customer invoice
+    `canAccess()` (Invoices switch) + `canCreate()`.
+  - It has no Shield permission of its own (added to the sales Shield
+    `pages.exclude`): it is a link, not a second sale path.
+- **How, test company with a plan picked first (found on production while
+  testing the invitation email, 2026-12-11):**
+  - Choosing a plan, then switching Account type to Test, hid the plan field
+    but kept its value. `StartPlanAtOnboarding` then refused "A test company
+    cannot start a plan" on a field nobody could see, and Create rolled back
+    with no message (no error in Sentry; the request's trace shows the
+    whole onboarding then a rollback).
+  - Security `CreateCompany::visibleFormData()` now passes onboarding only
+    the values of fields the form shows. The service refusal is unchanged,
+    so a forged price on a test company is still refused.
+  - Test: platform-billing `OnboardingPlanTest` "creates a test company when
+    a plan was picked before switching to test".
+- **Benefit:** a company's state and next step are visible on one page, and
+  a counter sale is one click from the Sales menu.
+- **Trade-off / risk:** the company page relies on staff checks inside each
+  contribution (`administersInstallation()`, billing `maySee()`); a new
+  contribution must carry its own.
+- **Verification:** each file on its own database, in the Sail image:
+  platform-billing `CompaniesListTest` 5 passed (44 assertions,
+  `aureuserp_testing_wp2f`); sales `Filament/DirectSaleMenuTest` 2 passed
+  (5 assertions, `wp2g`); platform-billing `OnboardingPlanTest` 8 passed
+  (29 assertions, `wp2i`), including the new test-company case. The
+  modules-dialog test first failed on the action's schema key (the
+  infolist key must not repeat the schema name); test fixed, feature code
+  unchanged. Production check of the create failure: Supabase read-only
+  query and the Sentry trace of the request.
+- **Rollback:** revert the files; there are no migrations.
+
 ## 2026-12-11, Companies list and Settings menu (hotfix v1.21.2; user-approved mockup)
 
 - **Why:** the user found `/admin/settings/companies` a long scroll and
