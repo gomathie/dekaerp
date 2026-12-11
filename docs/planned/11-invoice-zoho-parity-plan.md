@@ -29,9 +29,26 @@ Progress:
     (off). The PDF is made when the mail is sent, after a draft is
     confirmed. The copy goes to the signed-in sender's own address only,
     once, not once per recipient (`EmailService::send(cc:)`).
-  - "Attach customer statement" waits for the statement PDF (IZ-D2, its
-    own step).
+  - "Attach customer statement" (off) was added with IZ-D2 below.
   - Test: accounts `Workflows/InvoiceEmailMessageTest` (two IZ-4 cases).
+- **IZ-D2, built 2026-12-11 (customer statement PDF).**
+  - `Account\Support\CustomerStatement`: what this customer still owes
+    this company, in the invoice's currency, as of today. Open receivable
+    lines only, posted only (the Aged receivables rules): invoices add,
+    credit notes and unmatched payments subtract. One row per document,
+    the total due, then one ageing row (current, 1–30, 31–60, 61–90, over
+    90 days). Printed through the shared report layout
+    (`support::pdfs.report`, landscape) with the invoice's own company
+    header and logo.
+  - Built from the invoice only (its company, commercial customer and
+    contact, currency), every read filtered past the scopes, so no other
+    company's or customer's line can appear, whoever sends it.
+  - Print & Send has "Attach the customer statement" (off), customer
+    invoices only.
+  - Accounts cannot call Accounting's `AgedBalanceReport` (Accounting
+    depends on Accounts), so the statement repeats its residual rules for
+    one customer; both read the same receivable lines.
+  - Test: accounts `Workflows/CustomerStatementTest`.
 - **IZ-5, built 2026-12-11.**
   - A "Reminders" menu on a customer invoice holds Send reminder, Stop
     reminders (Resume when stopped) and Expected payment date.
@@ -49,6 +66,47 @@ Progress:
   - Deferred: the expected date as a list column and in Aged receivables.
     Both are reports changes of their own, not needed to use the date.
   - Test: accounts `Workflows/InvoiceFollowUpTest`.
+- **IZ-6, built 2026-12-11.** "Write off" in the More menu (not under
+  Record payment, to keep the header short).
+  - `Account\Services\InvoiceWriteOff`: one entry in the company's general
+    journal, debiting the chosen expense account and crediting the
+    customer's receivable (built by `ExpenseEntry::post()`), reconciled with
+    the invoice. The amount is the open balance read under a row lock,
+    never from the form. The whole balance or nothing.
+  - Who: `QuickPayment::mayDecideMoneyFor()`, the Refund unused rule lifted
+    into one company-level method (Super Admin, assigned Multi-Company
+    Admin, member Company Admin). Accounts: `QuickPayment::expenseAccounts()`,
+    the bank-charges list. A reason is required and kept in the history.
+    The period lock and read-only guard apply through Move's hooks.
+  - Test: accounts `Workflows/InvoiceWriteOffTest`.
+  - **Account per company (IZ-D3, user confirmed 2026-12-11).** The first
+    build let the administrator pick an account in the dialog. Now the
+    company chooses it once ("Write-off account" on the company page,
+    `accounts_company_settings.write_off_account_id`, migration
+    `2026_12_11_000002`); the dialog shows it and cannot change it, and
+    Write off is refused until one is set. `InvoiceWriteOff::accountIdFor()`
+    ignores a stored account that is not one of the company's own active
+    expense accounts.
+- **IZ-7, built 2026-12-11.** A "More" menu on the invoice page.
+  - **Clone** (Accounts, `Account\Services\InvoiceCloner`): a draft in the
+    source invoice's own company, dated today, with the same customer,
+    product, section and note lines and taxes. Today's rate, never the old
+    confirmed rate; no number, payments or order links. It needs the create
+    permission in that company and membership (`mayClone()`, repeated in the
+    service). An archived customer is refused.
+  - **Make recurring** (Invoices, contributed through `InvoiceSchemaRegistry`
+    slot `view.more`): opens the new recurring invoice form filled in from the
+    invoice. Nothing is saved until the form is saved. The id in the address
+    is read through the scoped model in the current company. Lines without a
+    product are left out, with a notice, because the template form has no
+    account field.
+  - **View journal entry** (Accounting, same slot): a posted invoice only,
+    for someone who may open journal entries in a company with Accounting.
+  - Credit note and Reverse stay where they were: moving working buttons was
+    not needed for the new items.
+  - Tests: accounts `Workflows/InvoiceCloneTest`, invoices
+    `RecurringInvoiceTemplateTest` (two cases), accounting
+    `Filament/InvoiceJournalEntryLinkTest`.
 
 ## Why
 

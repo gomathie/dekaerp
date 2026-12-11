@@ -9,6 +9,7 @@ use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Facades\Account;
 use Systems365\Account\Filament\Resources\InvoiceResource\Actions\PrintAndSendAction;
 use Systems365\Account\Filament\Resources\InvoiceResource\Pages\ViewInvoice;
+use Systems365\Account\Mail\Invoice\Actions\InvoiceEmail;
 use Systems365\Partner\Models\BankAccount;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
@@ -132,4 +133,65 @@ it('does not offer sending a draft supplier bill', function () {
     $bill = AccountHelper::invoice(MoveType::IN_INVOICE, AccountHelper::partner());
 
     expect(PrintAndSendAction::sendsDraft($bill->refresh()))->toBeFalse();
+});
+
+/**
+ * IZ-4 (plan 11, Zoho's invoice email): the mail opens with a card holding
+ * the amount, number and dates; the invoice PDF is a switch; "Copy me" sends
+ * one copy to the sender's own address, never to a typed one.
+ */
+it('sends the invoice card, attaches the PDF when asked, and copies the sender once', function () {
+    Mail::fake();
+    $this->user->forceFill(['email' => 'ama.sender@example.test'])->saveQuietly();
+
+    $partner = AccountHelper::partner();
+    $partner->forceFill(['email' => 'client@example.test'])->saveQuietly();
+    $second = AccountHelper::partner();
+    $second->forceFill(['email' => 'accounts@example.test'])->saveQuietly();
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $partner);
+    AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 500);
+    $invoice = AccountHelper::compute($invoice)->refresh();
+
+    Livewire::test(ViewInvoice::class, ['record' => $invoice->id])
+        ->callAction(PrintAndSendAction::class, data: [
+            'partners'   => [$partner->id, $second->id],
+            'subject'    => 'Your invoice',
+            'attach_pdf' => false,
+            'copy_me'    => true,
+        ])
+        ->assertHasNoActionErrors();
+
+    $invoice->refresh();
+    $sent = [];
+
+    Mail::assertSent(InvoiceEmail::class, function (InvoiceEmail $mail) use ($invoice, &$sent): bool {
+        $sent[] = $mail;
+        $html = $mail->render();
+
+        return str_contains($html, e($invoice->name))
+            && str_contains($html, __('accounts::filament/resources/invoice/actions/print-and-send.card.due-date'))
+            && $mail->attachments() === [];
+    });
+
+    expect($sent)->toHaveCount(2)
+        ->and(collect($sent)->filter(fn (InvoiceEmail $mail): bool => $mail->hasCc('ama.sender@example.test')))->toHaveCount(1);
+});
+
+it('attaches the invoice PDF by default', function () {
+    Mail::fake();
+
+    $partner = AccountHelper::partner();
+    $partner->forceFill(['email' => 'client@example.test'])->saveQuietly();
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $partner);
+    AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 500);
+    $invoice = AccountHelper::compute($invoice)->refresh();
+
+    Livewire::test(ViewInvoice::class, ['record' => $invoice->id])
+        ->callAction(PrintAndSendAction::class, data: [
+            'partners' => [$partner->id],
+            'subject'  => 'Your invoice',
+        ])
+        ->assertHasNoActionErrors();
+
+    Mail::assertSent(InvoiceEmail::class, fn (InvoiceEmail $mail): bool => count($mail->attachments()) === 1 && ! $mail->hasCc('ama.sender@example.test'));
 });

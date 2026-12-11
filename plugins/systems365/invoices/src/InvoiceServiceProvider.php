@@ -7,8 +7,10 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Systems365\Account\Enums\MoveType;
+use Systems365\Account\Filament\Resources\InvoiceResource\Support\InvoiceSchemaRegistry;
 use Systems365\Account\Models\Move;
 use Systems365\Invoice\Console\Commands\InvoiceRecurringTemplates;
+use Systems365\Invoice\Filament\Clusters\Customers\Resources\InvoiceResource\Actions\MakeRecurringAction;
 use Systems365\Invoice\Filament\Overview\InvoiceAttention;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\Invoice\Filament\Pages\Invoices;
@@ -26,6 +28,13 @@ use Systems365\Support\Filament\Contributions\DashboardBannerRegistry;
 class InvoiceServiceProvider extends PackageServiceProvider
 {
     public static string $name = 'invoices';
+
+    /**
+     * The action registry is static and packageBooted() runs more than
+     * once (install flow, test bootstrap): register once, or the menu item
+     * appears twice.
+     */
+    protected static bool $invoiceActionsRegistered = false;
 
     public function configureCustomPackage(Package $package): void
     {
@@ -103,6 +112,13 @@ class InvoiceServiceProvider extends PackageServiceProvider
         DashboardBannerRegistry::summary('overview', fn (): array => OverviewRegistry::attentionItems());
 
         DashboardBannerRegistry::actions('overview', fn (): array => OverviewRegistry::quickActions());
+
+        // IZ-7 (plan 11): "Make recurring" in the customer invoice's More menu.
+        if (! static::$invoiceActionsRegistered) {
+            static::$invoiceActionsRegistered = true;
+
+            InvoiceSchemaRegistry::actions('view.more', fn (): array => [MakeRecurringAction::make()]);
+        }
     }
 
     public function packageRegistered(): void

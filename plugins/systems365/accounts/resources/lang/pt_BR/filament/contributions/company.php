@@ -26,4 +26,11 @@ return [
         'field'       => 'Conta padrão de custo das mercadorias vendidas',
         'helper'      => 'Usada para mercadorias compradas em uma fatura quando nem o produto nem sua categoria têm conta. Deixe vazio para usar a primeira conta de custo das mercadorias vendidas do plano.',
     ],
+
+    'write-off' => [
+        'title'       => 'Conta de baixas',
+        'description' => 'Onde «Baixar» registra um saldo não pago de uma fatura de cliente.',
+        'field'       => 'Conta de baixas',
+        'helper'      => 'Normalmente uma conta de despesa com créditos incobráveis. Todas as baixas desta empresa vão para ela; não se altera na janela de baixa. Deixe vazio para desativar «Baixar».',
+    ],
 ];

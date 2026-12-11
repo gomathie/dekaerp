@@ -10,6 +10,18 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.4 — 2026-12-11
+
+### Improvements
+
+- **Ask DEKA is now called Deka AI.** It stays in the top bar at the top right, and now greets you and offers questions to pick from, or you can type your own.
+- **Every customer invoice says where it stands.** At the top: "Overdue by 3 days", "Due in 5 days", "Due today" or "Paid", and one line on what to do next, such as "Payment is overdue. Send a reminder, or record the payment if it has arrived." The "Paid on" date and "Amount due" in the totals now appear in your language.
+- **A clearer invoice email.** The email now opens with a summary card: your company, the invoice number, the amount (or the balance still due), the invoice date and the due date. Print & Send has two switches: attach the invoice PDF (on by default) and send yourself a copy.
+- **A Reminders menu on each customer invoice.** Next to Send reminder you can now stop automatic reminders for one invoice (and resume them later), and note the date the customer promised to pay. The promised date shows at the top of the invoice, and every change is kept in the invoice's history.
+- **A More menu on each customer invoice.** Clone makes a new draft with the same customer and lines, dated today. Make recurring opens a new recurring invoice already filled in from this one. View journal entry (for those who use Accounting) opens the invoice's accounting entry.
+- **Send a customer statement with an invoice.** Print & Send can attach a statement of everything the customer still owes your company, with how overdue each amount is.
+- **Write off what a customer will not pay.** A company administrator can close the balance left on an invoice, with a reason that stays in the invoice's history. Each company chooses its write-off account (such as bad debts) once on the company page, so every write-off lands in the same place.
+
 # CHANGELOG — v1.21.3 — 2026-12-11
 
 ### Improvements

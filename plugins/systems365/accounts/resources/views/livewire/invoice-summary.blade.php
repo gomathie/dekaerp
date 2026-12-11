@@ -120,7 +120,7 @@
                                 
                                 @if (isset($line['date']))
                                     <div class="text-xs text-gray-500 dark:text-gray-400">
-                                        Paid on {{ $line['date']->format('M D, Y') }}
+                                        {{ __('accounts::filament/resources/invoice/next-step.summary.paid-on', ['date' => \Illuminate\Support\Carbon::parse($line['date'])->translatedFormat('j M Y')]) }}
                                     </div>
                                 @endif
                             </div>
@@ -170,7 +170,7 @@
 
                 <div class="invoice-item total font-bold">
                     <span>
-                        Amount Due
+                        {{ __('accounts::filament/resources/invoice/next-step.summary.amount-due') }}
                     </span>
 
                     <span>

@@ -8,10 +8,13 @@ return [
         'title' => 'Aperçu de la facture',
 
         'form' => [
-            'partners'    => 'Client',
-            'subject'     => 'Objet',
-            'description' => 'Description',
-            'files'       => 'Pièce jointe',
+            'partners'         => 'Client',
+            'subject'          => 'Objet',
+            'description'      => 'Description',
+            'files'            => 'Pièce jointe',
+            'attach-pdf'       => 'Joindre la facture en PDF',
+            'attach-statement' => 'Joindre le relevé du client',
+            'copy-me'          => 'M\'envoyer une copie (:email)',
         ],
 
         'action' => [
@@ -35,5 +38,13 @@ return [
         'bank'      => 'Lors du paiement, merci d’indiquer la référence :number pour le compte :account.',
         'questions' => 'Pour toute question, n’hésitez pas à nous contacter.',
         'regards'   => 'Cordialement,',
+    ],
+
+    'card' => [
+        'invoice'      => 'Facture :number',
+        'amount'       => 'Montant',
+        'balance'      => 'Solde dû',
+        'invoice-date' => 'Date de facture',
+        'due-date'     => 'Date d\'échéance',
     ],
 ];

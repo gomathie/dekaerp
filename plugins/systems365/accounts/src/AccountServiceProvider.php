@@ -152,6 +152,8 @@ class AccountServiceProvider extends PackageServiceProvider
                 '2026_12_04_000001_widen_invoice_currency_rate_precision',
                 // The company's chosen cost-of-goods-sold account (HiTrace, 2026-12-07).
                 '2026_12_07_000001_add_goods_cost_account_to_accounts_company_settings',
+                '2026_12_11_000001_create_accounts_invoice_follow_ups_table',
+                '2026_12_11_000002_add_write_off_account_to_accounts_company_settings',
             ])
             ->runsMigrations()
             ->hasCommands([SendInvoiceReminders::class, CheckTaxDistributionLines::class])

@@ -2,12 +2,13 @@
 
 return [
     'navigation' => [
-        'group' => 'Ask DEKA',
+        'group' => 'Deka AI',
     ],
 
     'panel' => [
-        'button'            => 'Ask DEKA',
-        'heading'           => 'Ask DEKA',
+        'button'            => 'Deka AI',
+        'greeting'          => 'Bonjour, je suis Deka AI, votre assistant DEKA.',
+        'heading'           => 'Deka AI',
         'description'       => 'Questions sur l\'utilisation de DEKA, avec des réponses tirées du guide.',
         'try'               => 'Essayez l\'une de ces questions, ou posez la vôtre :',
         'placeholder'       => 'Posez une question sur DEKA',
@@ -17,13 +18,13 @@ return [
         'helpful'           => 'Utile',
         'not-helpful'       => 'Pas utile',
         'thanks'            => 'Merci pour votre avis.',
-        'failed'            => 'Ask DEKA n\'a pas pu répondre pour le moment. Réessayez dans un instant, ou ouvrez l\'aide.',
-        'failed-with-guide' => 'Ask DEKA n\'a pas pu joindre son service d\'IA pour le moment. Ces articles du guide correspondent à votre question.',
+        'failed'            => 'Deka AI n\'a pas pu répondre pour le moment. Réessayez dans un instant, ou ouvrez l\'aide.',
+        'failed-with-guide' => 'Deka AI n\'a pas pu joindre son service d\'IA pour le moment. Ces articles du guide correspondent à votre question.',
         'matching'          => 'Articles du guide correspondants',
         'new'               => 'Nouvelle question',
         'clear'             => 'Effacer l\'historique',
-        'clear-confirm'     => 'Supprimer toutes vos conversations Ask DEKA dans cette société ?',
-        'history-cleared'   => 'Votre historique Ask DEKA dans cette société est effacé.',
+        'clear-confirm'     => 'Supprimer toutes vos conversations Deka AI dans cette société ?',
+        'history-cleared'   => 'Votre historique Deka AI dans cette société est effacé.',
         'history'           => 'Questions précédentes',
         'open-help'         => 'Ouvrir l\'aide',
         'disclaimer'        => 'Les réponses viennent du guide DEKA et peuvent être fausses. Vérifiez l\'article indiqué avant d\'agir.',
@@ -49,35 +50,35 @@ return [
     ],
 
     'refusals' => [
-        'not-allowed'  => 'Ask DEKA n\'est pas disponible pour vous dans cette société.',
-        'paused'       => 'Ask DEKA est en pause pour le moment. L\'aide fonctionne toujours.',
+        'not-allowed'  => 'Deka AI n\'est pas disponible pour vous dans cette société.',
+        'paused'       => 'Deka AI est en pause pour le moment. L\'aide fonctionne toujours.',
         'empty'        => 'Saisissez d\'abord une question.',
         'too-long'     => 'Cette question est trop longue. Restez sous 1 000 caractères.',
         'rate-limited' => 'Vous avez posé beaucoup de questions cette dernière heure. Réessayez un peu plus tard.',
-        'budget'       => 'Cette société a utilisé son forfait Ask DEKA du mois. Il repart le mois prochain. L\'aide fonctionne toujours.',
+        'budget'       => 'Cette société a utilisé son forfait Deka AI du mois. Il repart le mois prochain. L\'aide fonctionne toujours.',
         'not-found'    => 'Cette conversation n\'est plus disponible. Posez une nouvelle question.',
-        'read-only'    => 'Cette société est en lecture seule pour le moment, Ask DEKA ne peut donc pas enregistrer votre question.',
+        'read-only'    => 'Cette société est en lecture seule pour le moment, Deka AI ne peut donc pas enregistrer votre question.',
     ],
 
     'conversations' => [
-        'title' => 'Vos questions Ask DEKA',
+        'title' => 'Vos questions Deka AI',
         'kept'  => 'Les conversations sont conservées :days jours après le dernier message.',
-        'empty' => 'Vous n\'avez encore rien demandé. Utilisez le bouton Ask DEKA dans la barre du haut.',
+        'empty' => 'Vous n\'avez encore rien demandé. Utilisez le bouton Deka AI dans la barre du haut.',
     ],
 
     'settings' => [
-        'title'            => 'Ask DEKA',
+        'title'            => 'Deka AI',
         'saved'            => 'Enregistré.',
         'on'               => 'Activé',
         'off'              => 'Désactivé',
         'provider'         => 'Service d\'IA',
         'provider-ready'   => 'Prêt',
-        'provider-missing' => 'Aucun service d\'IA n\'est encore configuré : Ask DEKA répond seulement avec les articles du guide correspondants. Contactez le support DEKA pour en ajouter un.',
+        'provider-missing' => 'Aucun service d\'IA n\'est encore configuré : Deka AI répond seulement avec les articles du guide correspondants. Contactez le support DEKA pour en ajouter un.',
         'usage'            => 'Utilisation ce mois-ci',
         'usage-value'      => ':used sur :budget jetons',
-        'status-help'      => 'Une fois activé, chaque personne de cette société dont le rôle le permet voit le bouton Ask DEKA dans la barre du haut. Les questions et le texte du guide sont envoyés au service d\'IA pour rédiger la réponse.',
-        'data-help'        => 'Ask DEKA peut aussi répondre sur les chiffres de cette société, comme les factures en retard, les livraisons en retard et les commandes d\'achat en attente de marchandises. Ces chiffres sont alors envoyés au service d\'IA. Chacun ne voit que les chiffres que son rôle permet.',
-        'data-off'         => 'Non autorisé. Ask DEKA répond uniquement à partir du guide.',
+        'status-help'      => 'Une fois activé, chaque personne de cette société dont le rôle le permet voit le bouton Deka AI dans la barre du haut. Les questions et le texte du guide sont envoyés au service d\'IA pour rédiger la réponse.',
+        'data-help'        => 'Deka AI peut aussi répondre sur les chiffres de cette société, comme les factures en retard, les livraisons en retard et les commandes d\'achat en attente de marchandises. Ces chiffres sont alors envoyés au service d\'IA. Chacun ne voit que les chiffres que son rôle permet.',
+        'data-off'         => 'Non autorisé. Deka AI répond uniquement à partir du guide.',
         'data-on'          => 'Autorisé par :name le :date.',
 
         'sections' => [
@@ -87,7 +88,7 @@ return [
 
         'actions' => [
             'enable'                 => 'Activer',
-            'enable-description'     => 'Les questions posées à Ask DEKA, et les articles du guide utilisés pour y répondre, seront envoyés au service d\'IA.',
+            'enable-description'     => 'Les questions posées à Deka AI, et les articles du guide utilisés pour y répondre, seront envoyés au service d\'IA.',
             'disable'                => 'Désactiver',
             'allow-data'             => 'Autoriser les questions sur nos chiffres',
             'allow-data-description' => 'Les chiffres de cette société (nombres et totaux, jamais de noms ni de notes) seront envoyés au service d\'IA quand quelqu\'un les demande. Votre accord est enregistré avec votre nom et la date. Vous pouvez l\'arrêter à tout moment.',
@@ -96,11 +97,11 @@ return [
     ],
 
     'usage' => [
-        'title'     => 'Utilisation d\'Ask DEKA',
-        'running'   => 'Ask DEKA fonctionne.',
-        'paused'    => 'Ask DEKA est en pause pour toutes les sociétés.',
+        'title'     => 'Utilisation d\'Deka AI',
+        'running'   => 'Deka AI fonctionne.',
+        'paused'    => 'Deka AI est en pause pour toutes les sociétés.',
         'providers' => 'Services d\'IA avec une clé, dans l\'ordre où ils sont essayés : :providers',
-        'empty'     => 'Aucune société n\'a encore activé Ask DEKA.',
+        'empty'     => 'Aucune société n\'a encore activé Deka AI.',
 
         'columns' => [
             'company'   => 'Société',
@@ -116,7 +117,7 @@ return [
             'budget-field'      => 'Budget mensuel en jetons',
             'budget-help'       => 'Laissez vide pour la valeur par défaut de :default jetons.',
             'pause'             => 'Mettre en pause pour tous',
-            'pause-description' => 'Aucune société ne peut poser de question tant qu\'Ask DEKA n\'est pas relancé. À utiliser lors d\'un incident du service d\'IA.',
+            'pause-description' => 'Aucune société ne peut poser de question tant qu\'Deka AI n\'est pas relancé. À utiliser lors d\'un incident du service d\'IA.',
             'resume'            => 'Relancer',
         ],
     ],

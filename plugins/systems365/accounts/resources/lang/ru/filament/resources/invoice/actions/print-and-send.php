@@ -8,10 +8,13 @@ return [
         'title' => 'Предпросмотр счёта',
 
         'form' => [
-            'partners'    => 'Клиент',
-            'subject'     => 'Тема',
-            'description' => 'Описание',
-            'files'       => 'Вложение',
+            'partners'         => 'Клиент',
+            'subject'          => 'Тема',
+            'description'      => 'Описание',
+            'files'            => 'Вложение',
+            'attach-pdf'       => 'Приложить счёт в PDF',
+            'attach-statement' => 'Приложить выписку по клиенту',
+            'copy-me'          => 'Отправить мне копию (:email)',
         ],
 
         'action' => [
@@ -35,5 +38,13 @@ return [
         'bank'      => 'При оплате укажите номер :number для счёта :account.',
         'questions' => 'Если у вас есть вопросы, свяжитесь с нами.',
         'regards'   => 'С уважением,',
+    ],
+
+    'card' => [
+        'invoice'      => 'Счёт :number',
+        'amount'       => 'Сумма',
+        'balance'      => 'Остаток к оплате',
+        'invoice-date' => 'Дата счёта',
+        'due-date'     => 'Срок оплаты',
     ],
 ];

@@ -1,5 +1,93 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-11, Invoice page like Zoho Books, IZ-1 to IZ-7 (plan 11); Ask DEKA renamed Deka AI (hotfix v1.21.4)
+
+- **Why:** user, 2026-12-11: "start building the Zoho invoice plan", and
+  "check zoho books and see how the help assistant appears and emulate".
+  Plan: `docs/planned/11-invoice-zoho-parity-plan.md` (IZ-D1 to IZ-D6
+  accepted).
+- **How, status and next step (IZ-2, IZ-3):** `Account\Support\InvoiceNextStep`
+  gives the badge (Overdue by N days, Due in N days, Due today, Paid,
+  Draft) and one "What's next" line; overdue is
+  `MoveWorkflow::canSendReminder()`, the Send reminder rule.
+- **How, totals (IZ-1, fixes):** "Paid on" printed "Nov Wed, 2026"
+  (format `M D, Y`); it and "Amount due" are now translated.
+- **How, invoice email (IZ-4):** `MoveWorkflow::emailSummary()` adds a card
+  (company, number, amount or balance due, invoice and due date), rendered
+  escaped. Print & Send: "Attach the invoice PDF" (on) and "Send me a copy"
+  (Cc the signed-in sender once, `EmailService::send(cc:)`; still through
+  `CompanyMailer`).
+- **How, Reminders menu (IZ-5):** `accounts_invoice_follow_ups` (one row
+  per invoice, nothing fillable; migration `2026_12_11_000001`, listed in
+  `hasMigrations`), written only by `Account\Services\InvoiceFollowUps`,
+  whose rule is `InvoiceReminders::maySend()`. Automatic reminders skip a
+  stopped invoice when queueing and when delivering one queued earlier;
+  Send reminder still works. Expected payment date and note are shown on
+  the invoice; every change is an escaped history note.
+- **How, write off (IZ-6):** `Account\Services\InvoiceWriteOff` posts one
+  general-journal entry (the company's write-off account against the
+  customer's receivable, built by `ExpenseEntry::post()`) and reconciles it
+  with the invoice; the amount is the open balance read under a row lock. Who:
+  `QuickPayment::mayDecideMoneyFor()`, lifted out of `mayRefundUnused()`
+  so both use one rule; accounts: `QuickPayment::expenseAccounts()`, lifted
+  out of `bankChargeAccounts()`. Reason required, kept in the history.
+  The account is chosen once per company (IZ-D3, user 2026-12-11) in a
+  "Write-off account" section on the company page, stored in
+  `accounts_company_settings.write_off_account_id` (migration
+  `2026_12_11_000002`, not fillable) and read only through
+  `InvoiceWriteOff::accountIdFor()`, which ignores a stored id that is not
+  one of the company's own active expense accounts. The dialog shows it and
+  cannot change it; no account set means Write off is refused.
+- **How, customer statement (IZ-D2):** `Account\Support\CustomerStatement`
+  builds what the invoice's customer still owes the invoice's company in
+  its currency (open posted receivable lines, the Aged receivables rules,
+  ageing 30/60/90), printed through `support::pdfs.report` with that
+  company's header. Read past the scopes but filtered to the invoice's own
+  company, customer and currency. Print & Send: "Attach the customer
+  statement" (off, customer invoices only).
+- **How, More menu (IZ-7):** Clone (`Account\Services\InvoiceCloner`, the
+  source's own company, today's date and rate, create permission and
+  membership re-checked); Make recurring (Invoices) and View journal entry
+  (Accounting) contributed through `InvoiceSchemaRegistry` slot `view.more`,
+  each registered once behind a static flag.
+- **How, Deka AI:** the assistant is renamed "Deka AI" in its seven
+  language files, the three guides and the model's own instructions
+  (`DekaAgent`); class names, routes and permissions keep `ask_deka`, so
+  role grants are unchanged. The empty panel greets the person by that name.
+  A floating "Need help?" button (`BODY_END` hook, `assistant::launcher`)
+  was added and removed the same day (user: "the ask Deka should be at the
+  top right corner as it was. and Rename it to Deka AI"); the top-bar
+  button is the only entry. Test: assistant `AccessTest` "shows Deka AI in
+  the top bar only, never as a floating button".
+- **Benefit:** a clerk sees at once whether an invoice is overdue and what
+  to do, sends a clearer email, can stop chasing a customer who promised a
+  date, and can copy or repeat an invoice without retyping it.
+- **Trade-off / risk:** the More menu takes items from other plugins; each
+  item carries its own visibility and must keep doing so. The expected date
+  is not yet a list column or in Aged receivables (deferred).
+- **Verification:** Sail image, one database per run.
+  InvoiceEmailMessageTest 9 passed (41 assertions, wp2h).
+  InvoiceJournalEntryLinkTest 1 passed (3, wp2f). InvoiceCloneTest +
+  RecurringInvoiceTemplateTest 12 passed (74, wp2g). InvoiceWriteOffTest +
+  RefundUnusedTest + BankChargesTest 10 of 11 passed first; the failure
+  was the test giving an account a company through a column it does not
+  have (accounts use `accounts_account_companies`), fixed in the test, then
+  InvoiceWriteOffTest 3 passed (25, wp2j). InvoiceFollowUpTest +
+  SendReminderTest + InvoiceRemindersTest 35 of 36 passed; the failure
+  was a missing `use ($lang)` in StopRemindersAction; after the fix
+  InvoiceFollowUpTest 5 passed (46, wp2i). InvoiceNextStepTest 5 passed earlier. Support
+  MigrationRegistrationTest 2 passed (4, wp2j). Pint run on the changed
+  files. After the per-company write-off account, the customer statement
+  and the Deka AI rename: InvoiceWriteOffTest + GoodsCostAccountTest +
+  MigrationRegistrationTest 13 passed (47, wp2j); CustomerStatementTest +
+  InvoiceEmailMessageTest 12 passed (56, wp2i); assistant AccessTest +
+  AskingTest 21 passed (85, wp2h). `php -l` on every touched locale file.
+- **Rollback:** revert the files; roll back migrations
+  `2026_12_11_000002_add_write_off_account_to_accounts_company_settings`
+  (drops only its column) and
+  `2026_12_11_000001_create_accounts_invoice_follow_ups_table` (drops only
+  its own table).
+
 ## 2026-12-11, Company page on tabs; Direct sale in the Sales menu; Zoho invoice plan (hotfix v1.21.3)
 
 - **Why:** (1) the user approved the company page mockup ("mock up

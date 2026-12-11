@@ -7,9 +7,11 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Systems365\Account\Enums\AutoPost;
 use Systems365\Account\Enums\MoveState;
@@ -19,6 +21,8 @@ use Systems365\Account\Models\Move;
 use Systems365\Account\Models\Partner;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\Account\Services\SaleCurrencyQuestion;
+use Systems365\Account\Support\CustomerStatement;
+use Systems365\Support\Support\ReportPdf;
 use Systems365\Support\Traits\PDFHandler;
 use Throwable;
 
@@ -48,9 +52,11 @@ class PrintAndSendAction extends Action
 
         $this->beforeFormFilled(function (Move $record, Action $action) {
             $action->fillForm([
-                'files'       => $this->prepareInvoice($record),
-                'partners'    => [$record->partner_id],
-                'subject'     => __('accounts::filament/resources/invoice/actions/print-and-send.message.subject', [
+                'attach_pdf'       => true,
+                'attach_statement' => false,
+                'copy_me'          => false,
+                'partners'         => [$record->partner_id],
+                'subject'          => __('accounts::filament/resources/invoice/actions/print-and-send.message.subject', [
                     'partner' => $record->partner?->name,
                     'number'  => $record->name,
                 ]),
@@ -73,6 +79,22 @@ class PrintAndSendAction extends Action
                     RichEditor::make('description')
                         ->label(__('accounts::filament/resources/invoice/actions/print-and-send.modal.form.description'))
                         ->hiddenLabel(),
+                    // IZ-4 (plan 11, Zoho's invoice email): the invoice PDF is a
+                    // switch, made when the mail is sent, so it is always the
+                    // current one; the upload below is for extra files only.
+                    Toggle::make('attach_pdf')
+                        ->label(__('accounts::filament/resources/invoice/actions/print-and-send.modal.form.attach-pdf')),
+                    // IZ-D2 (plan 11): what the customer still owes this company,
+                    // built from this invoice's own company, customer and
+                    // currency (CustomerStatement), never from the form.
+                    Toggle::make('attach_statement')
+                        ->label(__('accounts::filament/resources/invoice/actions/print-and-send.modal.form.attach-statement'))
+                        ->visible(fn (?Move $record): bool => $record?->move_type === MoveType::OUT_INVOICE),
+                    // Cc goes to the sender's own address only, never to a typed
+                    // one: this form must not become a way to mail anyone.
+                    Toggle::make('copy_me')
+                        ->label(fn (): string => __('accounts::filament/resources/invoice/actions/print-and-send.modal.form.copy-me', ['email' => (string) auth()->user()?->email]))
+                        ->visible(fn (): bool => filled(auth()->user()?->email)),
                     FileUpload::make('files')
                         ->label(__('accounts::filament/resources/invoice/actions/print-and-send.modal.form.files'))
                         ->acceptedFileTypes([
@@ -94,11 +116,16 @@ class PrintAndSendAction extends Action
         $this->action(function (Move $record, array $data): void {
             if ($record->state === MoveState::DRAFT) {
                 $record = $this->confirmBeforeSending($record);
-
-                // The PDF attached when the form opened was the draft
-                // ("Draft", no number); send the confirmed one instead.
-                $data['files'] = array_values(array_filter([$this->prepareInvoice($record)]));
             }
+
+            // Made after a draft is confirmed, so the PDF carries the number,
+            // not "Draft".
+            $data['files'] = array_values(array_filter([
+                ...(($data['attach_pdf'] ?? true) ? [$this->prepareInvoice($record)] : []),
+                ...(($data['attach_statement'] ?? false) && $record->move_type === MoveType::OUT_INVOICE ? [$this->prepareStatement($record)] : []),
+                ...(array) ($data['files'] ?? []),
+            ]));
+            $data['cc'] = ($data['copy_me'] ?? false) ? auth()->user()?->email : null;
 
             AccountFacade::printAndSendMove($record, $data);
         });
@@ -183,6 +210,20 @@ class PrintAndSendAction extends Action
 
             $this->halt();
         }
+    }
+
+    /**
+     * The customer statement as a PDF file, named after the customer plus a
+     * random part, like the invoice PDF, so two statements sent the same day
+     * never share a file.
+     */
+    private function prepareStatement(Move $record): string
+    {
+        $path = 'pdfs/'.Str::slug(CustomerStatement::fileName($record).'-'.Str::lower(Str::random(8))).'.pdf';
+
+        Storage::disk('public')->put($path, $this->generatePDF(ReportPdf::html(CustomerStatement::data($record)), 'landscape')->output());
+
+        return $path;
     }
 
     private function prepareInvoice(Move $record): ?string

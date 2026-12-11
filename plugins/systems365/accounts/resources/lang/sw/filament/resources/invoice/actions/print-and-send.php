@@ -8,10 +8,13 @@ return [
         'title' => 'Hakiki ankara',
 
         'form' => [
-            'partners'    => 'Mteja',
-            'subject'     => 'Kichwa',
-            'description' => 'Maelezo',
-            'files'       => 'Kiambatisho',
+            'partners'         => 'Mteja',
+            'subject'          => 'Kichwa',
+            'description'      => 'Maelezo',
+            'files'            => 'Kiambatisho',
+            'attach-pdf'       => 'Ambatisha ankara kama PDF',
+            'attach-statement' => 'Ambatisha taarifa ya akaunti ya mteja',
+            'copy-me'          => 'Nitumie nakala (:email)',
         ],
 
         'action' => [
@@ -35,5 +38,13 @@ return [
         'bank'      => 'Unapofanya malipo, tafadhali taja kumbukumbu :number kwa akaunti :account.',
         'questions' => 'Ukiwa na swali lolote, usisite kuwasiliana nasi.',
         'regards'   => 'Wako mwaminifu,',
+    ],
+
+    'card' => [
+        'invoice'      => 'Ankara :number',
+        'amount'       => 'Kiasi',
+        'balance'      => 'Salio linalodaiwa',
+        'invoice-date' => 'Tarehe ya ankara',
+        'due-date'     => 'Tarehe ya mwisho',
     ],
 ];

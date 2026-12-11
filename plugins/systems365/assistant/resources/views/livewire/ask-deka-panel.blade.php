@@ -36,9 +36,10 @@
 
             @if ($messages->isEmpty())
                 <div style="display: flex; flex-direction: column; gap: .5rem;">
-                    <p style="font-size: .875rem; color: rgb(var(--gray-500));">
-                        {{ __('assistant::assistant.panel.try') }}
-                    </p>
+                    <div style="align-self: flex-start; max-width: 90%; border-radius: .75rem; padding: .625rem .75rem; background: rgb(var(--gray-100)); color: rgb(var(--gray-900)); font-size: .875rem;">
+                        <p style="font-weight: 600;">{{ __('assistant::assistant.panel.greeting') }}</p>
+                        <p>{{ __('assistant::assistant.panel.try') }}</p>
+                    </div>
 
                     @foreach ($suggestions as $index => $suggestion)
                         <x-filament::button

@@ -123,6 +123,12 @@ class InvoiceReminders
                     ->whereIn('payment_state', [PaymentState::NOT_PAID, PaymentState::PARTIAL])
                     ->whereDate('invoice_date_due', '<=', today()->subDays($days))
                     ->whereDate('invoice_date_due', '>=', $setting->invoice_reminders_started_at->subDays($days)->toDateString())
+                    // IZ-5: someone chose "Stop reminders" on this invoice.
+                    // A manual Send reminder still works.
+                    ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                        ->from('accounts_invoice_follow_ups')
+                        ->whereColumn('accounts_invoice_follow_ups.move_id', 'accounts_account_moves.id')
+                        ->where('accounts_invoice_follow_ups.reminders_stopped', true))
                     ->lazyById(100);
 
                 foreach ($moves as $move) {
@@ -183,6 +189,10 @@ class InvoiceReminders
                     if (! $setting->invoice_reminders_enabled || ! $setting->invoice_reminders_started_at
                         || (int) $setting->invoice_reminder_user_id !== (int) $delivery->user_id
                         || $scheduled->gt(today()) || $scheduled->lt($setting->invoice_reminders_started_at->startOfDay())) {
+                        return false;
+                    }
+                    // IZ-5: "Stop reminders" chosen after this one was queued.
+                    if (InvoiceFollowUps::remindersStopped($move)) {
                         return false;
                     }
                 }

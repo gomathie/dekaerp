@@ -3,6 +3,40 @@
         <p>{{ $payload['record_name'] }}</p>
     </div>
 
+    {{-- IZ-4 (plan 11): the amount, number and dates first, as Zoho's
+         invoice email shows them. Every value is escaped. --}}
+    @if (! empty($payload['summary']))
+        @php($card = 'accounts::filament/resources/invoice/actions/print-and-send.card')
+        <table class="invoice-card" role="presentation" cellpadding="0" cellspacing="0">
+            <tr>
+                <td class="invoice-card-head" colspan="2">
+                    @isset($payload['summary']['company'])
+                        <div class="invoice-card-company">{{ $payload['summary']['company'] }}</div>
+                    @endisset
+                    <div class="invoice-card-title">{{ __($card.'.invoice', ['number' => $payload['summary']['number'] ?? '']) }}</div>
+                </td>
+            </tr>
+            <tr>
+                <td class="invoice-card-amount" colspan="2">
+                    <div class="invoice-card-label">{{ __(isset($payload['summary']['balance']) ? $card.'.balance' : $card.'.amount') }}</div>
+                    <div class="invoice-card-value">{{ $payload['summary']['balance'] ?? $payload['summary']['amount'] ?? '' }}</div>
+                </td>
+            </tr>
+            @isset($payload['summary']['invoice_date'])
+                <tr>
+                    <td class="invoice-card-key">{{ __($card.'.invoice-date') }}</td>
+                    <td class="invoice-card-val">{{ $payload['summary']['invoice_date'] }}</td>
+                </tr>
+            @endisset
+            @isset($payload['summary']['due_date'])
+                <tr>
+                    <td class="invoice-card-key">{{ __($card.'.due-date') }}</td>
+                    <td class="invoice-card-val">{{ $payload['summary']['due_date'] }}</td>
+                </tr>
+            @endisset
+        </table>
+    @endif
+
     <div class="notification">
         {!! str($payload['description'])->sanitizeHtml() !!}
     </div>
@@ -46,6 +80,59 @@
 
     .view-button:hover {
         background-color: #0056b3;
+    }
+
+    .invoice-card {
+        width: 100%;
+        max-width: 480px;
+        border: 1px solid rgb(226, 232, 240);
+        border-radius: 6px;
+        border-collapse: separate;
+        margin: 16px 0;
+        font-size: 13px;
+        color: #333;
+    }
+
+    .invoice-card td {
+        padding: 6px 14px;
+    }
+
+    .invoice-card-head {
+        padding-top: 14px !important;
+    }
+
+    .invoice-card-company {
+        color: #666;
+    }
+
+    .invoice-card-title {
+        font-size: 15px;
+        font-weight: bold;
+    }
+
+    .invoice-card-amount {
+        background: rgb(255, 247, 237);
+        padding: 12px 14px !important;
+    }
+
+    .invoice-card-label {
+        color: #666;
+        font-size: 12px;
+    }
+
+    .invoice-card-value {
+        font-size: 20px;
+        font-weight: bold;
+        color: #111;
+    }
+
+    .invoice-card-key {
+        color: #666;
+        width: 45%;
+    }
+
+    .invoice-card-val {
+        text-align: right;
     }
 
     .notification {

@@ -6,6 +6,8 @@ use Filament\Panel;
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
 use Livewire\Livewire;
+use Systems365\Account\Filament\Resources\InvoiceResource\Support\InvoiceSchemaRegistry;
+use Systems365\Accounting\Filament\Actions\ViewJournalEntryAction;
 use Systems365\Accounting\Filament\OverviewCard;
 use Systems365\Accounting\Filament\Widgets\AccountingHeadlineWidget;
 use Systems365\Accounting\Filament\Widgets\JournalChartWidget;
@@ -22,6 +24,12 @@ class AccountingServiceProvider extends PackageServiceProvider
     public static string $name = 'accounting';
 
     public static string $viewNamespace = 'accounting';
+
+    /**
+     * The action registry is static and packageBooted() runs more than
+     * once: register once, or the menu item appears twice.
+     */
+    protected static bool $invoiceActionsRegistered = false;
 
     public function configureCustomPackage(Package $package): void
     {
@@ -45,6 +53,13 @@ class AccountingServiceProvider extends PackageServiceProvider
         $this->registerLivewireComponents();
 
         $this->contributeOverview();
+
+        // IZ-7 (plan 11): "View journal entry" in the customer invoice's More menu.
+        if (! static::$invoiceActionsRegistered) {
+            static::$invoiceActionsRegistered = true;
+
+            InvoiceSchemaRegistry::actions('view.more', fn (): array => [ViewJournalEntryAction::make()], priority: 10);
+        }
     }
 
     /**

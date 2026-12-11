@@ -17,6 +17,9 @@ use Filament\Support\Enums\TextSize;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Filament\Resources\InvoiceResource;
 use Systems365\Account\Filament\Resources\InvoiceResource\Support\InvoiceSchemaRegistry;
+use Systems365\Account\Models\InvoiceFollowUp;
+use Systems365\Account\Services\InvoiceFollowUps;
+use Systems365\Account\Support\InvoiceNextStep;
 use Systems365\Field\Filament\Infolists\Components\ProgressStepper as InfolistProgressStepper;
 use Systems365\Product\Settings\ProductSettings;
 use Systems365\Support\Filament\Infolists\Components\RepeatableEntry;
@@ -48,6 +51,44 @@ class InvoiceInfolist
                     ->schema([
                         TextEntry::make('payment_state')
                             ->badge(),
+                        // Plan 11 IZ-2/IZ-3 (user, 2026-12-11, from Zoho
+                        // Books): where a customer invoice stands and what
+                        // to do next, worded by InvoiceNextStep only.
+                        TextEntry::make('next_step_status')
+                            ->hiddenLabel()
+                            ->badge()
+                            ->state(fn ($record): ?string => InvoiceNextStep::for($record)['status'] ?? null)
+                            ->color(fn ($record): string => InvoiceNextStep::for($record)['color'] ?? 'gray')
+                            ->visible(fn ($record): bool => filled(InvoiceNextStep::for($record)['status'] ?? null)),
+                        TextEntry::make('next_step_message')
+                            ->hiddenLabel()
+                            ->icon('heroicon-o-sparkles')
+                            ->iconColor('primary')
+                            ->state(fn ($record): ?string => InvoiceNextStep::for($record)['message'] ?? null)
+                            ->visible(fn ($record): bool => filled(InvoiceNextStep::for($record)['message'] ?? null)),
+                        // IZ-5: what the customer promised, and whether
+                        // automatic reminders are stopped for this invoice.
+                        TextEntry::make('expected_payment')
+                            ->hiddenLabel()
+                            ->icon('heroicon-o-calendar-days')
+                            ->state(function ($record): ?string {
+                                $followUp = InvoiceFollowUp::forMove($record);
+
+                                if (! $followUp?->expected_payment_date) {
+                                    return null;
+                                }
+
+                                return trim(__('accounts::filament/resources/invoice/actions/follow-up.expected-on', [
+                                    'date' => $followUp->expected_payment_date->translatedFormat('j M Y'),
+                                ]).' '.(string) $followUp->expected_payment_note);
+                            })
+                            ->visible(fn ($record): bool => (bool) InvoiceFollowUp::forMove($record)?->expected_payment_date),
+                        TextEntry::make('reminders_stopped')
+                            ->hiddenLabel()
+                            ->badge()
+                            ->color('warning')
+                            ->state(fn (): string => __('accounts::filament/resources/invoice/actions/follow-up.stopped-badge'))
+                            ->visible(fn ($record): bool => InvoiceFollowUps::remindersStopped($record)),
                     ])
                     ->compact(),
 

@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Systems365\Account\Enums\DisplayType;
 use Systems365\Account\Enums\MoveState;
+use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Models\Move;
 use Systems365\Invoice\Filament\Clusters\Customers\Resources\RecurringInvoiceTemplateResource\Pages\CreateRecurringInvoiceTemplate;
 use Systems365\Invoice\Filament\Clusters\Customers\Resources\RecurringInvoiceTemplateResource\Pages\ListRecurringInvoiceTemplates;
@@ -14,6 +15,7 @@ use Systems365\Invoice\Models\RecurringInvoiceTemplate;
 use Systems365\Invoice\Models\RecurringInvoiceTemplateLine;
 use Systems365\Invoice\Services\RecurringInvoiceService;
 use Systems365\PluginManager\Support\PluginAccess;
+use Systems365\Support\Models\Company;
 
 require_once __DIR__.'/../../../support/tests/Helpers/TestBootstrapHelper.php';
 require_once __DIR__.'/../../../support/tests/Helpers/FilamentHelper.php';
@@ -171,4 +173,44 @@ it('does not generate while paused and stopping leaves prior draft invoices unto
     expect($template->refresh()->state)->toBe('stopped')
         ->and($invoice->refresh()->state)->toBe(MoveState::DRAFT)
         ->and($service->generateDue((int) $template->id))->toBeNull();
+});
+
+/**
+ * IZ-7 (plan 11, "Make recurring"): the new recurring invoice starts from
+ * the invoice's customer and product lines. The id in the address is only
+ * a pointer, read through the scoped model in the current company.
+ */
+it('fills a new recurring invoice from an invoice of the current company', function (): void {
+    FilamentHelper::actingAs(recurringPermissions());
+
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $this->partner, $this->journal);
+    AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 2, priceUnit: 150);
+
+    $component = Livewire::withQueryParams(['from_invoice' => $invoice->id])
+        ->test(CreateRecurringInvoiceTemplate::class)
+        ->assertFormSet([
+            'partner_id' => $this->partner->id,
+            'journal_id' => $this->journal->id,
+            'frequency'  => 'monthly',
+        ]);
+
+    $lines = array_values($component->get('data.lines'));
+    expect($lines)->toHaveCount(1)
+        ->and((float) $lines[0]['price_unit'])->toBe(150.0)
+        ->and((float) $lines[0]['quantity'])->toBe(2.0);
+
+    // Nothing is saved until the person saves the form.
+    expect(RecurringInvoiceTemplate::withoutGlobalScopes()->count())->toBe(0);
+});
+
+it('ignores an invoice of another company in the address', function (): void {
+    FilamentHelper::actingAs(recurringPermissions());
+
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $this->partner, $this->journal);
+    $other = Company::factory()->create();
+    Move::withoutGlobalScopes()->whereKey($invoice->id)->update(['company_id' => $other->id]);
+
+    Livewire::withQueryParams(['from_invoice' => $invoice->id])
+        ->test(CreateRecurringInvoiceTemplate::class)
+        ->assertFormSet(['partner_id' => null, 'name' => null]);
 });

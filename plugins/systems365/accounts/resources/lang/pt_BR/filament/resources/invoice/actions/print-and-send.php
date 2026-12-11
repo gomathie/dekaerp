@@ -8,10 +8,13 @@ return [
         'title' => 'Visualizar fatura',
 
         'form' => [
-            'partners'    => 'Cliente',
-            'subject'     => 'Assunto',
-            'description' => 'Descrição',
-            'files'       => 'Anexo',
+            'partners'         => 'Cliente',
+            'subject'          => 'Assunto',
+            'description'      => 'Descrição',
+            'files'            => 'Anexo',
+            'attach-pdf'       => 'Anexar a fatura em PDF',
+            'attach-statement' => 'Anexar o extrato do cliente',
+            'copy-me'          => 'Enviar uma cópia para mim (:email)',
         ],
 
         'action' => [
@@ -35,5 +38,13 @@ return [
         'bank'      => 'Ao efetuar o pagamento, informe a referência :number para a conta :account.',
         'questions' => 'Se tiver alguma dúvida, fique à vontade para entrar em contato.',
         'regards'   => 'Atenciosamente,',
+    ],
+
+    'card' => [
+        'invoice'      => 'Fatura :number',
+        'amount'       => 'Valor',
+        'balance'      => 'Saldo devedor',
+        'invoice-date' => 'Data da fatura',
+        'due-date'     => 'Data de vencimento',
     ],
 ];

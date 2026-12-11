@@ -50,6 +50,12 @@ return [
         'resume'       => 'Resume',
         'stop'         => 'Stop',
         'history'      => 'History',
+        'make-recurring' => 'Make recurring',
+    ],
+
+    'from-invoice' => [
+        'name'           => ':customer, from :number',
+        'lines-left-out' => 'Lines without a product were left out: a recurring invoice needs a product on each line. Add them again with a product before saving.',
     ],
 
     'errors' => [

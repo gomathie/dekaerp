@@ -1,5 +1,23 @@
 # UX findings
 
+## Create company, invoice page and Ask DEKA against Zoho (2026-12-11)
+
+- Create company did nothing, with no message, when a plan was picked and
+  the account type was then switched to Test: a hidden field's value was
+  still sent and refused. Fixed in v1.21.3. More widely, a form that
+  rolls back should always say why; a refusal on a hidden field gave the
+  person nothing to act on.
+- Zoho Books shows a floating "Need Assistance?" pill at the bottom right
+  that opens a "Virtual Assistant" panel with a greeting and option
+  buttons. A floating button was tried and removed the same day: the user
+  prefers the assistant (now "Deka AI") in the top bar. It keeps the
+  greeting. Still open: the top-bar icon is small and has no text label, so
+  a new user may not notice it.
+- The invoice page header is getting crowded (Print & Send, Reminders,
+  Preview, Pay, Confirm, Credit note, Reset, More). Zoho keeps three or
+  four buttons and puts the rest in menus; worth a pass that moves the
+  rarely used ones (Reset to draft, Set as checked) into More.
+
 ## Ask DEKA (2026-12-10, plan 02, built while the owner was away)
 
 - No mockup step was taken: the panel follows the Help page's look and

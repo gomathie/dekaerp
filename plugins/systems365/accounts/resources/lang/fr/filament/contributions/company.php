@@ -26,4 +26,11 @@ return [
         'field'       => 'Compte par défaut du coût des marchandises vendues',
         'helper'      => 'Utilisé pour les marchandises achetées sur une facture quand ni le produit ni sa catégorie n’ont de compte. Laissez vide pour utiliser le premier compte de coût des marchandises vendues du plan comptable.',
     ],
+
+    'write-off' => [
+        'title'       => 'Compte de pertes sur créances',
+        'description' => 'Le compte où « Passer en perte » enregistre un solde impayé d\'une facture client.',
+        'field'       => 'Compte de pertes sur créances',
+        'helper'      => 'En général un compte de charges de créances irrécouvrables. Toutes les pertes de cette société y vont ; il ne se change pas dans la fenêtre. Laissez vide pour désactiver « Passer en perte ».',
+    ],
 ];
