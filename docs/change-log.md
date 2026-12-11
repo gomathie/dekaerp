@@ -1,6 +1,6 @@
 # Change Log (Agent-Assisted Work)
 
-## 2026-12-11, Fleet utilisation KPIs and off-the-road periods, WP-25 (Logistics plan)
+## 2026-12-11, Fleet utilisation KPIs and off-the-road periods, WP-25 (Logistics plan) (hotfix v1.21.5)
 
 - **Why:** user request 2026-12-05; mockup approved 2026-12-11 (K1-K4).
   Details, K5-K10 and the full file list: `docs/planned/07-logistics-plan.md`
@@ -21,7 +21,7 @@
 - **Rollback:** revert the files; roll back the two `2026_12_11_000001`
   migrations (Fleet drops its table; Logistics drops three columns).
 
-## 2026-12-11, A deleted company's invitations stop working (security)
+## 2026-12-11, A deleted company's invitations stop working (security) (hotfix v1.21.5)
 
 - **Why:** found while deleting test company #16 in production through the
   UI (user: "login and delete it in the UI"). The company was soft-deleted,
@@ -47,7 +47,7 @@
 - **Rollback:** revert the listener; the migration has no down (revoked
   invitations are simply sent again).
 
-## 2026-12-11, Invoice share link, IZ-8 (plan 11) (unreleased)
+## 2026-12-11, Invoice share link, IZ-8 (plan 11) (hotfix v1.21.5)
 
 - **Why:** plan 11 IZ-8 (Zoho's "Share Invoice Link"; user: "start IZ-8
   share link"). Customers are often reached on WhatsApp, not by email.
