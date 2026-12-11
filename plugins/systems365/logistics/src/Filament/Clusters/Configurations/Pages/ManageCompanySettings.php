@@ -20,6 +20,7 @@ use Systems365\Account\Enums\JournalType;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Journal;
 use Systems365\Logistics\Enums\CapacityCheck;
+use Systems365\Logistics\Enums\OffRoadCheck;
 use Systems365\Logistics\Filament\Clusters\Configurations;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Logistics\Models\ServiceType;
@@ -181,6 +182,35 @@ class ManageCompanySettings extends Page
                             ->required(),
                     ]),
 
+                // WP-25: the off-the-road dispatch check (K3) and the working
+                // time productive time is measured against (K4).
+                Section::make(__(static::$lang.'.fleet.section'))
+                    ->description(__(static::$lang.'.fleet.description'))
+                    ->compact()
+                    ->columns(3)
+                    ->schema([
+                        Select::make('off_road_check')
+                            ->label(__(static::$lang.'.fleet.off-road-check'))
+                            ->helperText(__(static::$lang.'.fleet.off-road-check-help'))
+                            ->options(OffRoadCheck::class)
+                            ->required()
+                            ->native(false),
+                        TextInput::make('working_days_per_week')
+                            ->label(__(static::$lang.'.fleet.working-days-per-week'))
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(7)
+                            ->required(),
+                        TextInput::make('working_hours_per_day')
+                            ->label(__(static::$lang.'.fleet.working-hours-per-day'))
+                            ->numeric()
+                            ->minValue(0.5)
+                            ->maxValue(24)
+                            ->step(0.5)
+                            ->required(),
+                    ]),
+
                 Section::make(__(static::$lang.'.sections.accounting'))
                     ->compact()
                     ->columns(2)
@@ -299,6 +329,9 @@ class ManageCompanySettings extends Page
             'capture_recipient_id',
             'default_service_type_id',
             'capacity_check',
+            'off_road_check',
+            'working_days_per_week',
+            'working_hours_per_day',
             'overdue_grace_minutes',
             'free_waiting_minutes',
             'invoice_journal_id',
@@ -329,6 +362,9 @@ class ManageCompanySettings extends Page
             'require_pod_photo'         => false,
             'stop_link_ttl_hours'       => 24,
             'capacity_check'            => CapacityCheck::WARN->value,
+            'off_road_check'            => OffRoadCheck::WARN->value,
+            'working_days_per_week'     => 6,
+            'working_hours_per_day'     => 10,
             'overdue_grace_minutes'     => 30,
             'free_waiting_minutes'      => 60,
             'expense_approval_required' => true,

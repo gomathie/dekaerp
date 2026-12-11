@@ -1587,6 +1587,15 @@ log named):
   invoice (its company, customer and currency), never from request ids. Tests: accounts
   `InvoiceFollowUpTest`, `InvoiceCloneTest`, `InvoiceWriteOffTest`; invoices
   `RecurringInvoiceTemplateTest`; accounting `InvoiceJournalEntryLinkTest`.
+  *Widened 2026-12-11 (IZ-8, user: "start IZ-8 share link"):* invoice share
+  links live only in `Account\Services\InvoiceShareLinks`. Store the token
+  as a hash only and never show it twice; one 404 for every refusal; who
+  shares is `InvoiceReminders::maySend()`, repeated in the service; expiry
+  at most 365 days. The public routes stay outside the `web` group (no
+  session, no visitor sign-in) and keep their throttle, `noindex` and
+  `no-referrer`. Render under `CompanyContext::runFor()` with the
+  invoice's company, never the visitor's. Test: accounts
+  `InvoiceShareLinkTest`.
 
 • Settings opens Companies, 2026-12-10 (production, hotfix v1.21.1;
   `docs/change-log.md`): the Billing cluster sorts after the Settings
@@ -1622,6 +1631,16 @@ log named):
     `/admin/logistics/configurations/vehicle-types` addresses redirect
     (301) in `routes/web.php`.
   - Tests: fleet `FleetModuleTest`, logistics `Foundation/FleetHandoverTest`.
+  - *Widened 2026-12-11 (WP-25, user K1-K4):* off-the-road periods are
+    written only by `Fleet\Services\VehicleDowntimeService` and read only
+    through `Fleet\Services\VehicleAvailability` (one open period per
+    vehicle, never in the future). Dispatch warns about an off-the-road
+    vehicle and refuses it only when the company's `off_road_check` is
+    block (`logistics_company_settings`, never the fallback store). Fleet
+    figures come only from `Logistics\Services\FleetKpis`. A future
+    booking (plan 03 B1) asks `VehicleAvailability::isOffTheRoad()`, never
+    a copy. Tests: fleet `VehicleDowntimeTest`, logistics
+    `Dispatch/OffTheRoadDispatchTest`, `Reports/FleetUtilisationTest`.
 
 • Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
@@ -2140,6 +2159,13 @@ log named):
     acting, including a user with no memberships at all.
   - An accepted, revoked or expired invitation link answers 404. The
     duplicate-pending check is case-insensitive.
+  - *Widened 2026-12-11 (deleting test company #16 in production):*
+    deleting a company revokes its pending invitations
+    (`Invitation::revokeForDeletedCompanies()`, on `Company::deleted` in
+    `SecurityServiceProvider`); one to several companies stays while one
+    is alive. Revoke, never delete. Test: security
+    `InvitationLifecycleTest` "revokes a deleted company's pending
+    invitations".
   - Test includes: a file directly in `tests/Feature/` reaches helpers with
     `__DIR__.'/../../../support/tests/Helpers/...'`, and each extra directory
     level adds one `../`. A wrong path fatals Pest discovery and breaks **every**

@@ -120,4 +120,40 @@ return [
         'columns' => $tripColumns,
         'filters' => $tripFilters,
     ],
+
+    'fleet-utilisation' => [
+        'title'        => 'Matumizi ya magari',
+        'subheading'   => 'Kwa kila gari katika kipindi kilichochaguliwa, au siku 30 zilizopita bila tarehe. Kila takwimu inaonyesha chanzo chake; data inayokosekana inaonyeshwa kuwa haijapimwa, kamwe si 0.',
+        'fleet-total'  => 'Magari yote',
+        'period'       => ':from hadi :until',
+        'not-measured' => 'Haijapimwa',
+        'filters'      => $dateFilters + [
+            'vehicle-type' => 'Aina ya gari',
+        ],
+
+        'columns' => [
+            'vehicle'         => 'Gari',
+            'availability'    => 'Upatikanaji',
+            'utilisation'     => 'Matumizi',
+            'load_factor'     => 'Kiwango cha mzigo',
+            'empty_running'   => 'Mwendo mtupu',
+            'productive_time' => 'Muda wa uzalishaji',
+            'on_time'         => 'Kwa wakati',
+            'trips'           => 'Safari',
+            'km'              => 'Km',
+        ],
+
+        'sources' => [
+            'none'            => 'Haijapimwa',
+            'availability'    => 'Rekodi za kutofanya kazi',
+            'utilisation'     => 'Siku :deployed kati ya :available zenye safari',
+            'load-factor'     => 'Uzito au ujazo wa mizigo',
+            'empty-running'   => 'Makadirio kutoka tofauti za odomita',
+            'productive-time' => 'Muda wa safari, makadirio',
+            'on-time'         => 'Uwasilishaji :count wenye tarehe iliyoahidiwa',
+            'trips'           => 'Zilianza katika kipindi',
+            'km'              => 'Odomita',
+            'km-partly'       => 'Odomita; safari :count hazijapimwa',
+        ],
+    ],
 ];

@@ -6,6 +6,23 @@ plan"). IZ-D1 to IZ-D6 were decided as recommended on 2026-12-11 (user:
 
 Progress:
 
+- **IZ-8 Share link, built 2026-12-11 (unreleased).**
+  - "Share" menu on a posted customer invoice: Share link (expiry date,
+    90 days by default, at most 365, a warning that anyone with the link
+    can see the invoice) and Disable all links. The link is shown once in
+    the notification with Copy; only its SHA-256 hash is stored
+    (`accounts_invoice_share_links`). Every rule is in
+    `Account\Services\InvoiceShareLinks`; who may share is
+    `InvoiceReminders::maySend()`, checked again in the service.
+  - The public page `share/invoice/{token}` (and `/pdf`) is the printed
+    invoice with a download bar. No session and no sign-in are read (not in
+    the web group), the invoice's own company is forced while it renders,
+    it is never indexed (`X-Robots-Tag`), sends no Referer, and is
+    throttled per token and per address. Unknown, expired, disabled,
+    cancelled or reset invoices and a removed module all answer the same
+    404. Each opening is counted on the link.
+  - Public only (IZ-D4); Private through the customer portal waits for it.
+  - Test: accounts `Workflows/InvoiceShareLinkTest`.
 - **IZ-2 and IZ-3, built 2026-12-11.**
   - A status badge ("Overdue by N days", "Due in N days", "Due today",
     "Paid", "Draft") and a "What's next" line at the top of every customer

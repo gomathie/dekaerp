@@ -87,6 +87,13 @@ run its focused suites, then run the affected regression suites.
 
 **Decision:** Required, P0  
 **Local state:** Implemented locally on 2026-09-20; first remote CI run pending
+*Updated 2026-12-11 (user: "Close UF-001, fix CI"):* GitHub runs the workflows
+on every push; they install the lockfile on PHP 8.4 and reach the tests, so
+this finding's goal is met and it is **closed**. Every run is still red: the
+audit step fails on the advisories in UF-042, the MySQL lane fails in the
+installer (DEKA runs on PostgreSQL only), and the PostgreSQL Pest lane fails
+within a minute (its log needs repository admin rights to read). Follow-up,
+after UF-042: remove the MySQL lane and make the PostgreSQL lane green.
 
 Before Package A, the repository declared PHP `^8.3` in `composer.json`, and
 the Pest, Playwright, and translation workflows provisioned PHP 8.3. The
@@ -434,6 +441,8 @@ of an explicit user choice.
 
 **Decision:** Recommended test hardening, P1  
 **Local state:** **Implemented 2026-10-22; browser execution pending**
+*Decided 2026-12-11 (user):* run the 18 targeted Playwright tests once
+locally against the Sail app, record the result, then close.
 
 > Website page and blog publish/draft helpers now assert the edit URL and
 > required action visibility before clicking. Playwright discovery passed and
@@ -648,6 +657,10 @@ integration does not
 (production data inventory, per-company rules, confirmed orders never
 repriced, currency behaviour, rehearsed migrations), approved by the user
 before any code.
+**Decided 2026-12-11 (user):** write the design document now, alongside
+plan 11 IZ-8.
+**Approved 2026-12-11 (user):** `docs/planned/12-sales-price-lists-plan.md`,
+all answers as recommended. Build after UF-042.
 
 [PR #1568](https://github.com/aureuserp/aureuserp/pull/1568) adds a substantial
 price-list engine and Sales integration. Its merge changes 84 files with more
@@ -1410,6 +1423,46 @@ reports, #1730 a user manager making themselves Admin, #1739/#1732 archived
 contacts, #1731 distance unit (compare UF-003). Merged #1658 (purchase line
 precision, UF-032) and #1655 (strict mass assignment) also to compare.
 
+### UF-042 - Locked dependencies with known security advisories (2026-12-11)
+
+**Decision:** Required, P1 security. **User 2026-12-11:** update after plan
+11 IZ-8 ships.
+**Local state:** open. `composer audit --locked` reports 101 advisories in 25
+packages. The ones that reach DEKA: Filament 5.7.6 (fixed in 5.12.1):
+mounted action authorization bypass, RichEditor script execution, export
+formula-injection bypass, hidden pivot attributes in UI state; Livewire 4.3.4
+(fixed in 4.4.8): `#[Authorize]` bypass; Laravel 13.21.1 (fixed by 13.46):
+denial of service through a crafted JSON body and extreme numeric exponents;
+Symfony http-foundation, http-kernel, routing, mailer, mime, yaml,
+filesystem; Guzzle; league/commonmark; phpoffice/phpspreadsheet. The one
+marked critical, Laravel TokenGuard bypass (CVE-2026-114509), does not apply:
+DEKA has no `token` guard (Sanctum, PostgreSQL).
+**How:** smallest explicit package set, never a broad
+`--with-all-dependencies` refresh; re-diff the three local Filament view
+overrides; every suite; `composer audit --locked` clean; hotfix.
+
+### UF-043 - Upstream fixes merged 2026-12-11 (review of #1716 to #1793)
+
+**Decision:** agent decisions on the user's standing instruction
+(2026-12-11: "check upstream for any bugs we may need to fix on our side",
+"make recommended decisions"). Each fix is ported by hand into
+`Systems365\`, with a test, and ships as a hotfix.
+**Local state (2026-12-11):**
+
+| Item | Upstream | Bug in DEKA | Severity | Decision |
+|---|---|---|---|---|
+| UF-043a | #1716 | Confirming a quotation with a delivery date crashes (`commitment_date` not cast, `subDays()` on string) | P1 | Adopt now (v1.21.6) |
+| UF-043b | #1768 | A done stock move line can be deleted; reservation released and stock drifts | P1 | Adopt now: `deleting` guard + hide Delete |
+| UF-043c | #1793 | Deleting a ready transfer leaves its moves reserved | P1 | Adopt now: cancel open moves on delete |
+| UF-043d | #1772 / #1769 | Products API: missing `uom_id` answers 500; `category_id` and `tags.*` accept another company's rows | P2 tenant | Adopt now |
+| UF-043e | #1718 | Quotation expiration date hidden on edit | P3 UX | Adopt now |
+| UF-043f | #1770 | Changing a confirmed order's delivery date does not move its open delivery | P3 | Adopt after UF-042 |
+| UF-043g | #1756 | Archived contacts vanish from Partner Ledger, aged-report filters and document relations | P2 | Adopt after UF-042 (`withTrashed()` on reads only; never email an archived contact, UF-031) |
+| UF-043h | #1755 | Turning Reset password off does not turn it off (route cache, duplicate `passwordReset()`) | P2 security setting | Adopt after UF-042, per-request check |
+| UF-043i | #1757 | Aged receivable/payable ignore the as-of date | P2 | Deferred: conflicts with the Monthly summary protected decision ("does not reconstruct historical balances"); needs the user |
+| - | #1759 | Payment-method lines on bank/cash journals | - | Already present (`2026_11_19_000001`) |
+| - | #1823, #1694, #1764, #1715, #1714, #1701, #1758 | CRM, POS, features, CI | - | Not applicable |
+
 ## Already Present Locally
 
 The following upstream runtime work does not need to be reimplemented:
@@ -1628,6 +1681,7 @@ They must not claim tests or production checks that were not executed.
 | 2026-11-25 | upstream `master` unchanged since 2026-11-19 (`34bf04cb4`); open PRs and issues read through the public GitHub API | develop `e22840288` | No new merged commits. Open upstream PRs fix three problems DEKA has too: UF-029 Sequence screen without a policy (security, P1), UF-030 posted journal item re-accounted when its product account changes (P1), UF-031 chatter followers crash on a deleted contact (P2). Others watched (UF-032). Also reviewed upstream's CRM for performance: plan #6 §6a. | No cadence |
 | 2026-11-30 | upstream `master` at `d1d5cbf43` (31 commits since `34bf04cb4`; six PRs merged 2026-11-30) | develop `cd0392260` | #1697 = UF-030 (done). New: UF-033 setup result (TRACE365 tax lines repaired in production), UF-034 workflows outside the panel (P2), UF-035 posting fixes (watch), UF-036 tooling (not adopted). Still open upstream: #1654 return guards (*adopted in part 2026-12-01*: done-only, no negative or empty return, API returns what is returnable; its two settings not adopted), #1658, #1655. | No cadence |
 | 2026-12-05 | upstream `master` at `37f02b974` (#1658, #1660, #1667, #1655, #1654 merged since `d1d5cbf43`); about 60 new issues and 30 open fix PRs read by title through the public GitHub API | develop `05ff7dcbb` | Four apply and are checked in code: UF-037 numbering restarts on a back-dated entry (P0 before 2027-01-01), UF-038 paid payments deletable (P1), UF-039 posted journal entries deletable (P1), UF-040 validate without edit right, panel and barcode (P1 security). UF-041 lists the rest, still to check. #1660 not applicable (no Octane). | No cadence |
+| 2026-12-11 | upstream `master` at `69300d43f` (18 PRs merged 2026-12-11) | develop `b8554fd7e` | Merged PRs since `37f02b974` read and checked in code: UF-043 (three P1 stock/sales bugs, a P2 tenant gap in the products API, and smaller items). | No cadence |
 
 ## Completion Criteria for This Plan
 

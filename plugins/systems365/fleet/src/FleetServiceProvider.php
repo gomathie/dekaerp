@@ -40,6 +40,8 @@ class FleetServiceProvider extends PackageServiceProvider
                 '2026_10_21_000004_add_location_to_logistics_vehicles_table',
                 '2026_10_21_000005_add_telematics_agent_id_to_logistics_vehicles_table',
                 '2026_12_10_000001_create_fleet_company_settings_table',
+                // Off-the-road periods (Logistics WP-25, Fleet plan B1).
+                '2026_12_11_000001_create_logistics_vehicle_downtimes_table',
             ])
             ->runsMigrations()
             ->hasDependencies([

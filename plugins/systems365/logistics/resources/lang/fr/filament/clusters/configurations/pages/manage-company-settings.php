@@ -88,4 +88,13 @@ return [
     'notifications' => [
         'saved' => 'Paramètres enregistrés',
     ],
+
+    'fleet' => [
+        'section'               => 'Utilisation de la flotte',
+        'description'           => 'Ce que fait l’expédition avec un véhicule immobilisé, et le temps de travail auquel les indicateurs de flotte sont comparés.',
+        'off-road-check'        => 'Véhicule immobilisé',
+        'off-road-check-help'   => 'Un avertissement laisse partir le trajet ; un refus le bloque jusqu’à la remise en service du véhicule.',
+        'working-days-per-week' => 'Jours travaillés par semaine',
+        'working-hours-per-day' => 'Heures travaillées par jour',
+    ],
 ];

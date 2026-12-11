@@ -40,6 +40,25 @@ function widgetFigures(object $widget): array
     return $figures;
 }
 
+/**
+ * The second line under each stat, keyed by label.
+ *
+ * @return array<string, string>
+ */
+function widgetDescriptions(object $widget): array
+{
+    $method = new ReflectionMethod($widget, 'getStats');
+    $method->setAccessible(true);
+
+    $descriptions = [];
+
+    foreach ($method->invoke($widget) as $stat) {
+        $descriptions[(string) $stat->getLabel()] = (string) $stat->getDescription();
+    }
+
+    return $descriptions;
+}
+
 function shipmentInState($company, ShipmentState $state, array $overrides = []): Shipment
 {
     return LogisticsHelper::shipment($company, array_merge(['state' => $state], $overrides));
@@ -166,8 +185,51 @@ it('treats an archived vehicle or an expired licence as unavailable', function (
 
     $figures = widgetFigures(new FleetStatsWidget);
 
-    expect($figures['Vehicles available'])->toBe('1')
+    // WP-25: the free-vehicle count moved under the availability figure.
+    expect(widgetDescriptions(new FleetStatsWidget)['Fleet availability'])->toBe('Last 30 days · 1 vehicles free now')
         ->and($figures['Drivers available'])->toBe('1');
+});
+
+/**
+ * WP-25: availability, utilisation and on time from FleetKpis, last 30 days,
+ * each saying where it comes from; "Not measured" rather than 0 % with no data.
+ */
+it('shows fleet availability, utilisation and on time for the last 30 days', function () {
+    $company = LogisticsHelper::enable(LogisticsHelper::company());
+
+    CompanyHelper::actingAsCompanyUser($company, ['view_any_logistics_trip']);
+
+    expect(widgetFigures(new FleetStatsWidget))
+        ->toMatchArray([
+            'Fleet availability' => 'Not measured',
+            'Fleet utilisation'  => 'Not measured',
+            'On time'            => 'Not measured',
+        ]);
+
+    $vehicle = Vehicle::factory()->create([
+        'company_id' => $company->id,
+        'is_active'  => true,
+        'created_at' => now()->subYear(),
+    ]);
+
+    $trip = Trip::create([
+        'company_id'      => $company->id,
+        'vehicle_id'      => $vehicle->id,
+        'state'           => TripState::COMPLETED,
+        'actual_start_at' => now()->subDays(2)->startOfDay()->addHours(8),
+        'actual_end_at'   => now()->subDays(2)->startOfDay()->addHours(12),
+    ]);
+
+    $trip->shipments()->attach(shipmentInState($company, ShipmentState::DELIVERED, [
+        'expected_delivery_at' => now()->subDays(2)->startOfDay()->addHours(18),
+        'actual_delivery_at'   => now()->subDays(2)->startOfDay()->addHours(11),
+    ])->id);
+
+    $figures = widgetFigures(new FleetStatsWidget);
+
+    expect($figures['Fleet availability'])->toBe('100.0 %')
+        ->and($figures['On time'])->toBe('100.0 %')
+        ->and(widgetDescriptions(new FleetStatsWidget)['Fleet utilisation'])->toBe('Last 30 days · days with a trip');
 });
 
 it('counts a dispatched trip as on the road', function () {

@@ -409,7 +409,7 @@ you claim a package, finish it, or get blocked.
 | WP-22 | Trailers and trip manifest (§6a) | — | anything | todo | |
 | WP-23 | Carrier integration contract (§6a) | — | — | deferred | |
 | WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | todo | |
-| WP-25 | Fleet utilisation KPIs (§6c) | — | WP-15, WP-18 (shares odometer/distance) | mockup first (user, 2026-12-05); no code | |
+| WP-25 | Fleet utilisation KPIs (§6c) | — | WP-15, WP-18 (shares odometer/distance) | review 2026-12-11 (built; handoff in §7) | |
 | WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon | — | — | **moved to [03-fleet-plan.md](03-fleet-plan.md) (2026-12-05)** | |
 | WP-27 | Vehicle bookings | — | — | **moved to [03-fleet-plan.md](03-fleet-plan.md) (2026-12-05)** | |
 | WP-13 | Hardening and release | all | — (runs alone) | done (2,606/2,606 green; §4b rehearsal done; §0b resolved in code; §0c done; WP-5b done; Supabase Security + Performance advisors passed 2026-10-20) | Codex 2026-09-30 + Claude 2026-09-30 + Claude Sonnet 4.6 2026-10-20, db `aureuserp_testing_wp13_*` |
@@ -1478,7 +1478,8 @@ almost every input but showed none of these as a figure. The fleet widget
 only counts "available vehicles" (active and not on a trip).
 
 **Status:** mockup first (user, 2026-12-05). No code until the mockup is
-approved.
+approved. *Superseded 2026-12-11:* mockup approved (K1-K4 below), built
+the same day; status review, handoff in §7.
 
 ### What exists and what is missing
 
@@ -1540,6 +1541,36 @@ approved.
 | K2 | Load factor by weight, by volume, or the higher of the two? | The higher of the two: a truck full of light goods is still full. |
 | K3 | Should dispatch only warn about a vehicle off the road, or refuse it? | A setting that warns by default, like `capacity_check`. |
 | K4 | Default working hours | 6 days × 10 hours, editable per company |
+
+### Build decisions (2026-12-11, taken while building; user away, standard option chosen)
+
+- **K5. Placement.** Off-the-road periods (`logistics_vehicle_downtimes`,
+  `VehicleDowntime`), the actions on the vehicle page and the one
+  availability rule `VehicleAvailability` are in **Fleet** (plan 03, B1's
+  first half). `FleetKpis`, the report, the widget and the dispatch setting
+  are in **Logistics**: every figure but availability needs trips or
+  shipments, and Fleet must not reference Logistics. Plan 03's table
+  placed the vehicle-only figures in Fleet; they stay in `FleetKpis` so
+  the formulas live in one place.
+- **K6. No Excel export.** Filament's `ExportAction` runs in a queued job
+  under another company context, so the figures could be computed for the
+  wrong company. The report has the PDF export (`ExportTablePdfAction`,
+  with the fleet total as an extra table) only.
+- **K7. A vehicle counts from the day its record was created**, and
+  archived vehicles are left out. A truck bought on the 20th is not
+  "unavailable" for the first 19 days.
+- **K8. A shipment weight or volume of 0 means "not entered"** (it is the
+  column default): a trip counts for a dimension only when the vehicle has
+  that capacity and every shipment on it has a figure. A trip with no
+  shipments counts as 0 carried against the capacity offered.
+- **K9. An off-the-road period cannot start, or end, in the future**, and
+  a vehicle has at most one open period (partial unique index on
+  PostgreSQL, plus a row lock in the service). Planned maintenance is a
+  booking question (plan 03), not a downtime record.
+- **K10. A day is available** unless off-the-road time covers all of it;
+  a day with a trip is always available (the vehicle worked). Productive
+  time = trip hours ÷ (available hours × working days × hours per day ÷
+  168).
 
 ### Verification plan
 
@@ -3580,3 +3611,81 @@ delete `CustomerPage`, `PartnerContributions`, the customer-page test and
 `docs/change-log.md`, `docs/agent-reminders.md`, and the shared skill
 `dekaerp-plugin-architecture`. No partners, support, security or
 platform-billing source.
+
+### WP-25 - Fleet utilisation KPIs - 2026-12-11 - Claude (agent)
+
+Files created:
+- Fleet: `database/migrations/2026_12_11_000001_create_logistics_vehicle_downtimes_table.php`,
+  `src/Enums/DowntimeReason.php`, `src/Models/VehicleDowntime.php`,
+  `database/factories/VehicleDowntimeFactory.php`,
+  `src/Services/VehicleAvailability.php` (the one availability rule),
+  `src/Services/VehicleDowntimeService.php` (the only writer),
+  `resources/lang/{7 locales}/enums/downtime-reason.php`,
+  `tests/Feature/VehicleDowntimeTest.php`.
+- Logistics: `database/migrations/2026_12_11_000001_add_fleet_kpi_settings_to_logistics_company_settings_table.php`,
+  `src/Enums/OffRoadCheck.php`, `src/Services/FleetKpis.php`,
+  `src/Filament/Clusters/Reporting/Pages/FleetUtilisation.php`,
+  `resources/views/filament/pages/fleet-utilisation.blade.php`,
+  `resources/lang/{7 locales}/enums/off-road-check.php`,
+  `tests/Feature/Reports/FleetUtilisationTest.php`,
+  `tests/Feature/Dispatch/OffTheRoadDispatchTest.php`.
+
+Files modified:
+- Fleet: `FleetServiceProvider` (hasMigrations), `Models/Vehicle` (`downtimes()`),
+  `VehicleResource/Pages/ViewVehicle` (Off the road / Back in service),
+  `VehicleResource/Schemas/VehicleInfolist` (road status, last 10 periods),
+  lang `exceptions.php` and `filament/clusters/fleet/resources/vehicle.php`
+  (7 locales), `tests/Feature/CompanyScopingInvariantsTest.php` (5 models).
+- Logistics: `LogisticsServiceProvider` (hasMigrations), `Models/CompanySetting`,
+  `Configurations/Pages/ManageCompanySettings` (Fleet section),
+  `Services/DispatchService` (`warnings()`, off-the-road warn/block),
+  `Exceptions/TripNotDispatchable` (`vehicleOffTheRoad`),
+  `TripResource/Pages/ViewTrip` (shows `warnings()`),
+  `Widgets/FleetStatsWidget` (availability, utilisation, on time),
+  lang `dispatch`, `exceptions`, `filament/widgets/fleet-stats`,
+  `manage-company-settings`, `reports` (7 locales),
+  `tests/Feature/Dashboard/WidgetsTest.php`.
+- Docs: this plan (status row, §6c status and K5-K10), `03-fleet-plan.md` (B1 row).
+
+Migrations / tables:
+- `logistics_vehicle_downtimes` (Fleet): vehicle (cascade), company
+  (restrict), starts_at, ends_at null while open, reason, notes, creator,
+  ended_by. PostgreSQL: partial unique index (one open period per vehicle)
+  and a check that ends_at >= starts_at. Rollback drops the table.
+- `logistics_company_settings`: `working_days_per_week` (6),
+  `working_hours_per_day` (10.00), `off_road_check` ('warn'). Rollback
+  drops the three columns. Both listed in their plugin's `hasMigrations`.
+
+Reused components:
+- `ReportPage` + `ShowsReportOnDemand`, `ExportTablePdfAction`
+  (`extraPdfTables()` for the fleet total), `DeliveryPerformance::outcome()`
+  (the on-time rule), `InheritsParentCompany`, `CompanyContext::mayWriteTo()`,
+  `FleetAccess`, `CompanySetting::forCompany()`, the `capacity_check` pattern.
+
+Tests added / results: see "Verification" below.
+
+Deviations from the plan: K5-K10 in §6c (placement, no Excel export,
+vehicle counted from its creation, 0 weight = not entered, no future
+periods, available-day rule). "Estimated" source label is not used: every
+distance is odometer (loaded = trip readings, empty = gap to the previous
+trip's end); GPS will be a third source with D18/D21.
+
+Risks:
+- `FleetKpis` loads every trip of the period for the company's active
+  vehicles in one query plus one for the previous trips; fine for
+  hundreds of vehicles a month, not tuned for years of a large fleet.
+- Old shipments with weight 0 leave load factor "not measured" until
+  weights are entered.
+- The dashboard widget computes the last 30 days on each render (5-minute
+  polling at most, as the other widgets).
+
+Requests for other packages:
+- Plan 03 B1: the Bookable switch remains; bookings should refuse a vehicle
+  `VehicleAvailability::isOffTheRoad()` reports, through that method only.
+
+Verification (run 2026-12-11 by the reviewing agent, before shipping v1.21.5):
+- `FleetFeature` suite: 29 passed (127 assertions), `aureuserp_testing_wp2f`.
+- Logistics `Dispatch`, `Reports`, `Dashboard`, `Foundation` and
+  `PluginEntitlementTest`: 102 passed (459 assertions), `aureuserp_testing_wp2g`.
+- Support `Structure/ResourceStructureSnapshotTest` against the committed
+  `fleet.json` and `logistics.json` fixtures, `aureuserp_testing_wp2i`.

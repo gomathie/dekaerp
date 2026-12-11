@@ -157,3 +157,37 @@ it('resends and revokes a pending invitation from the users page without stackin
         ->and($capacity->remainingSeats($company))->toBe(1)
         ->and($invitation->fresh()->isRevoked())->toBeTrue();
 });
+
+it('revokes a deleted company\'s pending invitations so their link stops working', function () {
+    $deleted = Company::factory()->create(['is_active' => true, 'seat_limit' => null]);
+    $kept = Company::factory()->create(['is_active' => true, 'seat_limit' => null]);
+
+    $onlyDeleted = lifecycleInvitation($deleted);
+    $alsoKept = lifecycleInvitation($deleted, ['company_ids' => [$deleted->getKey(), $kept->getKey()]]);
+    $elsewhere = lifecycleInvitation($kept);
+
+    $this->get($onlyDeleted->acceptUrl())->assertOk();
+
+    $deleted->delete();
+
+    expect($onlyDeleted->fresh()->isRevoked())->toBeTrue()
+        ->and($alsoKept->fresh()->isRevoked())->toBeFalse()
+        ->and($elsewhere->fresh()->isRevoked())->toBeFalse()
+        ->and(Invitation::query()->whereKey($onlyDeleted->getKey())->exists())->toBeTrue();
+
+    $this->get($onlyDeleted->fresh()->acceptUrl())->assertNotFound();
+});
+
+it('revokes invitations left behind by companies deleted before the rule existed', function () {
+    $company = Company::factory()->create(['is_active' => true, 'seat_limit' => null]);
+    $invitation = lifecycleInvitation($company);
+
+    Company::query()->withoutGlobalScopes()->whereKey($company->getKey())->update(['deleted_at' => now()]);
+
+    expect($invitation->fresh()->isRevoked())->toBeFalse();
+
+    (require __DIR__.'/../../../database/migrations/2026_12_11_000001_revoke_invitations_of_deleted_companies.php')->up();
+
+    expect($invitation->fresh()->isRevoked())->toBeTrue()
+        ->and(Invitation::revokeForDeletedCompanies())->toBe(0);
+});

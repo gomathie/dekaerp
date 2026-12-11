@@ -6,4 +6,6 @@ return [
         'weight' => 'Safari hii inabeba :load kg, zaidi ya uwezo wa gari wa :capacity kg.',
         'volume' => 'Safari hii inabeba :load m³, zaidi ya uwezo wa gari wa :capacity m³.',
     ],
+
+    'off-the-road' => 'Gari :vehicle limerekodiwa nje ya kazi (:reason).',
 ];

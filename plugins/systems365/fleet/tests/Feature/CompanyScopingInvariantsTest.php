@@ -15,9 +15,9 @@ beforeEach(function () {
 });
 
 it('finds the models of this plugin that opt into company scoping', function () use ($plugin) {
-    // Vehicle, Driver and VehicleType (moved from Logistics in F0) and
-    // Fleet's own CompanySetting.
-    expect(CompanyScopeHelper::companyModels($plugin))->toHaveCount(4);
+    // Vehicle, Driver and VehicleType (moved from Logistics in F0),
+    // Fleet's own CompanySetting, and VehicleDowntime (WP-25).
+    expect(CompanyScopeHelper::companyModels($plugin))->toHaveCount(5);
 });
 
 it('stamps the active company on every model that is not declared shared', function () use ($plugin, $shared) {

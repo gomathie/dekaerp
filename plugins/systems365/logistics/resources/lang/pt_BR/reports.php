@@ -120,4 +120,40 @@ return [
         'columns' => $tripColumns,
         'filters' => $tripFilters,
     ],
+
+    'fleet-utilisation' => [
+        'title'        => 'Utilização da frota',
+        'subheading'   => 'Por veículo no período escolhido, ou nos últimos 30 dias sem datas. Cada número informa sua origem; dados ausentes aparecem como não medidos, nunca como 0.',
+        'fleet-total'  => 'Frota inteira',
+        'period'       => 'De :from a :until',
+        'not-measured' => 'Não medido',
+        'filters'      => $dateFilters + [
+            'vehicle-type' => 'Tipo de veículo',
+        ],
+
+        'columns' => [
+            'vehicle'         => 'Veículo',
+            'availability'    => 'Disponibilidade',
+            'utilisation'     => 'Utilização',
+            'load_factor'     => 'Fator de carga',
+            'empty_running'   => 'Rodagem vazia',
+            'productive_time' => 'Tempo produtivo',
+            'on_time'         => 'No prazo',
+            'trips'           => 'Viagens',
+            'km'              => 'Km',
+        ],
+
+        'sources' => [
+            'none'            => 'Não medido',
+            'availability'    => 'Registros de parada',
+            'utilisation'     => ':deployed de :available dias com viagem',
+            'load-factor'     => 'Peso ou volume das remessas',
+            'empty-running'   => 'Estimado pelas diferenças do hodômetro',
+            'productive-time' => 'Duração das viagens, estimada',
+            'on-time'         => ':count entregas com data prometida',
+            'trips'           => 'Iniciadas no período',
+            'km'              => 'Hodômetro',
+            'km-partly'       => 'Hodômetro; :count viagens não medidas',
+        ],
+    ],
 ];

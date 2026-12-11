@@ -120,4 +120,40 @@ return [
         'columns' => $tripColumns,
         'filters' => $tripFilters,
     ],
+
+    'fleet-utilisation' => [
+        'title'        => 'Использование парка',
+        'subheading'   => 'По каждому транспортному средству за выбранный период, или за последние 30 дней без дат. У каждого показателя указан источник; отсутствующие данные показаны как «не измерено», а не как 0.',
+        'fleet-total'  => 'Весь парк',
+        'period'       => 'С :from по :until',
+        'not-measured' => 'Не измерено',
+        'filters'      => $dateFilters + [
+            'vehicle-type' => 'Тип транспортного средства',
+        ],
+
+        'columns' => [
+            'vehicle'         => 'Транспортное средство',
+            'availability'    => 'Готовность',
+            'utilisation'     => 'Использование',
+            'load_factor'     => 'Загрузка',
+            'empty_running'   => 'Порожний пробег',
+            'productive_time' => 'Продуктивное время',
+            'on_time'         => 'Вовремя',
+            'trips'           => 'Рейсы',
+            'km'              => 'Км',
+        ],
+
+        'sources' => [
+            'none'            => 'Не измерено',
+            'availability'    => 'Записи о простоях',
+            'utilisation'     => ':deployed из :available дней с рейсом',
+            'load-factor'     => 'Вес или объём отправлений',
+            'empty-running'   => 'Оценка по разрывам одометра',
+            'productive-time' => 'Время рейсов, оценка',
+            'on-time'         => 'Доставок с обещанной датой: :count',
+            'trips'           => 'Начаты в периоде',
+            'km'              => 'Одометр',
+            'km-partly'       => 'Одометр; не измерено рейсов: :count',
+        ],
+    ],
 ];

@@ -26,4 +26,6 @@ return [
     'missing-employee-contact'  => ':employee hana rekodi ya mhusika, hivyo urejeshaji wa gharama hauwezi kutozwa bili kwake. Ongeza mhusika kwa mfanyakazi kwanza.',
     'missing-bill-journal'      => 'Kampuni hii haina jarida la bili za wasambazaji. Chagua moja chini ya Lojistiki > Mipangilio > Mipangilio.',
     'missing-expense-account'   => 'Kampuni hii haina akaunti chaguo-msingi ya gharama. Chagua moja chini ya Lojistiki > Mipangilio > Mipangilio.',
+
+    'trip-vehicle-off-the-road' => 'Gari :vehicle liko nje ya kazi na haliwezi kutumwa. Lirudishe kazini kwanza.',
 ];

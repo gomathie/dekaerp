@@ -10,6 +10,17 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.5 — 2026-12-11
+
+### Improvements
+
+- **Share an invoice as a link.** On a confirmed customer invoice, Share › Share link makes a link you can send on WhatsApp or by text. The customer opens the invoice and downloads the PDF without signing in. You choose how long the link works (three months unless you change it, at most a year), and Disable all links stops every link of that invoice at once. A cancelled invoice's links stop working by themselves.
+- **Vehicles off the road, and fleet figures.** On a vehicle, Off the road records when it is in the workshop or otherwise out of service, and Back in service ends it. Dispatching a trip on a vehicle that is off the road warns you, or is refused if your company chooses that in Logistics settings. A new Fleet utilisation report (Logistics › Reporting) shows for each vehicle the days available and used, distance loaded and empty, load used and deliveries on time, and the Fleet dashboard card shows the same for the last 30 days.
+
+### Fixes
+
+- [Security] **Deleting a company stops its invitations.** An invitation sent to a company that was later deleted no longer opens; invitations already sent to deleted companies stop working too.
+
 # CHANGELOG — v1.21.4 — 2026-12-11
 
 ### Improvements

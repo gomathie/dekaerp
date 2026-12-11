@@ -88,4 +88,13 @@ return [
     'notifications' => [
         'saved' => 'Configuración guardada',
     ],
+
+    'fleet' => [
+        'section'               => 'Uso de la flota',
+        'description'           => 'Qué hace el despacho con un vehículo fuera de servicio, y el tiempo de trabajo con el que se miden las cifras de la flota.',
+        'off-road-check'        => 'Vehículo fuera de servicio',
+        'off-road-check-help'   => 'Un aviso deja salir el viaje; un rechazo lo detiene hasta que el vehículo vuelva al servicio.',
+        'working-days-per-week' => 'Días laborables por semana',
+        'working-hours-per-day' => 'Horas laborables por día',
+    ],
 ];

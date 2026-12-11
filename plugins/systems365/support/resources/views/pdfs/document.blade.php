@@ -85,6 +85,11 @@
 </head>
 
 <body style="margin: 0;">
+{{-- A bar above the document when it is shown as a web page, never in a
+     PDF (plan 11 IZ-8: the shared invoice page and its download button). --}}
+@if (! empty($webBar))
+    @include($webBar['view'], $webBar['data'] ?? [])
+@endif
 <div class="deka-doc" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
     <table class="head">
         <tr>

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Journal;
 use Systems365\Logistics\Enums\CapacityCheck;
+use Systems365\Logistics\Enums\OffRoadCheck;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Scopes\CompanyScope;
@@ -45,6 +46,10 @@ class CompanySetting extends Model
         'capacity_check'            => 'warn',
         'capture_driver_on_pod'     => false,
         'capture_recipient_id'      => false,
+        // WP-25 (K3, K4).
+        'off_road_check'            => 'warn',
+        'working_days_per_week'     => 6,
+        'working_hours_per_day'     => 10,
     ];
 
     protected $fillable = [
@@ -63,6 +68,9 @@ class CompanySetting extends Model
         'capture_driver_on_pod',
         'capture_recipient_id',
         'capacity_check',
+        'off_road_check',
+        'working_days_per_week',
+        'working_hours_per_day',
         'default_service_type_id',
         'invoice_journal_id',
         'bill_journal_id',
@@ -83,6 +91,9 @@ class CompanySetting extends Model
         'capture_driver_on_pod'     => 'boolean',
         'capture_recipient_id'      => 'boolean',
         'capacity_check'            => CapacityCheck::class,
+        'off_road_check'            => OffRoadCheck::class,
+        'working_days_per_week'     => 'integer',
+        'working_hours_per_day'     => 'decimal:2',
     ];
 
     // GPS tracking (telematics_*) moved to Fleet's own settings in F0; the

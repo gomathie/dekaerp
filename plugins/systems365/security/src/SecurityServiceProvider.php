@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Log;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Security\Facades\Bouncer as BouncerFacade;
+use Systems365\Security\Models\Invitation;
 use Systems365\Security\Models\User;
 use Systems365\Security\Services\MultiCompanyAdminService;
 use Systems365\Security\Services\TenantImpersonation;
@@ -84,6 +85,8 @@ class SecurityServiceProvider extends PackageServiceProvider
                 '2026_11_20_000002_add_username_to_users_table',
                 // Existing Sales Manager roles record payments (user, 2026-11-26).
                 '2026_11_26_000001_grant_sales_manager_payment_permission',
+                // A deleted company's pending invitations stop working (2026-12-11).
+                '2026_12_11_000001_revoke_invitations_of_deleted_companies',
             ])
             ->hasSettings([
                 '2024_11_05_042358_create_user_settings',
@@ -96,6 +99,12 @@ class SecurityServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         require_once __DIR__.'/Helpers/helpers.php';
+
+        // A deleted company's pending invitations stop working at once
+        // (2026-12-11: a deleted test company's link still opened). On the
+        // support Company name, which security's Company also fires. Running
+        // twice after a re-boot is harmless: a revoked invitation is skipped.
+        Company::deleted(fn (): int => Invitation::revokeForDeletedCompanies());
 
         // A Multi-Company Admin (DEKA staff administering tenants) is granted every
         // ability except the ones MultiCompanyAdminService denies, so a staff admin

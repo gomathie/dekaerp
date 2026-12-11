@@ -66,4 +66,42 @@ return [
             ],
         ],
     ],
+
+    'downtime' => [
+        'section'            => 'Disponibilidade',
+        'road-status'        => 'Situação',
+        'on-the-road'        => 'Em serviço',
+        'off-the-road-since' => 'Parado desde :date (:reason)',
+        'recent-periods'     => 'Períodos parados recentes',
+        'no-periods'         => 'Nunca registrado como parado',
+        'starts-at'          => 'De',
+        'ends-at'            => 'Até',
+        'still-off'          => 'Ainda parado',
+        'reason'             => 'Motivo',
+        'notes'              => 'Observações',
+        'actions'            => [
+            'off-the-road' => [
+                'label'        => 'Parado',
+                'heading'      => 'Tirar este veículo de serviço',
+                'description'  => 'Registre quando e por que o veículo deixou de poder ser usado. Ele conta contra a disponibilidade até voltar ao serviço.',
+                'fields'       => [
+                    'starts-at' => 'Parado desde',
+                    'reason'    => 'Motivo',
+                    'notes'     => 'Observações',
+                ],
+
+                'notification' => 'Veículo marcado como parado',
+            ],
+
+            'back-in-service' => [
+                'label'        => 'De volta ao serviço',
+                'heading'      => 'Colocar este veículo de volta em serviço',
+                'fields'       => [
+                    'ends-at' => 'De volta ao serviço em',
+                ],
+
+                'notification' => 'Veículo de volta ao serviço',
+            ],
+        ],
+    ],
 ];

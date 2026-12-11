@@ -26,4 +26,6 @@ return [
     'missing-employee-contact'  => ':employee n’a pas de fiche de contact ; aucun remboursement ne peut donc lui être facturé. Ajoutez d’abord un contact à l’employé.',
     'missing-bill-journal'      => 'Cette société n’a pas de journal de factures fournisseurs défini. Choisissez-en un dans Logistique > Configuration > Paramètres.',
     'missing-expense-account'   => 'Cette société n’a pas de compte de dépenses par défaut défini. Choisissez-en un dans Logistique > Configuration > Paramètres.',
+
+    'trip-vehicle-off-the-road' => 'Le véhicule :vehicle est immobilisé et ne peut pas partir. Remettez-le d’abord en service.',
 ];

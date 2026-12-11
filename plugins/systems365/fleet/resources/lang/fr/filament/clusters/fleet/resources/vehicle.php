@@ -66,4 +66,42 @@ return [
             ],
         ],
     ],
+
+    'downtime' => [
+        'section'            => 'Disponibilité',
+        'road-status'        => 'Statut',
+        'on-the-road'        => 'En service',
+        'off-the-road-since' => 'Immobilisé depuis le :date (:reason)',
+        'recent-periods'     => 'Immobilisations récentes',
+        'no-periods'         => 'Jamais immobilisé',
+        'starts-at'          => 'Du',
+        'ends-at'            => 'Au',
+        'still-off'          => 'Toujours immobilisé',
+        'reason'             => 'Motif',
+        'notes'              => 'Notes',
+        'actions'            => [
+            'off-the-road' => [
+                'label'        => 'Immobiliser',
+                'heading'      => 'Immobiliser ce véhicule',
+                'description'  => 'Indiquez quand et pourquoi le véhicule est devenu inutilisable. Il compte contre la disponibilité jusqu’à sa remise en service.',
+                'fields'       => [
+                    'starts-at' => 'Immobilisé depuis',
+                    'reason'    => 'Motif',
+                    'notes'     => 'Notes',
+                ],
+
+                'notification' => 'Véhicule immobilisé',
+            ],
+
+            'back-in-service' => [
+                'label'        => 'Remettre en service',
+                'heading'      => 'Remettre ce véhicule en service',
+                'fields'       => [
+                    'ends-at' => 'Remis en service le',
+                ],
+
+                'notification' => 'Véhicule remis en service',
+            ],
+        ],
+    ],
 ];

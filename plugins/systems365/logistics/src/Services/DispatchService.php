@@ -2,11 +2,14 @@
 
 namespace Systems365\Logistics\Services;
 
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Systems365\Fleet\Services\VehicleAvailability;
 use Systems365\Logistics\Enums\CapacityCheck;
+use Systems365\Logistics\Enums\OffRoadCheck;
 use Systems365\Logistics\Enums\ShipmentState;
 use Systems365\Logistics\Enums\StopState;
 use Systems365\Logistics\Enums\StopType;
@@ -25,7 +28,8 @@ use Systems365\Logistics\Support\LogisticsAccess;
  *
  * Every method is atomic, authorises server-side, and refuses to move a trip
  * that has no vehicle or driver, an archived vehicle or driver, or a driver
- * whose licence has expired. Capacity is different: when the company sets
+ * whose licence has expired (and, when the company blocks it, a vehicle off
+ * the road: WP-25, K3). Capacity is different: when the company sets
  * capacity_check to "warn" an overrun is reported and the dispatch still
  * proceeds (D5). Blocking on capacity would strand real deliveries over an
  * estimate, so it is deliberately advisory.
@@ -43,8 +47,8 @@ class DispatchService
      * AwaitingPickup.
      *
      * @param  array<int, Shipment>|Collection<int, Shipment>  $shipments
-     * @return array<int, string> capacity warnings; empty when within capacity
-     *                            or when the company has the check switched off
+     * @return array<int, string> capacity and off-the-road warnings; empty
+     *                            when there is nothing to warn about
      */
     public function assign(Trip $trip, array|Collection $shipments, array $context = []): array
     {
@@ -84,7 +88,7 @@ class DispatchService
                 $this->transition($trip, TripState::ASSIGNED);
             }
 
-            return $this->capacityWarnings($trip->refresh());
+            return $this->warnings($trip->refresh());
         });
     }
 
@@ -145,7 +149,46 @@ class DispatchService
     }
 
     /**
-     * The refusals that stop a trip leaving. Capacity is not among them.
+     * Everything dispatch warns about without refusing: capacity (D5) and a
+     * vehicle off the road while the company only warns about it (K3).
+     *
+     * @return array<int, string>
+     */
+    public function warnings(Trip $trip): array
+    {
+        return [...$this->capacityWarnings($trip), ...$this->offTheRoadWarnings($trip)];
+    }
+
+    /**
+     * A warning when the trip's vehicle is off the road when it is due to
+     * leave (WP-25, K3). Empty when the company blocks instead: then
+     * assertDispatchable() refuses, and warning as well would say "you may".
+     *
+     * @return array<int, string>
+     */
+    public function offTheRoadWarnings(Trip $trip): array
+    {
+        $vehicle = $trip->vehicle;
+
+        if (! $vehicle || $this->offRoadCheck($trip) === OffRoadCheck::BLOCK) {
+            return [];
+        }
+
+        $period = app(VehicleAvailability::class)->periodAt($vehicle, $this->departure($trip));
+
+        if (! $period) {
+            return [];
+        }
+
+        return [__('logistics::dispatch.off-the-road', [
+            'vehicle' => $vehicle->registration_no ?? $vehicle->name ?? '#'.$vehicle->getKey(),
+            'reason'  => $period->reason?->getLabel() ?? '',
+        ])];
+    }
+
+    /**
+     * The refusals that stop a trip leaving. Capacity is not among them; a
+     * vehicle off the road is, when the company chose to block (K3).
      */
     public function assertDispatchable(Trip $trip): void
     {
@@ -171,6 +214,32 @@ class DispatchService
         if ($driver->isLicenseExpired()) {
             throw TripNotDispatchable::expiredLicense($driver);
         }
+
+        // Only when the company chose to block (K3); by default this is a
+        // warning, so a workshop record cannot strand a delivery on its own.
+        // Checked at the moment the trip leaves, i.e. now.
+        if ($this->offRoadCheck($trip) === OffRoadCheck::BLOCK
+            && app(VehicleAvailability::class)->isOffTheRoad($vehicle, now())) {
+            throw TripNotDispatchable::vehicleOffTheRoad($vehicle);
+        }
+    }
+
+    protected function offRoadCheck(Trip $trip): OffRoadCheck
+    {
+        return CompanySetting::forCompany((int) $trip->company_id)->off_road_check ?? OffRoadCheck::WARN;
+    }
+
+    /**
+     * When the vehicle is needed: the planned start of a trip not yet gone,
+     * else now.
+     */
+    protected function departure(Trip $trip): CarbonInterface
+    {
+        $notYetGone = in_array($trip->state, [TripState::PLANNED, TripState::ASSIGNED], true);
+
+        return $notYetGone && $trip->planned_start_at?->isFuture()
+            ? $trip->planned_start_at
+            : now();
     }
 
     protected function move(Trip $trip, TripState $to, string $ability, bool $requireCrew, ?string $stamp = null): Trip
