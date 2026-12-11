@@ -1,10 +1,14 @@
 <?php
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 use Systems365\Assistant\Filament\Pages\AskDeka;
 use Systems365\Assistant\Filament\Pages\ManageSettings;
 use Systems365\Assistant\Filament\Pages\Usage;
+use Systems365\Assistant\Livewire\AskDekaPanel;
 use Systems365\Assistant\Support\AssistantAccess;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Support\PluginAccess;
@@ -93,7 +97,7 @@ it('keeps the usage page to Super Admins', function (): void {
     expect(Usage::canAccess())->toBeFalse();
 });
 
-it('gives every role template the permission to use Ask DEKA', function (): void {
+it('gives every role template the permission to use Deka AI', function (): void {
     $templates = (new ReflectionClassConstant(RoleTemplateProvisioner::class, 'EXTRA_PERMISSIONS'))->getValue();
 
     expect($templates)->not->toBeEmpty();
@@ -101,4 +105,29 @@ it('gives every role template the permission to use Ask DEKA', function (): void
     foreach ($templates as $permissions) {
         expect($permissions)->toContain(AssistantAccess::USE_PERMISSION);
     }
+});
+
+/**
+ * User, 2026-12-11: the assistant is named "Deka AI" and stays in the top
+ * bar, at the top right, "as it was". A floating "Need help?" button at the
+ * bottom right was tried the same day and removed; this pins both. The empty
+ * panel greets the person by that name before its suggested questions.
+ */
+it('shows Deka AI in the top bar only, never as a floating button', function (): void {
+    $company = AssistantHelper::company();
+    AssistantHelper::user($company);
+    filament()->setCurrentPanel('admin');
+
+    expect((string) FilamentView::renderHook(PanelsRenderHook::GLOBAL_SEARCH_AFTER))->toBe('');
+
+    AssistantHelper::enable($company);
+
+    expect((string) FilamentView::renderHook(PanelsRenderHook::GLOBAL_SEARCH_AFTER))->toContain('Deka AI')
+        ->and((string) FilamentView::renderHook(PanelsRenderHook::BODY_END))->not->toContain('ask-deka')
+        ->and(view()->exists('assistant::launcher'))->toBeFalse()
+        ->and(__('assistant::assistant.panel.button'))->toBe('Deka AI');
+
+    Livewire::test(AskDekaPanel::class)
+        ->assertSee('Deka AI')
+        ->assertSee(__('assistant::assistant.panel.try'));
 });

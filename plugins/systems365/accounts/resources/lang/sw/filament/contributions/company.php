@@ -26,4 +26,11 @@ return [
         'field'       => 'Akaunti ya kawaida ya gharama ya bidhaa zilizouzwa',
         'helper'      => 'Hutumika kwa bidhaa zilizonunuliwa kwenye ankara pale bidhaa na kundi lake hazina akaunti. Acha wazi ili kutumia akaunti ya kwanza ya gharama ya bidhaa zilizouzwa.',
     ],
+
+    'write-off' => [
+        'title'       => 'Akaunti ya kufuta madeni',
+        'description' => 'Mahali ambapo Futa deni hurekodi salio lisilolipwa la ankara ya mteja.',
+        'field'       => 'Akaunti ya kufuta madeni',
+        'helper'      => 'Kwa kawaida akaunti ya gharama ya madeni mabaya. Kila ufutaji wa kampuni hii huenda kwake; haibadilishwi kwenye dirisha la kufuta. Acha wazi ili kuzima Futa deni.',
+    ],
 ];

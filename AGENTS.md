@@ -1565,6 +1565,29 @@ log named):
   who may create a customer invoice in a company that has Sales and
   Invoices. Test: sales `Filament/DirectSaleMenuTest`.
 
+• Invoice Reminders and More menus, 2026-12-11 (plan 11 IZ-5, IZ-7; user
+  "accept all"): stop-reminders and the expected payment date live in
+  `accounts_invoice_follow_ups`, written only by `InvoiceFollowUps`, whose
+  rule is `InvoiceReminders::maySend()`; automatic reminders skip a stopped
+  invoice both when queueing and when delivering. Do not move the switch
+  into `accounts_company_settings` or onto the move. Clone
+  (`InvoiceCloner`) copies into the source's own company at today's date
+  and rate, never a confirmed rate. Make recurring and View journal entry
+  are contributed by Invoices and Accounting through `InvoiceSchemaRegistry`
+  slot `view.more`; Accounts must not name either. Write off
+  (`InvoiceWriteOff`, IZ-6) reconciles a general-journal entry with the
+  invoice, never edits residuals, takes the balance read under a lock and
+  only the whole balance; who is `QuickPayment::mayDecideMoneyFor()`, the
+  same rule as Refund unused. Its account is the company's own, set once on
+  the company page (`accounts_company_settings.write_off_account_id`, read
+  only through `InvoiceWriteOff::accountIdFor()`; IZ-D3, user 2026-12-11):
+  never a picker in the dialog, never the fallback settings store, and no
+  account means refused, never guessed. The customer statement
+  (`Account\Support\CustomerStatement`, IZ-D2) is built only from the
+  invoice (its company, customer and currency), never from request ids. Tests: accounts
+  `InvoiceFollowUpTest`, `InvoiceCloneTest`, `InvoiceWriteOffTest`; invoices
+  `RecurringInvoiceTemplateTest`; accounting `InvoiceJournalEntryLinkTest`.
+
 • Settings opens Companies, 2026-12-10 (production, hotfix v1.21.1;
   `docs/change-log.md`): the Billing cluster sorts after the Settings
   cluster (`Billing::$navigationSort` 1010 > 1000). The sidebar's Settings
@@ -1602,6 +1625,11 @@ log named):
 
 • Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
+  - *Renamed 2026-12-11 (user):* people see it as **Deka AI**, in the top
+    bar at the top right and nowhere else. Do not add a floating launcher
+    again (tried and removed the same day). Internal names (`ask_deka`,
+    `AskDeka`, the permission) stay. Test: assistant `AccessTest` "shows
+    Deka AI in the top bar only, never as a floating button".
   - Every rule is in `Assistant\Support\AssistantAccess`, and
     `AssistantService::ask()` repeats it (Gate::before skips policies, a
     Livewire call can be forged). Three switches, all required: the

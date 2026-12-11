@@ -26,4 +26,11 @@ return [
         'field'       => 'Cuenta predeterminada de coste de los bienes vendidos',
         'helper'      => 'Se usa para los bienes comprados en una factura cuando ni el producto ni su categoría tienen cuenta. Déjelo vacío para usar la primera cuenta de coste de los bienes vendidos del plan.',
     ],
+
+    'write-off' => [
+        'title'       => 'Cuenta de bajas',
+        'description' => 'Dónde «Dar de baja» registra un saldo impagado de una factura de cliente.',
+        'field'       => 'Cuenta de bajas',
+        'helper'      => 'Normalmente una cuenta de gastos por créditos incobrables. Todas las bajas de esta empresa van a ella; no se cambia en el cuadro de diálogo. Déjelo vacío para desactivar «Dar de baja».',
+    ],
 ];

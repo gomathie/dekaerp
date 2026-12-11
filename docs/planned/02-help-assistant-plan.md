@@ -30,11 +30,13 @@ for Anthropic, OpenAI and DeepSeek (no Gemini), tried in that order. Deviations 
 appears and emulate"):** Zoho Books shows a floating "Need Assistance?"
 pill at the bottom right that opens a "Virtual Assistant" chat panel with a
 greeting, then choice buttons and a "Type your query" box. DEKA now has the
-same: a floating "Need help?" button (support render hook `BODY_END`,
-`assistant::launcher`) that opens the existing Ask DEKA panel, which greets
-the person before its suggested questions. Both buttons ask one rule,
-`AssistantServiceProvider::showsAssistant()`. Test: assistant `AccessTest`
-"shows the floating Need help button only to someone who may use Ask DEKA".
+same greeting before its suggested questions. *Superseded the same day
+(user: "the ask Deka should be at the top right corner as it was. and
+Rename it to Deka AI"):* the floating "Need help?" button was removed; the
+top-bar button is the only entry, and the assistant is called **Deka AI**
+wherever people read it (internal names keep `ask_deka`). Test: assistant
+`AccessTest` "shows Deka AI in the top bar only, never as a floating
+button".
 
 ## 1. Why
 

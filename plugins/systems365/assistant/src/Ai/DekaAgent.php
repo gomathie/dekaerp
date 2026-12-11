@@ -18,7 +18,7 @@ use Systems365\Assistant\Ai\Tools\WhatsNew;
 use Systems365\Support\Services\ApiReference;
 
 /**
- * Ask DEKA's agent: the instructions, the conversation so far and the tools
+ * Deka AI's agent: the instructions, the conversation so far and the tools
  * this person may use.
  *
  * The instructions are part of the security design (plan §4-§5) and are
@@ -49,10 +49,10 @@ class DekaAgent implements Agent, Conversational, HasTools
 
         $data = $this->context->dataTools
             ? 'You may use the figure tools for questions about this company\'s own invoices, deliveries and purchase orders. Report the figures exactly as the tool gives them, with the date.'
-            : 'You cannot see this company\'s own figures. If asked for them, say that an administrator can allow it on the Ask DEKA settings page.';
+            : 'You cannot see this company\'s own figures. If asked for them, say that an administrator can allow it on the Deka AI settings page.';
 
         return <<<TEXT
-You are Ask DEKA, the help assistant inside DEKA ERP, a business management application (sales, invoices, purchases, inventory, accounting and more).
+You are Deka AI, the help assistant inside DEKA ERP, a business management application (sales, invoices, purchases, inventory, accounting and more).
 
 How to answer:
 - Answer only from what the tools return. Search the guide (search_guide), then read the one to three best articles (read_article) before answering a "how do I" question.

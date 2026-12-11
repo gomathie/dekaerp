@@ -8,10 +8,13 @@ return [
         'title' => 'Preview Invoice',
 
         'form' => [
-            'partners'    => 'Customer',
-            'subject'     => 'Subject',
-            'description' => 'Description',
-            'files'       => 'Attachment',
+            'partners'         => 'Customer',
+            'subject'          => 'Subject',
+            'description'      => 'Description',
+            'files'            => 'Attachment',
+            'attach-pdf'       => 'Attach the invoice PDF',
+            'attach-statement' => 'Attach the customer statement',
+            'copy-me'          => 'Send me a copy (:email)',
         ],
 
         'action' => [
@@ -35,5 +38,13 @@ return [
         'bank'      => 'When making the payment, please reference :number for account :account.',
         'questions' => 'If you have any questions, feel free to reach out.',
         'regards'   => 'Best regards,',
+    ],
+
+    'card' => [
+        'invoice'      => 'Invoice :number',
+        'amount'       => 'Amount',
+        'balance'      => 'Balance due',
+        'invoice-date' => 'Invoice date',
+        'due-date'     => 'Due date',
     ],
 ];

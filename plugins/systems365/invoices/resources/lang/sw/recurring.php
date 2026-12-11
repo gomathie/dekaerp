@@ -50,6 +50,12 @@ return [
         'resume'       => 'Endelea',
         'stop'         => 'Simamisha',
         'history'      => 'Historia',
+        'make-recurring' => 'Fanya ijirudie',
+    ],
+
+    'from-invoice' => [
+        'name'           => ':customer, kutoka :number',
+        'lines-left-out' => 'Mistari isiyo na bidhaa imeachwa: ankara inayojirudia inahitaji bidhaa kwenye kila mstari. Iongeze tena na bidhaa kabla ya kuhifadhi.',
     ],
 
     'errors' => [

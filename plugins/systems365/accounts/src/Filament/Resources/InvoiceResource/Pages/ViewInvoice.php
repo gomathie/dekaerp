@@ -2,6 +2,7 @@
 
 namespace Systems365\Account\Filament\Resources\InvoiceResource\Pages;
 
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -73,7 +74,17 @@ class ViewInvoice extends ViewRecord
                 ->resource($this->getResource())
                 ->activityPlans($this->getRecord()->activityPlans()),
             BaseActions\PrintAndSendAction::make(),
-            BaseActions\SendReminderAction::make(),
+            // IZ-5 (plan 11): Zoho's Reminders menu. Each item keeps its own
+            // visibility; the group hides when none is shown.
+            ActionGroup::make([
+                BaseActions\SendReminderAction::make(),
+                BaseActions\StopRemindersAction::make(),
+                BaseActions\ExpectedPaymentAction::make(),
+            ])
+                ->label(__('accounts::filament/resources/invoice/actions/follow-up.menu'))
+                ->icon('heroicon-o-bell')
+                ->color('gray')
+                ->button(),
             BaseActions\PreviewAction::make()
                 ->setTemplate('accounts::invoice/actions/preview.index'),
             // Till receipt for a sale paid at once (user, 2026-11-22, "New
@@ -93,6 +104,18 @@ class ViewInvoice extends ViewRecord
                 ->label(__('accounts::filament/resources/invoice/pages/view-invoice.header-actions.reverse.label'))
                 ->modalHeading(__('accounts::filament/resources/invoice/pages/view-invoice.header-actions.reverse.modal-heading')),
             BaseActions\ResetToDraftAction::make(),
+            // IZ-7 (plan 11): Zoho's More menu. Plugins that depend on
+            // Accounts add their own items (Invoices: Make recurring;
+            // Accounting: View journal entry) so Accounts names neither.
+            ActionGroup::make([
+                BaseActions\WriteOffAction::make(),
+                BaseActions\CloneAction::make(),
+                ...InvoiceSchemaRegistry::renderActions('view.more', $this->getRecord()),
+            ])
+                ->label(__('accounts::filament/resources/invoice/actions/more.menu'))
+                ->icon('heroicon-o-ellipsis-horizontal')
+                ->color('gray')
+                ->button(),
             DeleteAction::make()
                 ->hidden(fn (Move $record): bool => $record->state == MoveState::POSTED)
                 // As on EditInvoice: a plugin's questions before the delete

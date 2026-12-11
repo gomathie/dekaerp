@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Systems365\Account\Models\CompanySetting;
 use Systems365\Account\Models\Product;
 use Systems365\Account\Services\BaseCurrencyChange;
+use Systems365\Account\Services\QuickPayment;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
@@ -44,6 +45,7 @@ class CompanyCurrencyContributions
         CompanySchemaRegistry::form('main.after', fn (): array => [static::baseCurrencySection()]);
         CompanySchemaRegistry::form('main.after', fn (): array => [static::saleCurrencySection()]);
         CompanySchemaRegistry::form('main.after', fn (): array => [static::goodsCostSection()]);
+        CompanySchemaRegistry::form('main.after', fn (): array => [static::writeOffSection()]);
     }
 
     /**
@@ -123,6 +125,47 @@ class CompanyCurrencyContributions
 
                         $setting = CompanySetting::withoutGlobalScopes()->firstOrNew(['company_id' => $record->getKey()]);
                         $setting->forceFill(['goods_cost_account_id' => $accountId])->save();
+                    }),
+            ])
+            ->collapsible();
+    }
+
+    /**
+     * The account Write off posts to (plan 11 IZ-D3, user 2026-12-11): set
+     * once per company here, only shown in the write-off dialog, so every
+     * write-off of a company lands on the same account. Kept in
+     * accounts_company_settings (never the default-company fallback store).
+     * The list and the save both go through QuickPayment::expenseAccounts(),
+     * so a submitted id from another company's chart, or a non-expense
+     * account, is dropped, not stored.
+     */
+    protected static function writeOffSection(): Section
+    {
+        return Section::make(__('accounts::filament/contributions/company.write-off.title'))
+            ->description(__('accounts::filament/contributions/company.write-off.description'))
+            ->icon('heroicon-o-scissors')
+            ->visible(fn (string $operation): bool => $operation === 'edit')
+            ->schema([
+                Select::make('write_off_account_id')
+                    ->label(__('accounts::filament/contributions/company.write-off.field'))
+                    ->helperText(__('accounts::filament/contributions/company.write-off.helper'))
+                    ->options(fn (?Company $record): array => $record ? QuickPayment::expenseAccounts($record->getKey()) : [])
+                    ->searchable()
+                    ->dehydrated(false)
+                    ->afterStateHydrated(fn (Select $component, ?Company $record) => $component->state(
+                        $record ? CompanySetting::forCompany($record->getKey())->write_off_account_id : null,
+                    ))
+                    ->saveRelationshipsUsing(function (?Company $record, $state): void {
+                        if (! $record instanceof Company) {
+                            return;
+                        }
+
+                        $accountId = $state && array_key_exists((int) $state, QuickPayment::expenseAccounts($record->getKey()))
+                            ? (int) $state
+                            : null;
+
+                        $setting = CompanySetting::withoutGlobalScopes()->firstOrNew(['company_id' => $record->getKey()]);
+                        $setting->forceFill(['write_off_account_id' => $accountId])->save();
                     }),
             ])
             ->collapsible();

@@ -13,8 +13,11 @@ class EmailService
      * `$companyId` is the record's company (D16): it chooses the company's
      * own mail server, when it has an active one, and its From address.
      * Without it the session's company is used, as before.
+     *
+     * `$cc` is one address copied on this message (an invoice's "Copy me").
+     * Callers pass only the signed-in sender's own address.
      */
-    public function send(string $view, string $mailClass, array $payload, array $attachments = [], ?int $companyId = null)
+    public function send(string $view, string $mailClass, array $payload, array $attachments = [], ?int $companyId = null, ?string $cc = null)
     {
         try {
             $author = Auth::user();
@@ -41,6 +44,7 @@ class EmailService
 
             CompanyMailer::deliver($companyId, fn ($mailer) => $mailer
                 ->to($payload['to']['address'], '"'.addslashes($payload['to']['name']).'"')
+                ->when(filled($cc), fn ($pending) => $pending->cc($cc))
                 ->send((new $mailClass($view, $payload))->withAttachments($attachments)));
 
             $this->logEmail($payload['to']['address'], $payload['to']['name'], $payload['subject'], 'sent');

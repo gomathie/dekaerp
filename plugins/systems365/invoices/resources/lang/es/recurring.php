@@ -50,6 +50,12 @@ return [
         'resume'       => 'Reanudar',
         'stop'         => 'Detener',
         'history'      => 'Historial',
+        'make-recurring' => 'Hacer recurrente',
+    ],
+
+    'from-invoice' => [
+        'name'           => ':customer, a partir de :number',
+        'lines-left-out' => 'Se omitieron las líneas sin producto: una factura recurrente necesita un producto en cada línea. Vuelva a añadirlas con un producto antes de guardar.',
     ],
 
     'errors' => [

@@ -8,10 +8,13 @@ return [
         'title' => 'معاينة الفاتورة',
 
         'form' => [
-            'partners'    => 'العميل',
-            'subject'     => 'الموضوع',
-            'description' => 'الوصف',
-            'files'       => 'المرفق',
+            'partners'         => 'العميل',
+            'subject'          => 'الموضوع',
+            'description'      => 'الوصف',
+            'files'            => 'المرفق',
+            'attach-pdf'       => 'إرفاق الفاتورة بصيغة PDF',
+            'attach-statement' => 'إرفاق كشف حساب العميل',
+            'copy-me'          => 'أرسل لي نسخة (:email)',
         ],
 
         'action' => [
@@ -35,5 +38,13 @@ return [
         'bank'      => 'عند الدفع، يرجى ذكر المرجع :number للحساب :account.',
         'questions' => 'إذا كانت لديك أي أسئلة، فلا تتردد في التواصل معنا.',
         'regards'   => 'مع أطيب التحيات،',
+    ],
+
+    'card' => [
+        'invoice'      => 'فاتورة :number',
+        'amount'       => 'المبلغ',
+        'balance'      => 'الرصيد المستحق',
+        'invoice-date' => 'تاريخ الفاتورة',
+        'due-date'     => 'تاريخ الاستحقاق',
     ],
 ];

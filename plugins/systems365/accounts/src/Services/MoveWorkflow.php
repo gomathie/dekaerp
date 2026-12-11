@@ -222,6 +222,10 @@ class MoveWorkflow
 
         $lastPartner = null;
 
+        // "Copy me" (IZ-4): one copy for the sender, on the first message,
+        // not one per recipient.
+        $cc = filled($data['cc'] ?? null) ? (string) $data['cc'] : null;
+
         foreach ($partners as $partner) {
             if (! $partner->email) {
                 continue;
@@ -235,7 +239,10 @@ class MoveWorkflow
                 payload: $this->buildEmailPayload($move, $partner, $data),
                 attachments: $attachments,
                 companyId: (int) $move->company_id,
+                cc: $cc,
             );
+
+            $cc = null;
         }
 
         $move->addMessage([
@@ -373,11 +380,40 @@ class MoveWorkflow
             'model_name'  => class_basename($move),
             'subject'     => $data['subject'],
             'description' => $data['description'],
+            'summary'     => $this->emailSummary($move),
             'to'          => [
                 'address' => $partner?->email,
                 'name'    => $partner?->name,
             ],
         ];
+    }
+
+    /**
+     * The card at the top of a customer invoice email (IZ-4, plan 11; Zoho
+     * shows the amount, number and dates before the message). Plain values:
+     * the mail view escapes them. Only for customer invoices and credit
+     * notes; other documents keep the message alone.
+     *
+     * @return array<string, string>|null
+     */
+    protected function emailSummary(AccountMove $move): ?array
+    {
+        if (! in_array($move->move_type, [MoveType::OUT_INVOICE, MoveType::OUT_REFUND], true)) {
+            return null;
+        }
+
+        $currency = $move->currency?->name;
+
+        return array_filter([
+            'company'      => (string) $move->company?->name,
+            'number'       => (string) $move->name,
+            'amount'       => money($move->amount_total, $currency),
+            'balance'      => float_compare((float) $move->amount_residual, (float) $move->amount_total, precisionRounding: $move->currency?->rounding ?? 0.01) === 0
+                ? ''
+                : money($move->amount_residual, $currency),
+            'invoice_date' => $move->invoice_date?->translatedFormat('j M Y') ?? '',
+            'due_date'     => $move->invoice_date_due?->translatedFormat('j M Y') ?? '',
+        ], fn (string $value): bool => $value !== '');
     }
 
     public function assertPostable(AccountMove $move): void

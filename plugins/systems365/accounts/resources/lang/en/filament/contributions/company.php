@@ -26,4 +26,11 @@ return [
         'field'       => 'Default cost of goods sold account',
         'helper'      => 'Used for goods bought on a bill when the product and its category have no account. Leave empty to use the first cost of goods sold account in the chart.',
     ],
+
+    'write-off' => [
+        'title'       => 'Write-off account',
+        'description' => 'Where Write off records an unpaid balance on a customer invoice.',
+        'field'       => 'Write-off account',
+        'helper'      => 'Usually a bad debts expense account. Every write-off of this company goes to it; it cannot be changed in the write-off dialog. Leave empty to turn Write off off.',
+    ],
 ];

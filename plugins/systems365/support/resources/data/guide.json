@@ -150,29 +150,29 @@
       },
       {
         "id": "ask-deka",
-        "title": "Ask DEKA: Answers in Your Own Words",
+        "title": "Deka AI: Answers in Your Own Words",
         "badge": "New",
         "readTime": "2 min read",
         "summary": "Type a question about using DEKA and get the answer from this guide, with a link to the article or screen it came from.",
         "workflow": [
-          "Open Ask DEKA",
+          "Open Deka AI",
           "Ask",
           "Check the article",
           "Rate the answer"
         ],
         "steps": [
           {
-            "title": "Find the Ask DEKA button",
-            "description": "Ask DEKA is in the top bar, next to the search box, with a sparkle icon. It is there on every page once your company has switched it on and your role allows it.",
+            "title": "Find the Deka AI button",
+            "description": "Deka AI is in the top bar, next to the search box, with a sparkle icon. It is there on every page once your company has switched it on and your role allows it.",
             "instructions": [
-              "Click <strong>Ask DEKA</strong> in the top bar.",
+              "Click <strong>Deka AI</strong> in the top bar.",
               "A panel opens at the side. The page you were working on stays open behind it."
             ],
-            "tip": "No button? Ask your company administrator to switch Ask DEKA on under <strong>Settings</strong> > <strong>Ask DEKA</strong>."
+            "tip": "No button? Ask your company administrator to switch Deka AI on under <strong>Settings</strong> > <strong>Deka AI</strong>."
           },
           {
             "title": "Ask your question",
-            "description": "Write it the way you would ask a colleague. Ask DEKA knows which page you are on.",
+            "description": "Write it the way you would ask a colleague. Deka AI knows which page you are on.",
             "instructions": [
               "Type your question, for example <strong>How do I record a part payment on an invoice?</strong>",
               "Press <strong>Send</strong>, or pick one of the suggested questions.",
@@ -190,7 +190,7 @@
           },
           {
             "title": "When AI answers are not available",
-            "description": "If your company has no AI service yet, has used its monthly allowance, or the AI service cannot be reached, Ask DEKA still helps: it lists the guide articles that best match your question.",
+            "description": "If your company has no AI service yet, has used its monthly allowance, or the AI service cannot be reached, Deka AI still helps: it lists the guide articles that best match your question.",
             "instructions": [
               "Open the article that fits under <strong>Guide articles that match</strong>.",
               "No match? Try other words, or open <strong>Help</strong>."
@@ -200,7 +200,7 @@
             "title": "Find your past questions",
             "description": "Your questions are private: only you see them, and only in the company where you asked them.",
             "instructions": [
-              "Click <strong>Past questions</strong> in the Ask DEKA panel to continue an earlier conversation.",
+              "Click <strong>Past questions</strong> in the Deka AI panel to continue an earlier conversation.",
               "Click <strong>Clear history</strong> to delete your conversations in this company."
             ],
             "tip": "Conversations are deleted automatically 90 days after the last message."

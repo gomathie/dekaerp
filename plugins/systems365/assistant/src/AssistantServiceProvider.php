@@ -100,15 +100,28 @@ class AssistantServiceProvider extends PackageServiceProvider
         FilamentView::registerRenderHook(
             PanelsRenderHook::GLOBAL_SEARCH_AFTER,
             function (): string {
-                if (filament()->getCurrentPanel()?->getId() !== 'admin'
-                    || ! Package::isPluginInstalled(static::$name)
-                    || ! AssistantAccess::mayUse(auth()->user(), AssistantAccess::currentCompanyId())) {
+                if (! static::showsAssistant()) {
                     return '';
                 }
 
                 return Blade::render("@livewire('ask-deka')");
             },
         );
+
+        // No floating button as well: a "Need help?" launcher at the bottom
+        // right was tried on 2026-12-11 and removed the same day (user: "Ask
+        // DEKA should be at the top right corner as it was"). Top bar only.
+    }
+
+    /**
+     * Whether this request shows Deka AI: the admin panel, the plugin
+     * installed, and AssistantAccess for the current company.
+     */
+    protected static function showsAssistant(): bool
+    {
+        return filament()->getCurrentPanel()?->getId() === 'admin'
+            && Package::isPluginInstalled(static::$name)
+            && AssistantAccess::mayUse(auth()->user(), AssistantAccess::currentCompanyId());
     }
 
     public function packageRegistered(): void

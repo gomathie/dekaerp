@@ -8,10 +8,13 @@ return [
         'title' => 'Vista previa de la factura',
 
         'form' => [
-            'partners'    => 'Cliente',
-            'subject'     => 'Asunto',
-            'description' => 'Descripción',
-            'files'       => 'Adjunto',
+            'partners'         => 'Cliente',
+            'subject'          => 'Asunto',
+            'description'      => 'Descripción',
+            'files'            => 'Adjunto',
+            'attach-pdf'       => 'Adjuntar la factura en PDF',
+            'attach-statement' => 'Adjuntar el estado de cuenta del cliente',
+            'copy-me'          => 'Enviarme una copia (:email)',
         ],
 
         'action' => [
@@ -35,5 +38,13 @@ return [
         'bank'      => 'Al realizar el pago, indique la referencia :number para la cuenta :account.',
         'questions' => 'Si tiene alguna pregunta, no dude en contactarnos.',
         'regards'   => 'Atentamente,',
+    ],
+
+    'card' => [
+        'invoice'      => 'Factura :number',
+        'amount'       => 'Importe',
+        'balance'      => 'Saldo pendiente',
+        'invoice-date' => 'Fecha de factura',
+        'due-date'     => 'Fecha de vencimiento',
     ],
 ];

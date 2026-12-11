@@ -249,6 +249,17 @@ class QuickPayment
      */
     public static function bankChargeAccounts(int $companyId): array
     {
+        return static::expenseAccounts($companyId);
+    }
+
+    /**
+     * The company's own expense accounts, not deprecated, by code and name.
+     * The one list for bank charges and write-offs (IZ-6).
+     *
+     * @return array<int, string>
+     */
+    public static function expenseAccounts(int $companyId): array
+    {
         return Account::query()->withoutGlobalScopes()
             ->where('deprecated', false)
             ->whereIn('account_type', [AccountType::EXPENSE, AccountType::EXPENSE_DIRECT_COST])
@@ -785,8 +796,19 @@ class QuickPayment
      */
     public static function mayRefundUnused(Payment $payment): bool
     {
+        return static::mayDecideMoneyFor((int) $payment->company_id);
+    }
+
+    /**
+     * Who may take a money decision for a company that is not a payment the
+     * customer made: refunding unused credit (U100) and writing off an
+     * invoice's balance (IZ-6). A Super Admin, an assigned Multi-Company
+     * Admin, or a Company Admin who is a member of that company. Membership
+     * is required: a global Company Admin role is true for every company id.
+     */
+    public static function mayDecideMoneyFor(int $companyId): bool
+    {
         $user = Auth::user();
-        $companyId = (int) $payment->company_id;
 
         if (! $user instanceof User || ! $user->is_active || $companyId < 1) {
             return false;

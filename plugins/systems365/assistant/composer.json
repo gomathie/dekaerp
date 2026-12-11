@@ -1,7 +1,7 @@
 {
     "name": "365systems/assistant",
     "description": "Ask DEKA: answers questions from the guide and, when the company agrees, from its own figures",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "authors": [
         {
             "name": "DEKA ERP",
