@@ -3682,3 +3682,10 @@ Risks:
 Requests for other packages:
 - Plan 03 B1: the Bookable switch remains; bookings should refuse a vehicle
   `VehicleAvailability::isOffTheRoad()` reports, through that method only.
+
+Verification (run 2026-12-11 by the reviewing agent, before shipping v1.21.5):
+- `FleetFeature` suite: 29 passed (127 assertions), `aureuserp_testing_wp2f`.
+- Logistics `Dispatch`, `Reports`, `Dashboard`, `Foundation` and
+  `PluginEntitlementTest`: 102 passed (459 assertions), `aureuserp_testing_wp2g`.
+- Support `Structure/ResourceStructureSnapshotTest` against the committed
+  `fleet.json` and `logistics.json` fixtures, `aureuserp_testing_wp2i`.

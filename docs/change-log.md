@@ -14,7 +14,10 @@
 - **Benefit:** owners see how much of the fleet is used and why not.
 - **Trade-off / risk:** the report computes on demand from trips; not tuned
   for years of a large fleet.
-- **Verification:** see the WP-25 handoff's Verification section.
+- **Verification:** Fleet suite 29 passed (127 assertions, wp2f);
+  Logistics Dispatch/Reports/Dashboard/Foundation/entitlement 102 passed
+  (459 assertions, wp2g); structure snapshot on wp2i. Details in the WP-25
+  handoff.
 - **Rollback:** revert the files; roll back the two `2026_12_11_000001`
   migrations (Fleet drops its table; Logistics drops three columns).
 
