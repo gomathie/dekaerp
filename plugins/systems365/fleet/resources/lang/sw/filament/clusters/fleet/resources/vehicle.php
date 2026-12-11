@@ -66,4 +66,42 @@ return [
             ],
         ],
     ],
+
+    'downtime' => [
+        'section'            => 'Upatikanaji',
+        'road-status'        => 'Hali',
+        'on-the-road'        => 'Linafanya kazi',
+        'off-the-road-since' => 'Halifanyi kazi tangu :date (:reason)',
+        'recent-periods'     => 'Vipindi vya karibuni vya kutofanya kazi',
+        'no-periods'         => 'Halijawahi kurekodiwa nje ya kazi',
+        'starts-at'          => 'Kuanzia',
+        'ends-at'            => 'Hadi',
+        'still-off'          => 'Bado halifanyi kazi',
+        'reason'             => 'Sababu',
+        'notes'              => 'Maelezo',
+        'actions'            => [
+            'off-the-road' => [
+                'label'        => 'Nje ya kazi',
+                'heading'      => 'Toa gari hili kazini',
+                'description'  => 'Rekodi lini na kwa nini gari liliacha kutumika. Linahesabiwa dhidi ya upatikanaji hadi lirudi kazini.',
+                'fields'       => [
+                    'starts-at' => 'Nje ya kazi tangu',
+                    'reason'    => 'Sababu',
+                    'notes'     => 'Maelezo',
+                ],
+
+                'notification' => 'Gari limewekwa nje ya kazi',
+            ],
+
+            'back-in-service' => [
+                'label'        => 'Rudisha kazini',
+                'heading'      => 'Rudisha gari hili kazini',
+                'fields'       => [
+                    'ends-at' => 'Limerudi kazini',
+                ],
+
+                'notification' => 'Gari limerudi kazini',
+            ],
+        ],
+    ],
 ];

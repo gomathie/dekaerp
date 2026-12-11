@@ -88,4 +88,13 @@ return [
     'notifications' => [
         'saved' => 'Configurações salvas',
     ],
+
+    'fleet' => [
+        'section'               => 'Uso da frota',
+        'description'           => 'O que o despacho faz com um veículo parado, e o tempo de trabalho com que os indicadores da frota são medidos.',
+        'off-road-check'        => 'Veículo parado',
+        'off-road-check-help'   => 'Um aviso deixa a viagem sair; uma recusa a bloqueia até o veículo voltar ao serviço.',
+        'working-days-per-week' => 'Dias úteis por semana',
+        'working-hours-per-day' => 'Horas de trabalho por dia',
+    ],
 ];

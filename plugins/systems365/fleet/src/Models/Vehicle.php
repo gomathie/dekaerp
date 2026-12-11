@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 use Systems365\Field\Traits\HasCustomFields;
@@ -89,6 +90,14 @@ class Vehicle extends Model
     public function defaultDriver(): BelongsTo
     {
         return $this->belongsTo(Driver::class, 'default_driver_id');
+    }
+
+    /**
+     * Off-the-road periods (WP-25). Written by VehicleDowntimeService only.
+     */
+    public function downtimes(): HasMany
+    {
+        return $this->hasMany(VehicleDowntime::class);
     }
 
     public function company(): BelongsTo

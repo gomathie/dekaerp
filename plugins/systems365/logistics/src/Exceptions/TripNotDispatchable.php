@@ -32,6 +32,13 @@ class TripNotDispatchable extends RuntimeException
         ]));
     }
 
+    public static function vehicleOffTheRoad(Vehicle $vehicle): self
+    {
+        return new self(__('logistics::exceptions.trip-vehicle-off-the-road', [
+            'vehicle' => $vehicle->registration_no ?? $vehicle->name ?? '#'.$vehicle->getKey(),
+        ]));
+    }
+
     public static function inactiveDriver(Driver $driver): self
     {
         return new self(__('logistics::exceptions.trip-inactive-driver', [

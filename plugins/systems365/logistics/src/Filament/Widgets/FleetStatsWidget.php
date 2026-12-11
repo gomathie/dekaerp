@@ -10,10 +10,12 @@ use Systems365\Fleet\Models\Driver;
 use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Models\Trip;
+use Systems365\Logistics\Services\FleetKpis;
 use Systems365\Logistics\Support\LogisticsAccess;
 
 /**
- * What is on the road, and what is free to send.
+ * What is on the road, what is free to send, and how the fleet was used
+ * over the last 30 days (WP-25: availability, utilisation, on time).
  *
  * "Available" means active and not already on a trip that is out. A driver
  * with an expired licence is counted as unavailable, because DispatchService
@@ -58,6 +60,8 @@ class FleetStatsWidget extends BaseWidget
             ->map(fn ($count): int => (int) $count)
             ->all();
 
+        $fleet = app(FleetKpis::class)->forPeriod(today()->subDays(29), today())['fleet'];
+
         $onRoad = ($tripCounts[TripState::DISPATCHED->value] ?? 0)
             + ($tripCounts[TripState::IN_PROGRESS->value] ?? 0);
 
@@ -69,14 +73,36 @@ class FleetStatsWidget extends BaseWidget
             Stat::make(__(static::$lang.'.stats.planned-trips'), $tripCounts[TripState::PLANNED->value] ?? 0)
                 ->icon('heroicon-o-calendar'),
 
-            Stat::make(__(static::$lang.'.stats.available-vehicles'), $this->availableVehicles())
+            // WP-25: the fleet figures, last 30 days, from FleetKpis (the
+            // one place they are worked out). The bare "vehicles available"
+            // count stays as the availability tile's second line.
+            Stat::make(__(static::$lang.'.kpis.availability'), $this->percent($fleet['availability']))
+                ->description(__(static::$lang.'.kpis.availability-description', ['count' => $this->availableVehicles()]))
                 ->icon('heroicon-o-truck')
                 ->color('success'),
+
+            Stat::make(__(static::$lang.'.kpis.utilisation'), $this->percent($fleet['utilisation']))
+                ->description(__(static::$lang.'.kpis.utilisation-description'))
+                ->icon('heroicon-o-chart-bar'),
+
+            Stat::make(__(static::$lang.'.kpis.on-time'), $this->percent($fleet['on_time_rate']))
+                ->description(__(static::$lang.'.kpis.on-time-description'))
+                ->icon('heroicon-o-clock'),
 
             Stat::make(__(static::$lang.'.stats.available-drivers'), $this->availableDrivers())
                 ->icon('heroicon-o-identification')
                 ->color('success'),
         ];
+    }
+
+    /**
+     * "Not measured" rather than 0 %: no data is not an idle fleet.
+     */
+    protected function percent(?float $value): string
+    {
+        return $value === null
+            ? __(static::$lang.'.kpis.not-measured')
+            : number_format($value, 1).' %';
     }
 
     protected function availableVehicles(): int

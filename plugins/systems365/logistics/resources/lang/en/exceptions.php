@@ -26,4 +26,6 @@ return [
     'missing-employee-contact'  => ':employee has no contact record, so a reimbursement cannot be billed to them. Add a contact on the employee first.',
     'missing-bill-journal'      => 'This company has no vendor bill journal set. Choose one under Logistics > Configuration > Settings.',
     'missing-expense-account'   => 'This company has no default expense account set. Choose one under Logistics > Configuration > Settings.',
+
+    'trip-vehicle-off-the-road' => 'Vehicle :vehicle is off the road and cannot be dispatched. Put it back in service first.',
 ];

@@ -120,4 +120,40 @@ return [
         'columns' => $tripColumns,
         'filters' => $tripFilters,
     ],
+
+    'fleet-utilisation' => [
+        'title'        => 'استخدام الأسطول',
+        'subheading'   => 'لكل مركبة في الفترة المختارة، أو آخر 30 يومًا إذا لم تُحدَّد تواريخ. يذكر كل رقم مصدره؛ والبيانات الناقصة تظهر كغير مقيسة، وليس 0 أبدًا.',
+        'fleet-total'  => 'الأسطول كله',
+        'period'       => 'من :from إلى :until',
+        'not-measured' => 'غير مقيس',
+        'filters'      => $dateFilters + [
+            'vehicle-type' => 'نوع المركبة',
+        ],
+
+        'columns' => [
+            'vehicle'         => 'المركبة',
+            'availability'    => 'التوفر',
+            'utilisation'     => 'الاستخدام',
+            'load_factor'     => 'معامل التحميل',
+            'empty_running'   => 'السير فارغًا',
+            'productive_time' => 'الوقت المنتج',
+            'on_time'         => 'في الموعد',
+            'trips'           => 'الرحلات',
+            'km'              => 'كم',
+        ],
+
+        'sources' => [
+            'none'            => 'غير مقيس',
+            'availability'    => 'سجلات التوقف',
+            'utilisation'     => ':deployed من :available يومًا فيها رحلة',
+            'load-factor'     => 'وزن الشحنات أو حجمها',
+            'empty-running'   => 'تقدير من فروق عداد المسافة',
+            'productive-time' => 'مدة الرحلات، تقديرية',
+            'on-time'         => ':count عمليات تسليم بموعد موعود',
+            'trips'           => 'بدأت في الفترة',
+            'km'              => 'عداد المسافة',
+            'km-partly'       => 'عداد المسافة؛ :count رحلات غير مقيسة',
+        ],
+    ],
 ];

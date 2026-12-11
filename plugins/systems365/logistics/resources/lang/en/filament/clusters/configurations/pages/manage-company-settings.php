@@ -88,4 +88,13 @@ return [
     'notifications' => [
         'saved' => 'Settings saved',
     ],
+
+    'fleet' => [
+        'section'               => 'Fleet use',
+        'description'           => 'How dispatch treats a vehicle that is off the road, and the working time the fleet figures measure against.',
+        'off-road-check'        => 'Vehicle off the road',
+        'off-road-check-help'   => 'A warning lets the trip leave; refusing stops it until the vehicle is back in service.',
+        'working-days-per-week' => 'Working days per week',
+        'working-hours-per-day' => 'Working hours per day',
+    ],
 ];

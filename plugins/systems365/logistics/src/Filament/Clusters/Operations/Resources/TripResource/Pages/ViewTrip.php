@@ -63,9 +63,10 @@ class ViewTrip extends ViewRecord
                     'completeTrip' => $service->complete($record),
                 };
 
-                // Capacity is advisory (D5): the trip has already moved, and
-                // the warning is shown afterwards rather than blocking it.
-                $warnings = $service->capacityWarnings($record->refresh());
+                // Capacity is advisory (D5), and so is a vehicle off the road
+                // unless the company blocks it (K3): the trip has already
+                // moved, and the warning is shown afterwards.
+                $warnings = $service->warnings($record->refresh());
 
                 Notification::make()
                     ->success()

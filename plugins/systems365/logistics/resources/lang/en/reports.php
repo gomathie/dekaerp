@@ -120,4 +120,40 @@ return [
         'columns' => $tripColumns,
         'filters' => $tripFilters,
     ],
+
+    'fleet-utilisation' => [
+        'title'        => 'Fleet utilisation',
+        'subheading'   => 'Per vehicle for the chosen period, or the last 30 days when no dates are chosen. Each figure says where it comes from; missing data shows as not measured, never as 0.',
+        'fleet-total'  => 'Whole fleet',
+        'period'       => ':from to :until',
+        'not-measured' => 'Not measured',
+        'filters'      => $dateFilters + [
+            'vehicle-type' => 'Vehicle type',
+        ],
+
+        'columns' => [
+            'vehicle'         => 'Vehicle',
+            'availability'    => 'Availability',
+            'utilisation'     => 'Utilisation',
+            'load_factor'     => 'Load factor',
+            'empty_running'   => 'Empty running',
+            'productive_time' => 'Productive time',
+            'on_time'         => 'On time',
+            'trips'           => 'Trips',
+            'km'              => 'Km',
+        ],
+
+        'sources' => [
+            'none'            => 'Not measured',
+            'availability'    => 'Off-the-road records',
+            'utilisation'     => ':deployed of :available days with a trip',
+            'load-factor'     => 'Shipment weight or volume',
+            'empty-running'   => 'Estimated from odometer gaps',
+            'productive-time' => 'Trip times, estimated',
+            'on-time'         => ':count deliveries with a promised date',
+            'trips'           => 'Started in the period',
+            'km'              => 'Odometer',
+            'km-partly'       => 'Odometer; :count trips not measured',
+        ],
+    ],
 ];

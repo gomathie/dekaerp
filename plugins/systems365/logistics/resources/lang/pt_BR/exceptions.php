@@ -26,4 +26,6 @@ return [
     'missing-employee-contact'  => ':employee não tem um registro de contato, portanto o reembolso não pode ser faturado para essa pessoa. Primeiro adicione um contato ao funcionário.',
     'missing-bill-journal'      => 'Esta empresa não tem um diário de faturas de fornecedor definido. Escolha um em Logística > Configuração > Configurações.',
     'missing-expense-account'   => 'Esta empresa não tem uma conta de despesa padrão definida. Escolha uma em Logística > Configuração > Configurações.',
+
+    'trip-vehicle-off-the-road' => 'O veículo :vehicle está parado e não pode ser despachado. Coloque-o de volta em serviço primeiro.',
 ];

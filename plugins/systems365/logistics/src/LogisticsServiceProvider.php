@@ -66,6 +66,8 @@ class LogisticsServiceProvider extends PackageServiceProvider
                 // five migrations are Fleet's now. This one installs Fleet on
                 // servers that already run Logistics.
                 '2026_12_10_000002_hand_vehicles_to_fleet',
+                // Working hours and the off-the-road dispatch check (WP-25).
+                '2026_12_11_000001_add_fleet_kpi_settings_to_logistics_company_settings_table',
             ])
             ->runsMigrations()
             ->hasRoutes(['web'])

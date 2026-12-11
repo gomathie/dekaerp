@@ -42,7 +42,7 @@ in §4 under "Where it lives" (VB10).
 |---|---|---|---|
 | B0 | Mockup and decisions | — | done 2026-12-05 (mockup published; VB1-VB12 decided) |
 | F0 | Extract the Fleet plugin from Logistics (details in §4, "Where it lives") | — | done 2026-12-10 (handoff in §6) |
-| B1 | `VehicleAvailability`, off-the-road periods, Bookable switch | F0 | todo |
+| B1 | `VehicleAvailability`, off-the-road periods, Bookable switch | F0 | partly done 2026-12-11: `VehicleAvailability`, `logistics_vehicle_downtimes` (`VehicleDowntime`, `VehicleDowntimeService`) and the Off the road / Back in service actions were built in Fleet by Logistics WP-25 (plan 07 §6c, K5); the Bookable switch is still todo |
 | B2 | Bookings model, policy, permissions, request and decide | B1 | todo |
 | B3 | Booking screens | B2 | todo |
 | B4 | Pick-up and return, damage to Maintenance | B3 | todo |

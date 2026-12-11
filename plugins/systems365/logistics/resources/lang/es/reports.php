@@ -120,4 +120,40 @@ return [
         'columns' => $tripColumns,
         'filters' => $tripFilters,
     ],
+
+    'fleet-utilisation' => [
+        'title'        => 'Utilización de la flota',
+        'subheading'   => 'Por vehículo para el periodo elegido, o los últimos 30 días si no hay fechas. Cada cifra indica su origen; los datos que faltan se muestran como sin medir, nunca como 0.',
+        'fleet-total'  => 'Toda la flota',
+        'period'       => 'Del :from al :until',
+        'not-measured' => 'Sin medir',
+        'filters'      => $dateFilters + [
+            'vehicle-type' => 'Tipo de vehículo',
+        ],
+
+        'columns' => [
+            'vehicle'         => 'Vehículo',
+            'availability'    => 'Disponibilidad',
+            'utilisation'     => 'Utilización',
+            'load_factor'     => 'Factor de carga',
+            'empty_running'   => 'Recorrido en vacío',
+            'productive_time' => 'Tiempo productivo',
+            'on_time'         => 'A tiempo',
+            'trips'           => 'Viajes',
+            'km'              => 'Km',
+        ],
+
+        'sources' => [
+            'none'            => 'Sin medir',
+            'availability'    => 'Registros fuera de servicio',
+            'utilisation'     => ':deployed de :available días con un viaje',
+            'load-factor'     => 'Peso o volumen de los envíos',
+            'empty-running'   => 'Estimado por diferencias del odómetro',
+            'productive-time' => 'Duración de los viajes, estimada',
+            'on-time'         => ':count entregas con fecha prometida',
+            'trips'           => 'Iniciados en el periodo',
+            'km'              => 'Odómetro',
+            'km-partly'       => 'Odómetro; :count viajes sin medir',
+        ],
+    ],
 ];

@@ -88,4 +88,13 @@ return [
     'notifications' => [
         'saved' => 'Mipangilio imehifadhiwa',
     ],
+
+    'fleet' => [
+        'section'               => 'Matumizi ya magari',
+        'description'           => 'Jinsi utumaji unavyoshughulikia gari lililo nje ya kazi, na muda wa kazi ambao takwimu za magari hupimwa dhidi yake.',
+        'off-road-check'        => 'Gari nje ya kazi',
+        'off-road-check-help'   => 'Onyo huruhusu safari kuondoka; kukataa huizuia hadi gari lirudi kazini.',
+        'working-days-per-week' => 'Siku za kazi kwa wiki',
+        'working-hours-per-day' => 'Saa za kazi kwa siku',
+    ],
 ];

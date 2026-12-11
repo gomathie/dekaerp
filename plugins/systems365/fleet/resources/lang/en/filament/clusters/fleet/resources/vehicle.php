@@ -66,4 +66,42 @@ return [
             ],
         ],
     ],
+
+    'downtime' => [
+        'section'            => 'Availability',
+        'road-status'        => 'Status',
+        'on-the-road'        => 'On the road',
+        'off-the-road-since' => 'Off the road since :date (:reason)',
+        'recent-periods'     => 'Recent periods off the road',
+        'no-periods'         => 'Never recorded off the road',
+        'starts-at'          => 'From',
+        'ends-at'            => 'Until',
+        'still-off'          => 'Still off the road',
+        'reason'             => 'Reason',
+        'notes'              => 'Notes',
+        'actions'            => [
+            'off-the-road' => [
+                'label'        => 'Off the road',
+                'heading'      => 'Take this vehicle off the road',
+                'description'  => 'Record when and why the vehicle stopped being usable. It counts against availability until it is back in service.',
+                'fields'       => [
+                    'starts-at' => 'Off the road since',
+                    'reason'    => 'Reason',
+                    'notes'     => 'Notes',
+                ],
+
+                'notification' => 'Vehicle marked off the road',
+            ],
+
+            'back-in-service' => [
+                'label'        => 'Back in service',
+                'heading'      => 'Put this vehicle back in service',
+                'fields'       => [
+                    'ends-at' => 'Back in service at',
+                ],
+
+                'notification' => 'Vehicle back in service',
+            ],
+        ],
+    ],
 ];
