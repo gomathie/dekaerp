@@ -382,6 +382,37 @@
                 "children": [
                     {
                         "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "road_status"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\RepeatableEntry",
+                        "name": "recent_downtimes",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "starts_at"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "ends_at"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "reason"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "notes"
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
                         "name": "capacity_kg"
                     },
                     {

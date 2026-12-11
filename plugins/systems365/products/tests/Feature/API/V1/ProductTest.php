@@ -6,6 +6,7 @@ use Systems365\Product\Models\Product;
 use Systems365\Product\Models\Tag;
 use Systems365\Security\Enums\PermissionType;
 use Systems365\Security\Models\User;
+use Systems365\Support\Models\Company;
 use Systems365\Support\Models\UOM;
 
 require_once __DIR__.'/../../../../../support/tests/Helpers/SecurityHelper.php';
@@ -26,6 +27,8 @@ const PRODUCTS_PRODUCT_REQUIRED_FIELDS = [
     'name',
     'price',
     'category_id',
+    'uom_id',
+    'uom_po_id',
 ];
 
 beforeEach(function () {
@@ -328,6 +331,25 @@ it('rejects a non-existent category_id', function () {
     $this->postJson(productsProductRoute('store'), productsProductPayload(['category_id' => 999999]))
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['category_id']);
+});
+
+it('refuses another company\'s category or tags and an unknown unit', function () {
+    actingAsProductsProductApiUser(['create_product_product']);
+
+    $other = Company::factory()->create();
+    $foreignCategory = Category::factory()->create();
+    $foreignTag = Tag::factory()->create();
+
+    Category::withoutGlobalScopes()->whereKey($foreignCategory->id)->update(['company_id' => $other->id]);
+    Tag::withoutGlobalScopes()->whereKey($foreignTag->id)->update(['company_id' => $other->id]);
+
+    $this->postJson(productsProductRoute('store'), productsProductPayload([
+        'category_id' => $foreignCategory->id,
+        'tags'        => [$foreignTag->id],
+        'uom_id'      => 999999,
+    ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['category_id', 'tags.0', 'uom_id']);
 });
 
 // ── Show ──────────────────────────────────────────────────────────────────────

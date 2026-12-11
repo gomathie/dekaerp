@@ -132,7 +132,9 @@ class MovesTable
                     ->visible(MoveResource::getTraceabilitySettings()->enable_lots_serial_numbers),
             ])
             ->recordActions([
+                // UF-043b: a done line is never deleted (MoveLine::isDeletable()).
                 DeleteAction::make()
+                    ->visible(fn ($record): bool => $record->isDeletable())
                     ->successNotification(
                         Notification::make()
                             ->success()

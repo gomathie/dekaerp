@@ -135,7 +135,9 @@ class ManageMoves extends ManageRelatedRecords
                     ->sortable(),
             ])
             ->recordActions([
+                // UF-043b: this list holds done lines, which are never deleted.
                 DeleteAction::make()
+                    ->visible(fn ($record): bool => $record->isDeletable())
                     ->successNotification(
                         Notification::make()
                             ->success()

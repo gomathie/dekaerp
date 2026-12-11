@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Validation\ValidationException;
 use Systems365\Inventory\Enums\LocationType;
 use Systems365\Inventory\Enums\MoveState;
 use Systems365\Inventory\Enums\OperationState;
@@ -8,7 +9,9 @@ use Systems365\Inventory\Enums\ProcureMethod;
 use Systems365\Inventory\Enums\ReservationMethod;
 use Systems365\Inventory\Exceptions\ReturnNotAllowedException;
 use Systems365\Inventory\Facades\Inventory;
+use Systems365\Inventory\Models\Move;
 use Systems365\Inventory\Models\Operation;
+use Systems365\Inventory\Models\ProductQuantity;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
 require_once __DIR__.'/../../Helpers/InventoryHelper.php';
@@ -1090,4 +1093,41 @@ it('knows what is still returnable after a partial return', function () {
     Inventory::createReturn($operation->refresh(), [$move->id => 3]);
 
     expect($move->refresh()->returnableQuantity())->toBe(7.0);
+});
+
+it('refuses to delete a done stock line and keeps the stock as it is', function () {
+    $operation = validatedOneStepDelivery($this->warehouse, $this->product, 10, 4);
+    $line = $operation->moves->first()->lines()->firstOrFail();
+
+    expect($line->isDeletable())->toBeFalse();
+
+    expect(fn () => $line->delete())
+        ->toThrow(ValidationException::class, 'A stock move that is done cannot be deleted.');
+
+    $quant = ProductQuantity::query()
+        ->where('product_id', $this->product->id)
+        ->where('location_id', $this->stock->id)
+        ->firstOrFail();
+
+    expect($line->fresh())->not->toBeNull()
+        ->and((float) $quant->quantity)->toBe(6.0)
+        ->and((float) $quant->reserved_quantity)->toBe(0.0);
+});
+
+it('releases the reserved stock when a ready delivery is deleted', function () {
+    $operation = confirmedOneStepDelivery($this->warehouse, $this->product, 10, 4);
+
+    $quant = fn () => ProductQuantity::query()
+        ->where('product_id', $this->product->id)
+        ->where('location_id', $this->stock->id)
+        ->firstOrFail();
+
+    expect((float) $quant()->reserved_quantity)->toBe(4.0);
+
+    $moveId = $operation->moves->first()->id;
+
+    $operation->delete();
+
+    expect((float) $quant()->reserved_quantity)->toBe(0.0)
+        ->and(Move::withoutGlobalScopes()->find($moveId)->state)->toBe(MoveState::CANCELED);
 });

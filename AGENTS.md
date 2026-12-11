@@ -1805,6 +1805,15 @@ log named):
   - A posted move is never deleted (`Move::isDeletable()` in the deleting
     hook, after the period-lock check so a locked month keeps its message).
     Reset to draft first. Test: accounts `Workflows/PostedEntryDeleteTest`.
+  - *Widened 2026-12-11 (UF-043b/c, upstream #1768/#1793):* a done stock
+    move line is never deleted (`Inventory\Models\MoveLine::isDeletable()`
+    in a `deleting` hook; Delete hidden on the moves lists). Deleting a
+    transfer cancels its open moves first (`Operation` `deleting` hook,
+    moves read past the scopes by `operation_id`), so no reservation is
+    left behind. Do not drop either hook: a Super Admin skips the policy.
+    Tests: inventories `Workflows/OneStepDeliveryTest` "refuses to delete
+    a done stock line", "releases the reserved stock when a ready delivery
+    is deleted".
 
 • Numbering per period, 2026-12-05 (UF-037, v1.18.46): a document dated
   in another period takes that period's own counter

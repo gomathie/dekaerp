@@ -102,8 +102,10 @@ class QuotationForm
                                     ->label(__('sales::filament/clusters/orders/resources/quotation.form.section.general.fields.expiration'))
                                     ->native(false)
                                     ->default(fn (QuotationAndOrderSettings $settings) => now()->addDays($settings->default_quotation_validity))
-                                    ->required()
-                                    ->hidden(fn ($record) => $record)
+                                    // UF-043e (upstream #1718): shown on edit too, so the
+                                    // expiry can be moved; required only on create, so an
+                                    // older quotation without one still saves.
+                                    ->required(fn ($record): bool => $record === null)
                                     ->disabled(fn ($record): bool => $record?->locked || in_array($record?->state, [OrderState::SALE, OrderState::CANCEL])),
                                 DatePicker::make('date_order')
                                     ->label(function ($record) {

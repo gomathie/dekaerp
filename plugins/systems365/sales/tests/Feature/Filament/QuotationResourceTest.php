@@ -146,6 +146,16 @@ it('renders the quotation edit page', function () {
     Livewire::test(EditQuotation::class, ['record' => $quotation->id])->assertOk();
 });
 
+it('shows the expiration date on the edit page so it can be moved', function () {
+    $user = FilamentHelper::actingAs(['view_any_sale_quotation', 'update_sale_quotation']);
+
+    $quotation = quotationRecord($user->id);
+
+    Livewire::test(EditQuotation::class, ['record' => $quotation->id])
+        ->assertFormFieldIsVisible('validity_date')
+        ->assertFormFieldIsEnabled('validity_date');
+});
+
 it('offers the confirm action on a draft quotation', function () {
     $user = FilamentHelper::actingAs(['view_any_sale_quotation', 'update_sale_quotation']);
 

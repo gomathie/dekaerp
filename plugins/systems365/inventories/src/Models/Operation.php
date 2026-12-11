@@ -402,6 +402,21 @@ class Operation extends Model
 
             $operation->saveQuietly();
         });
+
+        // UF-043c (upstream #1793): moves keep a null-on-delete link, so
+        // deleting a ready transfer left its moves holding their reservation
+        // and the stock could not be sold. Cancel the open ones first. Read
+        // past the scopes by the transfer's key: the actor may not see them.
+        static::deleting(function (Operation $operation) {
+            $openMoves = Move::withoutGlobalScopes()
+                ->where('operation_id', $operation->getKey())
+                ->whereNotIn('state', [MoveState::DONE->value, MoveState::CANCELED->value])
+                ->get();
+
+            if ($openMoves->isNotEmpty()) {
+                InventoryFacade::cancelMoves($openMoves);
+            }
+        });
     }
 
     public function confirmAdditionalMoves()

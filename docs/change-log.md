@@ -1,5 +1,40 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-11, Upstream fixes UF-043a to UF-043e (hotfix v1.21.6)
+
+- **Why:** upstream review of the 18 PRs merged 2026-12-11
+  (`docs/upstream-fix-adoption-plan.md` UF-043; user: "check upstream for
+  any bugs we may need to fix on our side", "make recommended decisions").
+- **How:**
+  - UF-043a (#1716): `Sale\Models\Order` casts `commitment_date` to a
+    date; `ProcurementRequester` called `subDays()` on a string. Note: the
+    API now returns it as an ISO date-time, like `validity_date`.
+  - UF-043b (#1768): `Inventory\Models\MoveLine` `deleting` hook refuses a
+    done line (`isDeletable()`, message `inventories::models/move-line.delete-refused`,
+    7 locales); Delete hidden on the product's moves and the moves report.
+  - UF-043c (#1793): `Inventory\Models\Operation` `deleting` hook cancels
+    the transfer's open moves (read past the scopes by `operation_id`)
+    through `Inventory::cancelMoves()`.
+  - UF-043d (#1772, #1769): `Product\Http\Requests\ProductRequest`:
+    `uom_id`/`uom_po_id` required and must exist; `category_id` and
+    `tags.*` must be the product's company's or shared (stored product's
+    company on update).
+  - UF-043e (#1718): the quotation expiration date shows on edit; required
+    only on create.
+- **Benefit:** no crash on confirm; stock and reservations no longer drift
+  through deletes; no cross-tenant category or tag through the API.
+- **Trade-off / risk:** an API client that created products without a unit
+  now gets 422 instead of 500. A transfer that is deleted cancels its open
+  moves (it used to orphan them).
+- **Verification:** Sail PostgreSQL. Products API (wp2h) 243 passed
+  (532 assertions); sales OneStepSaleOrderTest, QuotationResourceTest and
+  the sales API (wp2f) 95 passed (303); inventories Workflows (wp2g) 449
+  passed (1529). Structure snapshot fixtures re-recorded on wp2i (27
+  passed): the six changed fixtures carry only already-shipped structure
+  (expected payment, reminders, write-off account, Fleet downtime,
+  companies columns, Fleet permission move).
+- **Rollback:** revert the files; no migration.
+
 ## 2026-12-11, Fleet utilisation KPIs and off-the-road periods, WP-25 (Logistics plan) (hotfix v1.21.5)
 
 - **Why:** user request 2026-12-05; mockup approved 2026-12-11 (K1-K4).

@@ -10,6 +10,7 @@ use Systems365\Inventory\Enums\ProductTracking;
 use Systems365\Inventory\Enums\ReceptionStep;
 use Systems365\Inventory\Facades\Inventory;
 use Systems365\Inventory\Models\Move;
+use Systems365\Inventory\Models\ProductQuantity;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
 use Systems365\Sale\Enums\AdvancedPayment;
@@ -352,4 +353,27 @@ it('reserves and delivers a specific lot for a lot-tracked sale', function () {
     expect((float) $order->refresh()->lines->first()->qty_delivered)->toBe(10.0)
         ->and($moveLine->lot_id)->toBe($lot->id)
         ->and(InventoryHelper::onHand($product, $this->stock))->toBe(0.0);
+});
+
+it('confirms a quotation that has a delivery date and plans the delivery on it', function () {
+    ProductQuantity::factory()->create([
+        'product_id'        => $this->product->id,
+        'location_id'       => $this->warehouse->lot_stock_location_id,
+        'quantity'          => 5,
+        'reserved_quantity' => 0,
+        'incoming_at'       => now(),
+        'company_id'        => SaleHelper::company()->id,
+    ]);
+
+    $deliveryDate = now()->addDays(7)->startOfDay();
+
+    $order = SaleHelper::order(['warehouse_id' => $this->warehouse->id, 'commitment_date' => $deliveryDate->toDateString()]);
+    SaleHelper::line($order, $this->product, 5, 100);
+
+    $order = SaleOrderFacade::confirmSaleOrder($order->refresh())->load('operations.moves');
+
+    $move = SaleHelper::customerDelivery($order)->moves->first();
+
+    expect($order->state)->toBe(OrderState::SALE)
+        ->and($move->deadline?->toDateString())->toBe($deliveryDate->toDateString());
 });

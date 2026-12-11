@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Systems365\Inventory\Database\Factories\MoveLineFactory;
 use Systems365\Inventory\Enums\MoveState;
 use Systems365\Inventory\Enums\ProcureMethod;
@@ -161,6 +162,17 @@ class MoveLine extends Model
             ->value('state');
     }
 
+    /**
+     * UF-043b: only a line that has not been done may be deleted. Read the
+     * stored state: a pending change in memory must not unlock it.
+     */
+    public function isDeletable(): bool
+    {
+        $state = $this->getRawOriginal('state');
+
+        return ($state instanceof MoveState ? $state->value : $state) !== MoveState::DONE->value;
+    }
+
     protected static function newFactory(): MoveLineFactory
     {
         return MoveLineFactory::new();
@@ -235,6 +247,18 @@ class MoveLine extends Model
         static::updated(function (MoveLine $line) {
             if ($line->wasChanged('qty') || $line->wasChanged('uom_id')) {
                 $line->refreshMove();
+            }
+        });
+
+        // UF-043b (upstream #1768): a done line is stock that has moved.
+        // Deleting it gave back a reservation that no longer existed and left
+        // a done move with no quantity, so stock and valuation drifted. The
+        // hook, not only the buttons: a Super Admin skips the policy.
+        static::deleting(function (MoveLine $line) {
+            if (! $line->isDeletable()) {
+                throw ValidationException::withMessages([
+                    'state' => __('inventories::models/move-line.delete-refused'),
+                ]);
             }
         });
 
