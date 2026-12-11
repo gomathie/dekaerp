@@ -1,5 +1,49 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-11, Fleet utilisation KPIs and off-the-road periods, WP-25 (Logistics plan)
+
+- **Why:** user request 2026-12-05; mockup approved 2026-12-11 (K1-K4).
+  Details, K5-K10 and the full file list: `docs/planned/07-logistics-plan.md`
+  §6c and the WP-25 handoff.
+- **How:** Fleet: `logistics_vehicle_downtimes` (one open period per
+  vehicle, partial unique index), `VehicleDowntimeService` (only writer),
+  `VehicleAvailability` (one rule). Logistics: `FleetKpis`, the Fleet
+  utilisation report page, `FleetStatsWidget`, and dispatch warn/block
+  through `logistics_company_settings.off_road_check` (default warn), plus
+  working days/hours per company.
+- **Benefit:** owners see how much of the fleet is used and why not.
+- **Trade-off / risk:** the report computes on demand from trips; not tuned
+  for years of a large fleet.
+- **Verification:** see the WP-25 handoff's Verification section.
+- **Rollback:** revert the files; roll back the two `2026_12_11_000001`
+  migrations (Fleet drops its table; Logistics drops three columns).
+
+## 2026-12-11, A deleted company's invitations stop working (security)
+
+- **Why:** found while deleting test company #16 in production through the
+  UI (user: "login and delete it in the UI"). The company was soft-deleted,
+  but its pending invitation's signed link still opened the "choose a
+  password" page (HTTP 200): accepting it would have created a user in a
+  deleted company.
+- **How:** `Security\Models\Invitation::revokeForDeletedCompanies()` revokes
+  (never deletes) every pending invitation none of whose companies is still
+  alive; an invitation to several companies stays usable while one remains.
+  `SecurityServiceProvider` calls it on `Company::deleted` (support's class
+  name, which security's Company fires). Data migration
+  `2026_12_11_000001_revoke_invitations_of_deleted_companies` (in
+  `hasMigrations`) revokes the ones already left behind, including #16's.
+  A revoked invitation already answers 404.
+- **Benefit:** a link to a deleted company can no longer create an account.
+- **Trade-off / risk:** restoring a deleted company does not bring its
+  invitations back; send them again.
+- **Verification:** security `SaaSAdministration/InvitationLifecycleTest`
+  (two new tests: "revokes a deleted company's pending invitations so their
+  link stops working", "revokes invitations left behind by companies
+  deleted before the rule existed") with support `MigrationRegistrationTest`:
+  10 passed (44 assertions, `aureuserp_testing_wp2j`). Pint clean.
+- **Rollback:** revert the listener; the migration has no down (revoked
+  invitations are simply sent again).
+
 ## 2026-12-11, Invoice share link, IZ-8 (plan 11) (unreleased)
 
 - **Why:** plan 11 IZ-8 (Zoho's "Share Invoice Link"; user: "start IZ-8
@@ -28,7 +72,11 @@
 - **Trade-off / risk:** anyone holding a live link sees that invoice (the
   dialog warns). Links last at most a year and can be disabled at once. The
   page shows the printed invoice only, nothing else of the company.
-- **Verification:** see below.
+- **Verification:** accounts `Workflows/InvoiceShareLinkTest` 4 passed
+  (58 assertions, `aureuserp_testing_wp2h`); with `PrintedDocumentTest`,
+  `CustomerStatementTest`, `InvoiceEmailMessageTest` and support
+  `MigrationRegistrationTest` green on wp2h/wp2i/wp2j. Pint clean, `php -l`
+  clean on all 14 new locale files.
 - **Rollback:** revert the files; roll back migration
   `2026_12_11_000003_create_accounts_invoice_share_links_table` (drops
   only its own table; every link stops working).

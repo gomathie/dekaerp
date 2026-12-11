@@ -46,6 +46,34 @@ class Invitation extends Model
             });
     }
 
+    /**
+     * Revoke pending invitations whose companies are all deleted.
+     *
+     * Deleting a company (a soft delete) left its invitations usable: the
+     * signed link still opened and could create an account tied to a company
+     * nobody can see (found 2026-12-11 on a deleted test company). Revoked,
+     * never deleted, so support can still see what happened. An invitation
+     * to several companies stays usable while one of them is alive.
+     *
+     * @return int how many were revoked
+     */
+    public static function revokeForDeletedCompanies(): int
+    {
+        $liveIds = Company::query()->withoutGlobalScopes()->whereNull('deleted_at')->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $revoked = 0;
+
+        static::query()->pending()->get()->each(function (self $invitation) use ($liveIds, &$revoked): void {
+            $companyIds = array_map('intval', (array) $invitation->company_ids);
+
+            if ($companyIds !== [] && array_intersect($companyIds, $liveIds) === []) {
+                $invitation->revoke();
+                $revoked++;
+            }
+        });
+
+        return $revoked;
+    }
+
     public function isAccepted(): bool
     {
         return $this->accepted_at !== null;

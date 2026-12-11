@@ -91,14 +91,14 @@ it('answers 404 for an unknown, expired, disabled or cancelled link', function (
 
     $this->get(route('accounts.invoice-share.show', ['token' => str_repeat('a', 64)]))->assertNotFound();
 
+    $disabled = shareToken($service->issue($invoice, today()->addDays(10)));
+    expect($service->revokeAll($invoice))->toBe(1);
+    $this->get(route('accounts.invoice-share.show', ['token' => $disabled]))->assertNotFound();
+
     $expired = shareToken($service->issue($invoice, today()->addDay()));
     $this->travel(2)->days();
     $this->get(route('accounts.invoice-share.show', ['token' => $expired]))->assertNotFound();
     $this->travelBack();
-
-    $disabled = shareToken($service->issue($invoice, today()->addDays(10)));
-    expect($service->revokeAll($invoice))->toBe(1);
-    $this->get(route('accounts.invoice-share.show', ['token' => $disabled]))->assertNotFound();
 
     $cancelled = shareToken($service->issue($invoice, today()->addDays(10)));
     Move::withoutGlobalScopes()->whereKey($invoice->id)->update(['state' => MoveState::CANCEL]);
