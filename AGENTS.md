@@ -3529,7 +3529,9 @@ DONE RECENTLY (newest first; details in docs/change-log.md)
   (manifest + icons), responsive columns on the 13 widest tables, and an
   override of Filament's summary row
   (`resources/views/vendor/filament-tables/components/summary/row.blade.php`;
-  re-diff on every Filament upgrade).
+  re-diff on every Filament upgrade). *Superseded 2026-12-11 (UF-042):*
+  the summary-row override is removed; Filament 5.12 fixes the same bug, and
+  `InvoiceResourceTest` "hides summary cells ..." passes on its view.
 • 2026-09-14 — French added (27 language folders, `config/app.php` supported
   locales).
 • 2026-09-04 and earlier — v1.6.0 backport (sequences, tax formulas, security

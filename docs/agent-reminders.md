@@ -420,9 +420,11 @@ deploy only after the test handoff is complete.
 
 **Vendor view overrides to re-diff on every Filament upgrade:**
 `resources/views/vendor/filament-panels/livewire/{sidebar,topbar}.blade.php`
-and `resources/views/vendor/filament-tables/components/summary/row.blade.php`
-(responsive summary cells - see `docs/change-log.md`, 2026-09-14). A stale
-override silently keeps old vendor markup.
+and `resources/views/vendor/filament-panels/components/sidebar/group.blade.php`
+(item icons in the phone drawer). A stale override silently keeps old vendor
+markup. Diff the old and new vendor view (GitHub tag) and merge our changes
+with `git merge-file`. *Updated 2026-12-11 (UF-042):* the summary-row
+override was removed; Filament 5.12 fixes that bug itself.
 
 **Development documentation fallback:** this project configures Context7 as a
 read-only MCP server. Use Laravel Boost `search-docs` first when available; use

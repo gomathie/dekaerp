@@ -32,8 +32,12 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist
 
+      # Production packages only (user, 2026-12-12). The remaining advisories
+      # are in laravel/boost and laravel/mcp, developer tools that never ship
+      # to production; auditing them kept this check red on every push. Run
+      # `composer audit --locked` without --no-dev locally to see them.
       - name: Audit Composer dependencies
-        run: composer audit --locked --no-interaction
+        run: composer audit --locked --no-dev --no-interaction
 
       - name: Setting Environment
         run: |

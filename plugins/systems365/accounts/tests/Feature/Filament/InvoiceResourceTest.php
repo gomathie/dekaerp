@@ -129,8 +129,12 @@ it('lists newest invoices first and still follows a column sort', function () {
     $older = AccountHelper::invoice(overrides: ['invoice_date' => '2026-01-10']);
     $newer = AccountHelper::invoice(overrides: ['invoice_date' => '2026-01-01']);
 
+    // The date column is hidden by default, and since Filament 5.12 a sort on a
+    // hidden column is ignored (there is no header to click), so show it first,
+    // as a person would (UF-042, 2026-12-11).
     Livewire::test(ListInvoices::class)
         ->assertCanSeeTableRecords([$newer, $older], inOrder: true)
+        ->toggleAllTableColumns()
         ->sortTable('invoice_date', 'desc')
         ->assertCanSeeTableRecords([$older, $newer], inOrder: true);
 });

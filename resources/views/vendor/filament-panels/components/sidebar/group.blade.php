@@ -9,18 +9,26 @@
 ])
 
 @php
+    use Filament\Support\Enums\IconSize;
+    use Filament\Support\Icons\Heroicon;
+    use Filament\View\PanelsIconAlias;
+    use Illuminate\Contracts\Support\Htmlable;
+    use Illuminate\Support\Str;
+
     $sidebarCollapsible = $sidebarCollapsible && filament()->isSidebarCollapsibleOnDesktop();
     $hasDropdown = filled($label) && filled($icon) && $sidebarCollapsible;
+    $labelHtml = ($label instanceof Htmlable) ? $label->toHtml() : $label;
+    $labelText = ($label instanceof Htmlable) ? html_entity_decode(strip_tags($labelHtml), ENT_QUOTES | ENT_HTML5, 'UTF-8') : $label;
     // A slug alone is not unique: non-Latin labels slug to an empty string and distinct labels can
     // share a slug, producing duplicate ids that break each disclosure button's `aria-controls`.
     // A short hash of the raw label keeps the id unique per label and stable across renders.
-    $groupLabel = $subNavigation ? "sub_navigation_{$label}" : (string) $label;
-    $groupItemsId = 'fi-sidebar-group-items-' . \Illuminate\Support\Str::slug($groupLabel) . '-' . substr(md5($groupLabel), 0, 8);
+    $groupLabel = $subNavigation ? "sub_navigation_{$labelHtml}" : (string) $labelHtml;
+    $groupItemsId = 'fi-sidebar-group-items-' . Str::slug($groupLabel) . '-' . substr(md5($groupLabel), 0, 8);
 @endphp
 
 <li
-    x-data="{ label: @js($subNavigation ? "sub_navigation_{$label}" : $label) }"
-    data-group-label="{{ $subNavigation ? "sub_navigation_{$label}" : $label }}"
+    x-data="{ label: @js($groupLabel) }"
+    data-group-label="{{ $groupLabel }}"
     x-bind:class="{ 'fi-collapsed': $store.sidebar.groupIsCollapsed(label) }"
     {{
         $attributes->class([
@@ -44,7 +52,7 @@
             class="fi-sidebar-group-btn"
         >
             @if ($icon)
-                {{ \Filament\Support\generate_icon_html($icon, size: \Filament\Support\Enums\IconSize::Large) }}
+                {{ \Filament\Support\generate_icon_html($icon, size: IconSize::Large) }}
             @endif
 
             <span class="fi-sidebar-group-label">
@@ -54,9 +62,10 @@
             @if ($collapsible)
                 <x-filament::icon-button
                     color="gray"
-                    :icon="\Filament\Support\Icons\Heroicon::ChevronUp"
-                    :icon-alias="\Filament\View\PanelsIconAlias::SIDEBAR_GROUP_COLLAPSE_BUTTON"
-                    :label="$label"
+                    :icon="Heroicon::ChevronUp"
+                    :icon-alias="PanelsIconAlias::SIDEBAR_GROUP_COLLAPSE_BUTTON"
+                    :label="$labelText"
+                    :aria-label="$labelText"
                     :aria-controls="$groupItemsId"
                     x-bind:aria-expanded="! $store.sidebar.groupIsCollapsed(label)"
                     x-on:click.stop="$store.sidebar.toggleCollapsedGroup(label)"
@@ -73,21 +82,17 @@
         >
             <x-slot name="trigger">
                 <button
-                    aria-label="{{ $label }}"
-                    x-data="{ tooltip: false }"
-                    x-effect="
-                        tooltip = $store.sidebar.isOpen
-                            ? false
-                            : {
-                                  content: @js($label),
-                                  placement: document.dir === 'rtl' ? 'left' : 'right',
-                                  theme: $store.theme,
-                              }
+                    aria-label="{{ $labelText }}"
+                    x-data="filamentSidebarTooltip"
+                    x-tooltip="
+                        getTooltip({
+                            content: @js($labelHtml),
+                            allowHTML: @js($label instanceof Htmlable),
+                        })
                     "
-                    x-tooltip.html="tooltip"
                     class="fi-sidebar-group-dropdown-trigger-btn"
                 >
-                    {{ \Filament\Support\generate_icon_html($icon, size: \Filament\Support\Enums\IconSize::Large) }}
+                    {{ \Filament\Support\generate_icon_html($icon, size: IconSize::Large) }}
                 </button>
             </x-slot>
 
@@ -179,7 +184,7 @@
     >
         @foreach ($items as $item)
             @php
-                $isItemChildItemsActive = $item->isChildItemsActive();
+                $isItemChildItemsActive = $item->hasActiveChildItems();
                 $isItemActive = (! $isItemChildItemsActive) && $item->isActive();
                 $itemActiveIcon = $item->getActiveIcon();
                 $itemBadge = $item->getBadge();
@@ -214,6 +219,7 @@
                 :first="$loop->first"
                 :grouped="filled($label)"
                 :icon="$itemIcon"
+                :label="$item->getLabel()"
                 :last="$loop->last"
                 :should-open-url-in-new-tab="$shouldItemOpenUrlInNewTab"
                 :sidebar-collapsible="$sidebarCollapsible"
@@ -221,15 +227,13 @@
                 :url="$itemUrl"
                 :attributes="\Filament\Support\prepare_inherited_attributes($itemExtraAttributes)"
             >
-                {{ $item->getLabel() }}
-
-                @if ($itemIcon instanceof \Illuminate\Contracts\Support\Htmlable)
+                @if ($itemIcon instanceof Htmlable)
                     <x-slot name="icon">
                         {{ $itemIcon }}
                     </x-slot>
                 @endif
 
-                @if ($itemActiveIcon instanceof \Illuminate\Contracts\Support\Htmlable)
+                @if ($itemActiveIcon instanceof Htmlable)
                     <x-slot name="activeIcon">
                         {{ $itemActiveIcon }}
                     </x-slot>

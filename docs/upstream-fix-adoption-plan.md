@@ -94,6 +94,22 @@ audit step fails on the advisories in UF-042, the MySQL lane fails in the
 installer (DEKA runs on PostgreSQL only), and the PostgreSQL Pest lane fails
 within a minute (its log needs repository admin rights to read). Follow-up,
 after UF-042: remove the MySQL lane and make the PostgreSQL lane green.
+*Updated 2026-12-11 (agent):* root cause of the PostgreSQL lane: it never
+overrode `phpunit.xml`'s Sail settings (host `pgsql`, user `sail`,
+database `aureuserp_testing`), so the tests could not connect. Rewritten
+`pest_tests.yml`: MySQL lane removed, one job per suite (suites must not
+share a database), the service database named and credentialed as
+`phpunit.xml` expects, the unused `erp:install` step dropped. Still
+**for the user** (the permission check refused both as weakening a check):
+the translations job fails only at `composer audit --locked`, on the four
+dev-only advisories (proposal: `--no-dev`, production never installs them);
+Playwright fails installing browsers on every push (proposal: manual runs
+only until UF-007's local run is green). `translations:check` itself
+passes locally.
+*Decided 2026-12-12 (user: "yes, make both CI changes"):* the translations
+job audits with `--no-dev` (passes locally: no advisories), and Playwright
+runs on `workflow_dispatch` only. Both carry a why-comment in the workflow.
+Put Playwright back on push once UF-007's run is green.
 
 Before Package A, the repository declared PHP `^8.3` in `composer.json`, and
 the Pest, Playwright, and translation workflows provisioned PHP 8.3. The
@@ -1440,6 +1456,27 @@ DEKA has no `token` guard (Sanctum, PostgreSQL).
 **How:** smallest explicit package set, never a broad
 `--with-all-dependencies` refresh; re-diff the three local Filament view
 overrides; every suite; `composer audit --locked` clean; hotfix.
+*Updated 2026-12-11 (applied locally, suites running):* 102 packages, no
+major version: Laravel 13.21.1 → 13.46.0, Filament 5.7.6 → 5.12.5,
+Livewire 4.3.4 → 4.4.12, Guzzle 7.18.0, league/commonmark 2.10.12, Carbon
+3.15.2, PhpSpreadsheet 1.30.9, Symfony 7.4.26 (held on 7.4: `--with
+symfony/<pkg>:~7.4.0`, Symfony 8 is a major), brick/math held on 0.18,
+guzzlehttp/uri-template held on 1.x. Two new transitive packages
+(symfony/polyfill-time, composer/class-map-generator). `composer audit
+--locked`: 101 advisories → 4, all in dev-only `laravel/boost` 2.4.13 and
+`laravel/mcp` 0.9.1 (`packages-dev`, never installed in production; their
+fixes need laravel/mcp 1.x, a major, left for a separate change).
+Filament overrides re-diffed against v5.7.6 → v5.12.5: sidebar group
+rebuilt on 5.12 keeping only our item-icon change; the summary-row override
+**removed**, because 5.12 now applies each column's responsive classes in
+the summary row itself (the bug it fixed; `InvoiceResourceTest` "hides
+summary cells together with the columns hidden on narrow screens" passes on
+the vendor view); sidebar and topbar kept as they are (DEKA layouts; 5.12
+adds keyboard focus handling and a mobile backdrop there, not needed by our
+markup). Filament 5.12 ignores a sort on a toggled-hidden column, so tests
+that sort one now show the columns first (`toggleAllTableColumns()`). Note:
+composer's 300 s unzip limit fails on the Windows bind mount; finish with
+`COMPOSER_PROCESS_TIMEOUT=0 composer install --no-scripts`.
 
 ### UF-043 - Upstream fixes merged 2026-12-11 (review of #1716 to #1793)
 
