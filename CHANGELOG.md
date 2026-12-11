@@ -19,7 +19,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
-- **Deleting a company stops its invitations.** An invitation sent to a company that was later deleted no longer opens; invitations already sent to deleted companies stop working too.
+- [Security] **Deleting a company stops its invitations.** An invitation sent to a company that was later deleted no longer opens; invitations already sent to deleted companies stop working too.
 
 # CHANGELOG — v1.21.4 — 2026-12-11
 
