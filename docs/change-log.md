@@ -1,5 +1,38 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-11, Invoice share link, IZ-8 (plan 11) (unreleased)
+
+- **Why:** plan 11 IZ-8 (Zoho's "Share Invoice Link"; user: "start IZ-8
+  share link"). Customers are often reached on WhatsApp, not by email.
+  IZ-D4: public links only for now.
+- **How:** `accounts_invoice_share_links` (migration
+  `2026_12_11_000003`, in `hasMigrations`): invoice, company, SHA-256 token
+  hash (unique), expiry, revoked at/by, creator, open count, last opened.
+  `Account\Services\InvoiceShareLinks` is the only writer and the one rule:
+  posted customer invoice; who may share = `InvoiceReminders::maySend()`
+  (active member with the invoice edit permission, module granted),
+  repeated in the service; expiry after today and at most 365 days;
+  `resolve()` reads past the scopes by hash only and refuses unknown,
+  expired, revoked, not-posted or module-removed alike. `ShareLinkAction`
+  and `DisableShareLinksAction` in a Share menu on the invoice view.
+  Public routes in accounts `routes/web.php` (`share/invoice/{token}`,
+  `/pdf`), deliberately outside the web group (no session, no visitor
+  sign-in mixed in), `throttle:invoice-share-link` (30/min per token hash,
+  120/min per address). `InvoiceShareController` renders
+  `support::pdfs.document` under `CompanyContext::runFor()` with a new
+  optional `webBar` (support layout: a bar above the document on the web
+  only). Headers: `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`,
+  `Cache-Control: no-store`.
+- **Benefit:** a clerk can send an invoice on WhatsApp; the customer sees
+  and downloads it without an account.
+- **Trade-off / risk:** anyone holding a live link sees that invoice (the
+  dialog warns). Links last at most a year and can be disabled at once. The
+  page shows the printed invoice only, nothing else of the company.
+- **Verification:** see below.
+- **Rollback:** revert the files; roll back migration
+  `2026_12_11_000003_create_accounts_invoice_share_links_table` (drops
+  only its own table; every link stops working).
+
 ## 2026-12-11, Invoice page like Zoho Books, IZ-1 to IZ-7 (plan 11); Ask DEKA renamed Deka AI (hotfix v1.21.4)
 
 - **Why:** user, 2026-12-11: "start building the Zoho invoice plan", and

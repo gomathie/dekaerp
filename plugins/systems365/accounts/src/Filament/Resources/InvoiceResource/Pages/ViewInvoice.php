@@ -85,6 +85,15 @@ class ViewInvoice extends ViewRecord
                 ->icon('heroicon-o-bell')
                 ->color('gray')
                 ->button(),
+            // IZ-8 (plan 11): Zoho's Share menu.
+            ActionGroup::make([
+                BaseActions\ShareLinkAction::make(),
+                BaseActions\DisableShareLinksAction::make(),
+            ])
+                ->label(__('accounts::filament/resources/invoice/actions/share.menu'))
+                ->icon('heroicon-o-share')
+                ->color('gray')
+                ->button(),
             BaseActions\PreviewAction::make()
                 ->setTemplate('accounts::invoice/actions/preview.index'),
             // Till receipt for a sale paid at once (user, 2026-11-22, "New

@@ -5,9 +5,12 @@ namespace Systems365\Account;
 use Filament\Panel;
 use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\AliasLoader;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
 use Systems365\Account\Casts\CompanyProperty;
 use Systems365\Account\Console\Commands\CheckTaxDistributionLines;
@@ -56,7 +59,7 @@ class AccountServiceProvider extends PackageServiceProvider
         $package->name(static::$name)
             ->hasViews()
             ->hasTranslations()
-            ->hasRoutes(['api'])
+            ->hasRoutes(['api', 'web'])
             ->hasMigrations([
                 '2025_01_29_044430_create_accounts_payment_terms_table',
                 '2025_01_29_064646_create_accounts_payment_due_terms_table',
@@ -154,6 +157,8 @@ class AccountServiceProvider extends PackageServiceProvider
                 '2026_12_07_000001_add_goods_cost_account_to_accounts_company_settings',
                 '2026_12_11_000001_create_accounts_invoice_follow_ups_table',
                 '2026_12_11_000002_add_write_off_account_to_accounts_company_settings',
+                // Invoice share links (plan 11 IZ-8).
+                '2026_12_11_000003_create_accounts_invoice_share_links_table',
             ])
             ->runsMigrations()
             ->hasCommands([SendInvoiceReminders::class, CheckTaxDistributionLines::class])
@@ -182,6 +187,19 @@ class AccountServiceProvider extends PackageServiceProvider
             });
     }
 
+    /**
+     * IZ-8 (plan 11): anyone can call the invoice share page, so it is limited
+     * per token and per address. The token is hashed into the key: the
+     * plaintext is a live credential and does not belong in the cache store.
+     */
+    protected function registerInvoiceShareRateLimiter(): void
+    {
+        RateLimiter::for('invoice-share-link', fn (Request $request): array => [
+            Limit::perMinute(30)->by('invoice-share-link:token:'.hash('sha256', (string) $request->route('token'))),
+            Limit::perMinute(120)->by('invoice-share-link:ip:'.$request->ip()),
+        ]);
+    }
+
     public function packageBooted(): void
     {
         $this->app->booted(function (): void {
@@ -193,6 +211,8 @@ class AccountServiceProvider extends PackageServiceProvider
         });
 
         Livewire::component('invoice-summary', InvoiceSummary::class);
+
+        $this->registerInvoiceShareRateLimiter();
 
         $this->registerCustomCss();
 

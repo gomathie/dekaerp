@@ -1587,6 +1587,15 @@ log named):
   invoice (its company, customer and currency), never from request ids. Tests: accounts
   `InvoiceFollowUpTest`, `InvoiceCloneTest`, `InvoiceWriteOffTest`; invoices
   `RecurringInvoiceTemplateTest`; accounting `InvoiceJournalEntryLinkTest`.
+  *Widened 2026-12-11 (IZ-8, user: "start IZ-8 share link"):* invoice share
+  links live only in `Account\Services\InvoiceShareLinks`. Store the token
+  as a hash only and never show it twice; one 404 for every refusal; who
+  shares is `InvoiceReminders::maySend()`, repeated in the service; expiry
+  at most 365 days. The public routes stay outside the `web` group (no
+  session, no visitor sign-in) and keep their throttle, `noindex` and
+  `no-referrer`. Render under `CompanyContext::runFor()` with the
+  invoice's company, never the visitor's. Test: accounts
+  `InvoiceShareLinkTest`.
 
 • Settings opens Companies, 2026-12-10 (production, hotfix v1.21.1;
   `docs/change-log.md`): the Billing cluster sorts after the Settings

@@ -10,6 +10,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Improvements
+
+- **Share an invoice as a link.** On a confirmed customer invoice, Share › Share link makes a link you can send on WhatsApp or by text. The customer opens the invoice and downloads the PDF without signing in. You choose how long the link works (three months unless you change it, at most a year), and Disable all links stops every link of that invoice at once. A cancelled invoice's links stop working by themselves.
+
 # CHANGELOG — v1.21.4 — 2026-12-11
 
 ### Improvements

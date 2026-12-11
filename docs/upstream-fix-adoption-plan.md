@@ -87,6 +87,13 @@ run its focused suites, then run the affected regression suites.
 
 **Decision:** Required, P0  
 **Local state:** Implemented locally on 2026-09-20; first remote CI run pending
+*Updated 2026-12-11 (user: "Close UF-001, fix CI"):* GitHub runs the workflows
+on every push; they install the lockfile on PHP 8.4 and reach the tests, so
+this finding's goal is met and it is **closed**. Every run is still red: the
+audit step fails on the advisories in UF-042, the MySQL lane fails in the
+installer (DEKA runs on PostgreSQL only), and the PostgreSQL Pest lane fails
+within a minute (its log needs repository admin rights to read). Follow-up,
+after UF-042: remove the MySQL lane and make the PostgreSQL lane green.
 
 Before Package A, the repository declared PHP `^8.3` in `composer.json`, and
 the Pest, Playwright, and translation workflows provisioned PHP 8.3. The
@@ -434,6 +441,8 @@ of an explicit user choice.
 
 **Decision:** Recommended test hardening, P1  
 **Local state:** **Implemented 2026-10-22; browser execution pending**
+*Decided 2026-12-11 (user):* run the 18 targeted Playwright tests once
+locally against the Sail app, record the result, then close.
 
 > Website page and blog publish/draft helpers now assert the edit URL and
 > required action visibility before clicking. Playwright discovery passed and
@@ -648,6 +657,10 @@ integration does not
 (production data inventory, per-company rules, confirmed orders never
 repriced, currency behaviour, rehearsed migrations), approved by the user
 before any code.
+**Decided 2026-12-11 (user):** write the design document now, alongside
+plan 11 IZ-8.
+**Approved 2026-12-11 (user):** `docs/planned/12-sales-price-lists-plan.md`,
+all answers as recommended. Build after UF-042.
 
 [PR #1568](https://github.com/aureuserp/aureuserp/pull/1568) adds a substantial
 price-list engine and Sales integration. Its merge changes 84 files with more
@@ -1409,6 +1422,24 @@ default tax ignores "tax included", #1723/#1727/#1775/#1722 accounting
 reports, #1730 a user manager making themselves Admin, #1739/#1732 archived
 contacts, #1731 distance unit (compare UF-003). Merged #1658 (purchase line
 precision, UF-032) and #1655 (strict mass assignment) also to compare.
+
+### UF-042 - Locked dependencies with known security advisories (2026-12-11)
+
+**Decision:** Required, P1 security. **User 2026-12-11:** update after plan
+11 IZ-8 ships.
+**Local state:** open. `composer audit --locked` reports 101 advisories in 25
+packages. The ones that reach DEKA: Filament 5.7.6 (fixed in 5.12.1):
+mounted action authorization bypass, RichEditor script execution, export
+formula-injection bypass, hidden pivot attributes in UI state; Livewire 4.3.4
+(fixed in 4.4.8): `#[Authorize]` bypass; Laravel 13.21.1 (fixed by 13.46):
+denial of service through a crafted JSON body and extreme numeric exponents;
+Symfony http-foundation, http-kernel, routing, mailer, mime, yaml,
+filesystem; Guzzle; league/commonmark; phpoffice/phpspreadsheet. The one
+marked critical, Laravel TokenGuard bypass (CVE-2026-114509), does not apply:
+DEKA has no `token` guard (Sanctum, PostgreSQL).
+**How:** smallest explicit package set, never a broad
+`--with-all-dependencies` refresh; re-diff the three local Filament view
+overrides; every suite; `composer audit --locked` clean; hotfix.
 
 ## Already Present Locally
 
