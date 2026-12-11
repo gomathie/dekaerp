@@ -10,6 +10,16 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.6 — 2026-12-11
+
+### Fixes
+
+- **Confirming a quotation with a delivery date works again.** It stopped with an error when the quotation had a delivery date.
+- **A finished stock movement can no longer be deleted.** Deleting it used to change the stock on hand. Make a return or an inventory adjustment instead.
+- **Deleting a delivery or receipt that was ready frees its stock.** The goods it had set aside could not be sold until now.
+- **The quotation's expiration date can be changed after saving.** It was hidden on the edit page.
+- [Security] **The products API accepts only your own company's categories and tags,** and refuses a product without a valid unit instead of failing.
+
 # CHANGELOG — v1.21.5 — 2026-12-11
 
 ### Improvements

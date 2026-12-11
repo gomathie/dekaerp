@@ -1451,11 +1451,11 @@ overrides; every suite; `composer audit --locked` clean; hotfix.
 
 | Item | Upstream | Bug in DEKA | Severity | Decision |
 |---|---|---|---|---|
-| UF-043a | #1716 | Confirming a quotation with a delivery date crashes (`commitment_date` not cast, `subDays()` on string) | P1 | Adopt now (v1.21.6) |
-| UF-043b | #1768 | A done stock move line can be deleted; reservation released and stock drifts | P1 | Adopt now: `deleting` guard + hide Delete |
-| UF-043c | #1793 | Deleting a ready transfer leaves its moves reserved | P1 | Adopt now: cancel open moves on delete |
-| UF-043d | #1772 / #1769 | Products API: missing `uom_id` answers 500; `category_id` and `tags.*` accept another company's rows | P2 tenant | Adopt now |
-| UF-043e | #1718 | Quotation expiration date hidden on edit | P3 UX | Adopt now |
+| UF-043a | #1716 | Confirming a quotation with a delivery date crashes (`commitment_date` not cast, `subDays()` on string) | P1 | Done 2026-12-11 (v1.21.6) |
+| UF-043b | #1768 | A done stock move line can be deleted; reservation released and stock drifts | P1 | Done 2026-12-11 (v1.21.6): `deleting` guard + hide Delete |
+| UF-043c | #1793 | Deleting a ready transfer leaves its moves reserved | P1 | Done 2026-12-11 (v1.21.6): cancel open moves on delete |
+| UF-043d | #1772 / #1769 | Products API: missing `uom_id` answers 500; `category_id` and `tags.*` accept another company's rows | P2 tenant | Done 2026-12-11 (v1.21.6) |
+| UF-043e | #1718 | Quotation expiration date hidden on edit | P3 UX | Done 2026-12-11 (v1.21.6) |
 | UF-043f | #1770 | Changing a confirmed order's delivery date does not move its open delivery | P3 | Adopt after UF-042 |
 | UF-043g | #1756 | Archived contacts vanish from Partner Ledger, aged-report filters and document relations | P2 | Adopt after UF-042 (`withTrashed()` on reads only; never email an archived contact, UF-031) |
 | UF-043h | #1755 | Turning Reset password off does not turn it off (route cache, duplicate `passwordReset()`) | P2 security setting | Adopt after UF-042, per-request check |

@@ -5,7 +5,9 @@ namespace Systems365\Product\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Systems365\Product\Enums\ProductType;
+use Systems365\Product\Models\Product;
 
 class ProductRequest extends FormRequest
 {
@@ -45,13 +47,55 @@ class ProductRequest extends FormRequest
             'is_favorite'          => ['nullable', 'boolean'],
             'images'               => ['nullable', 'array'],
             'images.*'             => ['nullable', 'string'],
-            'uom_id'               => ['nullable', 'integer'],
-            'uom_po_id'            => ['nullable', 'integer'],
-            'category_id'          => [...$requiredRule, 'integer', 'exists:products_categories,id'],
+            // UF-043d (upstream #1772): both columns are required in the
+            // database; a missing or unknown unit answered 500.
+            'uom_id'               => [...$requiredRule, 'integer', 'exists:unit_of_measures,id'],
+            'uom_po_id'            => [...$requiredRule, 'integer', 'exists:unit_of_measures,id'],
+            // UF-043d (upstream #1769): categories and tags belong to a
+            // company; a bare exists rule let an API client attach another
+            // client's category or tags to its product.
+            'category_id'          => [...$requiredRule, 'integer', $this->ownOrSharedRule('products_categories')],
             'company_id'           => ['nullable', 'integer'],
             'tags'                 => ['nullable', 'array'],
-            'tags.*'               => ['integer', 'exists:products_tags,id'],
+            'tags.*'               => ['integer', $this->ownOrSharedRule('products_tags')],
         ];
+    }
+
+    /**
+     * A row of the product's company, or a shared one (no company).
+     */
+    protected function ownOrSharedRule(string $table): Exists
+    {
+        $companyId = $this->targetCompanyId();
+
+        return Rule::exists($table, 'id')->where(function ($query) use ($companyId): void {
+            $query->whereNull('company_id');
+
+            if ($companyId !== null) {
+                $query->orWhere('company_id', $companyId);
+            }
+        });
+    }
+
+    /**
+     * The company the product is or will be in: the stored product's on
+     * update (never the body's alone), else the body's, else the session's.
+     */
+    protected function targetCompanyId(): ?int
+    {
+        $productId = $this->route('variant') ?? $this->route('product');
+
+        if ($productId !== null && ($this->isMethod('PUT') || $this->isMethod('PATCH'))) {
+            $stored = Product::withoutGlobalScopes()->whereKey($productId)->value('company_id');
+
+            if ($stored !== null) {
+                return (int) $stored;
+            }
+        }
+
+        $companyId = $this->input('company_id') ?? current_company_id();
+
+        return $companyId !== null ? (int) $companyId : null;
     }
 
     /**

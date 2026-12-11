@@ -204,6 +204,15 @@
                                         "name": "goods_cost_account_id"
                                     }
                                 ]
+                            },
+                            {
+                                "type": "Filament\\Schemas\\Components\\Section",
+                                "children": [
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Select",
+                                        "name": "write_off_account_id"
+                                    }
+                                ]
                             }
                         ]
                     },
@@ -382,14 +391,34 @@
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "account_type"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "billing_plan"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "seats_used"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "granted_modules"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "branches.name",
-                    "searchable": true
+                    "searchable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "email",
                     "sortable": true,
-                    "searchable": true
+                    "searchable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -411,12 +440,16 @@
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "currency.full_name",
                     "sortable": true,
-                    "searchable": true
+                    "searchable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\IconColumn",
                     "name": "is_active",
-                    "sortable": true
+                    "sortable": true,
+                    "toggleable": true,
+                    "hiddenByDefault": true
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -1163,6 +1196,43 @@
                                                 "children": [
                                                     {
                                                         "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Fleet\\Filament\\Clusters\\Configurations\\Resources\\VehicleTypeResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\DriverResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\VehicleResource"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "Filament\\Schemas\\Components\\Section",
+                                "children": [
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Grid",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
                                                         "name": "Systems365\\Inventory\\Filament\\Clusters\\Configurations\\Resources\\LocationResource"
                                                     }
                                                 ]
@@ -1615,34 +1685,7 @@
                                                 "children": [
                                                     {
                                                         "type": "Filament\\Forms\\Components\\CheckboxList",
-                                                        "name": "Systems365\\Logistics\\Filament\\Clusters\\Configurations\\Resources\\VehicleTypeResource"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "Filament\\Schemas\\Components\\Fieldset",
-                                                "children": [
-                                                    {
-                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
                                                         "name": "Systems365\\Logistics\\Filament\\Clusters\\Finance\\Resources\\ExpenseResource"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "Filament\\Schemas\\Components\\Fieldset",
-                                                "children": [
-                                                    {
-                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
-                                                        "name": "Systems365\\Logistics\\Filament\\Clusters\\Fleet\\Resources\\DriverResource"
-                                                    }
-                                                ]
-                                            },
-                                            {
-                                                "type": "Filament\\Schemas\\Components\\Fieldset",
-                                                "children": [
-                                                    {
-                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
-                                                        "name": "Systems365\\Logistics\\Filament\\Clusters\\Fleet\\Resources\\VehicleResource"
                                                     }
                                                 ]
                                             },
@@ -2826,6 +2869,20 @@
                                             {
                                                 "type": "Filament\\Forms\\Components\\CheckboxList",
                                                 "name": "CustomerMessage_pages_tab"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "Filament\\Schemas\\Components\\Section",
+                                "children": [
+                                    {
+                                        "type": "Filament\\Schemas\\Components\\Grid",
+                                        "children": [
+                                            {
+                                                "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                "name": "Fleet_pages_tab"
                                             }
                                         ]
                                     }

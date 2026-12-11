@@ -100,6 +100,9 @@ class Order extends Model
         'amount_total'    => 'decimal:4',
         'amount_untaxed'  => 'decimal:4',
         'validity_date'   => 'date',
+        // UF-043a (upstream #1716): ProcurementRequester calls subDays() on it;
+        // as a string, confirming a quotation with a delivery date crashed.
+        'commitment_date' => 'date',
         'date_order'      => 'date',
         'signed_on'       => 'date',
         'locked'          => 'boolean',

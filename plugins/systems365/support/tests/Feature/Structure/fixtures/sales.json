@@ -2796,6 +2796,22 @@
                     {
                         "type": "Filament\\Infolists\\Components\\TextEntry",
                         "name": "payment_state"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "next_step_status"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "next_step_message"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "expected_payment"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "reminders_stopped"
                     }
                 ]
             },
@@ -4161,6 +4177,22 @@
                     {
                         "type": "Filament\\Infolists\\Components\\TextEntry",
                         "name": "payment_state"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "next_step_status"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "next_step_message"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "expected_payment"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "reminders_stopped"
                     }
                 ]
             },
