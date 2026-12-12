@@ -12,8 +12,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
-use Livewire\Component;
-use Livewire\Livewire;
 use Sentry\Event as SentryEvent;
 use Sentry\EventHint;
 use Sentry\SentrySdk;
@@ -22,8 +20,6 @@ use Systems365\Security\Models\User;
 use Systems365\Support\Services\CompanyContext;
 use Throwable;
 
-use function Livewire\on;
-use function Livewire\store;
 use function Sentry\configureScope;
 
 class AppServiceProvider extends ServiceProvider
@@ -81,23 +77,13 @@ class AppServiceProvider extends ServiceProvider
         // changes with every release.
         config(['livewire.release_token' => (string) config('app.version')]);
 
-        on('dehydrate', function (Component $component): void {
-            if (! Livewire::isLivewireRequest()) {
-                return;
-            }
-
-            if (! store($component)->has('redirect')) {
-                return;
-            }
-
-            $notifications = session()->pull('filament.notifications');
-
-            if (empty($notifications)) {
-                return;
-            }
-
-            session()->put('filament.claimed_notifications', $notifications);
-        });
+        // No notification hook here (UF-042, 2026-12-12). Upstream moved
+        // 'filament.notifications' to 'filament.claimed_notifications' on a
+        // redirect, the key Filament up to 5.11 read after it. Filament 5.12
+        // keeps notifications in a mailbox addressed by
+        // 'filament.notifications.mailbox' and publishes them before a
+        // redirect itself; pulling 'filament.notifications' deleted that
+        // address, and every notification sent before a redirect was lost.
     }
 
     /**

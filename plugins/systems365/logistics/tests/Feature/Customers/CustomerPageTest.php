@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Systems365\Account\Filament\Resources\CustomerResource\Pages\ViewCustomer;
@@ -91,8 +90,10 @@ it('hides another company\'s shipments on a shared contact', function () {
         ->assertSee('SHIP-SHARED-OWN')
         ->assertDontSee('SHIP-SHARED-OTHER');
 
-    expect(fn () => Livewire::test(ViewShipment::class, ['record' => $theirs->getRouteKey()]))
-        ->toThrow(ModelNotFoundException::class);
+    // Livewire 4.4 answers a record outside the page's query with a 404
+    // response instead of throwing; the refusal is the same.
+    Livewire::test(ViewShipment::class, ['record' => $theirs->getRouteKey()])
+        ->assertNotFound();
 });
 
 it('hides the shipments tab when logistics is off or the user cannot view shipments', function () {

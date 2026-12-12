@@ -1477,6 +1477,23 @@ markup). Filament 5.12 ignores a sort on a toggled-hidden column, so tests
 that sort one now show the columns first (`toggleAllTableColumns()`). Note:
 composer's 300 s unzip limit fails on the Windows bind mount; finish with
 `COMPOSER_PROCESS_TIMEOUT=0 composer install --no-scripts`.
+*Updated 2026-12-12 (suite results):* two behaviour changes found.
+(1) **Notifications before a redirect were lost.** `AppServiceProvider`
+carried upstream's Livewire `dehydrate` hook that moved
+`filament.notifications` to `filament.claimed_notifications` on a redirect,
+the key Filament 5.7 read afterwards. Filament 5.12 keeps notifications in
+a mailbox addressed by `filament.notifications.mailbox` and publishes them
+before a redirect itself; pulling the parent key deleted that address, so
+every notification sent just before a redirect (converted, saved, refused)
+vanished. Hook removed with a why comment. Pinned by sales
+`ConvertToInvoiceTest` "only confirms when nothing can be invoiced yet",
+which asserts the notification and the redirect together. (2) Livewire 4.4
+answers a record outside a page's query with a 404 response in tests
+instead of throwing `ModelNotFoundException`; nine "refuses to open another
+company's ..." page tests now `assertNotFound()`. The refusal itself is
+unchanged. Also fixed a pre-existing flaky test (sales `SalesDashboardTest`
+"ranks top quotations ...": `CompanyFactory` picks a random currency, so
+one run in three it matched the foreign order's).
 
 ### UF-043 - Upstream fixes merged 2026-12-11 (review of #1716 to #1793)
 

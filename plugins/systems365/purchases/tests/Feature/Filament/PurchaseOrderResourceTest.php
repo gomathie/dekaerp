@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -243,8 +242,10 @@ it('refuses to open a purchase order owned by another company', function () {
         'view_purchase_purchase::order',
     ]);
 
-    expect(fn () => Livewire::test(ViewPurchaseOrder::class, ['record' => $order->id]))
-        ->toThrow(ModelNotFoundException::class);
+    // Livewire 4.4 answers a record outside the page's query with a 404
+    // response instead of throwing; the refusal is the same.
+    Livewire::test(ViewPurchaseOrder::class, ['record' => $order->id])
+        ->assertNotFound();
 });
 
 it('lists a new draft beside confirmed orders in one purchase order list', function () {
