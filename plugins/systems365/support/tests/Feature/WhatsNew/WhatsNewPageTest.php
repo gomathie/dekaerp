@@ -1,5 +1,6 @@
 <?php
 
+use Filament\Notifications\Notification;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Systems365\Security\Models\User;
@@ -222,8 +223,10 @@ it('streams the PDF inline for all releases and for one, and refuses an unknown 
     $this->get(route('support.whats-new.pdf', ['release' => $id]))->assertOk();
 
     $this->get(route('support.whats-new.pdf', ['release' => 'no-such-release']))
-        ->assertRedirect(url('/admin'))
-        ->assertSessionHas('filament.notifications');
+        ->assertRedirect(url('/admin'));
+
+    // Filament 5.12 keeps notifications in its mailbox (UF-042, 2026-12-12).
+    Notification::assertNotified();
 });
 
 it('refuses the PDF to a guest', function (): void {

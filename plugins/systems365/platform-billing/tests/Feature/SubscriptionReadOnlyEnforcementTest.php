@@ -1,6 +1,5 @@
 <?php
 
-use Filament\Actions\CreateAction;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +18,7 @@ use Systems365\Project\Models\TaskStage;
 use Systems365\Security\Models\Role;
 use Systems365\Security\Models\User;
 use Systems365\Support\Exceptions\CrossCompanyException;
-use Systems365\Support\Filament\Resources\CalendarResource\Pages\ListCalendars;
+use Systems365\Support\Filament\Resources\CalendarResource\Pages\CreateCalendar;
 use Systems365\Support\Models\Calendar;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
@@ -150,13 +149,17 @@ it('refuses a read-only company Filament create action', function () {
     markCompanyReadOnly($subscription, $staff);
     authenticateForReadOnlyCompany($company, ['view_any_support_calendar', 'create_support_calendar']);
 
-    Livewire::test(ListCalendars::class)
-        ->callAction(CreateAction::class, [
+    // The list's Create button links to the create page (CalendarResource
+    // has one), and Filament 5.12 no longer runs a link action when a test
+    // calls it (UF-042, 2026-12-12). Save through the page people use.
+    Livewire::test(CreateCalendar::class)
+        ->fillForm([
             'name'          => 'Action calendar',
             'timezone'      => 'UTC',
             'company_id'    => $company->getKey(),
             'hours_per_day' => 8,
         ])
+        ->call('create')
         ->assertNotified(CompanyReadOnlyWriteGuard::MESSAGE);
 
     expect(Calendar::withoutGlobalScopes()->where('name', 'Action calendar')->exists())->toBeFalse();

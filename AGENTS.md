@@ -1538,6 +1538,19 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Filament 5.12 follow-ups, 2026-12-12 (UF-042, hotfix v1.21.7;
+  `docs/upstream-fix-adoption-plan.md`): no Livewire `dehydrate` hook may
+  pull or rewrite `filament.notifications` (upstream's
+  `filament.claimed_notifications` hook, removed from `AppServiceProvider`):
+  since 5.12 that key holds the notification mailbox address, and pulling it
+  lost every notification sent before a redirect. Do not re-apply it from an
+  upstream merge. Security's company `BranchesRelationManager` answers
+  `canViewForRecord()` with the company's own `view` policy: 5.12 checks it
+  when the embedded list mounts, and the inherited `viewAny` on support's
+  Company made every company page 403. Tests: sales `ConvertToInvoiceTest`
+  "only confirms when nothing can be invoiced yet", platform-billing
+  `CompaniesListTest` "opens a company on tabs ...".
+
 • Companies list columns, 2026-12-10 (user-approved mockup;
   `docs/change-log.md`): Account, Plan, Users and Modules are contributed
   through `CompanySchemaRegistry::table('columns', ..., priority)` by the

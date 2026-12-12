@@ -1491,7 +1491,17 @@ which asserts the notification and the redirect together. (2) Livewire 4.4
 answers a record outside a page's query with a 404 response in tests
 instead of throwing `ModelNotFoundException`; nine "refuses to open another
 company's ..." page tests now `assertNotFound()`. The refusal itself is
-unchanged. Also fixed a pre-existing flaky test (sales `SalesDashboardTest`
+unchanged. (3) **Every company page answered 403.** Filament 5.12 checks
+a relation manager's access when it mounts, including the copies embedded
+in the company page's tabs. Security's `BranchesRelationManager` inherited
+the default (`viewAny` on support's Company, a permission never generated
+because support's resource is not discovered), so the Super Admin was
+refused. It now answers with the company's own `view` policy, the rule
+that opens the page. Pinned by platform-billing `CompaniesListTest` "opens
+a company on tabs ...". (4) Filament 5.12 no longer runs a link action
+(one with a URL) when a test calls it; the read-only test for the calendar
+Create button now saves through `CreateCalendar`, the page the button
+opens. Also fixed a pre-existing flaky test (sales `SalesDashboardTest`
 "ranks top quotations ...": `CompanyFactory` picks a random currency, so
 one run in three it matched the foreign order's).
 
