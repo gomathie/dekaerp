@@ -41,6 +41,12 @@ class PartnersTable
     {
         return $table
             ->columns(array_merge([
+                // Each layout's visible() also runs with no record (UF-042,
+                // 2026-12-12): Filament 5.12 asks a column's layout when it
+                // lists the table's visible columns for search and eager
+                // loading. Without a record the layout counts as visible, as
+                // in 5.7; reading the record there made every contacts,
+                // customers and vendors list answer 500.
                 Stack::make([
                     ImageColumn::make('avatar')
                         ->height(200)
@@ -58,7 +64,7 @@ class PartnersTable
                                 ->tooltip(__('partners::filament/resources/partner.table.columns.parent'))
                                 ->sortable(),
                         ])
-                            ->visible(fn (Partner $record) => filled($record->parent)),
+                            ->visible(fn (?Partner $record): bool => blank($record) || filled($record->parent)),
                         Stack::make([
                             TextColumn::make('job_title')
                                 ->icon('heroicon-m-briefcase')
@@ -66,7 +72,7 @@ class PartnersTable
                                 ->sortable()
                                 ->label(__('partners::filament/resources/partner.table.groups.job-title')),
                         ])
-                            ->visible(fn ($record) => filled($record->job_title)),
+                            ->visible(fn (?Partner $record): bool => blank($record) || filled($record->job_title)),
                         Stack::make([
                             TextColumn::make('email')
                                 ->icon('heroicon-o-envelope')
@@ -76,7 +82,7 @@ class PartnersTable
                                 ->color('gray')
                                 ->limit(20),
                         ])
-                            ->visible(fn ($record) => filled($record->email)),
+                            ->visible(fn (?Partner $record): bool => blank($record) || filled($record->email)),
                         Stack::make([
                             TextColumn::make('phone')
                                 ->icon('heroicon-o-phone')
@@ -86,7 +92,7 @@ class PartnersTable
                                 ->limit(30)
                                 ->sortable(),
                         ])
-                            ->visible(fn ($record) => filled($record->phone)),
+                            ->visible(fn (?Partner $record): bool => blank($record) || filled($record->phone)),
                         Stack::make([
                             TextColumn::make('tags.name')
                                 ->badge()
@@ -102,7 +108,7 @@ class PartnersTable
                                 ->weight(FontWeight::Bold)
                                 ->wrap(),
                         ])
-                            ->visible(fn ($record): bool => (bool) $record->tags?->count()),
+                            ->visible(fn (?Partner $record): bool => blank($record) || (bool) $record->tags?->count()),
                     ])->space(1),
                 ])->space(4),
             ], Registry::renderTable('columns')))

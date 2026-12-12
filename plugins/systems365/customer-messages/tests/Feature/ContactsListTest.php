@@ -140,3 +140,22 @@ it('checks the kept contacts again when the form opens', function () {
 
     expect(PartnerContributions::takePicked())->toBe([$own->id]);
 });
+
+/**
+ * UF-042, 2026-12-12: Filament 5.12 asks each card layout's visible() once
+ * with no record when it lists the table's visible columns. PartnersTable
+ * read the record there and every contacts, customers and vendors list
+ * answered 500. Without a record the layout counts as visible (as in 5.7),
+ * so the columns inside it, email among them, stay searchable.
+ */
+it('opens the contacts list and still searches the email inside a card', function () {
+    CustomerMessageHelper::sender($this->company, [...CustomerMessageHelper::PERMISSIONS, 'view_any_contact_partner', 'view_any_partner_partner']);
+    $found = CustomerMessageHelper::customer($this->company, ['email' => 'findme-uf042@example.com', 'job_title' => 'Buyer']);
+    $other = CustomerMessageHelper::customer($this->company, ['email' => 'someone-else@example.com']);
+
+    Livewire::test(ListPartners::class)
+        ->assertSuccessful()
+        ->searchTable('findme-uf042')
+        ->assertCanSeeTableRecords([$found])
+        ->assertCanNotSeeTableRecords([$other]);
+});

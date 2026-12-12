@@ -38,6 +38,11 @@ class EmployeesTable
     {
         return $table
             ->columns(EmployeeResource::mergeCustomTableColumns([
+                // Each layout's visible() also runs with no record (UF-042,
+                // 2026-12-12): Filament 5.12 asks a column's layout when it
+                // lists the table's visible columns for search and eager
+                // loading. Without a record the layout counts as visible, as
+                // in 5.7; reading the record there made the list answer 500.
                 Stack::make([
                     ImageColumn::make('partner.avatar')
                         ->imageHeight(150)
@@ -55,7 +60,7 @@ class EmployeesTable
                                 ->sortable()
                                 ->label(__('employees::filament/resources/employee.table.columns.job-title')),
                         ])
-                            ->visible(fn ($record) => filled($record->job_title)),
+                            ->visible(fn (?Employee $record): bool => blank($record) || filled($record->job_title)),
                         Stack::make([
                             TextColumn::make('work_email')
                                 ->icon('heroicon-o-envelope')
@@ -65,7 +70,7 @@ class EmployeesTable
                                 ->color('gray')
                                 ->limit(20),
                         ])
-                            ->visible(fn ($record) => filled($record->work_email)),
+                            ->visible(fn (?Employee $record): bool => blank($record) || filled($record->work_email)),
                         Stack::make([
                             TextColumn::make('work_phone')
                                 ->icon('heroicon-o-phone')
@@ -75,7 +80,7 @@ class EmployeesTable
                                 ->limit(30)
                                 ->sortable(),
                         ])
-                            ->visible(fn ($record) => filled($record->work_phone)),
+                            ->visible(fn (?Employee $record): bool => blank($record) || filled($record->work_phone)),
                         Stack::make([
                             TextColumn::make('categories.name')
                                 ->label(__('employees::filament/resources/employee.table.columns.categories'))
@@ -90,7 +95,7 @@ class EmployeesTable
                                 ->color(fn ($state) => Color::generateV3Palette($state['color']))
                                 ->weight(FontWeight::Bold),
                         ])
-                            ->visible(fn ($record): bool => (bool) $record->categories->count()),
+                            ->visible(fn (?Employee $record): bool => blank($record) || (bool) $record->categories->count()),
                     ])->space(1),
                 ])->space(4),
             ]))

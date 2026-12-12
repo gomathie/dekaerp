@@ -68,7 +68,9 @@ class CandidatesTable
                                     return new HtmlString($html);
                                 }),
                         ])
-                            ->visible(fn ($record) => filled($record?->categories?->count())),
+                            // Without a record (Filament 5.12 asks once per table for search and eager
+                            // loading) the layout counts as visible, so its columns stay searchable (UF-042).
+                            ->visible(fn ($record): bool => blank($record) || filled($record->categories?->count())),
                     ])->space(1),
                 ])
                     ->space(4),

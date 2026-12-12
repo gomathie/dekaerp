@@ -1550,6 +1550,13 @@ log named):
   Company made every company page 403. Tests: sales `ConvertToInvoiceTest`
   "only confirms when nothing can be invoiced yet", platform-billing
   `CompaniesListTest` "opens a company on tabs ...".
+  A table layout's (`Stack`, `Split`) `visible()` closure must accept a
+  null record and answer true for it (`blank($record) || ...`): 5.12 runs
+  it once per table with no record. Typed or reading the record, it made
+  the Contacts, customers, vendors, Employees and Projects lists 500;
+  answering false drops the columns inside from search. Tests:
+  customer-messages `ContactsListTest` "opens the contacts list and still
+  searches the email inside a card"; the structure snapshot fixtures.
 
 • Companies list columns, 2026-12-10 (user-approved mockup;
   `docs/change-log.md`): Account, Plan, Users and Modules are contributed

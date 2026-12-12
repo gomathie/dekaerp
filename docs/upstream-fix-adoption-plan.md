@@ -1504,6 +1504,22 @@ Create button now saves through `CreateCalendar`, the page the button
 opens. Also fixed a pre-existing flaky test (sales `SalesDashboardTest`
 "ranks top quotations ...": `CompanyFactory` picks a random currency, so
 one run in three it matched the foreign order's).
+(5) **Card lists answered 500.** Filament 5.12's `getVisibleColumns()`
+checks each column with no record, and a column now also asks its layout
+(`Stack`) whether it is hidden, so every layout `visible()` closure runs
+once with a null record (5.7 never asked the layout there). PartnersTable
+read the record in those closures: the Contacts list and every customers
+and vendors list built on it (Accounting, Invoices, Purchases, Sales),
+Employees and Projects would have answered 500. Found by the
+customer-messages contacts-list test and the structure snapshot, which
+recorded the error on 66 columns. Each layout closure now treats a missing
+record as visible (`blank($record) || ...`), the 5.7 meaning, so the
+columns inside stay searchable; Departments, Candidates and Job positions
+were null-safe but returned false, which in 5.12 would silently have
+dropped their manager and company columns from search. Website's portal
+column likewise. Pinned by customer-messages `ContactsListTest` "opens the
+contacts list and still searches the email inside a card" and by the
+structure snapshot fixtures, unchanged from 5.7.
 
 ### UF-043 - Upstream fixes merged 2026-12-11 (review of #1716 to #1793)
 
