@@ -1,5 +1,48 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-13, Security update of locked dependencies, UF-042 (hotfix v1.21.7)
+
+- **Why:** `composer audit --locked` reported 101 advisories in 25 packages,
+  among them Filament (mounted action authorization bypass, RichEditor
+  script execution, export formula injection, hidden pivot attributes) and
+  Livewire (`#[Authorize]` bypass). P1 security
+  (`docs/upstream-fix-adoption-plan.md` UF-042; user: "ship v1.21.7 when
+  all suites pass").
+- **How:** 102 packages, no major version: Laravel 13.21.1 → 13.46.0,
+  Filament 5.7.6 → 5.12.5, Livewire 4.3.4 → 4.4.12, Symfony held on 7.4,
+  Guzzle, league/commonmark, Carbon, PhpSpreadsheet. Filament view
+  overrides re-diffed: sidebar group rebuilt on 5.12, summary-row override
+  removed (5.12 fixes the same bug). Five behaviour changes found by the
+  suites and fixed:
+  1. `AppServiceProvider`: upstream's `dehydrate` hook that pulled
+     `filament.notifications` removed; in 5.12 it deleted the notification
+     mailbox address and every notification sent before a redirect was lost.
+  2. Security `BranchesRelationManager::canViewForRecord()` answers with the
+     company's `view` policy; 5.12 checks it on mount and every company page
+     answered 403.
+  3. Table layout (`Stack`) `visible()` closures in Partners, Employees,
+     Departments, Projects, Candidates, Job positions and Website's portal
+     column treat a missing record as visible; 5.12 calls them once per
+     table with no record, and the Contacts, customers, vendors, Employees
+     and Projects lists would have answered 500.
+  4. Tests: Livewire 4.4 answers a record outside a page's query with a 404
+     (nine tests now `assertNotFound()`); 5.12 no longer runs a link action
+     from a test (read-only Create test saves through `CreateCalendar`;
+     Update quantity test switches packages, locations and lots off and
+     asserts the button has no URL); notification assertions use
+     `assertNotified()`.
+  5. Flaky `SalesDashboardTest` currency pinned.
+- **Benefit:** composer audit 101 → 4 advisories, all in dev-only
+  `laravel/boost` / `laravel/mcp` (never installed in production).
+- **Trade-off / risk:** a large dependency step. Behaviour drift was looked
+  for in every suite and in the structure snapshot, which matches the 5.7
+  fixtures unchanged once fix 3 is in. Filament's own sidebar and topbar
+  keyboard handling is not adopted (DEKA's layouts are kept).
+- **Verification:** Sail PostgreSQL, every suite in five lanes
+  (wp2f..wp2j) plus re-runs of each failed file (see UF-042 in the
+  register for the per-suite counts).
+- **Rollback:** redeploy v1.21.6; no migration.
+
 ## 2026-12-11, Upstream fixes UF-043a to UF-043e (hotfix v1.21.6)
 
 - **Why:** upstream review of the 18 PRs merged 2026-12-11

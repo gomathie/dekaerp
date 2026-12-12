@@ -1443,7 +1443,7 @@ precision, UF-032) and #1655 (strict mass assignment) also to compare.
 
 **Decision:** Required, P1 security. **User 2026-12-11:** update after plan
 11 IZ-8 ships.
-**Local state:** open. `composer audit --locked` reports 101 advisories in 25
+**Local state:** done 2026-12-13 (hotfix v1.21.7). Before: `composer audit --locked` reported 101 advisories in 25
 packages. The ones that reach DEKA: Filament 5.7.6 (fixed in 5.12.1):
 mounted action authorization bypass, RichEditor script execution, export
 formula-injection bypass, hidden pivot attributes in UI state; Livewire 4.3.4

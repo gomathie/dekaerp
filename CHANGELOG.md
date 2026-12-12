@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.7 — 2026-12-13
+
+### Fixes
+
+- [Security] **Security update of the software DEKA is built on.** The admin screens, forms and tables now run on newer, patched versions that close several reported security issues. Nothing changes in how you work.
+
 # CHANGELOG — v1.21.6 — 2026-12-11
 
 ### Fixes
