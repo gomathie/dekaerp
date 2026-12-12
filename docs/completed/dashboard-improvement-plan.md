@@ -1,5 +1,9 @@
 # Dashboard improvement plan
 
+> **New item 2026-12-13 (user): DB-10, fewer Overview tabs** (All, Sales &
+> purchases, Operations, Accounting). Decided 2026-12-13; mockup pending,
+> no code before it is approved. See DB-10 below.
+
 > **Completed 2026-12-03** (user: "complete dashboard and inventory at
 > once"). Every DB item is in production.
 > - DB-7 rules 4 to 6 and DB-1's unavailable values shipped in v1.18.32.
@@ -580,6 +584,57 @@ Purchases.
   needed no change: every status column on these lists is already a badge
   coloured by its enum (`HasColor`), or by an explicit match for Sales'
   invoice status.
+
+### DB-10 Fewer Overview tabs (user, 2026-12-13) — decided, mockup pending
+
+**Request (user, 2026-12-13):** "on the main dashboard apart from the All
+section, group sales and purchases to one page, and also all under
+operations. Accounting stands on its own."
+
+**Today:** the Overview shows All plus one tab per module that registers a
+section through `OverviewRegistry` (Accounting, Inventory, Invoices,
+Logistics, Projects, Purchases, Recruitment, Sales), so a company with every
+module sees nine tabs.
+
+**Target:** four tabs at most.
+
+| Tab | Sections inside |
+|---|---|
+| All | every section the user may see (unchanged) |
+| Sales & purchases | Sales, Purchases, Invoices (recommended; see open question) |
+| Operations | Inventory, Logistics, Projects, Recruitment, and any later operational module |
+| Accounting | Accounting alone |
+
+**How (proposed):**
+
+- Each module keeps registering its own section, but names a **group**
+  (`sales-purchases`, `operations`, `accounting`) in
+  `OverviewRegistry::register()`. No module names another, the rule of the
+  Overview board (protected decision "Overview All tab board").
+- The tabs become groups. A group tab shows only when the user may see at
+  least one of its sections, and lists only those sections, each through its
+  own `canViewAny()` (as the tabs do today). The money switch
+  (`DashboardAccess::mayViewMoney()`) still hides the money sections inside
+  a group; a group left with none is hidden.
+- A group tab lays out its sections the way All does (headline figures,
+  then charts, stats and lists), not as one long stack per module, and
+  keeps All's limit on components per update (Sentry DEKAERP-16).
+- Old links keep working: `?section=sales` opens the group that holds Sales.
+- Every module dashboard page (Sales, Purchases, Inventory, ...) stays as it
+  is; this changes only the Overview's tabs.
+
+**Decisions (user, 2026-12-13):**
+
+- DB-10-D1: Invoices goes with Sales & purchases.
+- DB-10-D2: the Overview still opens on All.
+- DB-10-D3: a group tab is laid out like All (every module's headline
+  figures first, then charts, stats and lists), not module by module.
+- DB-10-D4: mockup first; no code until the user approves it.
+
+**Tests:** a tab per group, shown only with a visible section inside; a
+user with only Purchases sees "Sales & purchases" with Purchases alone; the
+money switch empties and hides a money-only group; `?section=` opens the
+right group; the All tab is unchanged (invoices `OverviewTest`).
 
 ## Verification for every package
 

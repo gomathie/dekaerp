@@ -1,5 +1,6 @@
 <?php
 
+use Filament\Actions\Action;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
@@ -133,7 +134,7 @@ it('sets stock from Update quantity through the same rule', function () {
     }
 
     Livewire::test(EditProduct::class, ['record' => $product->getKey()])
-        ->assertActionDoesNotHaveUrl('updateQuantity')
+        ->assertActionExists('updateQuantity', checkActionUsing: fn (Action $action): bool => blank($action->getUrl()))
         ->callAction('updateQuantity', data: ['quantity' => 9]);
 
     expect(InventoryHelper::onHand($product, $this->stock))->toBe(9.0);

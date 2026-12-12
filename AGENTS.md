@@ -3562,6 +3562,11 @@ REFERENCES
 
 • docs/agent-reminders.md — standing instructions and task log (read first).
 • docs/change-log.md — what changed and why, per session.
+• docs/voice.md — how the user likes things written and designed. Read it
+  before any screen text, mockup or document for him. Design rule (user,
+  2026-12-13): every mockup and visible screen aims for beauty, creativity
+  and clean design, drawing on current references (Dribbble and similar);
+  a correct but plain layout is not finished.
 • docs/ux-findings.md — running log of UI and ease-of-use improvements. User
   rule (2026-11-12): every test session or browser check records what could
   look better or be easier, judged by modern design standards, there.
