@@ -7,6 +7,12 @@ return [
 
     'title' => 'Обзор',
 
+    'groups' => [
+        'sales-purchases' => 'Продажи и закупки',
+        'operations'      => 'Операции',
+        'accounting'      => 'Бухгалтерия',
+    ],
+
     'sections' => [
         'sales'     => 'Продажи',
         'purchases' => 'Закупки',

@@ -92,6 +92,8 @@ class AccountingServiceProvider extends PackageServiceProvider
             headline: AccountingHeadlineWidget::class,
             attention: fn (): array => OverviewCard::attention(),
             actions: fn (): array => OverviewCard::actions(),
+            // DB-10 (user, 2026-12-13): "Accounting stands on its own".
+            group: OverviewRegistry::GROUP_ACCOUNTING,
         );
     }
 

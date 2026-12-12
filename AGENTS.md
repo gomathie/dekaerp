@@ -2639,6 +2639,15 @@ log named):
     the other money dashboards".
   - Refresh every 5 minutes at most (user). Never Filament's 5-second
     default (Sentry DEKAERP-11). Test: `OverviewTest` polling test.
+  - *Widened 2026-12-13 (DB-10, user: "group sales and purchases to one
+    page, and also all under operations; Accounting stands on its own"):*
+    after All, the tabs are groups, not modules: Sales & purchases,
+    Operations, Accounting. Each module names its group in
+    `OverviewRegistry::register(group:)`; none names another, and one that
+    names none is Operations. A group shows only with a section the user
+    may see. Do not go back to one tab per module, and do not give a group
+    a list of modules in Invoices. Tests: `OverviewTest` "makes one tab per
+    group ...", "opens the group of an old section link".
 
 • Printed documents share one layout and logo, 2026-12-03 (user, "logos
   like Zoho"): invoices, quotations, purchase orders, RFQs and purchase

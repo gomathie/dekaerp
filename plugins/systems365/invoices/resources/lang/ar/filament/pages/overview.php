@@ -7,6 +7,12 @@ return [
 
     'title' => 'نظرة عامة',
 
+    'groups' => [
+        'sales-purchases' => 'المبيعات والمشتريات',
+        'operations'      => 'العمليات',
+        'accounting'      => 'المحاسبة',
+    ],
+
     'sections' => [
         'sales'     => 'المبيعات',
         'purchases' => 'المشتريات',

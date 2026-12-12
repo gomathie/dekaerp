@@ -36,7 +36,11 @@ beforeEach(function (): void {
     PluginAccess::flush();
 });
 
-afterEach(fn () => OverviewRegistry::forget('test-section'));
+afterEach(function (): void {
+    foreach (['test-section', 'test-ops', 'test-ops-hidden', 'test-acc'] as $key) {
+        OverviewRegistry::forget($key);
+    }
+});
 
 /**
  * Sales, Purchases and Invoices on one Overview page (user, 2026-11-11).
@@ -81,10 +85,13 @@ it('limits the widgets to the chosen section and shows every visible section by 
 
     // Changed 2026-11-11 (user): "At a glance" comes first, then widgets are
     // grouped by kind across sections (charts, stats, lists).
+    // Changed 2026-12-13 (DB-10, approved mockup): a tab holding Sales,
+    // Purchases or Invoices leads with their board instead of "At a glance",
+    // and the board's money in and out chart is not repeated below it.
     $page->filters = ['sections' => ['invoices']];
-    expect($page->getWidgets()[0])->toBe(OverviewHeadlineWidget::class)
-        ->and($page->getWidgets())->toContain(...Invoices::sectionWidgets())
-        ->and($page->getWidgets())->not->toContain('TestOnlyWidget');
+    expect($page->getWidgets()[0])->toBe(OverviewBoard::class)
+        ->and($page->getWidgets())->toContain(...array_diff(Invoices::sectionWidgets(), [OverviewCashFlowChart::class]))
+        ->and($page->getWidgets())->not->toContain(OverviewHeadlineWidget::class, OverviewCashFlowChart::class, 'TestOnlyWidget');
 
     $page->filters = ['sections' => ['test-section']];
     expect($page->getWidgets())->toBe([OverviewHeadlineWidget::class, 'TestOnlyWidget']);
@@ -101,10 +108,10 @@ it('orders the widgets: at a glance, charts, stats, then lists', function (): vo
     $page->filters = ['sections' => ['invoices']];
 
     $kinds = array_map(fn (string $widget): string => match (true) {
-        $widget === OverviewHeadlineWidget::class                                 => 'glance',
-        is_subclass_of($widget, TableWidget::class)                               => 'list',
-        is_subclass_of($widget, StatsOverviewWidget::class)                       => 'stats',
-        default                                                                   => 'chart',
+        in_array($widget, [OverviewHeadlineWidget::class, OverviewBoard::class], true) => 'glance',
+        is_subclass_of($widget, TableWidget::class)                                    => 'list',
+        is_subclass_of($widget, StatsOverviewWidget::class)                            => 'stats',
+        default                                                                        => 'chart',
     }, $page->getWidgets());
 
     $order = ['glance' => 0, 'chart' => 1, 'stats' => 2, 'list' => 3];
@@ -194,6 +201,10 @@ it('shows four cards across and an icon on every card', function (): void {
 /**
  * Sections are tabs above the filters (user, 2026-11-12), not a filter. A
  * tab picks one section or All, and only a section this user may see.
+ *
+ * Changed 2026-12-13 (DB-10): a tab is a group of sections; naming a section
+ * opens its group, with only the sections this user may see. This user sees
+ * Invoices alone, so the group holds Invoices alone.
  */
 it('chooses one section from the tabs, and refuses a section the user may not see', function (): void {
     CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
@@ -216,7 +227,8 @@ it('chooses one section from the tabs, and refuses a section the user may not se
     FilamentHelper::bootAdminPanel();
 
     $this->get(Overview::getUrl())->assertOk()
-        ->assertSee('wire:click="selectSection(\'invoices\')"', false)
+        ->assertSee('wire:click="selectGroup(\'sales-purchases\')"', false)
+        ->assertSee('wire:click="selectGroup(\'operations\')"', false)
         ->assertDontSee(__('invoices::filament/pages/overview.filters.sections').'</label>', false);
 });
 
@@ -609,4 +621,121 @@ it('names the latest invoice above an empty period', function (): void {
 
     $headline->pageFilters = ['sections' => ['invoices'], 'start_date' => '2025-01-01', 'end_date' => '2025-12-31'];
     expect($headline->getDescription())->toBeNull();
+});
+
+/**
+ * DB-10 (user, 2026-12-13): after All, the Overview has one tab per group,
+ * Sales & purchases, Operations and Accounting, in that order. A tab shows
+ * only when the user may see a section inside it, and holds only those
+ * sections. A module that names no group is operational.
+ */
+it('makes one tab per group, holding only the sections the user may see', function (): void {
+    CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
+
+    OverviewRegistry::register('test-acc', fn (): string => 'Books', [], fn (): array => [], fn (): bool => true, sort: 98, group: OverviewRegistry::GROUP_ACCOUNTING);
+    OverviewRegistry::register('test-ops', fn (): string => 'Depot', [], fn (): array => [], fn (): bool => true, sort: 99);
+    OverviewRegistry::register('test-ops-hidden', fn (): string => 'Hidden', [], fn (): array => [], fn (): bool => false, sort: 100);
+
+    expect(OverviewRegistry::groups())->toBe([
+        OverviewRegistry::GROUP_SALES_PURCHASES => ['invoices'],
+        OverviewRegistry::GROUP_OPERATIONS      => ['test-ops'],
+        OverviewRegistry::GROUP_ACCOUNTING      => ['test-acc'],
+    ])
+        ->and(OverviewRegistry::groupOf('test-ops-hidden'))->toBeNull();
+
+    $page = new Overview;
+    $page->filters = [];
+
+    $page->selectGroup(OverviewRegistry::GROUP_OPERATIONS);
+    expect($page->filters['sections'])->toBe(['test-ops'])
+        ->and($page->activeGroup())->toBe(OverviewRegistry::GROUP_OPERATIONS);
+
+    // A group the user has nothing in, or a made-up one, means All.
+    OverviewRegistry::forget('test-acc');
+    $page->selectGroup(OverviewRegistry::GROUP_ACCOUNTING);
+    expect($page->filters['sections'])->toBe([])
+        ->and($page->activeGroup())->toBeNull();
+
+    $page->selectGroup('no-such-group');
+    expect($page->filters['sections'])->toBe([]);
+
+    FilamentHelper::bootAdminPanel();
+
+    $this->get(Overview::getUrl())->assertOk()
+        ->assertSeeText(__('invoices::filament/pages/overview.groups.sales-purchases'))
+        ->assertSee('wire:click="selectGroup(\'operations\')"', false)
+        ->assertDontSee('wire:click="selectGroup(\'accounting\')"', false)
+        // Each tab names the modules inside it.
+        ->assertSeeText('Depot');
+});
+
+/**
+ * DB-10: the money switch removes the money sections, so a group made only
+ * of them has no tab at all instead of an empty page.
+ */
+it('hides a group whose sections the money switch removes', function (): void {
+    $user = CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
+
+    OverviewRegistry::register('test-ops', fn (): string => 'Depot', [], fn (): array => [], fn (): bool => true, sort: 99);
+
+    expect(array_keys(OverviewRegistry::groups()))->toBe([OverviewRegistry::GROUP_SALES_PURCHASES, OverviewRegistry::GROUP_OPERATIONS]);
+
+    $user->forceFill(['can_see_money_figures' => false])->save();
+
+    expect(array_keys(OverviewRegistry::groups()))->toBe([OverviewRegistry::GROUP_OPERATIONS]);
+});
+
+/**
+ * DB-10: old dashboard links (?section=invoices) open the tab that holds the
+ * section, with every section of that tab the user may see. A section the
+ * user may not see leaves the page on All.
+ */
+it('opens the group of an old section link', function (): void {
+    CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
+
+    OverviewRegistry::register('test-ops', fn (): string => 'Depot', [], fn (): array => [], fn (): bool => true, sort: 99);
+    OverviewRegistry::register('test-ops-hidden', fn (): string => 'Hidden', [], fn (): array => [], fn (): bool => false, sort: 100);
+
+    $open = function (string $section): Overview {
+        request()->query->set('section', $section);
+
+        $page = new Overview;
+        $page->filters = [];
+        $page->mount();
+
+        return $page;
+    };
+
+    expect($open('test-ops')->filters['sections'])->toBe(['test-ops'])
+        ->and($open('invoices')->activeGroup())->toBe(OverviewRegistry::GROUP_SALES_PURCHASES)
+        ->and($open('test-ops-hidden')->filters['sections'] ?? [])->toBe([]);
+});
+
+/**
+ * DB-10: the board on a group tab lists that group's Needs attention items
+ * only; All keeps every section's. Six grid columns only when every section
+ * in the tab is laid out on six.
+ */
+it('keeps a group tab to its own attention items and column layout', function (): void {
+    CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
+
+    $item = fn (string $label): array => [['label' => $label, 'count' => 2, 'url' => null, 'tone' => 'warning']];
+
+    OverviewRegistry::register('test-ops', fn (): string => 'Depot', ['TestOnlyWidget'], fn (): array => [], fn (): bool => true, sort: 99, attention: fn (): array => $item('Depot item'));
+    OverviewRegistry::register('test-section', fn (): string => 'Shop', [], fn (): array => [], fn (): bool => true, sort: 98, attention: fn (): array => $item('Shop item'), columns: 6, group: OverviewRegistry::GROUP_SALES_PURCHASES);
+
+    $labels = fn (?array $only): array => array_column(OverviewRegistry::attentionItems($only), 'label');
+
+    expect($labels(['test-section']))->toBe(['Shop item'])
+        ->and($labels(null))->toContain('Shop item', 'Depot item');
+
+    $page = new Overview;
+
+    $page->selectGroup(OverviewRegistry::GROUP_SALES_PURCHASES);
+    expect($page->filters['sections'])->toBe(['invoices', 'test-section'])
+        ->and($page->getColumns())->toBe(['md' => 2, 'xl' => 6]);
+
+    $page->selectGroup(OverviewRegistry::GROUP_OPERATIONS);
+    expect($page->getColumns())->toBe(['md' => 2, 'xl' => 3])
+        ->and($page->getWidgets())->toBe([OverviewHeadlineWidget::class, 'TestOnlyWidget']);
 });

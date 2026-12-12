@@ -585,7 +585,7 @@ Purchases.
   coloured by its enum (`HasColor`), or by an explicit match for Sales'
   invoice status.
 
-### DB-10 Fewer Overview tabs (user, 2026-12-13) — decided, mockup pending
+### DB-10 Fewer Overview tabs (user, 2026-12-13) — built (hotfix, user: "push the dashboard as hotfix when done")
 
 **Request (user, 2026-12-13):** "on the main dashboard apart from the All
 section, group sales and purchases to one page, and also all under
@@ -635,6 +635,34 @@ module sees nine tabs.
 user with only Purchases sees "Sales & purchases" with Purchases alone; the
 money switch empties and hides a money-only group; `?section=` opens the
 right group; the All tab is unchanged (invoices `OverviewTest`).
+
+**Mockup approved (user, 2026-12-13):** the proposal board of the artifact
+"DEKA Overview tabs", with only two things taken from today's Overview: the
+quote → order meter and the Invoices & bills block (paid/open/overdue split
+and the Overdue / Due this week / All open switch).
+
+**Built (2026-12-13):**
+
+- `OverviewRegistry::register(..., group:)`; `GROUPS`, `groups()` (the
+  user's groups with only their visible sections, empty groups dropped) and
+  `groupOf()`. A module that names no group is Operations. Sales, Purchases
+  and Invoices name `sales-purchases`, Accounting names `accounting`;
+  Inventory, Logistics, Projects and Recruitment need no change.
+- `Overview`: `selectGroup()`, `activeGroup()`; `selectSection()` and
+  `?section=` open the section's group. `filters['sections']` stays the list
+  of section keys, so filters, widgets and old links work unchanged.
+- A group holding Sales, Purchases or Invoices leads with `OverviewBoard`
+  scoped to the group (panels, Needs attention via
+  `attentionItems($only)`), which carries the approved meter and Invoices &
+  bills block; the money in and out chart is not repeated below it. Other
+  groups lead with "At a glance". Then charts, stats and lists, as before.
+- Six grid columns only when every section in the tab is laid out on six.
+- The tab names the modules inside it (small line under the label).
+- The component cap is 100 since DEKAERP-16 (`config/livewire.php`), so the
+  largest tab (Sales & purchases, about 21 widgets) fits.
+- Deliberately not built: the proposal's restyled cards (sparklines, chips
+  row, area charts). They are a visual refresh of every widget, not a tab
+  change; a separate package if wanted.
 
 ## Verification for every package
 

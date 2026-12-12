@@ -1,5 +1,37 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-13, Overview grouped into three tabs, DB-10 (hotfix v1.21.8)
+
+- **Why:** user, 2026-12-13: "on the main dashboard apart from the All
+  section, group sales and purchases to one page, and also all under
+  operations. Accounting stands on its own." Nine tabs (All plus one per
+  module) became four. Decisions DB-10-D1..D4 and the approved mockup are in
+  `docs/completed/dashboard-improvement-plan.md` (DB-10). User asked to ship
+  it as a hotfix.
+- **How:** each module names its group in `OverviewRegistry::register(...,
+  group:)` (Sales, Purchases, Invoices: `sales-purchases`; Accounting:
+  `accounting`; anything else: `operations`), so no module names another.
+  `OverviewRegistry::groups()` lists the user's groups with only their
+  visible sections; an empty group has no tab. `Overview::selectGroup()`
+  stores the group's sections in `filters['sections']`, so filters, widget
+  order and old `?section=` links keep working (a section link opens its
+  group). A tab with Sales, Purchases or Invoices leads with `OverviewBoard`
+  scoped to the tab (panels and `attentionItems($only)`), which holds the
+  approved quote-to-order meter and Invoices & bills block; the money in and
+  out chart is not repeated under it. Six grid columns only when every
+  section in the tab uses six. Tab names in seven languages
+  (`overview.groups`).
+- **Benefit:** sales, purchases and invoices compared on one page; four tabs
+  instead of nine.
+- **Trade-off / risk:** the Sales & purchases tab renders about 21 widgets
+  in one Livewire update (cap 100 since DEKAERP-16), heavier than a single
+  module tab was. The proposal's restyled cards (sparklines, chips row) were
+  not built; that is a visual refresh of every widget, left for a separate
+  package. Not seen in a browser before release.
+- **Verification actually run:** see the release entry for v1.21.8.
+- **Rollback:** revert the commit; sections without `group` fall back to
+  Operations, so a partial revert still renders.
+
 ## 2026-12-13, Security update of locked dependencies, UF-042 (hotfix v1.21.7)
 
 - **Why:** `composer audit --locked` reported 101 advisories in 25 packages,

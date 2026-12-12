@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.8 — 2026-12-13
+
+### Improvements
+
+- **Fewer tabs on the Overview.** After All, the Overview now has three tabs: Sales & purchases, Operations and Accounting. Each tab names the modules inside it and shows their figures together, so you can compare sales with purchases on one page. Sales & purchases opens with the quote-to-order meter and the Invoices & bills summary. Links to the old tabs open the new tab that holds them.
+
 # CHANGELOG — v1.21.7 — 2026-12-13
 
 ### Fixes
