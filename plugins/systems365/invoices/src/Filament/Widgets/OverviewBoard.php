@@ -7,6 +7,7 @@ use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\Widget;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
+use Systems365\Support\Filament\DashboardTrend;
 use Throwable;
 
 /**
@@ -221,7 +222,7 @@ class OverviewBoard extends Widget
      *
      * @param  array<string, array<string, mixed>>  $panels
      * @param  list<array<string, mixed>>  $cards
-     * @return array<string, array{module: string, colour: string, url: ?string, title: string, summary: string, labels: list<string>, values: list<float>}>
+     * @return array<string, array{module: string, colour: string, url: ?string, title: string, summary: string, labels: list<string>, values: list<float>, display: list<string>}>
      */
     protected function groupCharts(array $panels, array $cards): array
     {
@@ -261,6 +262,10 @@ class OverviewBoard extends Widget
                     'summary' => (string) $chart['summary'],
                     'labels'  => array_map('strval', $chart['labels']),
                     'values'  => array_map('floatval', $chart['values']),
+                    'display' => array_map('strval', $chart['display'] ?? array_map(
+                        fn ($value): string => DashboardTrend::axisValue((float) $value),
+                        $chart['values'],
+                    )),
                 ];
             }
         }

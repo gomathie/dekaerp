@@ -12,6 +12,9 @@
   October?", a hover value per month is the next step.
 - A single chart on a tab spans the full width; with two it splits in
   half. Fine at 1440 px; on a phone each takes the full width.
+- *Done 2026-12-14 (unreleased):* a chart now needs two active months,
+  and each month prints its value under its name and on hover. The
+  full-width single chart was kept on purpose (docs/change-log.md).
 
 ## Overview group tabs in production (2026-12-13, v1.21.9 check)
 

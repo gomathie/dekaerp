@@ -1,5 +1,30 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-14, Overview charts: values per month, no single-month spike (hotfix v1.21.13)
+
+- **Why:** the production check of v1.21.12 (docs/ux-findings.md,
+  2026-12-13) found two weak points; user: "fix the overview chart
+  improvements". A company with one active month got a lone peak that read
+  as a spike, and the area had no value scale ("how many in October?").
+- **How:** `Support\Filament\DashboardTrend::chart()` returns null below
+  `MIN_ACTIVE_MONTHS` (2) months with a value, and adds `display`, each
+  month through `axisValue()` (whole number below 100,000, `Number::abbreviate`
+  from there, no currency; the summary line names it). `OverviewBoard`
+  passes it on (a chart without it is formatted the same way). The group
+  view (`overview-board-group.blade.php`) places each point at the centre
+  of its month's column, prints month and value under it, and gives each
+  column a hover band with a `<title>`.
+- **Decided, not changed:** a lone chart still spans the full width (third
+  finding). With the values under the months it reads well wide; a
+  half-width card beside an empty half looked unfinished.
+- **Benefit:** the numbers are readable without hovering (also on a phone);
+  no chart claims a trend from one month.
+- **Trade-off / risk:** a module with exactly one active month loses its
+  chart and the first figure's sparkline until a second month has activity.
+  Its figure card still shows the amount.
+- **Verification actually run:** see below.
+- **Rollback:** revert the three files; no data or schema change.
+
 ## 2026-12-13, Customer price lists: schema and price rule (plan 12 PL-1, PL-2, unreleased)
 
 - **Why:** UF-010, plan `docs/planned/12-sales-price-lists-plan.md`,

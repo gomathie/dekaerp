@@ -877,6 +877,9 @@ it('draws a module\'s six-month area chart on its group tab and never computes i
             ->assertSeeText('Transfers done')
             ->assertSeeText('42 transfers done in 6 months')
             ->assertSee('aria-label="Transfers done: Jul 4, Aug 6, Sep 5, Oct 9, Nov 8, Dec 10"', false)
+            // Each month's value under its name and on hover (2026-12-14).
+            ->assertSee('<span>Oct<b>9</b></span>', false)
+            ->assertSee('<title>Dec: 10</title>', false)
             ->assertSee('class="ovg-spark"', false);
 
         expect($computed)->toBe(1);
