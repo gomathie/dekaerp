@@ -1,5 +1,27 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-13, Upload probe on the notifications pop-up (DEKAERP-2P, hotfix v1.21.11)
+
+- **Why:** Sentry DEKAERP-2P, 2 events on 2026-12-07 12:16 UTC, 4 s apart,
+  from 45.138.12.172 (Frankfurt), no user: a Livewire `_startUpload` call
+  sent to `Filament\Livewire\Notifications`, which has no file field.
+  Livewire refused it (`MissingFileUploadsTraitException`) and it answered
+  500. No DEKA screen sends that call: the only plain file inputs are on
+  the Logistics stop page, which is not Livewire. The user confirmed it was
+  not them, so it is treated as a probe, like Sentry 151536596.
+- **How:** `bootstrap/app.php` excludes the exception from reporting and
+  answers 400 "This update is not allowed.", next to the locked-property
+  rule. Livewire still refuses the call before anything is stored.
+- **Benefit:** a repeatable probe no longer creates Sentry issues or 500s.
+- **Trade-off / risk:** a real screen that routed an upload to the wrong
+  component would now fail quietly with 400. None is known; if one
+  appears, fix the screen (rule recorded in AGENTS.md).
+- **Verification:** Sail, `aureuserp_testing_wp2k`: support
+  `Http/LivewireLockedPropertyTest` 3 passed (4 assertions). The file
+  lacked the `TestBootstrapHelper` require its siblings have and failed
+  when run alone; added. Pint clean.
+- **Rollback:** remove the two lines in `bootstrap/app.php`.
+
 ## 2026-12-13, Second figure card on the Accounting tab (hotfix v1.21.10)
 
 - **Why:** user, after the v1.21.9 check: the Accounting group tab showed a

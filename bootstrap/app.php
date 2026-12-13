@@ -12,6 +12,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Livewire\Exceptions\LivewireReleaseTokenMismatchException;
+use Livewire\Features\SupportFileUploads\MissingFileUploadsTraitException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Sentry\Laravel\Integration;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -63,6 +64,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontReport([CannotUpdateLockedPropertyException::class]);
 
         $exceptions->render(function (CannotUpdateLockedPropertyException $e) {
+            return response()->json(['message' => 'This update is not allowed.'], 400);
+        });
+
+        // The same kind of probe: a `_startUpload` call sent to a component
+        // that takes no files (DEKAERP-2P, Filament's notifications pop-up,
+        // present on every page including the login page). No DEKA screen
+        // sends it; Livewire refuses it before anything is stored. Answer 400
+        // and do not report it (user, 2026-12-13: "not us, a probe").
+        $exceptions->dontReport([MissingFileUploadsTraitException::class]);
+
+        $exceptions->render(function (MissingFileUploadsTraitException $e) {
             return response()->json(['message' => 'This update is not allowed.'], 400);
         });
 
