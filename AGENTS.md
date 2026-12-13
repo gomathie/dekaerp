@@ -2678,6 +2678,14 @@ log named):
     Logistics charts deliveries, not the on-time share (a month without
     promised dates would read 0%). Tests: `OverviewTest` "draws a module's
     six-month area chart ...", support `DashboardTrendTest`.
+    *Narrowed 2026-12-14 (production check of v1.21.12; user: "fix the
+    overview chart improvements"):* a chart needs activity in at least
+    two months (`DashboardTrend::MIN_ACTIVE_MONTHS`); one month drew a
+    lone spike. Each month prints its value under its name and on hover
+    (`DashboardTrend::axisValue()`: exact below 100,000, shortened from
+    there, the same line as `compact_money()`). Do not go back to a chart
+    with no values. Tests: `DashboardTrendTest` "shows no chart while only
+    one month has activity", "prints each month's value ...".
 
 • An empty chart links to a create page only if its route exists,
   2026-12-13 (Sentry DEKAERP-2R, v1.21.9): `DashboardChartWidget` asks

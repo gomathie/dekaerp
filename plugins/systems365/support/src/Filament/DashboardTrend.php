@@ -4,6 +4,8 @@ namespace Systems365\Support\Filament;
 
 use Closure;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Number;
+use Throwable;
 
 /**
  * The six-month area chart a module may add to its Overview figures (DB-10
@@ -20,6 +22,14 @@ use Illuminate\Support\Carbon;
 class DashboardTrend
 {
     public const MONTHS = 6;
+
+    /**
+     * A chart needs activity in at least this many months. With one, the
+     * area is a lone peak that reads as a spike, not a direction (production
+     * check of v1.21.12, 2026-12-13); the figure card already shows the
+     * amount, so the chart adds nothing until a second month has activity.
+     */
+    public const MIN_ACTIVE_MONTHS = 2;
 
     /**
      * @return list<array{0: Carbon, 1: Carbon}>
@@ -40,12 +50,17 @@ class DashboardTrend
     }
 
     /**
-     * Builds the chart, or null when every month is zero: an empty chart
-     * says nothing and takes a whole row.
+     * Builds the chart, or null when fewer than MIN_ACTIVE_MONTHS months have
+     * a value: an empty chart says nothing and takes a whole row, and a
+     * single month is a spike.
+     *
+     * `display` is each month's value as printed under its name (the chart's
+     * value scale, 2026-12-14: the area alone could not answer "how many in
+     * October?").
      *
      * @param  Closure(Carbon, Carbon): (float|int)  $valueFor  one month's value
      * @param  Closure(float, list<float>): string  $summary  the line under the title, from the total and the values
-     * @return array{title: string, summary: string, labels: list<string>, values: list<float>}|null
+     * @return array{title: string, summary: string, labels: list<string>, values: list<float>, display: list<string>}|null
      */
     public static function chart(string $title, Closure $valueFor, Closure $summary): ?array
     {
@@ -57,7 +72,7 @@ class DashboardTrend
             $values[] = round((float) $valueFor($start, $end), 2);
         }
 
-        if (array_filter($values, fn (float $value): bool => $value != 0.0) === []) {
+        if (count(array_filter($values, fn (float $value): bool => $value != 0.0)) < self::MIN_ACTIVE_MONTHS) {
             return null;
         }
 
@@ -66,6 +81,28 @@ class DashboardTrend
             'summary' => $summary(array_sum($values), $values),
             'labels'  => $labels,
             'values'  => $values,
+            'display' => array_map(static::axisValue(...), $values),
         ];
+    }
+
+    /**
+     * One month's value under the chart, without currency (the summary line
+     * names it) so six fit across a card. Below 100,000 it is the whole
+     * number, as compact_money() keeps small amounts exact (user,
+     * 2026-11-25: "3.8K" for 3,750 looked wrong); from 100,000 it shortens.
+     */
+    public static function axisValue(float $value): string
+    {
+        if (abs($value) < 100000) {
+            return number_format(round($value));
+        }
+
+        try {
+            $short = Number::abbreviate($value, maxPrecision: 1);
+        } catch (Throwable) {
+            $short = false;
+        }
+
+        return is_string($short) ? $short : number_format(round($value));
     }
 }

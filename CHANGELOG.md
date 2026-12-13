@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.13 — 2026-12-14
+
+### Improvements
+
+- **Overview charts show each month's figure.** The amount for every month is written under its name, and pointing at a month shows it too. A chart now appears once two months have activity, so a single busy month no longer looks like a sudden spike.
+
 # CHANGELOG — v1.21.12 — 2026-12-13
 
 ### Improvements
