@@ -88,10 +88,17 @@ it('limits the widgets to the chosen section and shows every visible section by 
     // Changed 2026-12-13 (DB-10, approved mockup): a tab holding Sales,
     // Purchases or Invoices leads with their board instead of "At a glance",
     // and the board's money in and out chart is not repeated below it.
+    // Changed again 2026-12-13 (DB-10 refinement, user: "the dashboard design
+    // in production is different from the approved artifact"): the tab opens
+    // on its board alone; the section's own widgets come on request.
     $page->filters = ['sections' => ['invoices']];
+    expect($page->getWidgets())->toBe([OverviewBoard::class]);
+
+    $page->toggleAll();
     expect($page->getWidgets()[0])->toBe(OverviewBoard::class)
         ->and($page->getWidgets())->toContain(...array_diff(Invoices::sectionWidgets(), [OverviewCashFlowChart::class]))
         ->and($page->getWidgets())->not->toContain(OverviewHeadlineWidget::class, OverviewCashFlowChart::class, 'TestOnlyWidget');
+    $page->toggleAll();
 
     $page->filters = ['sections' => ['test-section']];
     expect($page->getWidgets())->toBe([OverviewHeadlineWidget::class, 'TestOnlyWidget']);
@@ -106,6 +113,8 @@ it('orders the widgets: at a glance, charts, stats, then lists', function (): vo
 
     $page = new Overview;
     $page->filters = ['sections' => ['invoices']];
+    // Every widget of the tab, as after "Show every chart and list" (DB-10).
+    $page->showAll = true;
 
     $kinds = array_map(fn (string $widget): string => match (true) {
         in_array($widget, [OverviewHeadlineWidget::class, OverviewBoard::class], true) => 'glance',
@@ -738,4 +747,75 @@ it('keeps a group tab to its own attention items and column layout', function ()
     $page->selectGroup(OverviewRegistry::GROUP_OPERATIONS);
     expect($page->getColumns())->toBe(['md' => 2, 'xl' => 3])
         ->and($page->getWidgets())->toBe([OverviewHeadlineWidget::class, 'TestOnlyWidget']);
+});
+
+/**
+ * DB-10 refinement (2026-12-13, user: "the dashboard design in production is
+ * different from the approved artifact"): a group tab with summary figures
+ * opens on its board alone, drawn as in the mockup (Needs attention as chips,
+ * one card per figure with its module), and its modules' own charts and lists
+ * are rendered only after "Show every chart and list". Production had shipped
+ * the board followed by every module widget.
+ */
+it('opens a group tab on its board alone and shows the other widgets on request', function (): void {
+    CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
+
+    OverviewRegistry::register('test-ops', fn (): string => 'Depot', ['TestOnlyWidget'], fn (): array => [], fn (): bool => true, sort: 99,
+        attention: fn (): array => [['label' => 'deliveries late', 'count' => 4, 'url' => null, 'tone' => 'warning']]);
+    DashboardCardRegistry::card('test-ops', fn (): bool => true, fn (): array => [
+        'label' => 'Depot',
+        'url'   => null,
+        'items' => [['label' => 'Late deliveries', 'value' => '4', 'tone' => 'warning'], ['label' => 'Backorders', 'value' => '1']],
+    ]);
+
+    try {
+        $page = new Overview;
+        $page->selectGroup(OverviewRegistry::GROUP_OPERATIONS);
+
+        expect($page->getWidgets())->toBe([OverviewBoard::class]);
+
+        $page->toggleAll();
+        expect($page->getWidgets())->toBe([OverviewBoard::class, 'TestOnlyWidget']);
+
+        // Another tab opens on its board again.
+        $page->selectGroup(OverviewRegistry::GROUP_SALES_PURCHASES);
+        expect($page->showAll)->toBeFalse();
+
+        FilamentHelper::bootAdminPanel();
+
+        Livewire\Livewire::test(OverviewBoard::class, ['pageFilters' => ['sections' => ['test-ops']]])
+            ->assertOk()
+            ->assertSeeText('Late deliveries')
+            ->assertSeeText('Backorders 1')
+            ->assertSeeText('deliveries late')
+            ->assertSee('class="ovg-kpi"', false);
+
+        // The page itself, opened on that tab, offers the rest of its widgets.
+        request()->query->set('section', 'test-ops');
+
+        $this->get(Overview::getUrl(['section' => 'test-ops']))->assertOk()
+            ->assertSee('wire:click="toggleAll"', false)
+            ->assertSeeText(__('invoices::filament/pages/overview.more.show', ['count' => 1]));
+    } finally {
+        DashboardCardRegistry::forget('test-ops');
+        request()->query->remove('section');
+    }
+});
+
+/**
+ * A tab whose sections have neither a board panel nor a module card has
+ * nothing to summarise, so it keeps "At a glance" and its widgets.
+ */
+it('keeps at a glance and the widgets on a tab with nothing to summarise', function (): void {
+    CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
+
+    OverviewRegistry::register('test-ops', fn (): string => 'Depot', ['TestOnlyWidget'], fn (): array => [], fn (): bool => true, sort: 99);
+
+    expect(Overview::summarises(['test-ops']))->toBeFalse()
+        ->and(Overview::summarises(['invoices']))->toBeTrue();
+
+    $page = new Overview;
+    $page->selectGroup(OverviewRegistry::GROUP_OPERATIONS);
+
+    expect($page->getWidgets())->toBe([OverviewHeadlineWidget::class, 'TestOnlyWidget']);
 });

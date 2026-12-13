@@ -1,8 +1,8 @@
 <?php
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\URL;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Recruitment\Filament\Widgets\ApplicantChartWidget;
@@ -58,21 +58,25 @@ it('guards each recruitment widget by permission and by the Recruitments module'
 ]);
 
 /**
- * U13 (2026-12-01): with no applicants, the chart offers "Add an applicant"
- * under its heading, only to someone who may create one.
+ * Inverted 2026-12-13 (Sentry DEKAERP-2R): U13 (2026-12-01) asserted "Add an
+ * applicant" under an empty chart, but the Applicants resource has no create
+ * page. The old test faked every missing route as '#', so it passed while
+ * production threw "Route [...applicants.create] not defined" and the
+ * Overview's Operations tab answered 500. An empty chart now links only to a
+ * create page that exists (DashboardChartWidget asks Route::has first).
  */
-it('offers add an applicant on an empty chart only to someone who may create applicants', function (): void {
-    URL::resolveMissingNamedRoutesUsing(fn () => '#');
+it('renders an empty applicant chart without a link to a create page that does not exist', function (string $widget): void {
+    FilamentHelper::bootAdminPanel();
 
     $company = Company::factory()->create();
-    $label = __('support::filament/dashboard.empty-actions.applicant');
 
     CompanyHelper::actingAsCompanyUser($company, ['create_recruitment_applicant']);
-    $allowed = (string) (new ApplicantsByStageChart)->getDescription()?->toHtml();
 
-    CompanyHelper::actingAsCompanyUser($company, []);
-    $refused = (new ApplicantsByStageChart)->getDescription();
+    $description = (new $widget)->getDescription();
+    $text = $description instanceof Htmlable ? $description->toHtml() : (string) $description;
 
-    expect($allowed)->toContain($label)
-        ->and($refused)->toBeNull();
-});
+    expect($text)->not->toContain(__('support::filament/dashboard.empty-actions.applicant'));
+})->with([
+    'applicant chart'     => ApplicantChartWidget::class,
+    'applicants by stage' => ApplicantsByStageChart::class,
+]);

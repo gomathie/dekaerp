@@ -81,8 +81,14 @@ return [
         'open'    => 'Ouvrir',
     ],
 
+    'more' => [
+        'show' => 'Voir tous les graphiques et listes (:count)',
+        'hide' => 'Voir moins',
+    ],
+
     'board' => [
         'updated'       => 'Mis à jour à :time',
+        'figures'       => 'Chiffres clés',
         'orders'        => 'Ventes',
         'conversion'    => 'Devis → commande',
         'by-supplier'   => 'Dépenses par fournisseur',

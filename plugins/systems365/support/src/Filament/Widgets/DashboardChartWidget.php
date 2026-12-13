@@ -6,6 +6,7 @@ use Filament\Resources\Resource;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\HtmlString;
 use Systems365\Support\Filament\Concerns\HasChartTheme;
 
@@ -50,7 +51,16 @@ abstract class DashboardChartWidget extends ChartWidget
     {
         $next = $this->emptyChartAction();
 
-        if ($next === null || ! $next['resource']::canCreate() || ! $this->chartHasNoData()) {
+        if ($next === null || ! $this->chartHasNoData()) {
+            return $description;
+        }
+
+        // Ask for the route before the URL (Sentry DEKAERP-2R, 2026-12-13): a
+        // resource may have no create page (Applicants create from a modal) or
+        // register it conditionally, and getUrl('create') then throws, taking
+        // the whole Overview tab down with a 500. canCreate() alone is not
+        // enough: it answers the permission, not whether the page exists.
+        if (! Route::has($next['resource']::getRouteBaseName().'.create') || ! $next['resource']::canCreate()) {
             return $description;
         }
 

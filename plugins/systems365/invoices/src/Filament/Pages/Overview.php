@@ -22,6 +22,7 @@ use Systems365\Product\Models\Category;
 use Systems365\Product\Models\Product;
 use Systems365\Support\Enums\NavigationGroup;
 use Systems365\Support\Filament\Concerns\HasDashboardFilterBar;
+use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 use Systems365\Support\Filament\Forms\Components\DashboardDateRange;
 use Systems365\Support\Filament\Forms\Components\DashboardFilters;
 use Throwable;
@@ -45,6 +46,9 @@ class Overview extends BaseDashboard
     protected static string $routePath = 'overview';
 
     protected static ?int $navigationSort = -10;
+
+    /** Whether a group tab shows its modules' charts and lists under the board. */
+    public bool $showAll = false;
 
     public static function canAccess(): bool
     {
@@ -245,7 +249,10 @@ class Overview extends BaseDashboard
                     return [
                         'groups' => array_map(fn (array $keys): array => [
                             'label'   => __('invoices::filament/pages/overview.groups.'.OverviewRegistry::groupOf($keys[0])),
-                            'modules' => array_map(fn (string $key): string => ($visible[$key]['label'])(), $keys),
+                            'modules' => array_map(fn (string $key): array => [
+                                'label'  => ($visible[$key]['label'])(),
+                                'colour' => OverviewBoard::MODULE_COLOURS[$key] ?? '#94a3b8',
+                            ], $keys),
                         ], OverviewRegistry::groups()),
                         'active' => $this->activeGroup(),
                         // One section only: its page is the whole Overview, no tabs.
@@ -254,6 +261,22 @@ class Overview extends BaseDashboard
                 }),
             $this->getFiltersFormContentComponent(),
             $this->getWidgetsContentComponent(),
+            View::make('invoices::filament.pages.overview-more')
+                ->viewData(function (): array {
+                    $sections = OverviewRegistry::visible();
+                    $chosen = array_values(array_intersect((array) ($this->filters['sections'] ?? []), array_keys($sections)));
+                    $more = 0;
+
+                    foreach ($chosen as $key) {
+                        $more += count(array_diff($sections[$key]['widgets'], [OverviewCashFlowChart::class]));
+                    }
+
+                    return [
+                        'show'    => $chosen !== [] && $more > 0 && static::summarises($chosen),
+                        'more'    => $more,
+                        'showAll' => $this->showAll,
+                    ];
+                }),
         ]);
     }
 
@@ -272,6 +295,9 @@ class Overview extends BaseDashboard
     public function selectGroup(?string $group = null): void
     {
         $this->filters['sections'] = OverviewRegistry::groups()[$group ?? ''] ?? [];
+
+        // Each tab opens on its board; the full set is asked for per tab.
+        $this->showAll = false;
     }
 
     /** Kept for links and callers that still name one section: opens its group. */
@@ -366,6 +392,16 @@ class Overview extends BaseDashboard
             ];
         }
 
+        // A group tab with summary figures opens on its board alone, as in the
+        // approved mockup (DB-10 refinement, 2026-12-13: production showed the
+        // board and then every module widget, 20 and more, which is not the
+        // page the user approved). The modules' own charts and lists stay one
+        // click away (showAll), and are not rendered or queried until then.
+        // A tab with nothing to summarise keeps "At a glance" and its widgets.
+        if ($chosen !== [] && ! $this->showAll && static::summarises($chosen)) {
+            return [OverviewBoard::class];
+        }
+
         $charts = $stats = $tables = [];
 
         foreach ($sections as $key => $section) {
@@ -387,12 +423,35 @@ class Overview extends BaseDashboard
         // order meter and the Invoices & bills block). The board already
         // holds those sections' headline figures and the money in and out
         // chart, so neither is repeated below it.
-        if (array_intersect($chosen, OverviewBoard::SECTIONS) !== []) {
+        if ($chosen !== [] && static::summarises($chosen)) {
             $charts = array_values(array_filter($charts, fn (string $widget): bool => $widget !== OverviewCashFlowChart::class));
 
             return [OverviewBoard::class, ...$charts, ...$stats, ...$tables];
         }
 
         return [OverviewHeadlineWidget::class, ...$charts, ...$stats, ...$tables];
+    }
+
+    /**
+     * Whether the board has something for these sections: a panel (Sales,
+     * Purchases, Invoices) or a module card in DashboardCardRegistry.
+     *
+     * @param  list<string>  $sections
+     */
+    public static function summarises(array $sections): bool
+    {
+        foreach ($sections as $key) {
+            if (in_array($key, OverviewBoard::SECTIONS, true) || DashboardCardRegistry::has($key)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** "Show every chart and list" under a group tab's board. */
+    public function toggleAll(): void
+    {
+        $this->showAll = ! $this->showAll;
     }
 }

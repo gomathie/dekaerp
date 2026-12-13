@@ -5,6 +5,7 @@ namespace Systems365\Invoice\Filament\Widgets;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\Widget;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
+use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 use Throwable;
 
 /**
@@ -88,11 +89,90 @@ class OverviewBoard extends Widget
         }
 
         return [
+            'layout'       => $chosen === [] ? 'all' : 'group',
             'panels'       => $panels,
+            'kpis'         => $chosen === [] ? [] : $this->groupFigures($sections, $panels, $filters),
             'attention'    => OverviewRegistry::attentionItems($chosen === [] ? null : array_keys($sections)),
             'showCashFlow' => array_key_exists('invoices', $sections) && OverviewCashFlowChart::canView(),
             'filters'      => $filters,
             'updatedAt'    => now(),
         ];
+    }
+
+    /**
+     * A dot per module on a group tab, as in the approved mockup (DB-10).
+     * Unknown modules are grey.
+     */
+    public const MODULE_COLOURS = [
+        'sales'       => '#d97706',
+        'purchases'   => '#0ea5e9',
+        'invoices'    => '#8b5cf6',
+        'expenses'    => '#8b5cf6',
+        'inventory'   => '#10b981',
+        'logistics'   => '#0891b2',
+        'projects'    => '#6366f1',
+        'recruitment' => '#f43f5e',
+        'accounting'  => '#d97706',
+    ];
+
+    /**
+     * The headline figure cards of a group tab (DB-10 refinement, approved
+     * mockup): every figure of the group's panels, then one card per module
+     * card, its first item as the figure and the rest as the note. Built only
+     * from what each module already computes; nothing is counted twice.
+     *
+     * @param  array<string, array<string, mixed>>  $sections
+     * @param  array<string, array<string, mixed>>  $panels
+     * @param  array<string, mixed>  $filters
+     * @return list<array{module: string, colour: string, label: string, value: string, url: ?string, trend: ?array<string, string>, note: ?string, tone: ?string, viz: ?array<string, mixed>}>
+     */
+    protected function groupFigures(array $sections, array $panels, array $filters): array
+    {
+        $figures = [];
+
+        foreach (['sales', 'purchases', 'expenses'] as $key) {
+            $panel = $panels[$key] ?? null;
+
+            if ($panel === null) {
+                continue;
+            }
+
+            foreach ($panel['metrics'] ?? [] as $metric) {
+                $figures[] = [
+                    'module' => (string) $panel['label'],
+                    'colour' => self::MODULE_COLOURS[$key],
+                    'label'  => (string) $metric['label'],
+                    'value'  => (string) $metric['value'],
+                    'url'    => $panel['url'] ?? null,
+                    'trend'  => $metric['trend'] ?? null,
+                    'note'   => filled($metric['detail'] ?? null) ? (string) $metric['detail'] : null,
+                    'tone'   => null,
+                    'viz'    => $metric['viz'] ?? null,
+                ];
+            }
+        }
+
+        foreach (DashboardCardRegistry::visible($filters) as $card) {
+            if (! array_key_exists($card['key'], $sections) || ($card['items'] ?? []) === []) {
+                continue;
+            }
+
+            [$first, $rest] = [$card['items'][0], array_slice($card['items'], 1)];
+            $bar = $card['bar'] ?? null;
+
+            $figures[] = [
+                'module' => (string) $card['label'],
+                'colour' => self::MODULE_COLOURS[$card['key']] ?? '#94a3b8',
+                'label'  => (string) $first['label'],
+                'value'  => (string) $first['value'],
+                'url'    => $card['url'] ?? null,
+                'trend'  => null,
+                'note'   => $rest === [] ? null : implode(' · ', array_map(fn (array $item): string => $item['label'].' '.$item['value'], $rest)),
+                'tone'   => $first['tone'] ?? null,
+                'viz'    => $bar === null ? null : ['type' => 'progress', 'percent' => (float) $bar['percent'], 'tone' => (string) $bar['tone'], 'caption' => (string) $bar['caption']],
+            ];
+        }
+
+        return $figures;
     }
 }
