@@ -8,7 +8,7 @@ use Systems365\Support\Traits\BelongsToCompany;
 use Systems365\Support\Traits\InheritsParentCompany;
 
 /**
- * IZ-8 (plan 11): one share link of an invoice. Nothing is fillable: only
+ * IZ-8 (invoice parity plan): one share link of an invoice. Nothing is fillable: only
  * `Account\Services\InvoiceShareLinks` writes it, after its own permission
  * and company checks. The token itself is never stored, only its hash.
  */

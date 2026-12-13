@@ -14,7 +14,7 @@ use Systems365\Support\Traits\BelongsToCompany;
 use Systems365\Support\Traits\InheritsParentCompany;
 
 /**
- * Plan 12 PL-1: one product's price on a "price per product" list, from a
+ * Plan 11 PL-1: one product's price on a "price per product" list, from a
  * minimum quantity up (volume tiers).
  *
  * Stored in upstream's `products_price_rule_items`, which carries more

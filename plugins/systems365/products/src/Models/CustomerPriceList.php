@@ -11,7 +11,7 @@ use Systems365\Support\Traits\BelongsToCompany;
 use Systems365\Support\Traits\InheritsParentCompany;
 
 /**
- * Plan 12 PL-D6: which price list a customer buys at, in one company.
+ * Plan 11 PL-D6: which price list a customer buys at, in one company.
  *
  * Its own table, not a column on the contact: a shared contact (no company)
  * can buy at a different list in each company, and a list belongs to one

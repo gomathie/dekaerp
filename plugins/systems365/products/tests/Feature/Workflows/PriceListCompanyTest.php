@@ -13,7 +13,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
 
 /*
- * Plan 12 PL-D1 and PL-D6: a price list, its rows and its customers all stay
+ * Plan 11 PL-D1 and PL-D6: a price list, its rows and its customers all stay
  * inside one company.
  */
 beforeEach(function () {

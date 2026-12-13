@@ -1,4 +1,4 @@
-{{-- The bar above a shared invoice (plan 11 IZ-8): the download button and
+{{-- The bar above a shared invoice (invoice parity plan IZ-8): the download button and
      how long the link works. Everything else on the page is the printed
      invoice itself, so nothing here names another customer or record. --}}
 <meta name="viewport" content="width=device-width, initial-scale=1">

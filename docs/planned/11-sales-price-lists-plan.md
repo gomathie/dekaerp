@@ -6,7 +6,7 @@ another currency is not used, the product price applies and the line says
 why; PL-Q4 (a) Company Admin and Sales Manager edit, everyone who sees
 products views; PL-Q3, PL-Q5 to PL-Q10 as recommended ("Accept all").
 Building waits for UF-042 (security update), which the user put after
-plan 11 IZ-8. History: UF-010 decided 2026-12-01 "plan, then build";
+invoice parity plan IZ-8. History: UF-010 decided 2026-12-01 "plan, then build";
 2026-12-11 "write the design document now".
 
 Drafted 2026-12-11. Source finding: UF-010 in
@@ -132,7 +132,7 @@ What we do not take, and why:
 ## What Zoho Books offers
 
 From Zoho's help pages; to be confirmed in a view-only look at HiTrace's
-Zoho before PL-3 (no data copied, as for plan 11).
+Zoho before PL-3 (no data copied, as for invoice parity plan).
 
 - **Sales and purchase price lists.** We plan sales only.
 - **Markup or markdown by a percentage** of every item's rate, with a

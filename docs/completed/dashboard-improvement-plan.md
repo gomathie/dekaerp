@@ -3,6 +3,9 @@
 > **New item 2026-12-13 (user): DB-10, fewer Overview tabs** (All, Sales &
 > purchases, Operations, Accounting). Decided 2026-12-13; mockup pending,
 > no code before it is approved. See DB-10 below.
+> *Done 2026-12-14 (user: "mark 14 done"):* shipped in v1.21.8 to v1.21.12
+> (group tabs, the approved board, a second Accounting figure card,
+> six-month area charts); v1.21.13 adds each month's value under the charts.
 
 > **Completed 2026-12-03** (user: "complete dashboard and inventory at
 > once"). Every DB item is in production.

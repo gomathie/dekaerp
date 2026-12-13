@@ -12,7 +12,7 @@ use Systems365\Support\Models\Currency;
 use Systems365\Support\Models\UOM;
 
 /**
- * Plan 12 PL-D2: the one place a sales line's starting price is decided.
+ * Plan 11 PL-D2: the one place a sales line's starting price is decided.
  *
  * Order (PL-D3): a typed price wins; else the customer's price list in the
  * document's company; else the product's sale price (cost when it has none),

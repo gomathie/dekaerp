@@ -54,7 +54,7 @@ class AccountingServiceProvider extends PackageServiceProvider
 
         $this->contributeOverview();
 
-        // IZ-7 (plan 11): "View journal entry" in the customer invoice's More menu.
+        // IZ-7 (invoice parity plan): "View journal entry" in the customer invoice's More menu.
         if (! static::$invoiceActionsRegistered) {
             static::$invoiceActionsRegistered = true;
 

@@ -9,7 +9,7 @@ use Systems365\Account\Models\Move;
 use Systems365\Account\Services\MoveWorkflow;
 
 /**
- * Where a customer invoice stands and what to do next (plan 11 IZ-2/IZ-3,
+ * Where a customer invoice stands and what to do next (invoice parity plan IZ-2/IZ-3,
  * user 2026-12-11: "see what we could emulate" from Zoho Books, which puts
  * "Overdue by 16 days" and "Payment is overdue. Send a reminder or record
  * payment" at the top of the invoice).

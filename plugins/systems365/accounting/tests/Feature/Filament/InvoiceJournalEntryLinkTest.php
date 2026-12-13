@@ -13,7 +13,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../../../accounts/tests/Helpers/AccountHelper.php';
 
 /**
- * IZ-7 (plan 11, Zoho's "View journal entry"): offered on a posted invoice
+ * IZ-7 (invoice parity plan, Zoho's "View journal entry"): offered on a posted invoice
  * only to someone who may open journal entries in a company with
  * Accounting. Contributed by Accounting, so Accounts never names it.
  */

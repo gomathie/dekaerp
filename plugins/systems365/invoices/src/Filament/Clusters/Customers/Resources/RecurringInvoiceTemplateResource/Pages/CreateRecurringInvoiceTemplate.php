@@ -27,7 +27,7 @@ class CreateRecurringInvoiceTemplate extends CreateRecord
     }
 
     /**
-     * IZ-7 (plan 11, "Make recurring"): start from an invoice's customer and
+     * IZ-7 (invoice parity plan, "Make recurring"): start from an invoice's customer and
      * lines. The id in the address is only a pointer: the invoice is read
      * through the scoped model, so it must be one this person can see, in
      * the current company (the template is created there). Nothing is saved

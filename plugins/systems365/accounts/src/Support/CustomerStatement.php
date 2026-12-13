@@ -12,7 +12,7 @@ use Systems365\Support\Support\PrintedDocument;
 use Systems365\Support\Support\ReportPdf;
 
 /**
- * The customer statement attached to an invoice email (plan 11 IZ-D2, user
+ * The customer statement attached to an invoice email (invoice parity plan IZ-D2, user
  * "accept all", 2026-12-11; Zoho's "Attach customer statement"): what this
  * customer still owes this company, document by document, with the same
  * ageing buckets as Aged receivables.

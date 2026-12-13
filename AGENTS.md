@@ -1538,7 +1538,7 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
-• Customer price lists, 2026-12-13 (plan 12 PL-1/PL-2, UF-010; unreleased,
+• Customer price lists, 2026-12-13 (plan 11 PL-1/PL-2, UF-010; unreleased,
   monthly release): `Product\Services\PriceResolver` is the only code that
   decides a sales line's starting price (typed, else the customer's list
   in the document's company, else the product price). Forms and APIs call
@@ -1597,7 +1597,7 @@ log named):
   who may create a customer invoice in a company that has Sales and
   Invoices. Test: sales `Filament/DirectSaleMenuTest`.
 
-• Invoice Reminders and More menus, 2026-12-11 (plan 11 IZ-5, IZ-7; user
+• Invoice Reminders and More menus, 2026-12-11 (invoice parity plan IZ-5, IZ-7; user
   "accept all"): stop-reminders and the expected payment date live in
   `accounts_invoice_follow_ups`, written only by `InvoiceFollowUps`, whose
   rule is `InvoiceReminders::maySend()`; automatic reminders skip a stopped

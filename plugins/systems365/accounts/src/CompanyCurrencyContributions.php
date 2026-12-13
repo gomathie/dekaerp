@@ -131,7 +131,7 @@ class CompanyCurrencyContributions
     }
 
     /**
-     * The account Write off posts to (plan 11 IZ-D3, user 2026-12-11): set
+     * The account Write off posts to (invoice parity plan IZ-D3, user 2026-12-11): set
      * once per company here, only shown in the write-off dialog, so every
      * write-off of a company lands on the same account. Kept in
      * accounts_company_settings (never the default-company fallback store).

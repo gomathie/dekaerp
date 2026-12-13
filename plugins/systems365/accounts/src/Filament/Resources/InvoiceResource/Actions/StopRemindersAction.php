@@ -8,7 +8,7 @@ use Systems365\Account\Models\Move;
 use Systems365\Account\Services\InvoiceFollowUps;
 
 /**
- * IZ-5 (plan 11): "Stop reminders" / "Resume reminders" in the Reminders
+ * IZ-5 (invoice parity plan): "Stop reminders" / "Resume reminders" in the Reminders
  * menu. Automatic reminders skip a stopped invoice; Send reminder still works.
  */
 class StopRemindersAction extends Action

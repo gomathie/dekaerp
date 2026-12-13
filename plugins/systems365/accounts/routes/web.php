@@ -5,7 +5,7 @@ use Systems365\Account\Http\Controllers\InvoiceShareController;
 use Systems365\Account\Services\InvoiceShareLinks;
 
 /*
- * IZ-8 (plan 11): the public page of a shared invoice - the only public route
+ * IZ-8 (invoice parity plan): the public page of a shared invoice - the only public route
  * in this plugin.
  *
  * Deliberately not in the "web" group: these pages are read-only GETs, need

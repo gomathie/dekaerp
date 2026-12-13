@@ -115,7 +115,7 @@ class InvoiceServiceProvider extends PackageServiceProvider
 
         DashboardBannerRegistry::actions('overview', fn (): array => OverviewRegistry::quickActions());
 
-        // IZ-7 (plan 11): "Make recurring" in the customer invoice's More menu.
+        // IZ-7 (invoice parity plan): "Make recurring" in the customer invoice's More menu.
         if (! static::$invoiceActionsRegistered) {
             static::$invoiceActionsRegistered = true;
 

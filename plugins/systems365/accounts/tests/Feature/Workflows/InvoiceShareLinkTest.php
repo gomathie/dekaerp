@@ -23,7 +23,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../Helpers/AccountHelper.php';
 
 /**
- * IZ-8 (plan 11, Zoho's "Share Invoice Link"; IZ-D4 public only): a link
+ * IZ-8 (invoice parity plan, Zoho's "Share Invoice Link"; IZ-D4 public only): a link
  * that opens one posted customer invoice and its PDF without signing in.
  * Made only by someone who may send the invoice; the token is stored only
  * as a hash; expired, disabled or cancelled answers 404; the page is never

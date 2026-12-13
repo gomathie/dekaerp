@@ -10,7 +10,7 @@ use Systems365\Account\Services\InvoiceReminders;
 use Systems365\Account\Services\InvoiceShareLinks;
 
 /**
- * IZ-8 (plan 11): "Disable all links" turns off every working share link of
+ * IZ-8 (invoice parity plan): "Disable all links" turns off every working share link of
  * this invoice at once. Shown only while one still works, and also on a
  * cancelled or reset invoice, which is when someone wants old links gone.
  */

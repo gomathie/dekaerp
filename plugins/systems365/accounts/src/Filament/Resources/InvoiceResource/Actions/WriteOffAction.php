@@ -12,7 +12,7 @@ use Systems365\Account\Services\InvoiceWriteOff;
 use Systems365\Account\Services\QuickPayment;
 
 /**
- * IZ-6 (plan 11): "Write off" in the invoice's More menu. Closes the
+ * IZ-6 (invoice parity plan): "Write off" in the invoice's More menu. Closes the
  * balance due against the company's write-off account, with a reason. The amount shown
  * is for information; the service reads it again under a lock.
  */

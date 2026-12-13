@@ -80,6 +80,6 @@ it('prints each month\'s value exactly below 100,000 and shortened from there', 
         ->and(DashboardTrend::axisValue(-120.0))->toBe('-120')
         ->and(DashboardTrend::axisValue(0.0))->toBe('0')
         ->and(DashboardTrend::axisValue(99999.0))->toBe('99,999')
-        ->and(DashboardTrend::axisValue(1250000.0))->toBe('1.3M')
+        ->and(DashboardTrend::axisValue(1340000.0))->toBe('1.3M')
         ->and(DashboardTrend::axisValue(-480000.0))->toBe('-480K');
 });

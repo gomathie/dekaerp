@@ -22,7 +22,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../Helpers/AccountHelper.php';
 
 /**
- * IZ-7 (plan 11, Zoho's "Clone"): a new draft in the source invoice's own
+ * IZ-7 (invoice parity plan, Zoho's "Clone"): a new draft in the source invoice's own
  * company, dated today, with the same customer and lines; never the old
  * number, payments or a rate someone confirmed.
  */

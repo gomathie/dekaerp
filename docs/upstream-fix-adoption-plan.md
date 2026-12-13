@@ -674,8 +674,8 @@ integration does not
 repriced, currency behaviour, rehearsed migrations), approved by the user
 before any code.
 **Decided 2026-12-11 (user):** write the design document now, alongside
-plan 11 IZ-8.
-**Approved 2026-12-11 (user):** `docs/planned/12-sales-price-lists-plan.md`,
+invoice parity plan IZ-8.
+**Approved 2026-12-11 (user):** `docs/planned/11-sales-price-lists-plan.md`,
 all answers as recommended. Build after UF-042.
 
 [PR #1568](https://github.com/aureuserp/aureuserp/pull/1568) adds a substantial

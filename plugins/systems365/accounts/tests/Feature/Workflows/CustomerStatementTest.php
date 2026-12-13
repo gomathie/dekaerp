@@ -19,7 +19,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php
 require_once __DIR__.'/../../Helpers/AccountHelper.php';
 
 /**
- * IZ-D2 (plan 11, user "accept all" 2026-12-11; Zoho's "Attach customer
+ * IZ-D2 (invoice parity plan, user "accept all" 2026-12-11; Zoho's "Attach customer
  * statement"): the statement lists what this customer still owes this
  * company in the invoice's currency, and nothing else: no paid invoice, no
  * other customer, no other company.
