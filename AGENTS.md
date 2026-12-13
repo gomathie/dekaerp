@@ -2414,6 +2414,12 @@ log named):
     400 (`bootstrap/app.php`). Sentry 151536596 came from an unauthenticated
     probe of the login page and could be repeated without limit. Test:
     `support/tests/Feature/Http/LivewireLockedPropertyTest.php`.
+    *Widened 2026-12-13 (DEKAERP-2P, user: "not us, a probe"):*
+    `MissingFileUploadsTraitException` is handled the same way: an upload
+    call sent to a component that takes no files (Filament's notifications
+    pop-up) is answered 400 and not reported. If a real screen ever routes
+    an upload to the wrong component, fix that screen; do not widen this.
+    Same test file.
 
 • Platform invoices, 2026-11-09 (`docs/completed/saas-administration-billing-audit-plan.md`,
   SAAS-10 handoff):

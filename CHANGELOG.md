@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.11 — 2026-12-13
+
+### Fixes
+
+- [Security] **Unusual requests to the notifications pop-up are refused.** Nothing changes for people using DEKA.
+
 # CHANGELOG — v1.21.10 — 2026-12-13
 
 ### Improvements
