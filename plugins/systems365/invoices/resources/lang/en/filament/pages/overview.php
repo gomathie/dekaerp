@@ -89,6 +89,12 @@ return [
     'board' => [
         'updated'       => 'Updated :time',
         'figures'       => 'Headline figures',
+        'charts' => [
+            'heading'   => 'Six months',
+            'sales'     => 'Sales over time',
+            'purchases' => 'Purchases over time',
+            'total'     => ':amount in the last 6 months',
+        ],
         'orders'        => 'Sales',
         'conversion'    => 'Quote → order',
         'by-supplier'   => 'Spend by supplier',

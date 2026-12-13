@@ -2668,6 +2668,16 @@ log named):
     to reconcile" does (2026-12-13, user). Opt in per item; do not split
     every card. Test: `OverviewTest` "gives a module card item its own figure
     card ...".
+    *Widened 2026-12-13 (user: "build the area charts", "mock up approved"):*
+    a group tab draws a charts row, one six-month area chart per module
+    that offers one (`chart` closure on its panel or DashboardCardRegistry
+    card). The months come only from `Support\Filament\DashboardTrend`; each
+    module computes a month with its own existing rule (invoiced revenue,
+    confirmed spend, done transfers, delivered shipments, posted bank and
+    cash movement). Keep `chart` a closure: the All tab must not run it.
+    Logistics charts deliveries, not the on-time share (a month without
+    promised dates would read 0%). Tests: `OverviewTest` "draws a module's
+    six-month area chart ...", support `DashboardTrendTest`.
 
 • An empty chart links to a create page only if its route exists,
   2026-12-13 (Sentry DEKAERP-2R, v1.21.9): `DashboardChartWidget` asks

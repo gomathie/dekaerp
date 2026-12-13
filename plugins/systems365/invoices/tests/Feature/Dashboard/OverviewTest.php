@@ -840,6 +840,52 @@ it('gives a module card item its own figure card on a group tab when it asks for
 });
 
 /**
+ * DB-10 charts row (approved mockup, user 2026-12-13: "build the area
+ * charts"): a module that offers a six-month chart gets an area chart on its
+ * group tab, and its first figure a sparkline of the same months. The All
+ * tab draws no chart, so it must not run the module's chart queries.
+ */
+it('draws a module\'s six-month area chart on its group tab and never computes it on All', function () {
+    CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
+
+    $computed = 0;
+
+    OverviewRegistry::register('test-ops', fn (): string => 'Depot', [], fn (): array => [], fn (): bool => true, sort: 99);
+    DashboardCardRegistry::card('test-ops', fn (): bool => true, function () use (&$computed): array {
+        return [
+            'label' => 'Depot',
+            'url'   => null,
+            'items' => [['label' => 'Transfers today', 'value' => '6']],
+            'chart' => function () use (&$computed): array {
+                $computed++;
+
+                return ['title' => 'Transfers done', 'summary' => '42 transfers done in 6 months', 'labels' => ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], 'values' => [4, 6, 5, 9, 8, 10]];
+            },
+        ];
+    });
+
+    try {
+        FilamentHelper::bootAdminPanel();
+
+        Livewire\Livewire::test(OverviewBoard::class, ['pageFilters' => ['sections' => []]])->assertOk();
+
+        expect($computed)->toBe(0);
+
+        Livewire\Livewire::test(OverviewBoard::class, ['pageFilters' => ['sections' => ['test-ops']]])
+            ->assertOk()
+            ->assertSee('class="ovg-chart"', false)
+            ->assertSeeText('Transfers done')
+            ->assertSeeText('42 transfers done in 6 months')
+            ->assertSee('aria-label="Transfers done: Jul 4, Aug 6, Sep 5, Oct 9, Nov 8, Dec 10"', false)
+            ->assertSee('class="ovg-spark"', false);
+
+        expect($computed)->toBe(1);
+    } finally {
+        DashboardCardRegistry::forget('test-ops');
+    }
+});
+
+/**
  * A tab whose sections have neither a board panel nor a module card has
  * nothing to summarise, so it keeps "At a glance" and its widgets.
  */

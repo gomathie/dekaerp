@@ -11,4 +11,6 @@ return [
     'drafts-hint'       => 'Entries not yet posted',
     'attention'         => '{1} :count bank line to reconcile|[2,*] :count bank lines to reconcile',
     'reconcile'         => 'Reconcile bank',
+    'chart-title' => 'Money in and out',
+    'chart-total' => 'Net :amount in the last 6 months',
 ];

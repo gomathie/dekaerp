@@ -14,6 +14,7 @@ use Systems365\Purchase\Filament\Admin\Widgets\Concerns\HasPurchaseDashboardFilt
 use Systems365\Purchase\Models\PurchaseOrder;
 use Systems365\Support\Filament\Concerns\BuildsDashboardStats;
 use Systems365\Support\Filament\DashboardCurrency;
+use Systems365\Support\Filament\DashboardTrend;
 
 /**
  * The Purchases card in the Overview's "At a glance" row (user, 2026-11-11).
@@ -291,6 +292,13 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
                     'viz'   => null,
                 ],
             ],
+            // The group tab's six-month area chart (DB-10 charts row), from
+            // the same confirmed-spend rule as the figure above.
+            'chart' => fn (): ?array => DashboardTrend::chart(
+                __('invoices::filament/pages/overview.board.charts.purchases'),
+                fn (Carbon $start, Carbon $end): float => $this->companySpend($this->confirmedPurchaseOrders($start, $end)),
+                fn (float $total): string              => __('invoices::filament/pages/overview.board.charts.total', ['amount' => DashboardCurrency::displayMoney($total, $filters)]),
+            ),
             'breakdown' => [
                 'label' => __('invoices::filament/pages/overview.board.by-supplier'),
                 'items' => $breakdown,

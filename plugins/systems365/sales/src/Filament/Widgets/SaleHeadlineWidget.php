@@ -16,6 +16,7 @@ use Systems365\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
 use Systems365\Sale\Models\Order;
 use Systems365\Support\Filament\Concerns\BuildsDashboardStats;
 use Systems365\Support\Filament\DashboardCurrency;
+use Systems365\Support\Filament\DashboardTrend;
 
 /**
  * The Sales card in the Overview's "At a glance" row (user, 2026-11-11).
@@ -248,6 +249,13 @@ class SaleHeadlineWidget extends StatsOverviewWidget
                     'viz'   => ['type' => 'gauge', 'percent' => $conversion ?? 0],
                 ],
             ],
+            // The group tab's six-month area chart (DB-10 charts row), from
+            // the same invoiced-revenue rule as the figure above.
+            'chart'   => fn (): ?array => DashboardTrend::chart(
+                __($lang.'.charts.sales'),
+                fn (Carbon $start, Carbon $end): float => $this->revenueBetween($start, $end),
+                fn (float $total): string              => __($lang.'.charts.total', ['amount' => DashboardCurrency::displayMoney($total, $filters)]),
+            ),
         ];
     }
 

@@ -2,6 +2,7 @@
 
 use Livewire\Livewire;
 use Systems365\Inventory\Enums\OperationState;
+use Systems365\Inventory\Filament\OverviewCard;
 use Systems365\Inventory\Filament\Widgets\InventoryHeadlineWidget;
 use Systems365\Inventory\Filament\Widgets\OperationTypeOverviewWidget;
 use Systems365\Inventory\Models\Location;
@@ -271,4 +272,35 @@ it('keeps the operation cards for a company with a warehouse', function (): void
 
     Livewire::test(OperationTypeOverviewWidget::class)
         ->assertDontSee(__('inventories::filament/widgets/operation-type-overview-widget.empty.no-warehouse.heading'));
+});
+
+/**
+ * The Operations tab's six-month area chart for Inventory (DB-10 charts row,
+ * user 2026-12-13): transfers finished each month, by the date they were
+ * done. An open transfer and another company's transfer do not count.
+ */
+it('charts the company\'s finished transfers per month over six months', function (): void {
+    $warehouse = InventoryHelper::warehouse();
+    $product = InventoryHelper::product();
+    $other = Company::factory()->create();
+
+    $thisMonth = [InventoryHelper::delivery($warehouse, [[$product, 1]]), InventoryHelper::receipt($warehouse, [[$product, 2]])];
+    $lastMonth = InventoryHelper::delivery($warehouse, [[$product, 3]]);
+    $open = InventoryHelper::delivery($warehouse, [[$product, 4]]);
+    $elsewhere = InventoryHelper::delivery($warehouse, [[$product, 5]]);
+
+    Operation::withoutGlobalScopes()->whereKey([...array_map(fn ($op) => $op->id, $thisMonth), $elsewhere->id])
+        ->update(['state' => OperationState::DONE, 'closed_at' => now()]);
+    Operation::withoutGlobalScopes()->whereKey($lastMonth->id)
+        ->update(['state' => OperationState::DONE, 'closed_at' => now()->startOfMonth()->subMonthsNoOverflow(1)->addDays(2)]);
+    Operation::withoutGlobalScopes()->whereKey($open->id)->update(['state' => OperationState::ASSIGNED, 'closed_at' => null]);
+    Operation::withoutGlobalScopes()->whereKey($elsewhere->id)->update(['company_id' => $other->id]);
+
+    $user = CompanyHelper::actingAsCompanyUser(InventoryHelper::company(), ['page_inventory_overview']);
+    $user->forceFill(['resource_permission' => PermissionType::GLOBAL])->saveQuietly();
+
+    $chart = (OverviewCard::data()['chart'])();
+
+    expect(array_slice($chart['values'], -2))->toBe([1.0, 2.0])
+        ->and($chart['title'])->toBe(__('inventories::filament/overview-card.chart-title'));
 });

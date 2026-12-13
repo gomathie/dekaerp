@@ -28,7 +28,11 @@ class DashboardCardRegistry
 
     /**
      * @param  Closure(): bool  $visible
-     * @param  Closure(): array{label: string, url: ?string, items: list<array{label: string, value: string, tone?: string}>, bar?: array{percent: float|int, tone: string, caption: string}}  $data
+     * A card may add `chart`, a closure returning DashboardTrend::chart():
+     * its group tab draws it as a six-month area chart, and the All tab,
+     * which draws none, never calls it.
+     *
+     * @param  Closure(): array{label: string, url: ?string, items: list<array{label: string, value: string, tone?: string, own_figure?: bool, url?: ?string}>, bar?: array{percent: float|int, tone: string, caption: string}, chart?: Closure(): ?array<string, mixed>}  $data
      */
     public static function card(string $key, Closure $visible, Closure $data, int $sort = 0): void
     {

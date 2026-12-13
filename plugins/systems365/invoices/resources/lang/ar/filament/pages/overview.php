@@ -89,6 +89,12 @@ return [
     'board' => [
         'updated'       => 'آخر تحديث :time',
         'figures'       => 'الأرقام الرئيسية',
+        'charts' => [
+            'heading'   => 'ستة أشهر',
+            'sales'     => 'المبيعات عبر الوقت',
+            'purchases' => 'المشتريات عبر الوقت',
+            'total'     => ':amount خلال آخر 6 أشهر',
+        ],
         'orders'        => 'المبيعات',
         'conversion'    => 'عرض سعر ← طلب',
         'by-supplier'   => 'الإنفاق حسب المورد',
