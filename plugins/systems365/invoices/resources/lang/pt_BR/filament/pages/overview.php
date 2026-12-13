@@ -81,8 +81,14 @@ return [
         'open'    => 'Abrir',
     ],
 
+    'more' => [
+        'show' => 'Ver todos os gráficos e listas (:count)',
+        'hide' => 'Ver menos',
+    ],
+
     'board' => [
         'updated'       => 'Atualizado às :time',
+        'figures'       => 'Números principais',
         'orders'        => 'Vendas',
         'conversion'    => 'Cotação → pedido',
         'by-supplier'   => 'Gastos por fornecedor',

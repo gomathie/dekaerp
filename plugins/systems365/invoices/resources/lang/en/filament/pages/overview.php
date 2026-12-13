@@ -81,8 +81,14 @@ return [
         'open'    => 'Open',
     ],
 
+    'more' => [
+        'show' => 'Show every chart and list (:count)',
+        'hide' => 'Show fewer',
+    ],
+
     'board' => [
         'updated'       => 'Updated :time',
+        'figures'       => 'Headline figures',
         'orders'        => 'Sales',
         'conversion'    => 'Quote → order',
         'by-supplier'   => 'Spend by supplier',

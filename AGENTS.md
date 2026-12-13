@@ -2648,6 +2648,24 @@ log named):
     may see. Do not go back to one tab per module, and do not give a group
     a list of modules in Invoices. Tests: `OverviewTest` "makes one tab per
     group ...", "opens the group of an old section link".
+  - *Refined 2026-12-13 (v1.21.9, user: "the dashboard design in
+    production is different from the approved artifact", "all decisions
+    are yours"):* a group tab with summary figures (`Overview::summarises()`)
+    opens on `OverviewBoard` alone, in its group layout (attention chips,
+    figure cards, money in and out beside Invoices & bills). Its modules'
+    own widgets render only after "Show every chart and list"
+    (`Overview::$showAll`). Do not go back to the board followed by every
+    widget. Tests: `OverviewTest` "opens a group tab on its board alone ...",
+    "keeps at a glance and the widgets on a tab with nothing to summarise".
+
+• An empty chart links to a create page only if its route exists,
+  2026-12-13 (Sentry DEKAERP-2R, v1.21.9): `DashboardChartWidget` asks
+  `Route::has(<resource>::getRouteBaseName().'.create')` before
+  `getUrl('create')`. Applicants have no create page, and the Overview's
+  Operations tab answered 500. `canCreate()` is a permission, not a page.
+  Do not fake missing routes in a test (`resolveMissingNamedRoutesUsing`):
+  that is how this passed. Test: recruitments `DashboardWidgetTest`
+  "renders an empty applicant chart without a link ...".
 
 • Printed documents share one layout and logo, 2026-12-03 (user, "logos
   like Zoho"): invoices, quotations, purchase orders, RFQs and purchase

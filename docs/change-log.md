@@ -1,5 +1,51 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-13, Operations tab 500 (DEKAERP-2R) and group tabs as approved (hotfix v1.21.9)
+
+- **Why (fix):** Sentry DEKAERP-2R, found by the post-release browser check
+  of v1.21.8: opening Overview › Operations answered 500 with "Route
+  [filament.admin.recruitments.applications.resources.applicants.create]
+  not defined". `DashboardChartWidget::withEmptyChartAction()` built the
+  "Add an applicant" link whenever the user could create applicants, but
+  the Applicants resource has no create page. The U13 test faked every
+  missing route as `#` (`URL::resolveMissingNamedRoutesUsing`), so it
+  passed. Before DB-10 the Recruitment tab was rarely opened.
+- **Why (design):** user, same day: "the dashboard design in production is
+  different from the approved artifact", then "refine the dashboard", "all
+  decisions are yours". v1.21.8 shipped the grouping but rendered the All
+  board followed by every module widget (20+ on Sales & purchases, many
+  still "Loading…"), and the old narrow tabs.
+- **How:** the chart asks `Route::has(<resource>::getRouteBaseName().'.create')`
+  before `canCreate()` and `getUrl('create')` (one place, every chart). A
+  group tab with summary figures (`Overview::summarises()`: a board panel or
+  a `DashboardCardRegistry` card for one of its sections) returns only
+  `OverviewBoard`; its widgets come with "Show every chart and list"
+  (`Overview::$showAll`, `toggleAll()`, reset by `selectGroup()`), and are
+  not rendered or queried before. `OverviewBoard` gains a group layout
+  (`overview-board-group.blade.php`): attention chips, one card per figure
+  (`groupFigures()`: the group's panel metrics, then each module card's first
+  item with the rest as its note and its bar as progress), then money in and
+  out beside Invoices & bills (now one partial, `overview-board-invoices`,
+  shared with All). Tabs are a full-width bar of wide buttons naming their
+  modules with a colour dot (`OverviewBoard::MODULE_COLOURS`). A tab with
+  nothing to summarise keeps "At a glance" and its widgets. All is unchanged.
+  New texts `overview.more.*`, `overview.board.figures` in seven languages.
+- **Benefit:** the Operations tab opens; no chart can 500 a dashboard for a
+  missing create page; the group tabs match the approved mockup and open
+  with 1-2 Livewire components instead of 20+.
+- **Trade-off / risk:** the modules' detailed charts and lists are one click
+  further on a group tab. Sparklines show only where a module already
+  computes a series (Sales, Purchases); module cards show a progress bar or
+  nothing. The mockup's area charts per module were not built.
+- **Verification actually run:** Sail PostgreSQL. `php -l` on the changed
+  PHP files and seven locale files, Pint clean. Invoices
+  `Dashboard/OverviewTest` 29 passed (145 assertions, wp2g), two new tests
+  included. Recruitments `DashboardWidgetTest` (inverted test), projects
+  `TaskByStageChartTest`, sales `EmptyChartActionTest`: 9 passed (25
+  assertions, wp2k). Browser check after deploy recorded in the handoff.
+  Versions: app 1.21.9, support 1.29.7, invoices 1.27.1.
+- **Rollback:** revert the commit; v1.21.8 behaviour returns (with the 500).
+
 ## 2026-12-13, Overview grouped into three tabs, DB-10 (hotfix v1.21.8)
 
 - **Why:** user, 2026-12-13: "on the main dashboard apart from the All

@@ -65,6 +65,12 @@ class DashboardCardRegistry
         return $result;
     }
 
+    /** Whether a module registered a card under this key (visibility not asked). */
+    public static function has(string $key): bool
+    {
+        return array_key_exists($key, static::$cards);
+    }
+
     public static function forget(string $key): void
     {
         unset(static::$cards[$key]);

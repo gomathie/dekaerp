@@ -10,6 +10,16 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.9 — 2026-12-13
+
+### Fixes
+
+- **The Operations tab on the Overview opens again.** It showed an error for companies with Recruitment and no applicants yet.
+
+### Improvements
+
+- **The Overview tabs now look like the approved design.** Each tab is a wide button naming its modules. A tab opens on its summary: what needs attention as chips, one card per key figure with its trend, then money in and out beside Invoices & bills. The rest of the tab's charts and lists are one click away under "Show every chart and list", so the page opens faster.
+
 # CHANGELOG — v1.21.8 — 2026-12-13
 
 ### Improvements

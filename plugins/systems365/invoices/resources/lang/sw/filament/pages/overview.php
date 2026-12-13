@@ -81,8 +81,14 @@ return [
         'open'    => 'Fungua',
     ],
 
+    'more' => [
+        'show' => 'Onyesha chati na orodha zote (:count)',
+        'hide' => 'Onyesha chache',
+    ],
+
     'board' => [
         'updated'       => 'Imesasishwa :time',
+        'figures'       => 'Takwimu kuu',
         'orders'        => 'Mauzo',
         'conversion'    => 'Nukuu → oda',
         'by-supplier'   => 'Matumizi kwa msambazaji',
