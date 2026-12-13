@@ -11,4 +11,6 @@ return [
     'drafts-hint'       => 'Lançamentos ainda não lançados',
     'attention'         => '{1} :count linha bancária a conciliar|[2,*] :count linhas bancárias a conciliar',
     'reconcile'         => 'Conciliar banco',
+    'chart-title' => 'Entradas e saídas de dinheiro',
+    'chart-total' => 'Líquido :amount nos últimos 6 meses',
 ];

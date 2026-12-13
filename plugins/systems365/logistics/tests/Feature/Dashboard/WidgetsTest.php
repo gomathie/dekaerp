@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Systems365\Fleet\Models\Driver;
 use Systems365\Fleet\Models\Vehicle;
+use Systems365\Invoice\Filament\Pages\Overview;
 use Systems365\Logistics\Enums\ShipmentState;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Filament\OverviewCard;
@@ -161,6 +162,31 @@ it('agrees with the overview card on shipments on the road and failed', function
         ->and($card['Failed deliveries'])->toBe($figures['Failed delivery']);
 });
 
+/**
+ * The Operations tab's six-month area chart for Logistics (DB-10 charts
+ * row, user 2026-12-13): shipments delivered each month, this company's
+ * only. Deliveries rather than the on-time share, so a month without
+ * promised dates is not drawn as 0% on time.
+ */
+it('charts this company\'s deliveries per month over six months', function () {
+    $company = LogisticsHelper::enable(LogisticsHelper::company());
+    $other = LogisticsHelper::enable(LogisticsHelper::company());
+
+    shipmentInState($company, ShipmentState::DELIVERED, ['actual_delivery_at' => now()]);
+    shipmentInState($company, ShipmentState::DELIVERED, ['actual_delivery_at' => now()]);
+    shipmentInState($company, ShipmentState::DELIVERED, ['actual_delivery_at' => now()->startOfMonth()->subMonthsNoOverflow(1)->addDays(2)]);
+    shipmentInState($company, ShipmentState::IN_TRANSIT);
+    shipmentInState($other, ShipmentState::DELIVERED, ['actual_delivery_at' => now()]);
+
+    CompanyHelper::actingAsCompanyUser($company, ['view_any_logistics_shipment']);
+
+    $chart = (OverviewCard::data()['chart'])();
+
+    expect($chart['values'])->toBe([0.0, 0.0, 0.0, 0.0, 1.0, 2.0])
+        ->and($chart['title'])->toBe('Deliveries')
+        ->and($chart['summary'])->toBe('3 deliveries in 6 months');
+});
+
 it('treats an archived vehicle or an expired licence as unavailable', function () {
     $company = LogisticsHelper::enable(LogisticsHelper::company());
 
@@ -293,7 +319,19 @@ it('opens the Logistics dashboard for a permitted user of an enabled company', f
 
     expect(LogisticsDashboard::canAccess())->toBeTrue();
 
-    Livewire::test(LogisticsDashboard::class)->assertOk();
+    /*
+     * When the Invoices Overview is registered (it is whenever this file runs
+     * beside the invoices tests), the dashboard sends the user to its
+     * Logistics tab by design; on its own it renders. Asserting only 200
+     * made the test depend on run order.
+     */
+    $page = Livewire::test(LogisticsDashboard::class);
+
+    if (Overview::isAvailable()) {
+        $page->assertRedirect(Overview::getUrl(['section' => 'logistics']));
+    } else {
+        $page->assertOk();
+    }
 });
 
 it('forbids the Logistics dashboard without its page permission', function () {

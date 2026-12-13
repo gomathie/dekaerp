@@ -11,4 +11,6 @@ return [
     'drafts-hint'       => 'Asientos aún no contabilizados',
     'attention'         => '{1} :count línea bancaria por conciliar|[2,*] :count líneas bancarias por conciliar',
     'reconcile'         => 'Conciliar banco',
+    'chart-title' => 'Entradas y salidas de dinero',
+    'chart-total' => 'Neto :amount en los últimos 6 meses',
 ];

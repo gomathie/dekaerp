@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.12 — 2026-12-13
+
+### Improvements
+
+- **Overview tabs show six months at a glance.** Sales & purchases, Operations and Accounting each have area charts of the last six months: sales, purchases, transfers done, deliveries, and money in and out.
+
 # CHANGELOG — v1.21.11 — 2026-12-13
 
 ### Fixes

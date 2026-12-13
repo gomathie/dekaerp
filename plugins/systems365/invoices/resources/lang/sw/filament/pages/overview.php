@@ -89,6 +89,12 @@ return [
     'board' => [
         'updated'       => 'Imesasishwa :time',
         'figures'       => 'Takwimu kuu',
+        'charts' => [
+            'heading'   => 'Miezi sita',
+            'sales'     => 'Mauzo kwa muda',
+            'purchases' => 'Manunuzi kwa muda',
+            'total'     => ':amount katika miezi 6 iliyopita',
+        ],
         'orders'        => 'Mauzo',
         'conversion'    => 'Nukuu → oda',
         'by-supplier'   => 'Matumizi kwa msambazaji',

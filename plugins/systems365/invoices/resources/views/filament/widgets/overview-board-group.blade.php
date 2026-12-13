@@ -35,6 +35,15 @@
     .ovg-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
     .ovg-progress { height: 0.375rem; border-radius: 9999px; overflow: hidden; background: var(--ovb-soft); }
     .ovg-progress span { display: block; height: 100%; border-radius: 9999px; background: var(--ovg-bar); }
+    .ovg-charts { display: grid; gap: 0.875rem; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); }
+    @media (max-width: 640px) { .ovg-charts { grid-template-columns: minmax(0, 1fr); } }
+    .ovg-chart { display: flex; flex-direction: column; gap: 0.875rem; min-width: 0; padding: 1.25rem 1.375rem; border: 1px solid var(--ovb-line); border-radius: 1rem; background: var(--ovb-surface); }
+    .ovg-chart__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+    .ovg-chart__title { display: block; font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.01em; }
+    .ovg-chart__sub { display: block; margin-top: 0.125rem; font-size: 0.8125rem; color: var(--ovb-muted); font-variant-numeric: tabular-nums; }
+    .ovg-chart svg { display: block; width: 100%; height: 9rem; }
+    .ovg-chart__grid { stroke: var(--ovb-line); stroke-width: 1; }
+    .ovg-chart__axis { display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--ovb-muted); }
     .ovg-row { display: grid; gap: 0.875rem; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
     .ovg-row--single { grid-template-columns: minmax(0, 1fr); }
     .ovg-row > * { grid-column: auto / span 1 !important; min-width: 0; }
@@ -44,6 +53,25 @@
 
 @php
     $invoices = $panels['invoices'] ?? null;
+    // Six months as an area: x across 400 units, values between 10 and 140
+    // of 150, and the fill closed on the zero line, so a month below zero
+    // (net money out) reads below it rather than as a small month.
+    $areaChart = function (array $values): array {
+        $count = count($values);
+        $low = min(0.0, min($values));
+        $high = max(0.0, max($values));
+        $span = ($high - $low) ?: 1.0;
+        $y = fn (float $value): float => round(140 - (($value - $low) / $span) * 130, 1);
+        $points = [];
+
+        foreach (array_values($values) as $index => $value) {
+            $points[] = round($index * 400 / max(1, $count - 1), 1).','.$y((float) $value);
+        }
+
+        $zero = $y(0.0);
+
+        return ['line' => implode(' ', $points), 'area' => 'M0,'.$zero.' L'.implode(' L', $points).' L400,'.$zero.' Z'];
+    };
     $tones = ['danger' => ['#dc2626', '#b91c1c'], 'warning' => ['#d97706', '#b45309'], 'info' => ['#0284c7', '#0369a1'], 'success' => ['#16a34a', '#15803d']];
 @endphp
 
@@ -108,6 +136,39 @@
                                 </svg>
                             </div>
                         @endif
+                    </div>
+                </article>
+            @endforeach
+        </section>
+    @endif
+
+    @if ($charts !== [])
+        <section class="ovg-charts" aria-label="{{ __('invoices::filament/pages/overview.board.charts.heading') }}">
+            @foreach ($charts as $chart)
+                @php($shape = $areaChart($chart['values']))
+                <article class="ovg-chart">
+                    <div class="ovg-chart__head">
+                        <div>
+                            <span class="ovg-chart__title">{{ $chart['title'] }}</span>
+                            <span class="ovg-chart__sub">{{ $chart['summary'] }}</span>
+                        </div>
+                        @if ($chart['url'])
+                            <a class="ovg-mod" href="{{ $chart['url'] }}" wire:navigate style="--ovg-dot: {{ $chart['colour'] }}"><i aria-hidden="true"></i>{{ $chart['module'] }}</a>
+                        @else
+                            <span class="ovg-mod" style="--ovg-dot: {{ $chart['colour'] }}"><i aria-hidden="true"></i>{{ $chart['module'] }}</span>
+                        @endif
+                    </div>
+                    <svg role="img" aria-label="{{ $chart['title'] }}: {{ collect($chart['labels'])->zip($chart['values'])->map(fn ($pair): string => $pair[0].' '.number_format($pair[1]))->implode(', ') }}" viewBox="0 0 400 150" preserveAspectRatio="none">
+                        <line class="ovg-chart__grid" x1="0" y1="37" x2="400" y2="37" vector-effect="non-scaling-stroke" />
+                        <line class="ovg-chart__grid" x1="0" y1="75" x2="400" y2="75" vector-effect="non-scaling-stroke" />
+                        <line class="ovg-chart__grid" x1="0" y1="112" x2="400" y2="112" vector-effect="non-scaling-stroke" />
+                        <path d="{{ $shape['area'] }}" fill="{{ $chart['colour'] }}" fill-opacity="0.12" />
+                        <polyline points="{{ $shape['line'] }}" fill="none" stroke="{{ $chart['colour'] }}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                    </svg>
+                    <div class="ovg-chart__axis" aria-hidden="true">
+                        @foreach ($chart['labels'] as $label)
+                            <span>{{ $label }}</span>
+                        @endforeach
                     </div>
                 </article>
             @endforeach

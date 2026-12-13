@@ -2,9 +2,11 @@
 
 namespace Systems365\Logistics\Filament;
 
+use Illuminate\Support\Carbon;
 use Systems365\Logistics\Enums\ShipmentState;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource;
 use Systems365\Logistics\Models\Shipment;
+use Systems365\Support\Filament\DashboardTrend;
 
 /**
  * The Logistics card on the Overview's All tab (mockup approved by the
@@ -58,6 +60,17 @@ class OverviewCard
                 'tone'    => $percent >= 90 ? 'success' : 'warning',
                 'caption' => __($lang.'.on-time', ['percent' => $percent]),
             ] : null,
+            // The Operations tab's six-month area chart (DB-10 charts row):
+            // shipments delivered each month. Not the on-time share the
+            // mockup drew: a month with no promised dates would plot as 0%.
+            'chart' => fn (): ?array => DashboardTrend::chart(
+                __($lang.'.chart-title'),
+                fn (Carbon $start, Carbon $end): int => Shipment::query()
+                    ->where('state', ShipmentState::DELIVERED->value)
+                    ->whereBetween('actual_delivery_at', [$start, $end])
+                    ->count(),
+                fn (float $total): string => trans_choice($lang.'.chart-total', (int) $total, ['count' => number_format($total)]),
+            ),
         ];
     }
 }

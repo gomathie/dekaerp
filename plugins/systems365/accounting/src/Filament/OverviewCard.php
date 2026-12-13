@@ -2,6 +2,8 @@
 
 namespace Systems365\Accounting\Filament;
 
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Systems365\Account\Enums\AccountType;
 use Systems365\Account\Enums\MoveState;
@@ -13,6 +15,7 @@ use Systems365\Accounting\Filament\Clusters\Accounting\Resources\JournalEntryRes
 use Systems365\Accounting\Filament\Clusters\Reporting\Pages\CashFlow;
 use Systems365\Accounting\Filament\Pages\Overview;
 use Systems365\Accounting\Support\CompanyRateMap;
+use Systems365\Support\Filament\DashboardTrend;
 use Systems365\Support\Services\CompanyContext;
 
 /**
@@ -40,23 +43,10 @@ class OverviewCard
         $companyIds = app(CompanyContext::class)->activeIds();
         $rateMap = CompanyRateMap::make();
 
-        // Raw ledger join, so the companies are filtered here explicitly;
-        // CompanyScope would also count lines with no company.
-        $cash = (float) DB::table('accounts_account_move_lines')
-            ->join('accounts_account_moves', 'accounts_account_moves.id', '=', 'accounts_account_move_lines.move_id')
-            ->join('accounts_accounts', 'accounts_accounts.id', '=', 'accounts_account_move_lines.account_id')
-            ->where('accounts_account_moves.state', MoveState::POSTED)
-            ->where('accounts_accounts.account_type', AccountType::ASSET_CASH)
-            ->whereIn('accounts_account_moves.company_id', $rateMap->companyIds())
-            ->value(DB::raw('COALESCE(SUM('.$rateMap->weight('accounts_account_move_lines.balance').'), 0)'));
+        $cash = static::cashMovement($rateMap);
 
-        $cashAccounts = DB::table('accounts_account_move_lines')
-            ->join('accounts_account_moves', 'accounts_account_moves.id', '=', 'accounts_account_move_lines.move_id')
-            ->join('accounts_accounts', 'accounts_accounts.id', '=', 'accounts_account_move_lines.account_id')
+        $cashAccounts = static::cashLines($rateMap)
             ->leftJoin('currencies', 'currencies.id', '=', DB::raw('COALESCE(accounts_account_move_lines.currency_id, accounts_accounts.currency_id, accounts_account_move_lines.company_currency_id)'))
-            ->where('accounts_account_moves.state', MoveState::POSTED)
-            ->where('accounts_accounts.account_type', AccountType::ASSET_CASH)
-            ->whereIn('accounts_account_moves.company_id', $rateMap->companyIds())
             ->groupBy('accounts_accounts.id', 'accounts_accounts.name', 'currencies.name')
             ->selectRaw('accounts_accounts.name as account, currencies.name as currency, COALESCE(SUM(accounts_account_move_lines.amount_currency), 0) as amount, COALESCE(SUM('.$rateMap->weight('accounts_account_move_lines.balance').'), 0) as company_amount')
             ->orderBy('accounts_accounts.name')
@@ -81,6 +71,32 @@ class OverviewCard
                 ->where('state', MoveState::DRAFT)
                 ->count(),
         ];
+    }
+
+    /**
+     * Posted movement on the companies' bank and cash accounts, in company
+     * currency: the balance when no dates are given, one month's net money
+     * in and out with them. One query shape for the card and its chart.
+     */
+    protected static function cashMovement(CompanyRateMap $rateMap, ?Carbon $start = null, ?Carbon $end = null): float
+    {
+        return (float) static::cashLines($rateMap)
+            ->when($start !== null && $end !== null, fn (Builder $query): Builder => $query->whereBetween('accounts_account_moves.date', [$start->toDateString(), $end->toDateString()]))
+            ->value(DB::raw('COALESCE(SUM('.$rateMap->weight('accounts_account_move_lines.balance').'), 0)'));
+    }
+
+    /**
+     * Raw ledger join, so the companies are filtered here explicitly;
+     * CompanyScope would also count lines with no company.
+     */
+    protected static function cashLines(CompanyRateMap $rateMap): Builder
+    {
+        return DB::table('accounts_account_move_lines')
+            ->join('accounts_account_moves', 'accounts_account_moves.id', '=', 'accounts_account_move_lines.move_id')
+            ->join('accounts_accounts', 'accounts_accounts.id', '=', 'accounts_account_move_lines.account_id')
+            ->where('accounts_account_moves.state', MoveState::POSTED)
+            ->where('accounts_accounts.account_type', AccountType::ASSET_CASH)
+            ->whereIn('accounts_account_moves.company_id', $rateMap->companyIds());
     }
 
     /**
@@ -118,7 +134,26 @@ class OverviewCard
                 ['label' => __($lang.'.drafts'), 'value' => number_format($figures['drafts'])],
             ],
             'bar' => null,
+            // The Accounting tab's six-month area chart (DB-10 charts row,
+            // "Money in and out" in the mockup): each month's net movement
+            // on bank and cash, from the same ledger rule as the card.
+            'chart' => fn (): ?array => static::moneyInAndOut(),
         ];
+    }
+
+    /**
+     * @return array{title: string, summary: string, labels: list<string>, values: list<float>}|null
+     */
+    protected static function moneyInAndOut(): ?array
+    {
+        $rateMap = CompanyRateMap::make();
+        $currency = current_company()?->currency?->name;
+
+        return DashboardTrend::chart(
+            __('accounting::filament/overview-card.chart-title'),
+            fn (Carbon $start, Carbon $end): float => static::cashMovement($rateMap, $start, $end),
+            fn (float $total): string              => __('accounting::filament/overview-card.chart-total', ['amount' => compact_money($total, $currency)]),
+        );
     }
 
     /**

@@ -3,11 +3,13 @@
 namespace Systems365\Inventory\Filament;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Systems365\Inventory\Enums\OperationState;
 use Systems365\Inventory\Enums\OperationType;
 use Systems365\Inventory\Filament\Clusters\Operations;
 use Systems365\Inventory\Filament\Pages\Overview;
 use Systems365\Inventory\Models\Operation;
+use Systems365\Support\Filament\DashboardTrend;
 
 /**
  * The Inventory card on the Overview's All tab (mockup approved by the
@@ -69,6 +71,16 @@ class OverviewCard
                 'tone'    => $percent >= 90 ? 'success' : 'warning',
                 'caption' => __($lang.'.on-schedule', ['percent' => $percent]),
             ] : null,
+            // The Operations tab's six-month area chart (DB-10 charts row):
+            // transfers finished each month, by the date they were done.
+            'chart' => fn (): ?array => DashboardTrend::chart(
+                __($lang.'.chart-title'),
+                fn (Carbon $start, Carbon $end): int => Operation::query()
+                    ->where('state', OperationState::DONE->value)
+                    ->whereBetween('closed_at', [$start, $end])
+                    ->count(),
+                fn (float $total): string => trans_choice($lang.'.chart-total', (int) $total, ['count' => number_format($total)]),
+            ),
         ];
     }
 }

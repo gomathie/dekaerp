@@ -89,6 +89,12 @@ return [
     'board' => [
         'updated'       => 'Mis à jour à :time',
         'figures'       => 'Chiffres clés',
+        'charts' => [
+            'heading'   => 'Six mois',
+            'sales'     => 'Ventes dans le temps',
+            'purchases' => 'Achats dans le temps',
+            'total'     => ':amount sur les 6 derniers mois',
+        ],
         'orders'        => 'Ventes',
         'conversion'    => 'Devis → commande',
         'by-supplier'   => 'Dépenses par fournisseur',

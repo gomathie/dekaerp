@@ -2,6 +2,7 @@
 
 namespace Systems365\Invoice\Filament\Widgets;
 
+use Closure;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\Widget;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
@@ -88,10 +89,19 @@ class OverviewBoard extends Widget
             }
         }
 
+        // A group tab reads its modules' cards once, for both the figure
+        // cards and the charts row; the All tab needs neither.
+        $cards = $chosen === [] ? [] : array_values(array_filter(
+            DashboardCardRegistry::visible($filters),
+            fn (array $card): bool => array_key_exists($card['key'], $sections),
+        ));
+        $charts = $chosen === [] ? [] : $this->groupCharts($panels, $cards);
+
         return [
             'layout'       => $chosen === [] ? 'all' : 'group',
             'panels'       => $panels,
-            'kpis'         => $chosen === [] ? [] : $this->groupFigures($sections, $panels, $filters),
+            'kpis'         => $chosen === [] ? [] : $this->groupFigures($panels, $cards, $charts),
+            'charts'       => array_values($charts),
             'attention'    => OverviewRegistry::attentionItems($chosen === [] ? null : array_keys($sections)),
             'showCashFlow' => array_key_exists('invoices', $sections) && OverviewCashFlowChart::canView(),
             'filters'      => $filters,
@@ -121,12 +131,12 @@ class OverviewBoard extends Widget
      * card, its first item as the figure and the rest as the note. Built only
      * from what each module already computes; nothing is counted twice.
      *
-     * @param  array<string, array<string, mixed>>  $sections
      * @param  array<string, array<string, mixed>>  $panels
-     * @param  array<string, mixed>  $filters
+     * @param  list<array<string, mixed>>  $cards  the group's module cards
+     * @param  array<string, array<string, mixed>>  $charts  from groupCharts(), by module
      * @return list<array{module: string, colour: string, label: string, value: string, url: ?string, trend: ?array<string, string>, note: ?string, tone: ?string, viz: ?array<string, mixed>}>
      */
-    protected function groupFigures(array $sections, array $panels, array $filters): array
+    protected function groupFigures(array $panels, array $cards, array $charts): array
     {
         $figures = [];
 
@@ -152,8 +162,8 @@ class OverviewBoard extends Widget
             }
         }
 
-        foreach (DashboardCardRegistry::visible($filters) as $card) {
-            if (! array_key_exists($card['key'], $sections) || ($card['items'] ?? []) === []) {
+        foreach ($cards as $card) {
+            if (($card['items'] ?? []) === []) {
                 continue;
             }
 
@@ -176,6 +186,14 @@ class OverviewBoard extends Widget
                 [$first, $rest] = [$items[0], array_slice($items, 1)];
                 $bar = $position === 0 ? ($card['bar'] ?? null) : null;
 
+                // A module's first figure without a bar shows its chart's
+                // months as a sparkline, as every figure in the mockup does.
+                $viz = match (true) {
+                    $bar !== null                                         => ['type' => 'progress', 'percent' => (float) $bar['percent'], 'tone' => (string) $bar['tone'], 'caption' => (string) $bar['caption']],
+                    $position === 0 && isset($charts[$card['key']])       => ['type' => 'line', 'values' => $charts[$card['key']]['values']],
+                    default                                               => null,
+                };
+
                 $figures[] = [
                     'module' => (string) $card['label'],
                     'colour' => self::MODULE_COLOURS[$card['key']] ?? '#94a3b8',
@@ -185,11 +203,68 @@ class OverviewBoard extends Widget
                     'trend'  => null,
                     'note'   => $rest === [] ? null : implode(' · ', array_map(fn (array $item): string => $item['label'].' '.$item['value'], $rest)),
                     'tone'   => $first['tone'] ?? null,
-                    'viz'    => $bar === null ? null : ['type' => 'progress', 'percent' => (float) $bar['percent'], 'tone' => (string) $bar['tone'], 'caption' => (string) $bar['caption']],
+                    'viz'    => $viz,
                 ];
             }
         }
 
         return $figures;
+    }
+
+    /**
+     * The group tab's charts row (DB-10, approved mockup; user 2026-12-13:
+     * "build the area charts"): one six-month area chart per module that
+     * offers one, Sales and Purchases first, then the module cards in their
+     * order. A module offers it as a closure (`chart`) so the All tab, which
+     * draws none, never runs its queries. A chart that fails is reported
+     * and left out; a module with nothing in six months has none.
+     *
+     * @param  array<string, array<string, mixed>>  $panels
+     * @param  list<array<string, mixed>>  $cards
+     * @return array<string, array{module: string, colour: string, url: ?string, title: string, summary: string, labels: list<string>, values: list<float>}>
+     */
+    protected function groupCharts(array $panels, array $cards): array
+    {
+        $sources = [];
+
+        foreach (['sales', 'purchases'] as $key) {
+            if (isset($panels[$key])) {
+                $sources[$key] = $panels[$key];
+            }
+        }
+
+        foreach ($cards as $card) {
+            $sources[$card['key']] ??= $card;
+        }
+
+        $charts = [];
+
+        foreach ($sources as $key => $source) {
+            if (! (($source['chart'] ?? null) instanceof Closure)) {
+                continue;
+            }
+
+            try {
+                $chart = ($source['chart'])();
+            } catch (Throwable $exception) {
+                report($exception);
+
+                continue;
+            }
+
+            if (is_array($chart) && count($chart['values'] ?? []) > 1) {
+                $charts[$key] = [
+                    'module'  => (string) $source['label'],
+                    'colour'  => self::MODULE_COLOURS[$key] ?? '#94a3b8',
+                    'url'     => $source['url'] ?? null,
+                    'title'   => (string) $chart['title'],
+                    'summary' => (string) $chart['summary'],
+                    'labels'  => array_map('strval', $chart['labels']),
+                    'values'  => array_map('floatval', $chart['values']),
+                ];
+            }
+        }
+
+        return $charts;
     }
 }

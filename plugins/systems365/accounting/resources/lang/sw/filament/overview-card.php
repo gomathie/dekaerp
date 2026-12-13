@@ -11,4 +11,6 @@ return [
     'drafts-hint'       => 'Maingizo ambayo bado hayajarekodiwa',
     'attention'         => '{1} Mstari :count wa benki wa kulinganisha|[2,*] Mistari :count ya benki ya kulinganisha',
     'reconcile'         => 'Linganisha benki',
+    'chart-title' => 'Pesa zinazoingia na kutoka',
+    'chart-total' => 'Jumla :amount katika miezi 6 iliyopita',
 ];

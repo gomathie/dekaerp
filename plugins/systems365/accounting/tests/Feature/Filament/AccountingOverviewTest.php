@@ -69,6 +69,46 @@ it('computes cash at bank, lines to reconcile and draft entries', function () {
         ->and(OverviewCard::attention()[0]['count'])->toBe($figures['to_reconcile']);
 });
 
+/**
+ * The Accounting tab's six-month area chart, "Money in and out" (DB-10
+ * charts row, user 2026-12-13): each month's net movement on bank and cash,
+ * from the same posted-ledger rule as Cash at bank. A draft entry and an
+ * entry outside the six months do not count.
+ */
+it('charts each month\'s net money in and out on bank and cash over six months', function () {
+    FilamentHelper::actingAs(['page_accounting_overview']);
+
+    $bank = AccountHelper::bankJournal();
+    $bankAccount = Account::query()->findOrFail($bank->default_account_id);
+    $equity = Account::factory()->create(['account_type' => AccountType::EQUITY]);
+
+    $valuesOf = fn (): array => (OverviewCard::data()['chart'])()['values'] ?? array_fill(0, 6, 0.0);
+    $before = $valuesOf();
+
+    $entry = function (string $date, float $in, float $out) use ($bank, $bankAccount, $equity): void {
+        $move = AccountHelper::journalEntry($bank, ['date' => $date]);
+        AccountHelper::entryLine($move, $bankAccount, $in, $out);
+        AccountHelper::entryLine($move, $equity, $out, $in);
+        AccountHelper::post($move);
+    };
+
+    $entry(now()->toDateString(), 500, 0);
+    $entry(now()->startOfMonth()->subMonthsNoOverflow(2)->addDays(3)->toDateString(), 0, 120);
+    $entry(now()->startOfMonth()->subMonthsNoOverflow(8)->toDateString(), 999, 0);
+
+    $draft = AccountHelper::journalEntry($bank);
+    AccountHelper::entryLine($draft, $bankAccount, 7000, 0);
+
+    $after = $valuesOf();
+    $chart = (OverviewCard::data()['chart'])();
+
+    expect(round($after[5] - $before[5], 2))->toBe(500.0)
+        ->and(round($after[3] - $before[3], 2))->toBe(-120.0)
+        ->and(round(array_sum($after) - array_sum($before), 2))->toBe(380.0)
+        ->and($chart['title'])->toBe('Money in and out')
+        ->and($chart['labels'])->toHaveCount(6);
+});
+
 it('shows the card and the section only to users who may open the accounting overview', function () {
     FilamentHelper::actingAs([]);
 

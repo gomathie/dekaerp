@@ -89,6 +89,12 @@ return [
     'board' => [
         'updated'       => 'Actualizado a las :time',
         'figures'       => 'Cifras principales',
+        'charts' => [
+            'heading'   => 'Seis meses',
+            'sales'     => 'Ventas en el tiempo',
+            'purchases' => 'Compras en el tiempo',
+            'total'     => ':amount en los últimos 6 meses',
+        ],
         'orders'        => 'Ventas',
         'conversion'    => 'Presupuesto → pedido',
         'by-supplier'   => 'Gasto por proveedor',

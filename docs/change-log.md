@@ -1,5 +1,47 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-13, Six-month area charts on the Overview group tabs (hotfix v1.21.12)
+
+- **Why:** user, 2026-12-13: "build the area charts on the module cards",
+  then "mock up approved, all decisions on you". The approved DB-10 mockup
+  (artifact "DEKA Overview tabs", `project/Main.dc.html`) has a charts
+  row of six-month area charts per group: Sales over time and Purchases
+  over time; Stock moves and Deliveries on time; Money in and out.
+  Production had none; the Accounting tab had no chart at all.
+- **How:** `Support\Filament\DashboardTrend` holds the one rule for the
+  months (this month to today and the five before, oldest first, never
+  following the period filter) and returns null when every month is 0.
+  Each module adds a `chart` closure: Sales (`revenueBetween`, the
+  invoiced-revenue rule), Purchases (`companySpend` of confirmed orders),
+  Inventory (transfers done by `closed_at`), Logistics (shipments
+  delivered by `actual_delivery_at`), Accounting (net posted movement on
+  bank and cash; the card's ledger join moved into `cashLines()`, used by
+  the card, its account list and the chart). `OverviewBoard::groupCharts()`
+  runs the closures only on a group tab, reports and skips a failing one,
+  and the group view draws each as an SVG area (fill closed on the zero
+  line, so a net-out month reads below it), with month labels and an
+  aria-label listing every value. A module card's first figure without a
+  bar shows the same months as a sparkline. Strings in 7 languages.
+- **Decisions (user delegated):** Logistics charts deliveries per month,
+  not the mockup's on-time share: a month without promised dates would
+  plot as 0%. Inventory charts transfers done (the mockup's "Stock
+  moves") from operations, the unit the module already counts. Projects
+  and Recruitment offer no chart, as in the mockup.
+- **Benefit:** each group tab shows the direction of the last six months
+  next to the chosen period's figures.
+- **Trade-off / risk:** up to 6 small queries per module on a group tab
+  (none on All); the board refreshes every 5 minutes at most.
+- **Verification:** `aureuserp_testing_wp2k`: DashboardTrendTest, invoices
+  OverviewTest, AccountingOverviewTest, logistics WidgetsTest,
+  InventoryHeadlineTest and sales SalesDashboardTest together, 84 passed,
+  1 failed. The failure was logistics "opens the Logistics dashboard",
+  which depends on run order: beside the invoices tests the Overview route
+  exists and the dashboard redirects to its Logistics tab by design. The
+  test now asserts the redirect when the Overview exists and 200 otherwise;
+  rerun with the Overview tests, 6 passed (19 assertions). `php -l` on 36
+  files, Pint clean.
+- **Rollback:** remove the `chart` keys; the board then draws no row.
+
 ## 2026-12-13, Upload probe on the notifications pop-up (DEKAERP-2P, hotfix v1.21.11)
 
 - **Why:** Sentry DEKAERP-2P, 2 events on 2026-12-07 12:16 UTC, 4 s apart,
