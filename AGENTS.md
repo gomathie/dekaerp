@@ -1538,6 +1538,26 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Filament 5.12 follow-ups, 2026-12-12 (UF-042, hotfix v1.21.7;
+  `docs/upstream-fix-adoption-plan.md`): no Livewire `dehydrate` hook may
+  pull or rewrite `filament.notifications` (upstream's
+  `filament.claimed_notifications` hook, removed from `AppServiceProvider`):
+  since 5.12 that key holds the notification mailbox address, and pulling it
+  lost every notification sent before a redirect. Do not re-apply it from an
+  upstream merge. Security's company `BranchesRelationManager` answers
+  `canViewForRecord()` with the company's own `view` policy: 5.12 checks it
+  when the embedded list mounts, and the inherited `viewAny` on support's
+  Company made every company page 403. Tests: sales `ConvertToInvoiceTest`
+  "only confirms when nothing can be invoiced yet", platform-billing
+  `CompaniesListTest` "opens a company on tabs ...".
+  A table layout's (`Stack`, `Split`) `visible()` closure must accept a
+  null record and answer true for it (`blank($record) || ...`): 5.12 runs
+  it once per table with no record. Typed or reading the record, it made
+  the Contacts, customers, vendors, Employees and Projects lists 500;
+  answering false drops the columns inside from search. Tests:
+  customer-messages `ContactsListTest` "opens the contacts list and still
+  searches the email inside a card"; the structure snapshot fixtures.
+
 • Companies list columns, 2026-12-10 (user-approved mockup;
   `docs/change-log.md`): Account, Plan, Users and Modules are contributed
   through `CompanySchemaRegistry::table('columns', ..., priority)` by the
@@ -2619,6 +2639,15 @@ log named):
     the other money dashboards".
   - Refresh every 5 minutes at most (user). Never Filament's 5-second
     default (Sentry DEKAERP-11). Test: `OverviewTest` polling test.
+  - *Widened 2026-12-13 (DB-10, user: "group sales and purchases to one
+    page, and also all under operations; Accounting stands on its own"):*
+    after All, the tabs are groups, not modules: Sales & purchases,
+    Operations, Accounting. Each module names its group in
+    `OverviewRegistry::register(group:)`; none names another, and one that
+    names none is Operations. A group shows only with a section the user
+    may see. Do not go back to one tab per module, and do not give a group
+    a list of modules in Invoices. Tests: `OverviewTest` "makes one tab per
+    group ...", "opens the group of an old section link".
 
 • Printed documents share one layout and logo, 2026-12-03 (user, "logos
   like Zoho"): invoices, quotations, purchase orders, RFQs and purchase
@@ -3529,7 +3558,9 @@ DONE RECENTLY (newest first; details in docs/change-log.md)
   (manifest + icons), responsive columns on the 13 widest tables, and an
   override of Filament's summary row
   (`resources/views/vendor/filament-tables/components/summary/row.blade.php`;
-  re-diff on every Filament upgrade).
+  re-diff on every Filament upgrade). *Superseded 2026-12-11 (UF-042):*
+  the summary-row override is removed; Filament 5.12 fixes the same bug, and
+  `InvoiceResourceTest` "hides summary cells ..." passes on its view.
 • 2026-09-14 — French added (27 language folders, `config/app.php` supported
   locales).
 • 2026-09-04 and earlier — v1.6.0 backport (sequences, tax formulas, security
@@ -3540,6 +3571,11 @@ REFERENCES
 
 • docs/agent-reminders.md — standing instructions and task log (read first).
 • docs/change-log.md — what changed and why, per session.
+• docs/voice.md — how the user likes things written and designed. Read it
+  before any screen text, mockup or document for him. Design rule (user,
+  2026-12-13): every mockup and visible screen aims for beauty, creativity
+  and clean design, drawing on current references (Dribbble and similar);
+  a correct but plain layout is not finished.
 • docs/ux-findings.md — running log of UI and ease-of-use improvements. User
   rule (2026-11-12): every test session or browser check records what could
   look better or be easier, judged by modern design standards, there.

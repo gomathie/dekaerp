@@ -10,6 +10,18 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.8 — 2026-12-13
+
+### Improvements
+
+- **Fewer tabs on the Overview.** After All, the Overview now has three tabs: Sales & purchases, Operations and Accounting. Each tab names the modules inside it and shows their figures together, so you can compare sales with purchases on one page. Sales & purchases opens with the quote-to-order meter and the Invoices & bills summary. Links to the old tabs open the new tab that holds them.
+
+# CHANGELOG — v1.21.7 — 2026-12-13
+
+### Fixes
+
+- [Security] **Security update of the software DEKA is built on.** The admin screens, forms and tables now run on newer, patched versions that close several reported security issues. Nothing changes in how you work.
+
 # CHANGELOG — v1.21.6 — 2026-12-11
 
 ### Fixes

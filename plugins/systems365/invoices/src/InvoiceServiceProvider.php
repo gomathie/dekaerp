@@ -104,6 +104,8 @@ class InvoiceServiceProvider extends PackageServiceProvider
             actions: fn (): array => InvoiceAttention::actions(),
             // DB-4 layout (approved mockup, 2026-11-23).
             columns: 6,
+            // DB-10 (user, 2026-12-13): Invoices sits with Sales and Purchases.
+            group: OverviewRegistry::GROUP_SALES_PURCHASES,
         );
 
         // The greeting's "today" line and quick actions come from the same

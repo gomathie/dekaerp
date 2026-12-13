@@ -3,7 +3,6 @@
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -438,8 +437,10 @@ it('adds trial days, switches an assigned company, and refuses the other company
     // Security's company page (the one production serves since 2026-11-11)
     // lists only a Multi-Company Admin's assigned companies, so another
     // company is not found rather than forbidden: its existence is not shown.
-    expect(fn () => Livewire::test(EditCompany::class, ['record' => $stranger->getRouteKey()]))
-        ->toThrow(ModelNotFoundException::class);
+    // Livewire 4.4 answers a record outside the page's query with a 404
+    // response instead of throwing; the refusal is the same.
+    Livewire::test(EditCompany::class, ['record' => $stranger->getRouteKey()])
+        ->assertNotFound();
 
     Livewire::test(EditCompany::class, ['record' => $company->getRouteKey()])
         ->callAction(billingCompanyAction('switchToCommercial'), data: ['price_id' => $priceId])

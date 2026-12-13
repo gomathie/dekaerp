@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
@@ -276,8 +275,10 @@ it('refuses to open a quotation owned by another company', function () {
         'update_sale_quotation',
     ]);
 
-    expect(fn () => Livewire::test(EditQuotation::class, ['record' => $quotation->id]))
-        ->toThrow(ModelNotFoundException::class);
+    // Livewire 4.4 answers a record outside the page's query with a 404
+    // response instead of throwing; the refusal is the same.
+    Livewire::test(EditQuotation::class, ['record' => $quotation->id])
+        ->assertNotFound();
 });
 
 /**

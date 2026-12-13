@@ -5,49 +5,69 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+# One job per suite, each with its own PostgreSQL. Suites share one test
+# database and each rebuilds it, so they must never run together on one
+# (AGENTS.md, "Test suites share one database"). DEKA runs PostgreSQL only:
+# the MySQL lane was removed on 2026-12-11 because production, local
+# development and every test use PostgreSQL, and it had never passed.
+# The database settings match phpunit.xml (Sail's pgsql service), so the
+# test bootstrap's reset of a "_testing" database applies here too.
 jobs:
   pest_tests:
-    runs-on: ${{ matrix.operating-systems }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
 
     strategy:
       fail-fast: false
       matrix:
-        operating-systems: [ubuntu-latest]
-        php-versions: ['8.4']
-        db: [mysql, pgsql]
-        include:
-          - db: mysql
-            db-label: MySQL
-            db-image: mysql:8.0
-            db-port: 3306
-            db-user: root
-            db-password: root
-            db-health: mysqladmin ping
-            php-db-ext: pdo_mysql
+        suite:
+          - AccountFeature
+          - AccountingFeature
+          - InvoiceFeature
+          - InventoryFeature
+          - SaleFeature
+          - PurchaseFeature
+          - ManufacturingFeature
+          - ProjectFeature
+          - RecruitmentFeature
+          - PartnerFeature
+          - ProductFeature
+          - SupportFeature
+          - TableViewsFeature
+          - TimeOffFeature
+          - TimesheetFeature
+          - MaintenanceFeature
+          - SecurityFeature
+          - FleetFeature
+          - LogisticsFeature
+          - AssistantFeature
+          - AttendanceFeature
+          - CustomerMessageFeature
+          - EmployeeFeature
+          - PluginManagerFeature
+          - ChatterFeature
+          - PlatformBillingFeature
 
-          - db: pgsql
-            db-label: PostgreSQL
-            db-image: postgres:17
-            db-port: 5432
-            db-user: postgres
-            db-password: postgres
-            db-health: pg_isready
-            php-db-ext: pdo_pgsql
-
-    name: PHP ${{ matrix.php-versions }} | ${{ matrix.db-label }} test on ${{ matrix.operating-systems }}
+    name: ${{ matrix.suite }}
 
     services:
       database:
-        image: ${{ matrix.db-image }}
+        image: postgres:17
         env:
-          MYSQL_ROOT_PASSWORD: ${{ matrix.db-password }}
-          MYSQL_DATABASE: aureuserp
-          POSTGRES_USER: ${{ matrix.db-user }}
-          POSTGRES_PASSWORD: ${{ matrix.db-password }}
-          POSTGRES_DB: aureuserp
+          POSTGRES_USER: sail
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: aureuserp_testing
         ports:
-          - ${{ matrix.db-port }}:${{ matrix.db-port }}
-        options: --health-cmd="${{ matrix.db-health }}" --health-interval=10s --health-timeout=5s --health-retries=5
+          - 5432:5432
+        options: --health-cmd="pg_isready -U sail" --health-interval=10s --health-timeout=5s --health-retries=5
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: aureuserp_testing
+      DB_USERNAME: sail
+      DB_PASSWORD: password
 
     steps:
       - name: Checkout
@@ -56,37 +76,25 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ matrix.php-versions }}
-          extensions: curl, fileinfo, gd, intl, mbstring, openssl, pdo, ${{ matrix.php-db-ext }}, tokenizer, zip
-          ini-values: error_reporting=E_ALL
+          php-version: '8.4'
+          extensions: curl, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_pgsql, tokenizer, zip
+          ini-values: error_reporting=E_ALL, memory_limit=2G
           tools: composer:v2
 
-      - name: Running Composer Install
-        run: composer install
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist
 
       - name: Setting Environment
         run: |
           cp .env.example .env
-          sed -i "s|^\(APP_ENV=\s*\).*$|\1testing|" .env
-          sed -i "s|^\(DB_CONNECTION=\s*\).*$|\1${{ matrix.db }}|" .env
-          sed -i "s|^#\?\s*DB_HOST=.*|DB_HOST=127.0.0.1|" .env
-          sed -i "s|^#\?\s*DB_PORT=.*|DB_PORT=${{ matrix.db-port }}|" .env
-          sed -i "s|^#\?\s*DB_DATABASE=.*|DB_DATABASE=aureuserp|" .env
-          sed -i "s|^#\?\s*DB_USERNAME=.*|DB_USERNAME=${{ matrix.db-user }}|" .env
-          sed -i "s|^#\?\s*DB_PASSWORD=.*|DB_PASSWORD=${{ matrix.db-password }}|" .env
-          echo "=== Final .env configuration ==="
-          cat .env
+          php artisan key:generate
 
-      - name: Generating Application Key
-        run: php artisan key:generate
-
-      - name: Running AureusERP Installer
-        run: |
-          php artisan erp:install \
-            --force \
-            --admin-name="Example" \
-            --admin-email="admin@example.com" \
-            --admin-password="admin123"
-
-      - name: Running Pest Test
-        run: vendor/bin/pest --colors=always
+      - name: Run ${{ matrix.suite }}
+        run: vendor/bin/pest --colors=always --testsuite=${{ matrix.suite }}

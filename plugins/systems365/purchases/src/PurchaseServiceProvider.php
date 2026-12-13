@@ -145,6 +145,8 @@ class PurchaseServiceProvider extends PackageServiceProvider
             actions: fn (): array => PurchaseHeadlineWidget::actions(),
             // DB-4 layout (approved mockup, 2026-11-23).
             columns: 6,
+            // DB-10 (user, 2026-12-13): one Overview tab with Sales.
+            group: OverviewRegistry::GROUP_SALES_PURCHASES,
         );
 
         Livewire::component('list-products', ListProducts::class);

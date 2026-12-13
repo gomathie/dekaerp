@@ -1,5 +1,6 @@
 <?php
 
+use Filament\Actions\Action;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
@@ -12,6 +13,9 @@ use Systems365\Inventory\Models\OrderPoint;
 use Systems365\Inventory\Models\Product;
 use Systems365\Inventory\Models\Warehouse;
 use Systems365\Inventory\Services\ProductStock;
+use Systems365\Inventory\Settings\OperationSettings;
+use Systems365\Inventory\Settings\TraceabilitySettings;
+use Systems365\Inventory\Settings\WarehouseSettings;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
 use Systems365\Product\Enums\ProductType;
@@ -115,7 +119,22 @@ it('sets stock from Update quantity through the same rule', function () {
 
     $product = InventoryHelper::product(['company_id' => $company->id]);
 
+    // The modal only exists while packages, locations and lots are off; with
+    // any of them on, the button links to the Quantities page instead.
+    // Filament 5.7 still ran the modal from a test when the link was set;
+    // 5.12 does not (UF-042), so the test now states the settings it needs.
+    foreach ([
+        [OperationSettings::class, 'enable_packages'],
+        [WarehouseSettings::class, 'enable_locations'],
+        [TraceabilitySettings::class, 'enable_lots_serial_numbers'],
+    ] as [$class, $switch]) {
+        $settings = app($class);
+        $settings->{$switch} = false;
+        $settings->save();
+    }
+
     Livewire::test(EditProduct::class, ['record' => $product->getKey()])
+        ->assertActionExists('updateQuantity', checkActionUsing: fn (Action $action): bool => blank($action->getUrl()))
         ->callAction('updateQuantity', data: ['quantity' => 9]);
 
     expect(InventoryHelper::onHand($product, $this->stock))->toBe(9.0);

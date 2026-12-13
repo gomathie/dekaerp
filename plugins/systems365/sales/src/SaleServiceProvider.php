@@ -152,6 +152,8 @@ class SaleServiceProvider extends PackageServiceProvider
             actions: fn (): array => SaleHeadlineWidget::actions(),
             // DB-4 layout (approved mockup, 2026-11-23).
             columns: 6,
+            // DB-10 (user, 2026-12-13): one Overview tab with Purchases.
+            group: OverviewRegistry::GROUP_SALES_PURCHASES,
         );
 
         // Done and cancelled both change an order's delivery status (plan 10).

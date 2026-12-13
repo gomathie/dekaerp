@@ -28,6 +28,9 @@ class OverviewBoard extends Widget
 {
     use InteractsWithPageFilters;
 
+    /** The sections that have a panel on the board. */
+    public const SECTIONS = ['sales', 'purchases', 'invoices'];
+
     protected string $view = 'invoices::filament.widgets.overview-board';
 
     protected static bool $isLazy = false;
@@ -46,12 +49,18 @@ class OverviewBoard extends Widget
      */
     protected function getViewData(): array
     {
-        $sections = OverviewRegistry::visible();
         $filters = $this->pageFilters ?? [];
+
+        // On a group tab (DB-10) the board leads the page with that group's
+        // panels and Needs attention items only; on All, every section.
+        $chosen = (array) ($filters['sections'] ?? []);
+        $sections = $chosen === []
+            ? OverviewRegistry::visible()
+            : array_intersect_key(OverviewRegistry::visible(), array_flip($chosen));
 
         $panels = [];
 
-        foreach (['sales', 'purchases', 'invoices'] as $key) {
+        foreach (self::SECTIONS as $key) {
             $class = $sections[$key]['headline'] ?? null;
 
             if ($class === null || ! method_exists($class, 'panel')) {
@@ -80,7 +89,7 @@ class OverviewBoard extends Widget
 
         return [
             'panels'       => $panels,
-            'attention'    => OverviewRegistry::attentionItems(),
+            'attention'    => OverviewRegistry::attentionItems($chosen === [] ? null : array_keys($sections)),
             'showCashFlow' => array_key_exists('invoices', $sections) && OverviewCashFlowChart::canView(),
             'filters'      => $filters,
             'updatedAt'    => now(),

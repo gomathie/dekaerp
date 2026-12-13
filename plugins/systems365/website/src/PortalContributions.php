@@ -49,7 +49,9 @@ class PortalContributions
                 ->color('info')
                 ->icon('heroicon-o-globe-alt'),
         ])
-            ->visible(fn (Partner $record): bool => PortalAccess::isAvailable() && PortalAccess::hasAccess($record));
+            // Filament 5.12 also asks with no record, once per table (UF-042):
+            // then only the portal switch decides; a typed Partner answered 500.
+            ->visible(fn (?Partner $record): bool => PortalAccess::isAvailable() && (blank($record) || PortalAccess::hasAccess($record)));
     }
 
     protected static function portalConstraint(): Constraint

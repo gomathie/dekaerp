@@ -7,6 +7,12 @@ return [
 
     'title' => 'Overview',
 
+    'groups' => [
+        'sales-purchases' => 'Sales & purchases',
+        'operations'      => 'Operations',
+        'accounting'      => 'Accounting',
+    ],
+
     'sections' => [
         'sales'     => 'Sales',
         'purchases' => 'Purchases',

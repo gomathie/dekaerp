@@ -41,6 +41,11 @@ class ProjectsTable
     {
         return $table
             ->columns(ProjectResource::mergeCustomTableColumns([
+                // Each layout's visible() also runs with no record (UF-042,
+                // 2026-12-12): Filament 5.12 asks a column's layout when it
+                // lists the table's visible columns for search and eager
+                // loading. Without a record the layout counts as visible, as
+                // in 5.7; reading the record there made the list answer 500.
                 Stack::make([
                     Stack::make([
                         TextColumn::make('name')
@@ -56,7 +61,7 @@ class ProjectsTable
                             ->tooltip(__('projects::filament/resources/project.table.columns.customer'))
                             ->sortable(),
                     ])
-                        ->visible(fn (Project $record) => filled($record->partner)),
+                        ->visible(fn (?Project $record): bool => blank($record) || filled($record->partner)),
                     Stack::make([
                         TextColumn::make('start_date')
                             ->label(__('projects::filament/resources/project.table.columns.start-date'))
@@ -71,7 +76,7 @@ class ProjectsTable
                             ->tooltip(__('projects::filament/resources/project.table.columns.planned-date'))
                             ->state(fn (Project $record): string => $record->start_date->format('d M Y').' - '.$record->end_date->format('d M Y')),
                     ])
-                        ->visible(fn (Project $record) => filled($record->start_date) && filled($record->end_date)),
+                        ->visible(fn (?Project $record): bool => blank($record) || (filled($record->start_date) && filled($record->end_date))),
                     Stack::make([
                         TextColumn::make('remaining_hours')
                             ->icon('heroicon-o-clock')
@@ -81,7 +86,7 @@ class ProjectsTable
                             ->state(fn (Project $record): string => $record->remaining_hours.' Hours')
                             ->tooltip(__('projects::filament/resources/project.table.columns.remaining-hours')),
                     ])
-                        ->visible(fn (Project $record) => ProjectResource::getTimeSettings()->enable_timesheets && $record->allow_milestones && $record->remaining_hours),
+                        ->visible(fn (?Project $record): bool => blank($record) || (ProjectResource::getTimeSettings()->enable_timesheets && $record->allow_milestones && $record->remaining_hours)),
                     Stack::make([
                         TextColumn::make('user.name')
                             ->label(__('projects::filament/resources/project.table.columns.project-manager'))
@@ -89,7 +94,7 @@ class ProjectsTable
                             ->label(__('projects::filament/resources/project.table.columns.project-manager'))
                             ->sortable(),
                     ])
-                        ->visible(fn (Project $record) => filled($record->user)),
+                        ->visible(fn (?Project $record): bool => blank($record) || filled($record->user)),
                     Stack::make([
                         TextColumn::make('tags.name')
                             ->badge()
@@ -104,7 +109,7 @@ class ProjectsTable
                             ->color(fn ($state) => Color::generateV3Palette($state['color']))
                             ->weight(FontWeight::Bold),
                     ])
-                        ->visible(fn (Project $record): bool => (bool) $record->tags?->count()),
+                        ->visible(fn (?Project $record): bool => blank($record) || (bool) $record->tags?->count()),
                 ])
                     ->space(3),
             ]))

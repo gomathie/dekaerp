@@ -7,6 +7,12 @@ return [
 
     'title' => 'Muhtasari',
 
+    'groups' => [
+        'sales-purchases' => 'Mauzo na manunuzi',
+        'operations'      => 'Uendeshaji',
+        'accounting'      => 'Uhasibu',
+    ],
+
     'sections' => [
         'sales'     => 'Mauzo',
         'purchases' => 'Ununuzi',

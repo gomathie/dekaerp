@@ -8,6 +8,9 @@ when he says he likes or dislikes something. Add the date and his words.
 
 - Simplicity. One clear way to do a thing, not three.
 - Good design. Clean screens, modern standards, nothing crowded.
+- Beauty, creativity and clean design in every mockup and screen. Look at
+  current references (Dribbble and similar) first, then refine; a correct
+  but plain layout is not finished.
 - Plain words that staff already use. "Expenses", not "Supplier bills".
 - A mockup before a build, so I can see it first.
 - Fill real gaps. No overkill.
@@ -38,3 +41,6 @@ when he says he likes or dislikes something. Add the date and his words.
 - 2026-12-07: file created. "I like simplicity and good design."
 - 2026-12-07: "Pay attention to simplicity and what works and works well, as we
   are in competition with top players in the industry."
+- 2026-12-13: "pick inspiration from dribbble or any where and refine the mock
+  up. as part of my voice pay attention to beauty, creativity and clean design"
+  (DB-10 Overview tabs mockup).

@@ -177,14 +177,20 @@ it('offers "View all" on the customer and product lists only to who may open the
  * the old own-currency sort placed first.
  */
 it('ranks top quotations by their value in the company currency', function (): void {
-    $company = Company::factory()->create();
+    // Why: CompanyFactory picks a random currency, so one run in three the
+    // company shared the "USD" order's currency, it was read 1:1 and the
+    // test failed. Pin a company currency different from the foreign order's.
+    $foreignCurrencyId = SaleHelper::currency()->getKey();
+    $company = Company::factory()->create([
+        'currency_id' => Currency::query()->whereKeyNot($foreignCurrencyId)->value('id'),
+    ]);
     $user = CompanyHelper::actingAsCompanyUser($company, []);
 
     $usd = SaleHelper::order(['company_id' => $company->getKey(), 'user_id' => $user->getKey()]);
     $local = SaleHelper::order(['company_id' => $company->getKey(), 'user_id' => $user->getKey()]);
 
-    Order::withoutGlobalScopes()->whereKey($usd->getKey())->update(['state' => OrderState::DRAFT->value, 'date_order' => now(), 'amount_total' => 100, 'currency_rate' => round(1 / 15.5, 6)]);
-    Order::withoutGlobalScopes()->whereKey($local->getKey())->update(['state' => OrderState::DRAFT->value, 'date_order' => now(), 'amount_total' => 500, 'currency_rate' => 1]);
+    Order::withoutGlobalScopes()->whereKey($usd->getKey())->update(['state' => OrderState::DRAFT->value, 'date_order' => now(), 'amount_total' => 100, 'currency_id' => $foreignCurrencyId, 'currency_rate' => round(1 / 15.5, 6)]);
+    Order::withoutGlobalScopes()->whereKey($local->getKey())->update(['state' => OrderState::DRAFT->value, 'date_order' => now(), 'amount_total' => 500, 'currency_id' => $company->currency_id, 'currency_rate' => 1]);
 
     $widget = new TopQuotationsTable;
     $widget->pageFilters = [];

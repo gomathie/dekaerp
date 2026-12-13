@@ -94,6 +94,22 @@ audit step fails on the advisories in UF-042, the MySQL lane fails in the
 installer (DEKA runs on PostgreSQL only), and the PostgreSQL Pest lane fails
 within a minute (its log needs repository admin rights to read). Follow-up,
 after UF-042: remove the MySQL lane and make the PostgreSQL lane green.
+*Updated 2026-12-11 (agent):* root cause of the PostgreSQL lane: it never
+overrode `phpunit.xml`'s Sail settings (host `pgsql`, user `sail`,
+database `aureuserp_testing`), so the tests could not connect. Rewritten
+`pest_tests.yml`: MySQL lane removed, one job per suite (suites must not
+share a database), the service database named and credentialed as
+`phpunit.xml` expects, the unused `erp:install` step dropped. Still
+**for the user** (the permission check refused both as weakening a check):
+the translations job fails only at `composer audit --locked`, on the four
+dev-only advisories (proposal: `--no-dev`, production never installs them);
+Playwright fails installing browsers on every push (proposal: manual runs
+only until UF-007's local run is green). `translations:check` itself
+passes locally.
+*Decided 2026-12-12 (user: "yes, make both CI changes"):* the translations
+job audits with `--no-dev` (passes locally: no advisories), and Playwright
+runs on `workflow_dispatch` only. Both carry a why-comment in the workflow.
+Put Playwright back on push once UF-007's run is green.
 
 Before Package A, the repository declared PHP `^8.3` in `composer.json`, and
 the Pest, Playwright, and translation workflows provisioned PHP 8.3. The
@@ -1427,7 +1443,7 @@ precision, UF-032) and #1655 (strict mass assignment) also to compare.
 
 **Decision:** Required, P1 security. **User 2026-12-11:** update after plan
 11 IZ-8 ships.
-**Local state:** open. `composer audit --locked` reports 101 advisories in 25
+**Local state:** done 2026-12-13 (hotfix v1.21.7). Before: `composer audit --locked` reported 101 advisories in 25
 packages. The ones that reach DEKA: Filament 5.7.6 (fixed in 5.12.1):
 mounted action authorization bypass, RichEditor script execution, export
 formula-injection bypass, hidden pivot attributes in UI state; Livewire 4.3.4
@@ -1440,6 +1456,70 @@ DEKA has no `token` guard (Sanctum, PostgreSQL).
 **How:** smallest explicit package set, never a broad
 `--with-all-dependencies` refresh; re-diff the three local Filament view
 overrides; every suite; `composer audit --locked` clean; hotfix.
+*Updated 2026-12-11 (applied locally, suites running):* 102 packages, no
+major version: Laravel 13.21.1 → 13.46.0, Filament 5.7.6 → 5.12.5,
+Livewire 4.3.4 → 4.4.12, Guzzle 7.18.0, league/commonmark 2.10.12, Carbon
+3.15.2, PhpSpreadsheet 1.30.9, Symfony 7.4.26 (held on 7.4: `--with
+symfony/<pkg>:~7.4.0`, Symfony 8 is a major), brick/math held on 0.18,
+guzzlehttp/uri-template held on 1.x. Two new transitive packages
+(symfony/polyfill-time, composer/class-map-generator). `composer audit
+--locked`: 101 advisories → 4, all in dev-only `laravel/boost` 2.4.13 and
+`laravel/mcp` 0.9.1 (`packages-dev`, never installed in production; their
+fixes need laravel/mcp 1.x, a major, left for a separate change).
+Filament overrides re-diffed against v5.7.6 → v5.12.5: sidebar group
+rebuilt on 5.12 keeping only our item-icon change; the summary-row override
+**removed**, because 5.12 now applies each column's responsive classes in
+the summary row itself (the bug it fixed; `InvoiceResourceTest` "hides
+summary cells together with the columns hidden on narrow screens" passes on
+the vendor view); sidebar and topbar kept as they are (DEKA layouts; 5.12
+adds keyboard focus handling and a mobile backdrop there, not needed by our
+markup). Filament 5.12 ignores a sort on a toggled-hidden column, so tests
+that sort one now show the columns first (`toggleAllTableColumns()`). Note:
+composer's 300 s unzip limit fails on the Windows bind mount; finish with
+`COMPOSER_PROCESS_TIMEOUT=0 composer install --no-scripts`.
+*Updated 2026-12-12 (suite results):* two behaviour changes found.
+(1) **Notifications before a redirect were lost.** `AppServiceProvider`
+carried upstream's Livewire `dehydrate` hook that moved
+`filament.notifications` to `filament.claimed_notifications` on a redirect,
+the key Filament 5.7 read afterwards. Filament 5.12 keeps notifications in
+a mailbox addressed by `filament.notifications.mailbox` and publishes them
+before a redirect itself; pulling the parent key deleted that address, so
+every notification sent just before a redirect (converted, saved, refused)
+vanished. Hook removed with a why comment. Pinned by sales
+`ConvertToInvoiceTest` "only confirms when nothing can be invoiced yet",
+which asserts the notification and the redirect together. (2) Livewire 4.4
+answers a record outside a page's query with a 404 response in tests
+instead of throwing `ModelNotFoundException`; nine "refuses to open another
+company's ..." page tests now `assertNotFound()`. The refusal itself is
+unchanged. (3) **Every company page answered 403.** Filament 5.12 checks
+a relation manager's access when it mounts, including the copies embedded
+in the company page's tabs. Security's `BranchesRelationManager` inherited
+the default (`viewAny` on support's Company, a permission never generated
+because support's resource is not discovered), so the Super Admin was
+refused. It now answers with the company's own `view` policy, the rule
+that opens the page. Pinned by platform-billing `CompaniesListTest` "opens
+a company on tabs ...". (4) Filament 5.12 no longer runs a link action
+(one with a URL) when a test calls it; the read-only test for the calendar
+Create button now saves through `CreateCalendar`, the page the button
+opens. Also fixed a pre-existing flaky test (sales `SalesDashboardTest`
+"ranks top quotations ...": `CompanyFactory` picks a random currency, so
+one run in three it matched the foreign order's).
+(5) **Card lists answered 500.** Filament 5.12's `getVisibleColumns()`
+checks each column with no record, and a column now also asks its layout
+(`Stack`) whether it is hidden, so every layout `visible()` closure runs
+once with a null record (5.7 never asked the layout there). PartnersTable
+read the record in those closures: the Contacts list and every customers
+and vendors list built on it (Accounting, Invoices, Purchases, Sales),
+Employees and Projects would have answered 500. Found by the
+customer-messages contacts-list test and the structure snapshot, which
+recorded the error on 66 columns. Each layout closure now treats a missing
+record as visible (`blank($record) || ...`), the 5.7 meaning, so the
+columns inside stay searchable; Departments, Candidates and Job positions
+were null-safe but returned false, which in 5.12 would silently have
+dropped their manager and company columns from search. Website's portal
+column likewise. Pinned by customer-messages `ContactsListTest` "opens the
+contacts list and still searches the email inside a card" and by the
+structure snapshot fixtures, unchanged from 5.7.
 
 ### UF-043 - Upstream fixes merged 2026-12-11 (review of #1716 to #1793)
 

@@ -15,6 +15,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Route;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\Invoice\Filament\Widgets\OverviewBoard;
+use Systems365\Invoice\Filament\Widgets\OverviewCashFlowChart;
 use Systems365\Invoice\Filament\Widgets\OverviewHeadlineWidget;
 use Systems365\Invoice\Filament\Widgets\OverviewModuleCards;
 use Systems365\Product\Models\Category;
@@ -82,11 +83,12 @@ class Overview extends BaseDashboard
 
     public function mount(): void
     {
-        // An old dashboard link opens here with its section chosen.
+        // An old dashboard link opens here on the tab that holds its section
+        // (DB-10: ?section=sales opens Sales & purchases).
         $section = request()->query('section');
 
-        if (is_string($section) && array_key_exists($section, OverviewRegistry::visible())) {
-            $this->filters = array_merge($this->filters ?? [], ['sections' => [$section]]);
+        if (is_string($section) && ($group = OverviewRegistry::groupOf($section)) !== null) {
+            $this->filters = array_merge($this->filters ?? [], ['sections' => OverviewRegistry::groups()[$group]]);
         }
 
         $this->filters = static::mirrorAliases($this->filters ?? []);
@@ -235,21 +237,47 @@ class Overview extends BaseDashboard
     {
         return $schema->components([
             View::make('invoices::filament.pages.overview-sections')
-                ->viewData(fn (): array => [
-                    'sections' => array_map(fn (array $section): string => ($section['label'])(), OverviewRegistry::visible()),
-                    'active'   => ((array) ($this->filters['sections'] ?? []))[0] ?? null,
-                ]),
+                ->viewData(function (): array {
+                    $visible = OverviewRegistry::visible();
+
+                    // Each tab names the modules inside it, as in the
+                    // approved mockup (DB-10, 2026-12-13).
+                    return [
+                        'groups' => array_map(fn (array $keys): array => [
+                            'label'   => __('invoices::filament/pages/overview.groups.'.OverviewRegistry::groupOf($keys[0])),
+                            'modules' => array_map(fn (string $key): string => ($visible[$key]['label'])(), $keys),
+                        ], OverviewRegistry::groups()),
+                        'active' => $this->activeGroup(),
+                        // One section only: its page is the whole Overview, no tabs.
+                        'show'   => count($visible) > 1,
+                    ];
+                }),
             $this->getFiltersFormContentComponent(),
             $this->getWidgetsContentComponent(),
         ]);
     }
 
+    /** The open tab: the group of the chosen sections, or null for All. */
+    public function activeGroup(): ?string
+    {
+        $first = ((array) ($this->filters['sections'] ?? []))[0] ?? null;
+
+        return is_string($first) ? OverviewRegistry::groupOf($first) : null;
+    }
+
+    /**
+     * Open a tab (DB-10). Only a group this user has a visible section in,
+     * and only those sections; anything else means "All".
+     */
+    public function selectGroup(?string $group = null): void
+    {
+        $this->filters['sections'] = OverviewRegistry::groups()[$group ?? ''] ?? [];
+    }
+
+    /** Kept for links and callers that still name one section: opens its group. */
     public function selectSection(?string $section = null): void
     {
-        // Only a section this user may see; anything else means "All".
-        $this->filters['sections'] = $section !== null && array_key_exists($section, OverviewRegistry::visible())
-            ? [$section]
-            : [];
+        $this->selectGroup($section === null ? null : OverviewRegistry::groupOf($section));
     }
 
     /**
@@ -283,10 +311,12 @@ class Overview extends BaseDashboard
     {
         // A section laid out on six columns (DB-4: breakdowns three to a row,
         // lists two to a row) gets them only while its own tab is open.
+        // On a group tab (DB-10) only when every section in it is laid out
+        // on six, so no section's widgets come out at a sixth of the width.
         $sections = OverviewRegistry::visible();
-        $chosen = ((array) ($this->filters['sections'] ?? []))[0] ?? null;
+        $chosen = array_values(array_intersect((array) ($this->filters['sections'] ?? []), array_keys($sections)));
 
-        if ($chosen !== null && ($sections[$chosen]['columns'] ?? 3) === 6) {
+        if ($chosen !== [] && collect($chosen)->every(fn (string $key): bool => ($sections[$key]['columns'] ?? 3) === 6)) {
             return ['md' => 2, 'xl' => 6];
         }
 
@@ -350,6 +380,17 @@ class Overview extends BaseDashboard
                     default                                             => $charts[] = $widget,
                 };
             }
+        }
+
+        // A group tab holding Sales, Purchases or Invoices leads with their
+        // board, limited to the group (DB-10, approved mockup: the quote to
+        // order meter and the Invoices & bills block). The board already
+        // holds those sections' headline figures and the money in and out
+        // chart, so neither is repeated below it.
+        if (array_intersect($chosen, OverviewBoard::SECTIONS) !== []) {
+            $charts = array_values(array_filter($charts, fn (string $widget): bool => $widget !== OverviewCashFlowChart::class));
+
+            return [OverviewBoard::class, ...$charts, ...$stats, ...$tables];
         }
 
         return [OverviewHeadlineWidget::class, ...$charts, ...$stats, ...$tables];

@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
@@ -190,6 +189,8 @@ it('refuses to open a dropship owned by another company', function () {
         'view_inventory_dropship',
     ]);
 
-    expect(fn () => Livewire::test(ViewDropship::class, ['record' => $dropship->id]))
-        ->toThrow(ModelNotFoundException::class);
+    // Livewire 4.4 answers a record outside the page's query with a 404
+    // response instead of throwing; the refusal is the same.
+    Livewire::test(ViewDropship::class, ['record' => $dropship->id])
+        ->assertNotFound();
 });

@@ -19,8 +19,42 @@ use Systems365\Support\Filament\DashboardAccess;
  */
 class OverviewRegistry
 {
-    /** @var array<string, array{label: Closure, widgets: list<class-string>, filters: Closure, visible: Closure, sort: int}> */
+    public const GROUP_SALES_PURCHASES = 'sales-purchases';
+
+    public const GROUP_OPERATIONS = 'operations';
+
+    public const GROUP_ACCOUNTING = 'accounting';
+
+    /** Overview tabs after All, in display order (DB-10). */
+    public const GROUPS = [self::GROUP_SALES_PURCHASES, self::GROUP_OPERATIONS, self::GROUP_ACCOUNTING];
+
+    /** @var array<string, array{label: Closure, widgets: list<class-string>, filters: Closure, visible: Closure, sort: int, group: string}> */
     protected static array $sections = [];
+
+    /**
+     * The groups the current user has at least one visible section in, each
+     * with the keys of those sections only (DB-10). A group whose sections
+     * are all hidden (module off, no permission, money switch) is left out,
+     * so its tab never opens on an empty page.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function groups(): array
+    {
+        $groups = [];
+
+        foreach (static::visible() as $key => $section) {
+            $groups[$section['group']][] = $key;
+        }
+
+        return array_filter(array_replace(array_fill_keys(static::GROUPS, []), $groups));
+    }
+
+    /** The group a section belongs to, or null for a section the user may not see. */
+    public static function groupOf(string $section): ?string
+    {
+        return static::visible()[$section]['group'] ?? null;
+    }
 
     /**
      * @param  Closure(): string  $label
@@ -30,9 +64,16 @@ class OverviewRegistry
      * @param  (Closure(): list<array{label: string, count: int, url: ?string, tone: string}>)|null  $attention  what needs someone today (Needs attention and the greeting's summary line)
      * @param  (Closure(): list<array{label: string, url: string, icon: string}>)|null  $actions  quick "new" actions for the greeting
      */
-    public static function register(string $key, Closure $label, array $widgets, Closure $filters, Closure $visible, int $sort = 0, ?string $headline = null, ?Closure $attention = null, ?Closure $actions = null, int $columns = 3): void
+    public static function register(string $key, Closure $label, array $widgets, Closure $filters, Closure $visible, int $sort = 0, ?string $headline = null, ?Closure $attention = null, ?Closure $actions = null, int $columns = 3, ?string $group = null): void
     {
         static::$sections[$key] = [
+            // The Overview tab this section sits under (DB-10, user
+            // 2026-12-13: "group sales and purchases to one page, and also
+            // all under operations; Accounting stands on its own"). Each
+            // module names its own group, so no module names another. A
+            // module that names none is operational, the catch-all the user
+            // asked for.
+            'group'     => in_array($group, static::GROUPS, true) ? $group : self::GROUP_OPERATIONS,
             // Grid columns on a wide screen when this section's tab is open
             // (DB-4, 2026-11-23). Six lets a section lay breakdowns three to
             // a row and lists two to a row; the default keeps every other
@@ -55,13 +96,19 @@ class OverviewRegistry
      * One source for the Needs attention list and the greeting's summary,
      * so the two never disagree.
      *
+     * @param  list<string>|null  $only  section keys to keep; null keeps every visible section
      * @return list<array{label: string, count: int, url: ?string, tone: string}>
      */
-    public static function attentionItems(): array
+    public static function attentionItems(?array $only = null): array
     {
         $items = [];
 
-        foreach (static::visible() as $section) {
+        foreach (static::visible() as $key => $section) {
+            // A group tab lists only its own sections' items (DB-10).
+            if ($only !== null && ! in_array($key, $only, true)) {
+                continue;
+            }
+
             foreach ((($section['attention'] ?? null) ?: fn (): array => [])() as $item) {
                 if (($item['count'] ?? 0) > 0) {
                     $items[] = $item;

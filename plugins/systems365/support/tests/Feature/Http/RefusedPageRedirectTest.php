@@ -1,5 +1,6 @@
 <?php
 
+use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -70,9 +71,11 @@ it('sends a missing record to the dashboard with a notice', function (): void {
     $response = renderRefusal(new ModelNotFoundException, '/admin/sale/orders/quotations/999999');
 
     expect($response->getStatusCode())->toBe(302)
-        ->and($response->headers->get('Location'))->toBe(url('admin'))
-        ->and(collect(session('filament.notifications'))->pluck('title')->all())
-        ->toContain(__('support::exceptions.record-not-available'));
+        ->and($response->headers->get('Location'))->toBe(url('admin'));
+
+    // Filament 5.12 keeps notifications in its mailbox, not in the session
+    // key 'filament.notifications' (UF-042, 2026-12-12).
+    Notification::assertNotified(__('support::exceptions.record-not-available'));
 });
 
 it('sends an unknown admin address to the dashboard too', function (): void {

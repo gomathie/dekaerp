@@ -7,6 +7,12 @@ return [
 
     'title' => 'Visão geral',
 
+    'groups' => [
+        'sales-purchases' => 'Vendas e compras',
+        'operations'      => 'Operações',
+        'accounting'      => 'Contabilidade',
+    ],
+
     'sections' => [
         'sales'     => 'Vendas',
         'purchases' => 'Compras',

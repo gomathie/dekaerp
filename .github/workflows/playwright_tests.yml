@@ -1,9 +1,9 @@
 name: Playwright Tests
 
+# Started by hand only (user, 2026-12-12). On every push it failed while
+# installing browsers and never reached a test (UF-001, UF-007), so it only
+# added a red mark. Run it from the Actions tab until UF-007 is settled.
 on:
-  push:
-  pull_request:
-  merge_group:
   workflow_dispatch:
 
 permissions:
