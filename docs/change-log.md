@@ -28,7 +28,16 @@
   module tab was. The proposal's restyled cards (sparklines, chips row) were
   not built; that is a visual refresh of every widget, left for a separate
   package. Not seen in a browser before release.
-- **Verification actually run:** see the release entry for v1.21.8.
+- **Verification actually run:** Sail PostgreSQL. `php -l` on every changed
+  PHP file and the seven locale files, Pint clean. Invoices
+  `Dashboard/OverviewTest` 27 passed (130 assertions, wp2g). Other
+  Overview-related files 61 passed (402 assertions, wp2k): sales
+  `SalesDashboardTest`, `SalesDashboardAgreementTest`; support
+  `DashboardBannerScopeTest`; plugin-manager `EntitledPagePermissionTest`;
+  inventories `InventoryHeadlineTest`; accounting `MonthlySummaryTest`,
+  `AccountingOverviewTest`. The inventories `Workflows` folder re-check for
+  v1.21.7 was stopped at the user's request after 60 passed, 0 failed (of
+  about 461; machine too loaded to finish); run it again after release.
 - **Rollback:** revert the commit; sections without `group` fall back to
   Operations, so a partial revert still renders.
 
