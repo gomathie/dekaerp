@@ -1,5 +1,33 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-13, Customer price lists: schema and price rule (plan 12 PL-1, PL-2, unreleased)
+
+- **Why:** UF-010, plan `docs/planned/12-sales-price-lists-plan.md`,
+  approved 2026-12-11; built while the user was away ("all decisions on
+  you"). Monthly release (PL-Q9). No screen uses it yet.
+- **How:** Products migration `2026_12_13_000001_add_customer_price_lists`;
+  models `PriceList` (kind, percentage, archive), `PriceListItem` (a list's
+  rows in `products_price_rule_items`), `CustomerPriceList` (one list per
+  customer per company); `Product\Services\PriceResolver` decides a line's
+  starting price: typed, else the customer's list in the document's
+  company, else the product price converted as the invoice form does.
+- **Guards:** a list without a company is refused; a row or an assignment
+  takes its list's company; another company's product or contact is
+  refused; the resolver reads past the scopes but filters by the document's
+  company, so a foreign list is never used, even by staff. A per-product
+  list is used only in its own currency.
+- **Benefit:** the price rule exists once, before any form uses it.
+- **Trade-off / risk:** none in production until PL-5 wires a form; the
+  migration adds columns and a table only (production had 0 price-list
+  rows on 2026-12-11).
+- **Verification:** `aureuserp_testing_wp12`: PriceResolverTest and
+  PriceListCompanyTest 16 passed (34 assertions); with CompanyIsolationTest
+  and MigrationRegistrationTest 22 passed before two fixes (rounding to the
+  currency, a test that used the factory). Rollback rehearsed: `down()` then
+  `up()` on wp12. `php -l` and Pint clean.
+- **Rollback:** the migration's `down()`, which refuses while list rows
+  exist.
+
 ## 2026-12-13, Six-month area charts on the Overview group tabs (hotfix v1.21.12)
 
 - **Why:** user, 2026-12-13: "build the area charts on the module cards",
@@ -40,6 +68,10 @@
   test now asserts the redirect when the Overview exists and 200 otherwise;
   rerun with the Overview tests, 6 passed (19 assertions). `php -l` on 36
   files, Pint clean.
+  Production, v1.21.12 live: Sales & purchases tab 5 figures and 1 chart
+  (Sales over time, the only module with movement in "My Company");
+  Operations and Accounting draw none, as every month is 0 there; no
+  failed requests or console errors; Sentry nothing new.
 - **Rollback:** remove the `chart` keys; the board then draws no row.
 
 ## 2026-12-13, Upload probe on the notifications pop-up (DEKAERP-2P, hotfix v1.21.11)

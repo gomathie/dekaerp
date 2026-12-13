@@ -392,8 +392,8 @@ Each package runs its own suite on its own database
 | # | Package | Size | Status |
 | --- | --- | --- | --- |
 | PL-0 | Approve decisions; view-only look at Zoho price lists (HiTrace) | S | waiting for the user |
-| PL-1 | Migrations, models, rollback, rehearsal on a production-shaped copy | M | not started |
-| PL-2 | `PriceResolver` and its tests | M | not started |
+| PL-1 | Migrations, models, rollback, rehearsal on a production-shaped copy | M | built 2026-12-13, uncommitted; rollback rehearsed |
+| PL-2 | `PriceResolver` and its tests | M | built 2026-12-13, uncommitted |
 | PL-3 | Price lists screens, permissions, Sales Manager extra, translations | M | not started |
 | PL-4 | Customer assignment table and contact-form contribution | S | not started |
 | PL-5 | Customer invoice form and item search (also New direct sale) | M | not started |
@@ -403,6 +403,37 @@ Each package runs its own suite on its own database
 
 Order: PL-1 → PL-2 → PL-3 and PL-4 → PL-5 → PL-6 → PL-7 → PL-8. PL-5 comes
 before PL-6 because invoices are where clients price most.
+
+## Handoff, 2026-12-13 (PL-1, PL-2)
+
+Built while the user was away ("all decisions on you"), on develop, not
+committed. Monthly release (PL-Q9). Test database `aureuserp_testing_wp12`.
+
+- Products migration `2026_12_13_000001_add_customer_price_lists` (listed in
+  `hasMigrations`): list `kind`, `percentage`, soft deletes; rule items get
+  `price_list_id` and nullable product, category and rule; new
+  `products_partner_price_lists`. `down()` refuses while list rows exist.
+- Models: `PriceList` (kind cast, soft deletes, refuses no company),
+  `PriceListItem` (the list rows of `products_price_rule_items`, takes its
+  list's company, refuses another company's product), `CustomerPriceList`
+  (takes its list's company, refuses another company's contact).
+- `Product\Services\PriceResolver` + `ResolvedPrice`, as in "The resolver".
+  List prices are rounded with the document currency's own rounding.
+
+Differences from the text above, and why:
+- `company_id` on price lists is required by the model, not by a database
+  NOT NULL: the column's foreign key is `nullOnDelete`, so NOT NULL would
+  make deleting a company fail. The resolver ignores a list of any other
+  company, so a null one is never used either.
+- The `price_list_id` columns on `sales_orders` and
+  `accounts_account_moves` (PL-D8) move to PL-5 and PL-6, the packages that
+  first write them, so no unused column ships.
+- Per-item rows have their own model (`PriceListItem`) on the shared table
+  rather than changing upstream's `PriceRuleItem`, whose parent is a rule.
+
+Rollback rehearsed on `aureuserp_testing_wp12` (down removed the table and
+columns and restored NOT NULL; up restored them). Next: PL-3 after the view-only look at HiTrace's Zoho
+price lists (PL-0, needs the user).
 
 ## Questions for the user
 

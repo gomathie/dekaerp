@@ -1,5 +1,18 @@
 # UX findings
 
+## Six-month charts in production (2026-12-13, v1.21.12 check)
+
+- "My Company" shows one chart (Sales over time); purchases, transfers,
+  deliveries and bank movement are all zero there, so those charts stay
+  hidden as designed. A company with one active month gets a single peak,
+  which reads as a spike rather than a trend. Worth considering: below
+  two non-zero months, show the figure alone instead of a chart.
+- The chart has no value scale, as in the approved mockup; the summary
+  line and the aria-label carry the numbers. If people ask "how many in
+  October?", a hover value per month is the next step.
+- A single chart on a tab spans the full width; with two it splits in
+  half. Fine at 1440 px; on a phone each takes the full width.
+
 ## Overview group tabs in production (2026-12-13, v1.21.9 check)
 
 - A group tab now opens on its figure cards alone, and every chart and list

@@ -1538,6 +1538,18 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Customer price lists, 2026-12-13 (plan 12 PL-1/PL-2, UF-010; unreleased,
+  monthly release): `Product\Services\PriceResolver` is the only code that
+  decides a sales line's starting price (typed, else the customer's list
+  in the document's company, else the product price). Forms and APIs call
+  it; none keeps its own lookup (PL-D2). It filters by the document's
+  company past the scopes, so another company's list is never used, even
+  by staff (PL-D1). A per-product list is used only in its own currency
+  (PL-D5). A list needs a company; rows and customer assignments take the
+  list's company and refuse another company's product or contact. Do not
+  put the customer's list on the contact row (PL-D6). Tests: products
+  `Workflows/PriceResolverTest`, `Workflows/PriceListCompanyTest`.
+
 • Filament 5.12 follow-ups, 2026-12-12 (UF-042, hotfix v1.21.7;
   `docs/upstream-fix-adoption-plan.md`): no Livewire `dehydrate` hook may
   pull or rewrite `filament.notifications` (upstream's
