@@ -1,5 +1,19 @@
 # UX findings
 
+## Overview group tabs in production (2026-12-13, v1.21.9 check)
+
+- A group tab now opens on its figure cards alone, and every chart and list
+  sits behind "Show every chart and list". Before this, Sales & purchases
+  stacked more than 20 widgets below the board. Still open: the mockup's
+  small area chart per module card was not built, so the cards show a
+  sparkline only where the module already supplies one.
+- On Accounting the tab has one figure card and no "show more" button. The
+  row looks sparse on a wide screen. A second card would fill it, for
+  example cash at bank or unreconciled lines.
+- Hovering over the sidebar while a screenshot is taken leaves its flyout
+  open over the board. This is an existing hover effect, not new, but on
+  touch laptops the flyout can stay open until the next click.
+
 ## Create company, invoice page and Ask DEKA against Zoho (2026-12-11)
 
 - Create company did nothing, with no message, when a plan was picked and

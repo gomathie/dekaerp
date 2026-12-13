@@ -157,20 +157,37 @@ class OverviewBoard extends Widget
                 continue;
             }
 
-            [$first, $rest] = [$card['items'][0], array_slice($card['items'], 1)];
-            $bar = $card['bar'] ?? null;
+            // A module card is one figure card here, its first item the figure
+            // and the rest its note, unless an item asks for a card of its own
+            // (`own_figure`): Accounting's tab otherwise held a single card in
+            // a wide row (2026-12-13, user). The All tab ignores the key. The
+            // bar belongs to the module's first figure only.
+            $groups = [];
 
-            $figures[] = [
-                'module' => (string) $card['label'],
-                'colour' => self::MODULE_COLOURS[$card['key']] ?? '#94a3b8',
-                'label'  => (string) $first['label'],
-                'value'  => (string) $first['value'],
-                'url'    => $card['url'] ?? null,
-                'trend'  => null,
-                'note'   => $rest === [] ? null : implode(' · ', array_map(fn (array $item): string => $item['label'].' '.$item['value'], $rest)),
-                'tone'   => $first['tone'] ?? null,
-                'viz'    => $bar === null ? null : ['type' => 'progress', 'percent' => (float) $bar['percent'], 'tone' => (string) $bar['tone'], 'caption' => (string) $bar['caption']],
-            ];
+            foreach ($card['items'] as $index => $item) {
+                if ($index === 0 || ($item['own_figure'] ?? false)) {
+                    $groups[] = [];
+                }
+
+                $groups[array_key_last($groups)][] = $item;
+            }
+
+            foreach ($groups as $position => $items) {
+                [$first, $rest] = [$items[0], array_slice($items, 1)];
+                $bar = $position === 0 ? ($card['bar'] ?? null) : null;
+
+                $figures[] = [
+                    'module' => (string) $card['label'],
+                    'colour' => self::MODULE_COLOURS[$card['key']] ?? '#94a3b8',
+                    'label'  => (string) $first['label'],
+                    'value'  => (string) $first['value'],
+                    'url'    => array_key_exists('url', $first) ? $first['url'] : ($card['url'] ?? null),
+                    'trend'  => null,
+                    'note'   => $rest === [] ? null : implode(' · ', array_map(fn (array $item): string => $item['label'].' '.$item['value'], $rest)),
+                    'tone'   => $first['tone'] ?? null,
+                    'viz'    => $bar === null ? null : ['type' => 'progress', 'percent' => (float) $bar['percent'], 'tone' => (string) $bar['tone'], 'caption' => (string) $bar['caption']],
+                ];
+            }
         }
 
         return $figures;

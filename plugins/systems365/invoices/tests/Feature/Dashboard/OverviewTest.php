@@ -803,6 +803,43 @@ it('opens a group tab on its board alone and shows the other widgets on request'
 });
 
 /**
+ * A module card item marked `own_figure` gets a figure card of its own on a
+ * group tab, with its own link; the items after it become its note. Before,
+ * the Accounting tab held one card in a wide row (2026-12-13, user).
+ */
+it('gives a module card item its own figure card on a group tab when it asks for one', function (): void {
+    CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
+
+    OverviewRegistry::register('test-ops', fn (): string => 'Depot', [], fn (): array => [], fn (): bool => true, sort: 99);
+    DashboardCardRegistry::card('test-ops', fn (): bool => true, fn (): array => [
+        'label' => 'Depot',
+        'url'   => null,
+        'items' => [
+            ['label' => 'Stock on hand', 'value' => '120'],
+            ['label' => 'Lines to check', 'value' => '3', 'tone' => 'warning', 'own_figure' => true, 'url' => 'https://example.test/check'],
+            ['label' => 'Drafts', 'value' => '2'],
+        ],
+    ]);
+
+    try {
+        FilamentHelper::bootAdminPanel();
+
+        $html = Livewire\Livewire::test(OverviewBoard::class, ['pageFilters' => ['sections' => ['test-ops']]])
+            ->assertOk()
+            ->assertSeeText('Stock on hand')
+            ->assertSeeText('Lines to check')
+            ->assertSeeText('Drafts 2')
+            ->assertDontSeeText('Lines to check 3 ·')
+            ->assertSee('https://example.test/check', false)
+            ->html();
+
+        expect(substr_count($html, 'class="ovg-kpi"'))->toBe(2);
+    } finally {
+        DashboardCardRegistry::forget('test-ops');
+    }
+});
+
+/**
  * A tab whose sections have neither a board panel nor a module card has
  * nothing to summarise, so it keeps "At a glance" and its widgets.
  */

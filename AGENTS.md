@@ -2657,6 +2657,11 @@ log named):
     (`Overview::$showAll`). Do not go back to the board followed by every
     widget. Tests: `OverviewTest` "opens a group tab on its board alone ...",
     "keeps at a glance and the widgets on a tab with nothing to summarise".
+    A module card is one figure card there unless one of its items sets
+    `own_figure` (and optionally its own `url`), as Accounting's "Bank lines
+    to reconcile" does (2026-12-13, user). Opt in per item; do not split
+    every card. Test: `OverviewTest` "gives a module card item its own figure
+    card ...".
 
 • An empty chart links to a create page only if its route exists,
   2026-12-13 (Sentry DEKAERP-2R, v1.21.9): `DashboardChartWidget` asks

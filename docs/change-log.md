@@ -1,5 +1,27 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-13, Second figure card on the Accounting tab (hotfix v1.21.10)
+
+- **Why:** user, after the v1.21.9 check: the Accounting group tab showed a
+  single figure card in a wide row. `OverviewBoard::groupFigures()` turns
+  each `DashboardCardRegistry` card into one figure card, so Accounting's
+  three items (cash, lines to reconcile, draft entries) were one card with
+  a note.
+- **How:** a card item may set `own_figure => true` (and an optional
+  `url`); on a group tab it starts a new figure card and the items after
+  it become that card's note. The bar stays on the first figure. The All
+  tab ignores the key. Accounting's `OverviewCard::data()` marks "Bank
+  lines to reconcile", linked to Bank reconciliation only when
+  `BankReconciliation::canAccess()`.
+- **Benefit:** the tab reads cash and reconciliation work side by side; the
+  reconcile figure opens the page that clears it.
+- **Trade-off / risk:** none known; the key is opt-in, no other module
+  changes. No new query: the figures were already computed.
+- **Verification:** Sail, `aureuserp_testing_wp2g`: `OverviewTest` and
+  accounting `AccountingOverviewTest`, 36 passed (183 assertions). Pint
+  clean. Not yet checked in a browser.
+- **Rollback:** remove the key from `OverviewCard::data()`.
+
 ## 2026-12-13, Operations tab 500 (DEKAERP-2R) and group tabs as approved (hotfix v1.21.9)
 
 - **Why (fix):** Sentry DEKAERP-2R, found by the post-release browser check
