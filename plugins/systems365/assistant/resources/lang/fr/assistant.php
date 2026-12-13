@@ -20,6 +20,7 @@ return [
         'thanks'            => 'Merci pour votre avis.',
         'failed'            => 'Deka AI n\'a pas pu répondre pour le moment. Réessayez dans un instant, ou ouvrez l\'aide.',
         'failed-with-guide' => 'Deka AI n\'a pas pu joindre son service d\'IA pour le moment. Ces articles du guide correspondent à votre question.',
+        'failed-with-answer' => 'Deka AI n\'a pas pu joindre son service d\'IA pour le moment. Voici ce que dit le guide :',
         'matching'          => 'Articles du guide correspondants',
         'new'               => 'Nouvelle question',
         'clear'             => 'Effacer l\'historique',
@@ -31,6 +32,7 @@ return [
     ],
 
     'guide-only' => [
+        'answered' => 'Les réponses par IA ne sont pas disponibles pour le moment. Voici ce que dit le guide :',
         'found' => 'Les réponses par IA ne sont pas encore disponibles. Voici les articles du guide qui correspondent le mieux à votre question.',
         'none'  => 'Les réponses par IA ne sont pas encore disponibles, et aucun article du guide ne correspond à ces mots. Essayez d\'autres mots, ou ouvrez l\'aide.',
     ],
@@ -119,6 +121,30 @@ return [
             'pause'             => 'Mettre en pause pour tous',
             'pause-description' => 'Aucune société ne peut poser de question tant qu\'Deka AI n\'est pas relancé. À utiliser lors d\'un incident du service d\'IA.',
             'resume'            => 'Relancer',
+        ],
+    ],
+    'saved' => [
+        'title'             => 'Réponses enregistrées',
+        'intro'             => 'Réponses écrites que Deka AI donne quand aucun service d\'IA ne peut répondre : aucune clé, budget mensuel de l\'entreprise épuisé, ou service indisponible. Chaque réponse est associée aux questions par ses mots. Texte simple uniquement : **gras**, et les lignes commençant par - ou 1. deviennent des listes. Les liens ne sont pas affichés.',
+        'saved'             => 'Réponse enregistrée.',
+        'empty'             => 'Aucune réponse enregistrée',
+        'empty-description' => 'Sans elles, Deka AI répond uniquement à partir du guide.',
+        'fields'            => [
+            'question'      => 'Question',
+            'phrases'       => 'Autres façons de demander',
+            'phrases-help'  => 'Une par ligne. Chacune est comparée séparément.',
+            'answer'        => 'Réponse',
+            'answer-help'   => 'Texte simple. Utilisez **gras**, et commencez les lignes par - ou 1. pour les listes. Les liens sont retirés à l\'affichage.',
+            'locale'        => 'Langue',
+            'audience'      => 'Qui peut la recevoir',
+            'audience-help' => 'Les mêmes publics que le guide. Une réponse pour administrateurs n\'est jamais montrée aux autres utilisateurs.',
+            'active'        => 'Utilisée',
+            'used'          => 'Nombre d\'utilisations',
+        ],
+        'actions' => [
+            'create' => 'Nouvelle réponse',
+            'edit'   => 'Modifier',
+            'delete' => 'Supprimer',
         ],
     ],
 ];

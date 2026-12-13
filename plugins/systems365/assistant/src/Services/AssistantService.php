@@ -15,7 +15,10 @@ use Systems365\Assistant\Exceptions\AssistantRefusal;
 use Systems365\Assistant\Models\CompanySetting;
 use Systems365\Assistant\Models\Conversation;
 use Systems365\Assistant\Models\Message;
+use Systems365\Assistant\Models\SavedAnswer;
+use Systems365\Assistant\Support\AnswerLearning;
 use Systems365\Assistant\Support\AssistantAccess;
+use Systems365\Assistant\Support\GuidePassages;
 use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Pages\Guide;
 use Throwable;
@@ -27,10 +30,10 @@ use Throwable;
  * limit, monthly budget, conversation ownership.
  *
  * Without an AI service (no key set, or every provider failed) the question
- * is still answered: with the guide articles that best match it, found by
- * SearchGuide::rank() under this person's guide audience. No AI, no tokens,
- * nothing leaves DEKA (user, 2026-12-10: "is there a way for Ask DEKA to work
- * if no AI is set").
+ * is still answered (user, 2026-12-10: "is there a way for Ask DEKA to work
+ * if no AI is set"): with a written answer, else the guide passage that
+ * covers it, else the matching guide articles (answerWithoutAi(), user
+ * 2026-12-14). No AI, no tokens, nothing leaves DEKA.
  *
  * No question or answer text is logged or sent to Sentry (plan §5); only ids,
  * token counts and error codes.
@@ -97,10 +100,7 @@ class AssistantService
 
         if ($guideOnly || $overBudget) {
             $answer = $this->store($conversation, [
-                'role'       => Message::ROLE_ASSISTANT,
-                'content'    => '',
-                'sources'    => static::guideSources($question),
-                'provider'   => Message::PROVIDER_GUIDE,
+                ...$this->answerWithoutAi($user, $question),
                 'error_code' => $overBudget ? 'budget' : null,
             ]);
 
@@ -126,11 +126,8 @@ class AssistantService
             // The person still gets the matching guide articles, so a provider
             // outage or an empty credit balance never leaves them with nothing.
             $answer = $this->store($conversation, [
-                'role'       => Message::ROLE_ASSISTANT,
-                'content'    => '',
+                ...$this->answerWithoutAi($user, $question),
                 'error_code' => 'provider-failed',
-                'sources'    => static::guideSources($question),
-                'provider'   => Message::PROVIDER_GUIDE,
             ]);
 
             $this->touch($conversation);
@@ -146,11 +143,64 @@ class AssistantService
             'model'         => $response->meta->model ?? null,
             'input_tokens'  => (int) ($response->usage->promptTokens ?? 0),
             'output_tokens' => (int) ($response->usage->completionTokens ?? 0),
+            // Whether a figure tool read this company's records; only an
+            // answer that did not may ever become a saved answer.
+            'used_company_data' => $context->usedCompanyData(),
         ]);
 
         $this->touch($conversation);
 
         return ['conversation' => $conversation, 'question' => $questionMessage, 'answer' => $answer];
+    }
+
+    /**
+     * The answer given without AI (no key, budget used up, every provider
+     * failed), best first: a Super Admin's written answer to this question,
+     * then the guide passage that covers it, then only the matching
+     * articles. Nothing leaves DEKA and no tokens are used.
+     *
+     * The text comes only from our own written answers or our own guide,
+     * never from the question, and is shown through AnswerRenderer.
+     *
+     * @return array<string, mixed>
+     */
+    protected function answerWithoutAi(User $user, string $question): array
+    {
+        $sources = static::guideSources($question);
+        $answer = [
+            'role'     => Message::ROLE_ASSISTANT,
+            'content'  => '',
+            'sources'  => $sources,
+            'provider' => Message::PROVIDER_GUIDE,
+        ];
+
+        $saved = SavedAnswer::bestFor($question, $user, app()->getLocale());
+
+        if ($saved) {
+            $saved->recordUse();
+
+            return [...$answer, 'content' => (string) $saved->answer, 'model' => Message::MODEL_SAVED_ANSWER];
+        }
+
+        $passage = GuidePassages::best($question);
+
+        if (! $passage) {
+            return $answer;
+        }
+
+        // The passage's own article leads the links, so "read the rest" is
+        // the first thing under the answer.
+        $articleUrl = Guide::getUrl(['article' => $passage['articleId']]);
+
+        return [
+            ...$answer,
+            'content' => GuidePassages::asAnswer($passage),
+            'model'   => Message::MODEL_GUIDE_PASSAGE,
+            'sources' => array_values([
+                ['title' => $passage['articleTitle'], 'url' => $articleUrl, 'kind' => 'guide'],
+                ...array_filter($sources, fn (array $source): bool => $source['url'] !== $articleUrl),
+            ]),
+        ];
     }
 
     /**
@@ -200,6 +250,12 @@ class AssistantService
         // A query update: the answer row is not the person's to edit
         // otherwise, and only this one field changes.
         Message::withoutGlobalScopes()->whereKey($message->getKey())->update(['helpful' => $helpful]);
+
+        // A Helpful answer may become a draft saved answer for a Super Admin
+        // to review; every condition is in AnswerLearning.
+        if ($helpful) {
+            AnswerLearning::learnFrom($message, $user);
+        }
     }
 
     /**
@@ -287,6 +343,11 @@ class AssistantService
 
     protected function language(): string
     {
-        return static::LANGUAGES[app()->getLocale()] ?? 'English';
+        return static::languageName(app()->getLocale());
+    }
+
+    public static function languageName(string $locale): string
+    {
+        return static::LANGUAGES[$locale] ?? 'English';
     }
 }

@@ -20,6 +20,7 @@ return [
         'thanks'            => 'Asante kwa maoni yako.',
         'failed'            => 'Deka AI haikuweza kujibu sasa hivi. Jaribu tena baada ya muda mfupi, au fungua Msaada.',
         'failed-with-guide' => 'Deka AI haikuweza kufikia huduma yake ya AI sasa hivi. Makala hizi za mwongozo zinalingana na swali lako.',
+        'failed-with-answer' => 'Deka AI haikuweza kufikia huduma yake ya AI sasa hivi. Hiki ndicho mwongozo unasema:',
         'matching'          => 'Makala za mwongozo zinazolingana',
         'new'               => 'Swali jipya',
         'clear'             => 'Futa historia',
@@ -31,6 +32,7 @@ return [
     ],
 
     'guide-only' => [
+        'answered' => 'Majibu ya AI hayapatikani sasa hivi. Hiki ndicho mwongozo unasema:',
         'found' => 'Majibu ya AI bado hayapatikani, kwa hivyo hizi ni makala za mwongozo zinazolingana zaidi na swali lako.',
         'none'  => 'Majibu ya AI bado hayapatikani, na hakuna makala ya mwongozo inayolingana na maneno haya. Jaribu maneno mengine, au fungua Msaada.',
     ],
@@ -119,6 +121,30 @@ return [
             'pause'             => 'Simamisha kwa wote',
             'pause-description' => 'Hakuna kampuni itakayoweza kuuliza maswali hadi Deka AI irejeshwe. Tumia wakati wa hitilafu ya huduma ya AI.',
             'resume'            => 'Rejesha',
+        ],
+    ],
+    'saved' => [
+        'title'             => 'Majibu yaliyohifadhiwa',
+        'intro'             => 'Majibu yaliyoandikwa ambayo Deka AI hutoa wakati hakuna huduma ya AI inayoweza kujibu: hakuna ufunguo, bajeti ya mwezi ya kampuni imekwisha, au huduma haipatikani. Kila jibu hulinganishwa na maswali kwa maneno yake. Maandishi ya kawaida tu: **herufi nzito**, na mistari inayoanza na - au 1. huwa orodha. Viungo havionyeshwi.',
+        'saved'             => 'Jibu limehifadhiwa.',
+        'empty'             => 'Bado hakuna majibu yaliyohifadhiwa',
+        'empty-description' => 'Bila hayo, Deka AI hujibu kutoka kwa mwongozo tu.',
+        'fields'            => [
+            'question'      => 'Swali',
+            'phrases'       => 'Njia nyingine za kuuliza',
+            'phrases-help'  => 'Moja kwa kila mstari. Kila moja hulinganishwa peke yake.',
+            'answer'        => 'Jibu',
+            'answer-help'   => 'Maandishi ya kawaida. Tumia **herufi nzito**, na anza mistari kwa - au 1. kwa orodha. Viungo huondolewa yanapoonyeshwa.',
+            'locale'        => 'Lugha',
+            'audience'      => 'Nani anaweza kulipokea',
+            'audience-help' => 'Hadhira zilezile za mwongozo. Jibu la wasimamizi halionyeshwi kamwe kwa watumiaji wengine.',
+            'active'        => 'Linatumika',
+            'used'          => 'Mara lilivyotumika',
+        ],
+        'actions' => [
+            'create' => 'Jibu jipya',
+            'edit'   => 'Hariri',
+            'delete' => 'Futa',
         ],
     ],
 ];

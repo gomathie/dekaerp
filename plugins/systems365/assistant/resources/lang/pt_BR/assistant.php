@@ -20,6 +20,7 @@ return [
         'thanks'            => 'Obrigado pela opinião.',
         'failed'            => 'O Deka AI não conseguiu responder agora. Tente de novo em instantes ou abra a Ajuda.',
         'failed-with-guide' => 'O Deka AI não conseguiu acessar o serviço de IA agora. Estes artigos do guia correspondem à sua pergunta.',
+        'failed-with-answer' => 'O Deka AI não conseguiu acessar o serviço de IA agora. Veja o que diz o guia:',
         'matching'          => 'Artigos do guia correspondentes',
         'new'               => 'Nova pergunta',
         'clear'             => 'Limpar histórico',
@@ -31,6 +32,7 @@ return [
     ],
 
     'guide-only' => [
+        'answered' => 'As respostas com IA não estão disponíveis agora. Veja o que diz o guia:',
         'found' => 'As respostas com IA ainda não estão disponíveis. Estes são os artigos do guia que melhor correspondem à sua pergunta.',
         'none'  => 'As respostas com IA ainda não estão disponíveis e nenhum artigo do guia corresponde a estas palavras. Tente outras palavras ou abra a Ajuda.',
     ],
@@ -119,6 +121,30 @@ return [
             'pause'             => 'Pausar para todos',
             'pause-description' => 'Nenhuma empresa poderá fazer perguntas até o Deka AI ser retomado. Use durante um incidente do serviço de IA.',
             'resume'            => 'Retomar',
+        ],
+    ],
+    'saved' => [
+        'title'             => 'Respostas salvas',
+        'intro'             => 'Respostas escritas que o Deka AI dá quando nenhum serviço de IA pode responder: sem chave, orçamento mensal da empresa esgotado ou serviço fora do ar. Cada resposta é associada às perguntas pelas palavras. Apenas texto simples: **negrito**, e linhas que começam com - ou 1. viram listas. Links não são exibidos.',
+        'saved'             => 'Resposta salva.',
+        'empty'             => 'Nenhuma resposta salva ainda',
+        'empty-description' => 'Sem elas, o Deka AI responde apenas com o guia.',
+        'fields'            => [
+            'question'      => 'Pergunta',
+            'phrases'       => 'Outras formas de perguntar',
+            'phrases-help'  => 'Uma por linha. Cada uma é comparada separadamente.',
+            'answer'        => 'Resposta',
+            'answer-help'   => 'Texto simples. Use **negrito**, e comece as linhas com - ou 1. para listas. Links são removidos na exibição.',
+            'locale'        => 'Idioma',
+            'audience'      => 'Quem pode receber',
+            'audience-help' => 'Os mesmos públicos do guia. Uma resposta para administradores nunca é mostrada a outros usuários.',
+            'active'        => 'Em uso',
+            'used'          => 'Vezes usada',
+        ],
+        'actions' => [
+            'create' => 'Nova resposta',
+            'edit'   => 'Editar',
+            'delete' => 'Excluir',
         ],
     ],
 ];

@@ -70,13 +70,21 @@
                                 <p role="alert" style="color: rgb(var(--danger-600));">
                                     @if ($message->error_code === 'budget')
                                         {{ __('assistant::assistant.refusals.budget') }}
+                                    @elseif (filled($message->content))
+                                        {{ __('assistant::assistant.panel.failed-with-answer') }}
                                     @else
                                         {{ __(filled($message->sources) ? 'assistant::assistant.panel.failed-with-guide' : 'assistant::assistant.panel.failed') }}
                                     @endif
                                 </p>
                             @elseif ($guideOnly)
-                                <p>{{ __(filled($message->sources) ? 'assistant::assistant.guide-only.found' : 'assistant::assistant.guide-only.none') }}</p>
-                            @else
+                                <p>{{ __(match (true) {
+                                    filled($message->content) => 'assistant::assistant.guide-only.answered',
+                                    filled($message->sources) => 'assistant::assistant.guide-only.found',
+                                    default => 'assistant::assistant.guide-only.none',
+                                }) }}</p>
+                            @endif
+
+                            @if (! $guideOnly || filled($message->content))
                                 {{ AnswerRenderer::toHtml($message->content) }}
                             @endif
 

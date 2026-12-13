@@ -39,6 +39,7 @@ class DekaAgent implements Agent, Conversational, HasTools
         protected iterable $history = [],
         protected ?string $pageTitle = null,
         protected string $language = 'English',
+        protected bool $guideToolsOnly = false,
     ) {}
 
     public function instructions(): Stringable|string
@@ -47,7 +48,7 @@ class DekaAgent implements Agent, Conversational, HasTools
             ? 'The person is on the page titled: "'.static::clean($this->pageTitle).'". Use it only to understand questions like "how do I do this here".'
             : 'The page the person is on is not known.';
 
-        $data = $this->context->dataTools
+        $data = $this->context->dataTools && ! $this->guideToolsOnly
             ? 'You may use the figure tools for questions about this company\'s own invoices, deliveries and purchase orders. Report the figures exactly as the tool gives them, with the date.'
             : 'You cannot see this company\'s own figures. If asked for them, say that an administrator can allow it on the Deka AI settings page.';
 
@@ -79,6 +80,17 @@ TEXT;
 
     public function tools(): iterable
     {
+        // Preparing a saved answer for everyone (PrepareSavedAnswer): the
+        // guide only. Pages, the API reference and figures depend on who is
+        // asking and in which company, and must not end up in an answer
+        // shown to every company.
+        if ($this->guideToolsOnly) {
+            return [
+                new SearchGuide($this->context),
+                new ReadArticle($this->context),
+            ];
+        }
+
         $tools = [
             new SearchGuide($this->context),
             new ReadArticle($this->context),

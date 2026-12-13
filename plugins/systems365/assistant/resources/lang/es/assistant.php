@@ -20,6 +20,7 @@ return [
         'thanks'            => 'Gracias por su opinión.',
         'failed'            => 'Deka AI no pudo responder ahora. Inténtelo de nuevo en un momento o abra la Ayuda.',
         'failed-with-guide' => 'Deka AI no pudo conectar con su servicio de IA en este momento. Estos artículos de la guía coinciden con su pregunta.',
+        'failed-with-answer' => 'Deka AI no pudo conectar con su servicio de IA en este momento. Esto es lo que dice la guía:',
         'matching'          => 'Artículos de la guía que coinciden',
         'new'               => 'Nueva pregunta',
         'clear'             => 'Borrar historial',
@@ -31,6 +32,7 @@ return [
     ],
 
     'guide-only' => [
+        'answered' => 'Las respuestas con IA no están disponibles en este momento. Esto es lo que dice la guía:',
         'found' => 'Las respuestas con IA aún no están disponibles. Estos son los artículos de la guía que mejor coinciden con su pregunta.',
         'none'  => 'Las respuestas con IA aún no están disponibles y ningún artículo de la guía coincide con estas palabras. Pruebe con otras palabras o abra la Ayuda.',
     ],
@@ -119,6 +121,30 @@ return [
             'pause'             => 'Pausar para todos',
             'pause-description' => 'Ninguna empresa podrá hacer preguntas hasta que Deka AI se reanude. Úselo durante un incidente del servicio de IA.',
             'resume'            => 'Reanudar',
+        ],
+    ],
+    'saved' => [
+        'title'             => 'Respuestas guardadas',
+        'intro'             => 'Respuestas escritas que Deka AI da cuando ningún servicio de IA puede responder: sin clave, presupuesto mensual de la empresa agotado o servicio caído. Cada respuesta se asocia a las preguntas por sus palabras. Solo texto simple: **negrita**, y las líneas que empiezan con - o 1. se convierten en listas. Los enlaces no se muestran.',
+        'saved'             => 'Respuesta guardada.',
+        'empty'             => 'Aún no hay respuestas guardadas',
+        'empty-description' => 'Sin ellas, Deka AI responde solo con la guía.',
+        'fields'            => [
+            'question'      => 'Pregunta',
+            'phrases'       => 'Otras formas de preguntar',
+            'phrases-help'  => 'Una por línea. Cada una se compara por separado.',
+            'answer'        => 'Respuesta',
+            'answer-help'   => 'Texto simple. Use **negrita**, y empiece las líneas con - o 1. para listas. Los enlaces se quitan al mostrarla.',
+            'locale'        => 'Idioma',
+            'audience'      => 'Quién puede recibirla',
+            'audience-help' => 'Los mismos públicos que la guía. Una respuesta para administradores nunca se muestra a otros usuarios.',
+            'active'        => 'En uso',
+            'used'          => 'Veces usada',
+        ],
+        'actions' => [
+            'create' => 'Nueva respuesta',
+            'edit'   => 'Editar',
+            'delete' => 'Eliminar',
         ],
     ],
 ];

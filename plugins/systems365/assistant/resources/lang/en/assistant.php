@@ -20,6 +20,7 @@ return [
         'thanks'            => 'Thank you for the feedback.',
         'failed'            => 'Deka AI could not answer just now. Try again in a moment, or open Help.',
         'failed-with-guide' => 'Deka AI could not reach its AI service just now. These guide articles match your question.',
+        'failed-with-answer' => 'Deka AI could not reach its AI service just now. This is what the guide says:',
         'matching'          => 'Guide articles that match',
         'new'               => 'New question',
         'clear'             => 'Clear history',
@@ -31,6 +32,7 @@ return [
     ],
 
     'guide-only' => [
+        'answered' => 'AI answers are not available just now. This is what the guide says:',
         'found' => 'AI answers are not available yet, so here are the guide articles that best match your question.',
         'none'  => 'AI answers are not available yet, and no guide article matches these words. Try other words, or open Help.',
     ],
@@ -119,6 +121,30 @@ return [
             'pause'             => 'Pause for everyone',
             'pause-description' => 'No company can ask questions until Deka AI is resumed. Use this during an AI service incident.',
             'resume'            => 'Resume',
+        ],
+    ],
+    'saved' => [
+        'title'             => 'Saved answers',
+        'intro'             => 'Written answers Deka AI gives when no AI service can answer: no key set, a company\'s monthly budget used up, or the service down. Each answer is matched to questions by its words. Plain text only: **bold**, and lines starting with - or 1. become lists. Links are not shown.',
+        'saved'             => 'Answer saved.',
+        'empty'             => 'No saved answers yet',
+        'empty-description' => 'Without them, Deka AI answers from the guide only.',
+        'fields'            => [
+            'question'      => 'Question',
+            'phrases'       => 'Other ways to ask',
+            'phrases-help'  => 'One per line. Each is matched on its own.',
+            'answer'        => 'Answer',
+            'answer-help'   => 'Plain text. Use **bold**, and start lines with - or 1. for lists. Links are removed when shown.',
+            'locale'        => 'Language',
+            'audience'      => 'Who may receive it',
+            'audience-help' => 'The same audiences as the guide. An administrator answer is never shown to other users.',
+            'active'        => 'In use',
+            'used'          => 'Times used',
+        ],
+        'actions' => [
+            'create' => 'New answer',
+            'edit'   => 'Edit',
+            'delete' => 'Delete',
         ],
     ],
 ];

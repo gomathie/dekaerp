@@ -48,6 +48,8 @@ class LateTransfers implements Tool
             return 'This person may not see deliveries or receipts.';
         }
 
+        $this->context->markCompanyData();
+
         $lines = [];
 
         foreach ([

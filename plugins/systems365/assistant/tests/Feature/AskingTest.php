@@ -113,9 +113,12 @@ it('lists matching guide articles when every AI service fails', function (): voi
         ->and($result['answer']->provider)->toBe(Message::PROVIDER_GUIDE)
         ->and($result['answer']->sources)->not->toBeEmpty();
 
+    // Since 2026-12-14 (user) the guide passage covering the question is
+    // shown too, so the notice says "this is what the guide says" rather
+    // than only pointing at the articles.
     Livewire::test(AskDekaPanel::class)
         ->set('conversationId', $result['conversation']->id)
-        ->assertSee(__('assistant::assistant.panel.failed-with-guide'))
+        ->assertSee(__('assistant::assistant.panel.failed-with-answer'))
         ->assertSee($result['answer']->sources[0]['title']);
 });
 

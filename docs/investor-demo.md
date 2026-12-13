@@ -104,10 +104,12 @@ Details in `docs/ux-findings.md`.
 
 | # | Deliverable | Source material | Status |
 |---|---|---|---|
-| 1 | Executive audit report | Plan §1-§2, CR-1, CR-3, `docs/change-log.md` | To write |
-| 2 | Benchmark report | CR-2 (Pilot, Odoo, ERPNext, sources cited) | Findings written; to format |
-| 3 | Current vs proposed workflow | CR-1 baseline, CR-4, this script | To draw (AS-IS and TO-BE) |
-| 4 | Technical architecture | AGENTS.md multi-company facts, SaaS plan, CR-6, D-CR-4 | To write |
-| 5 | UI/UX specification | CR-4, CR-7, `docs/ux-findings.md` | To write |
-| 6 | QA test report | CR-3 table, test suites named in the protected decisions | To assemble; executed and proposed kept apart |
-| 7 | Prioritised backlog | `docs/planned/README.md`, CR-8, CR-3 second script | To write |
+| 1 | Executive audit report | Plan §1-§2, CR-1, CR-3, `docs/change-log.md` | Drafted 2026-12-14: `docs/investor-deliverables/01-executive-audit-report.md` |
+| 2 | Benchmark report | CR-2 (Pilot, Odoo, ERPNext, sources cited) | Drafted 2026-12-14: `02-benchmark-report.md` |
+| 3 | Current vs proposed workflow | CR-1 baseline, CR-4, this script | Drafted 2026-12-14, with AS-IS and TO-BE diagrams: `03-current-vs-proposed-workflow.md` |
+| 4 | Technical architecture | AGENTS.md multi-company facts, SaaS plan, CR-6, D-CR-4 | Drafted 2026-12-14: `04-technical-architecture.md` |
+| 5 | UI/UX specification | CR-4, CR-7, `docs/ux-findings.md` | Drafted 2026-12-14: `05-ui-ux-specification.md` |
+| 6 | QA test report | CR-3 table, test suites named in the protected decisions | Drafted 2026-12-14, executed and proposed kept apart: `06-qa-test-report.md` |
+| 7 | Prioritised backlog | `docs/planned/README.md`, CR-8, CR-3 second script | Drafted 2026-12-14: `07-prioritised-backlog.md` |
+
+The drafts were written from the plans and records, not from new production checks. Two records disagree and are flagged in the drafts rather than settled: whether impersonation start and end appear on the company Activity log (yes on 2026-11-14, security log only on 2026-12-10), and which release first carried the customer-portal entitlement check. Re-check both before the demo.
