@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.10 — 2026-12-13
+
+### Improvements
+
+- **The Accounting tab on the Overview shows two figures.** Bank lines to reconcile now has its own card next to cash at bank, and opens bank reconciliation.
+
 # CHANGELOG — v1.21.9 — 2026-12-13
 
 ### Fixes

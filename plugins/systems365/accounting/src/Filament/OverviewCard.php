@@ -112,7 +112,9 @@ class OverviewCard
             'url'   => Overview::getUrl(),
             'items' => [
                 ['label' => __($lang.'.cash'), 'value' => compact_money($figures['cash'], current_company()?->currency?->name), 'details' => $cashAccountDetails],
-                ['label' => __($lang.'.to-reconcile'), 'value' => number_format($figures['to_reconcile']), 'tone' => $figures['to_reconcile'] > 0 ? 'warning' : null],
+                // Its own card on the Accounting tab, opening reconciliation
+                // (only for someone who may open it); drafts become its note.
+                ['label' => __($lang.'.to-reconcile'), 'value' => number_format($figures['to_reconcile']), 'tone' => $figures['to_reconcile'] > 0 ? 'warning' : null, 'own_figure' => true, 'url' => BankReconciliation::canAccess() ? BankReconciliation::getUrl() : null],
                 ['label' => __($lang.'.drafts'), 'value' => number_format($figures['drafts'])],
             ],
             'bar' => null,
