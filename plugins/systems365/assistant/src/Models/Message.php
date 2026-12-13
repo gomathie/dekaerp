@@ -54,10 +54,10 @@ class Message extends Model
     protected function casts(): array
     {
         return [
-            'sources'       => 'array',
-            'input_tokens'  => 'integer',
-            'output_tokens' => 'integer',
-            'helpful'       => 'boolean',
+            'sources'           => 'array',
+            'input_tokens'      => 'integer',
+            'output_tokens'     => 'integer',
+            'helpful'           => 'boolean',
             'used_company_data' => 'boolean',
         ];
     }

@@ -4,6 +4,7 @@ namespace Systems365\Assistant\Filament\Pages;
 
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -14,13 +15,20 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Systems365\Assistant\Jobs\PrepareSavedAnswer;
 use Systems365\Assistant\Models\SavedAnswer;
+use Systems365\Assistant\Services\ProviderChain;
 use Systems365\Assistant\Support\AssistantAccess;
+use Systems365\Security\Models\User;
 use Systems365\Support\Enums\GuideAudience;
 use Systems365\Support\Filament\Clusters\Settings;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
+use Systems365\Support\Services\GuideLibrary;
 
 /**
  * Written answers Deka AI gives when no AI service can answer (user,
@@ -84,6 +92,10 @@ class SavedAnswers extends Page implements HasTable
                     ->label(__('assistant::assistant.saved.fields.question'))
                     ->searchable()
                     ->wrap(),
+                TextColumn::make('origin')
+                    ->label(__('assistant::assistant.saved.fields.origin'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => __('assistant::assistant.saved.origins.'.($state ?: SavedAnswer::ORIGIN_WRITTEN))),
                 TextColumn::make('locale')
                     ->label(__('assistant::assistant.saved.fields.locale'))
                     ->badge(),
@@ -98,6 +110,15 @@ class SavedAnswers extends Page implements HasTable
                     ->numeric()
                     ->sortable(),
             ])
+            ->filters([
+                SelectFilter::make('origin')
+                    ->label(__('assistant::assistant.saved.fields.origin'))
+                    ->options(collect([SavedAnswer::ORIGIN_WRITTEN, SavedAnswer::ORIGIN_PREPARED, SavedAnswer::ORIGIN_LEARNED])
+                        ->mapWithKeys(fn (string $origin): array => [$origin => __('assistant::assistant.saved.origins.'.$origin)])
+                        ->all()),
+                TernaryFilter::make('is_active')
+                    ->label(__('assistant::assistant.saved.fields.active')),
+            ])
             ->headerActions([
                 Action::make('create')
                     ->label(__('assistant::assistant.saved.actions.create'))
@@ -109,22 +130,66 @@ class SavedAnswers extends Page implements HasTable
 
                         $answer = new SavedAnswer;
                         $answer->fill(static::clean($data));
-                        $answer->forceFill(['created_by_id' => auth()->id(), 'updated_by_id' => auth()->id()])->save();
+                        $answer->forceFill(['created_by_id' => auth()->id()]);
+                        $answer->markReviewedBy(auth()->user());
+                        $answer->save();
 
                         Notification::make()->success()->title(__('assistant::assistant.saved.saved'))->send();
                     }),
+                Action::make('prepare')
+                    ->label(__('assistant::assistant.saved.actions.prepare'))
+                    ->icon('heroicon-o-sparkles')
+                    ->color('gray')
+                    ->visible(fn (): bool => ProviderChain::isAvailable())
+                    ->modalDescription(__('assistant::assistant.saved.actions.prepare-description'))
+                    ->schema([
+                        Select::make('locale')
+                            ->label(__('assistant::assistant.saved.fields.locale'))
+                            ->options(array_combine(static::LOCALES, static::LOCALES))
+                            ->default('en')
+                            ->required()
+                            ->in(static::LOCALES),
+                    ])
+                    ->action(function (array $data): void {
+                        abort_unless(static::canAccess() && ProviderChain::isAvailable(), 403);
+
+                        $locale = (string) ($data['locale'] ?? '');
+                        abort_unless(in_array($locale, static::LOCALES, true), 422);
+
+                        $queued = static::prepare($locale, auth()->user());
+
+                        Notification::make()->success()
+                            ->title(__('assistant::assistant.saved.actions.prepare-queued', ['count' => $queued]))
+                            ->send();
+                    }),
             ])
             ->recordActions([
+                Action::make('turn-on')
+                    ->label(__('assistant::assistant.saved.actions.turn-on'))
+                    ->icon('heroicon-o-check')
+                    ->color('success')
+                    ->visible(fn (SavedAnswer $record): bool => ! $record->is_active)
+                    ->requiresConfirmation()
+                    ->modalDescription(fn (SavedAnswer $record): ?string => static::reviewWarning($record))
+                    ->action(function (SavedAnswer $record): void {
+                        abort_unless(static::canAccess(), 403);
+
+                        static::turnOn($record);
+                    }),
                 Action::make('edit')
                     ->label(__('assistant::assistant.saved.actions.edit'))
                     ->icon('heroicon-o-pencil-square')
+                    ->modalDescription(fn (SavedAnswer $record): ?string => static::reviewWarning($record))
                     ->schema(static::formSchema())
                     ->fillForm(fn (SavedAnswer $record): array => $record->only(['question', 'phrases', 'answer', 'locale', 'audience', 'is_active']))
                     ->action(function (SavedAnswer $record, array $data): void {
                         abort_unless(static::canAccess(), 403);
 
+                        // Saving it is reading it: the draft no longer
+                        // follows the person's conversation.
                         $record->fill(static::clean($data));
-                        $record->forceFill(['updated_by_id' => auth()->id()])->save();
+                        $record->markReviewedBy(auth()->user());
+                        $record->save();
 
                         Notification::make()->success()->title(__('assistant::assistant.saved.saved'))->send();
                     }),
@@ -139,9 +204,77 @@ class SavedAnswers extends Page implements HasTable
                         $record->delete();
                     }),
             ])
+            ->toolbarActions([
+                BulkAction::make('turn-on-selected')
+                    ->label(__('assistant::assistant.saved.actions.turn-on'))
+                    ->icon('heroicon-o-check')
+                    ->requiresConfirmation()
+                    ->modalDescription(__('assistant::assistant.saved.actions.turn-on-many'))
+                    ->action(function (Collection $records): void {
+                        abort_unless(static::canAccess(), 403);
+
+                        $records->each(fn (SavedAnswer $record) => static::turnOn($record, notify: false));
+
+                        Notification::make()->success()->title(__('assistant::assistant.saved.saved'))->send();
+                    }),
+            ])
             ->defaultSort('question')
             ->emptyStateHeading(__('assistant::assistant.saved.empty'))
             ->emptyStateDescription(__('assistant::assistant.saved.empty-description'));
+    }
+
+    /**
+     * Queues one PrepareSavedAnswer per guide article in this language that
+     * has no prepared answer yet. Returns how many were queued.
+     */
+    public static function prepare(string $locale, User $user): int
+    {
+        $done = SavedAnswer::query()
+            ->where('locale', $locale)
+            ->whereNotNull('article_id')
+            ->pluck('article_id')
+            ->all();
+
+        $queued = 0;
+
+        foreach (app(GuideLibrary::class)->visible() as $category) {
+            foreach ($category['items'] ?? [] as $article) {
+                $articleId = (string) ($article['id'] ?? '');
+
+                if ($articleId === '' || in_array($articleId, $done, true)) {
+                    continue;
+                }
+
+                PrepareSavedAnswer::dispatch($articleId, $locale, (int) $user->getKey());
+                $queued++;
+            }
+        }
+
+        return $queued;
+    }
+
+    protected static function turnOn(SavedAnswer $record, bool $notify = true): void
+    {
+        $record->forceFill(['is_active' => true]);
+        $record->markReviewedBy(auth()->user());
+        $record->save();
+
+        if ($notify) {
+            Notification::make()->success()->title(__('assistant::assistant.saved.saved'))->send();
+        }
+    }
+
+    /**
+     * A learned draft holds a person's own words: ask the reviewer to take
+     * out anything about them or their company before everyone gets it.
+     */
+    protected static function reviewWarning(SavedAnswer $record): ?string
+    {
+        return match ($record->origin) {
+            SavedAnswer::ORIGIN_LEARNED  => __('assistant::assistant.saved.review.learned'),
+            SavedAnswer::ORIGIN_PREPARED => __('assistant::assistant.saved.review.prepared'),
+            default                      => null,
+        };
     }
 
     /**

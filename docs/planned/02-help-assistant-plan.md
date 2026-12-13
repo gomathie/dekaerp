@@ -26,6 +26,15 @@ for Anthropic, OpenAI and DeepSeek (no Gemini), tried in that order. Deviations 
   when a provider is rate-limited, overloaded, unreachable or out of
   credit; a wrong key is not skipped and the answer fails.
 
+**2026-12-14 (user: "is there a way for it to respond without AI", then
+"build both, show the notice to users"):** without AI, Deka AI now answers
+with a saved answer, else the guide passage covering the question, else the
+links. Saved answers are written by a Super Admin (Settings › Saved
+answers), prepared by the AI from the guide while credit lasts, or learned
+from answers people mark Helpful; the last two start switched off until a
+Super Admin reads them. Details, guards and verification: `docs/change-log.md`
+(2026-12-14) and the protected decision in AGENTS.md.
+
 **2026-12-11 (user: "check zoho books and see how the help assistant
 appears and emulate"):** Zoho Books shows a floating "Need Assistance?"
 pill at the bottom right that opens a "Virtual Assistant" chat panel with a

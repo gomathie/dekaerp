@@ -1,5 +1,50 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-14, Deka AI answers without AI: guide passages, saved answers, learning (plan 02, unreleased)
+
+- **Why:** user, 2026-12-14: with no AI key, an empty budget or a provider
+  outage, Deka AI only listed guide links ("is there a way for it to
+  respond without AI?"), then "start on guide passage answers and written
+  answers", then "store answers asked when powered by AI ... build both,
+  show the notice to users".
+- **How:** `AssistantService::answerWithoutAi()` answers, best first, with
+  an active saved answer (`SavedAnswer::bestFor()`: same language, an
+  audience the person may read, at least 60% of the question's words and
+  50% of the saved phrasing's), else the guide passage that covers the
+  question (`Support\GuidePassages`: an article's h2/h3 section or one step,
+  at least two shared words and a score of 4), else the article links as
+  before. New table `assistant_saved_answers` (no company: platform-wide,
+  like the guide) and page Settings › Saved answers
+  (`page_assistant_saved_answers`, active Super Admin only, every action
+  re-checks). Saved answers come three ways: written there; prepared
+  (`Jobs\PrepareSavedAnswer`, one queued job per guide article, the
+  article title as the question, `DekaAgent` with the guide tools only, no
+  company data); learned (`Support\AnswerLearning`, an AI answer marked
+  Helpful). Prepared and learned start switched off; a Super Admin edits or
+  turns them on. `assistant_messages.used_company_data` records whether a
+  figure tool ran (`ToolContext::markCompanyData()`).
+- **Guards:** learned only from the first answer of a conversation, only
+  when `used_company_data` is false (null on older answers counts as yes);
+  a learned draft is linked to the person's message with cascade, so it is
+  deleted with their conversation (90 days or Clear history) until reviewed;
+  reviewing cuts the link. Audience is the most restricted of the articles
+  used, else of the asker's own (fails closed to administrators). The
+  prepare job re-checks Super Admin, pause and provider, writes no company
+  row, and puts the signed-in user back. Text is shown through
+  AnswerRenderer (escaped, links dropped). The panel tells everyone that
+  Helpful answers may be read by DEKA staff (`panel.learning-notice`).
+- **Benefit:** a real answer (steps) without AI or credit; AI spend on
+  common questions is paid once.
+- **Trade-off / risk:** word matching, not meaning: an unusual phrasing
+  falls back to the passage or links. A Super Admin reads other companies'
+  Helpful questions (disclosed in the panel). Prepare spends AI credit once
+  per article and language (about 90 articles).
+- **Verification actually run:** see the handoff below this entry when the
+  AssistantFeature run finishes.
+- **Rollback:** revert the assistant plugin changes; drop
+  `assistant_saved_answers` and `assistant_messages.used_company_data`
+  (migrations `2026_12_14_000001`, `000002`, both with `down()`).
+
 ## 2026-12-14, Overview charts: values per month, no single-month spike (hotfix v1.21.13)
 
 - **Why:** the production check of v1.21.12 (docs/ux-findings.md,

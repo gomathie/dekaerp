@@ -191,6 +191,7 @@
                 </div>
 
                 <p style="font-size: .75rem; color: rgb(var(--gray-500));">{{ __('assistant::assistant.panel.disclaimer') }}</p>
+                <p style="font-size: .75rem; color: rgb(var(--gray-500));">{{ __('assistant::assistant.panel.learning-notice') }}</p>
             </form>
         </x-slot>
     </x-filament::modal>

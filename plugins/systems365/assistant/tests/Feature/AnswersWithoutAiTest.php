@@ -2,15 +2,21 @@
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Bus;
 use Livewire\Livewire;
 use Systems365\Assistant\Ai\DekaAgent;
+use Systems365\Assistant\Ai\ToolContext;
+use Systems365\Assistant\Ai\Tools\ReadArticle;
+use Systems365\Assistant\Ai\Tools\SearchGuide;
 use Systems365\Assistant\Filament\Pages\SavedAnswers;
+use Systems365\Assistant\Jobs\PrepareSavedAnswer;
 use Systems365\Assistant\Livewire\AskDekaPanel;
 use Systems365\Assistant\Models\Message;
 use Systems365\Assistant\Models\SavedAnswer;
 use Systems365\Assistant\Services\AssistantService;
 use Systems365\Assistant\Support\GuidePassages;
 use Systems365\Security\Models\User;
+use Systems365\Support\Services\GuideLibrary;
 
 require_once __DIR__.'/../Helpers/AssistantHelper.php';
 
@@ -166,4 +172,159 @@ it('lets a Super Admin write a saved answer', function (): void {
 
     expect($saved->created_by_id)->toBe($admin->id)
         ->and($saved->phrasings())->toBe(['How do I print an invoice?', 'print invoice', 'download invoice pdf']);
+});
+
+/**
+ * User, 2026-12-14: "build both, show the notice to users". AI answers become
+ * saved answers in two ways, both as switched-off drafts a Super Admin reads
+ * first: answers a person marked Helpful (learned), and answers the AI wrote
+ * about each guide article on request (prepared).
+ */
+function aiAnswerFor(User $user, int $companyId, string $question = 'How do I add a new user?', ?int $conversationId = null): Message
+{
+    config(['ai.providers.anthropic.key' => 'test-key']);
+    AssistantHelper::fakeAnswers(['Open Settings, then Users, and press New user.']);
+
+    return app(AssistantService::class)->ask($user, $companyId, $question, $conversationId)['answer'];
+}
+
+it('keeps a Helpful first answer as a switched-off draft for review', function (): void {
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $user = AssistantHelper::user($company);
+    $answer = aiAnswerFor($user, $company->id);
+
+    expect($answer->used_company_data)->toBeFalse();
+
+    app(AssistantService::class)->rate($user, $company->id, $answer->id, true);
+    app(AssistantService::class)->rate($user, $company->id, $answer->id, true);
+
+    $drafts = SavedAnswer::query()->where('origin', SavedAnswer::ORIGIN_LEARNED)->get();
+
+    expect($drafts)->toHaveCount(1)
+        ->and($drafts->first()->is_active)->toBeFalse()
+        ->and($drafts->first()->question)->toBe('How do I add a new user?')
+        ->and($drafts->first()->audience)->toBe('user')
+        ->and($drafts->first()->source_message_id)->toBe($answer->id)
+        // Switched off: not given to anyone until a Super Admin turns it on.
+        ->and(SavedAnswer::bestFor('How do I add a new user?', $user, 'en'))->toBeNull();
+});
+
+it('learns nothing from a follow-up, from company figures, or from Not helpful', function (): void {
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $user = AssistantHelper::user($company);
+    $service = app(AssistantService::class);
+
+    $first = aiAnswerFor($user, $company->id);
+    $followUp = aiAnswerFor($user, $company->id, 'And for a second company?', $first->conversation_id);
+    $service->rate($user, $company->id, $followUp->id, true);
+
+    $service->rate($user, $company->id, $first->id, false);
+
+    $withFigures = aiAnswerFor($user, $company->id, 'How many invoices are overdue?');
+    Message::withoutGlobalScopes()->whereKey($withFigures->id)->update(['used_company_data' => true]);
+    $service->rate($user, $company->id, $withFigures->id, true);
+
+    // Answers from before 2026-12-14 have no record of it: treated as figures.
+    $unknown = aiAnswerFor($user, $company->id, 'How do I print a delivery note?');
+    Message::withoutGlobalScopes()->whereKey($unknown->id)->update(['used_company_data' => null]);
+    $service->rate($user, $company->id, $unknown->id, true);
+
+    expect(SavedAnswer::query()->count())->toBe(0);
+});
+
+it('deletes an unreviewed draft with the person\'s history, and keeps a reviewed one', function (): void {
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $user = AssistantHelper::user($company);
+    $service = app(AssistantService::class);
+
+    $kept = aiAnswerFor($user, $company->id);
+    $service->rate($user, $company->id, $kept->id, true);
+    $reviewed = SavedAnswer::query()->where('source_message_id', $kept->id)->firstOrFail();
+
+    $dropped = aiAnswerFor($user, $company->id, 'How do I print an invoice?');
+    $service->rate($user, $company->id, $dropped->id, true);
+
+    $admin = User::query()->where('email', 'admin@example.com')->firstOrFail();
+    $reviewed->markReviewedBy($admin);
+    $reviewed->save();
+
+    $service->clearHistory($user, $company->id);
+
+    expect(SavedAnswer::query()->pluck('id')->all())->toBe([$reviewed->id])
+        ->and($reviewed->fresh()->reviewed_by_id)->toBe($admin->id)
+        ->and($reviewed->fresh()->source_message_id)->toBeNull();
+});
+
+it('tells people that Helpful answers may be read to improve answers', function (): void {
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    AssistantHelper::user($company);
+
+    Livewire::test(AskDekaPanel::class)
+        ->assertSee(__('assistant::assistant.panel.learning-notice'));
+});
+
+it('queues one prepared answer per guide article not prepared yet', function (): void {
+    Bus::fake();
+
+    $admin = User::query()->where('email', 'admin@example.com')->firstOrFail();
+    Auth::shouldUse('web');
+    Auth::guard('web')->login($admin);
+
+    $articles = collect(app(GuideLibrary::class)->visible())->flatMap(fn (array $category): array => $category['items'] ?? []);
+    $first = (string) $articles->first()['id'];
+
+    savedAnswer(['article_id' => $first, 'origin' => SavedAnswer::ORIGIN_PREPARED, 'is_active' => false]);
+
+    expect(SavedAnswers::prepare('en', $admin))->toBe($articles->count() - 1);
+
+    Bus::assertDispatched(PrepareSavedAnswer::class, fn (PrepareSavedAnswer $job): bool => $job->locale === 'en' && $job->requestedById === $admin->id);
+    Bus::assertNotDispatched(PrepareSavedAnswer::class, fn (PrepareSavedAnswer $job): bool => $job->articleId === $first);
+});
+
+it('prepares a switched-off answer from the guide only, for a Super Admin only', function (): void {
+    config(['ai.providers.anthropic.key' => 'test-key']);
+    AssistantHelper::fakeAnswers(['1. Open Settings.', '2. Never used.']);
+
+    $admin = User::query()->where('email', 'admin@example.com')->firstOrFail();
+    $article = collect(app(GuideLibrary::class)->categories())
+        ->first(fn (array $category): bool => ($category['audience'] ?? 'user') === 'admin')['items'][0];
+
+    $clerk = AssistantHelper::user(AssistantHelper::company());
+    (new PrepareSavedAnswer((string) $article['id'], 'en', $clerk->id))->handle();
+
+    expect(SavedAnswer::query()->count())->toBe(0);
+
+    (new PrepareSavedAnswer((string) $article['id'], 'en', $admin->id))->handle();
+
+    $prepared = SavedAnswer::query()->firstOrFail();
+
+    expect($prepared->origin)->toBe(SavedAnswer::ORIGIN_PREPARED)
+        ->and($prepared->is_active)->toBeFalse()
+        ->and($prepared->article_id)->toBe((string) $article['id'])
+        ->and($prepared->question)->toBe((string) $article['title'])
+        // The article is for administrators, so the answer is too.
+        ->and($prepared->audience)->toBe('admin')
+        // Whoever was signed in before is signed in again.
+        ->and(Auth::guard('web')->id())->toBe($clerk->id);
+
+    // The guide tools only: no pages, no API reference, no figures.
+    $tools = collect((new DekaAgent(new ToolContext($admin, 0, true), guideToolsOnly: true))->tools())->map(fn (object $tool): string => $tool::class)->all();
+
+    expect($tools)->toBe([SearchGuide::class, ReadArticle::class]);
+});
+
+it('turns a reviewed draft on from the saved answers page', function (): void {
+    $admin = User::query()->where('email', 'admin@example.com')->firstOrFail();
+    SecurityHelper::grantPermissions($admin, ['page_assistant_saved_answers']);
+    Auth::shouldUse('web');
+    Auth::guard('web')->login($admin);
+    FilamentHelper::bootAdminPanel();
+
+    $draft = savedAnswer(['origin' => SavedAnswer::ORIGIN_PREPARED, 'is_active' => false]);
+
+    Livewire::test(SavedAnswers::class)
+        ->callTableAction('turn-on', $draft);
+
+    expect($draft->fresh()->is_active)->toBeTrue()
+        ->and($draft->fresh()->reviewed_by_id)->toBe($admin->id);
 });

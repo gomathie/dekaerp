@@ -1713,6 +1713,20 @@ log named):
     person's own guide audience; provider `guide`, no tokens). Do not go
     back to refusing, and do not build those links from model text.
     Test: assistant `AskingTest` "answers with matching guide articles ...".
+  - *Widened 2026-12-14 (user: "start on guide passage answers and written
+    answers", "build both, show the notice to users"):* without AI the
+    answer is, best first, an active saved answer, the guide passage that
+    covers the question, then the links (`answerWithoutAi()`). Saved
+    answers (`assistant_saved_answers`, no company) are written, prepared
+    by AI from the guide only (`PrepareSavedAnswer`, `guideToolsOnly`), or
+    learned from a Helpful answer (`AnswerLearning`, the only rule: first
+    answer of a conversation, `used_company_data` false, never null). Only
+    an active Super Admin manages them (Saved answers page). Prepared and
+    learned start switched off. A learned draft is deleted with the
+    person's conversation until reviewed. Do not learn from answers that
+    used figures, do not turn drafts on automatically, and keep the panel
+    notice (`panel.learning-notice`). Test: assistant
+    `AnswersWithoutAiTest`.
   - Role templates get `page_assistant_ask_deka` through
     `RoleTemplateProvisioner::EXTRA_PERMISSIONS`; existing roles get it once,
     on the plugin's first install, never on every sync.
