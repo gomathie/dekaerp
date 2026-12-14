@@ -36,7 +36,11 @@ name. Rows written without model events (`withoutEvents`, e.g.
 `SecurityAuditLogger`) are not stamped; those rows name the administrator
 as causer already. The barcode filter is exact, not partial, on purpose.
 
-**Verification actually run:** see the follow-up lines below.
+**Verification actually run:** security `ActivityLogTest`,
+`TenantImpersonationTest` and support `MigrationRegistrationTest` on
+`aureuserp_testing_actlog`: 31 passed (103 assertions), 1302.40s. Products
+`API/V1/ProductTest` on `aureuserp_testing_barcode`: 45 passed (119
+assertions), 1229.57s.
 
 **Rollback:** (1) roll back the chatter migration and remove the hook,
 resolver and `whoLabel()`; (2) remove the filter and its Scribe block.
@@ -90,9 +94,21 @@ instead of a 500.
 **Trade-off / risk:** an empty filter is no longer listed in the PDF's
 filter line, which is what it showed before the period picker anyway.
 
-**Verification actually run:** see the release handoff in this entry's
-follow-up lines (reruns on `aureuserp_testing_cr10w` and
-`aureuserp_testing_aiblocks`).
+**Verification actually run:** dashboards and AI blocks on
+`aureuserp_testing_aiblocks`: 71 passed (336 assertions). Reports and
+read-only on `aureuserp_testing_cr10w`: 53 passed, 2 failed, both test
+faults, fixed and rerun green:
+- platform-billing `AdministrationScreensTest`: with Add trial days and
+  Switch both hidden, Filament drops their Actions container, so
+  `assertActionHidden()` cannot resolve them; it now asserts neither label
+  is on the page. 15 passed (175 assertions).
+- accounts `AccountingSetupNoticeTest`: the role is created before the
+  member signs in (Role refuses a system role from a non-Super Admin), it
+  is given `bypass_company_scope` as production's Super Admin role is
+  (security migration `2026_11_10_000002`), and the staff member signs in
+  with `actingAs(..., 'web')`, because the member helper leaves Sanctum as
+  the default guard. 1 passed (4 assertions). The rule itself is unchanged.
+`composer dump-autoload` no longer reports the TableViews factories.
 
 **Rollback:** remove the early return; reports then fail to export again
 when no period is chosen.

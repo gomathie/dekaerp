@@ -454,10 +454,12 @@ it('adds trial days, switches an assigned company, and refuses the other company
 
     // U140 (owner, 2026-12-14): add trial days and the switch are hidden on a
     // commercial company. The service's own ONLY_TEST and ONLY_TEST_SWITCH
-    // refusals are pinned in AccountTypeTest.
+    // refusals are pinned in AccountTypeTest. With both hidden, Filament also
+    // drops their Actions container, so assertActionHidden() cannot resolve
+    // them at all; the page must simply not offer either button.
     Livewire::test(EditCompany::class, ['record' => $commercial->getRouteKey()])
-        ->assertActionHidden(billingCompanyAction('addTrialDays'))
-        ->assertActionHidden(billingCompanyAction('switchToCommercial'));
+        ->assertDontSee(__('platform-billing::filament/billing.company.add-days'))
+        ->assertDontSee(__('platform-billing::filament/billing.company.switch'));
 
     expect($commercial->fresh()->account_type)->toBe('commercial')
         ->and(Subscription::withoutGlobalScopes()->where('company_id', $commercial->getKey())->exists())->toBeFalse();

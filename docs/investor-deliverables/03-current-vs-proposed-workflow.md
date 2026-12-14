@@ -81,7 +81,7 @@ How each TO-BE step stands today:
 | 8 ready-made roles | In production | Hotfixes v1.11.1 and v1.11.2; 8 offered 2026-12-10 |
 | Extra currencies per company | In production | Built (CR-6); 3 currencies in one save, 2026-12-10 |
 | View as user, end, return | In production | Built (SAAS-15); measured 2026-12-10 |
-| Activity log of every step | In production, partly | Company changes, users, modules are listed. Impersonation start and end are in the security log, not on the company page (dry-run note) |
+| Activity log of every step | In production | Company changes, users, modules, and support sign-in start and end, on the company's Activity log. Since v1.22.0 those rows read "Support sign-in started / ended", and any change made meanwhile names the DEKA support person. The 2026-12-10 note that they were missing was wrong: they were there under the raw event name |
 | Invitation e-mail arrives within a minute | Not verified | The dry run set passwords; the e-mail check is still open |
 | Partners / resellers create companies | Planned | CR-8, after the demo (owner decision) |
 | Language and timezone from country | Not built, on purpose | No column for them yet; nothing reads them |

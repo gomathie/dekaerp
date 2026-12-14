@@ -168,7 +168,7 @@ Embedded in the company page. Staff only.
 |---|---|---|---|
 | Sign-in setup | Yes | Send invitation | "They choose their own name and password when accepting." Or "Set a password now": "They must change this password at their next sign-in." |
 | Email | Yes | | Duplicate check is case-insensitive |
-| What they do (role) | Yes | Standard Employee (U137) | Only ready-made role templates the administrator may assign. There are eight templates (Finance Manager, Accountant, HR Manager, Payroll Officer, Sales Manager, Inventory Manager, Logistics Manager, Standard Employee) |
+| What they do (role) | Yes | Empty, must be chosen (U137, v1.22.0) | Only ready-made role templates the administrator may assign. There are eight templates (Finance Manager, Accountant, HR Manager, Payroll Officer, Sales Manager, Inventory Manager, Logistics Manager, Standard Employee) |
 | More options | | | Opens the full user form for custom roles |
 
 **Refusals:** "You cannot add a user to this company."; "User invitations are
@@ -278,27 +278,35 @@ every request, never from a browser-supplied id.
   company.
 - **Records:** creates, updates and deletes. Deletes have been recorded since
   CR-11.
-- **Gap:** the evidence disagrees on whether impersonation appears here.
-  - CR-3 (2026-11-14) saw impersonation start and end on this page.
-  - The 2026-12-10 dry run found them only in the security log.
-  - Treat this as open until re-checked (finding P1 below).
+- **Support sign-ins (settled 2026-12-14):** impersonation start and end
+  are on this page. A production query found both rows for demo company
+  #10 (2026-12-10); the dry-run note missed them because they showed the
+  raw event name. Since v1.22.0:
+  - they read "Support sign-in started" and "Support sign-in ended", with
+    how the session ended, in all seven languages;
+  - the Action filter has "Support sign-ins";
+  - a change made during the session shows the employee and the DEKA
+    support person ("Ada Mensah (by DEKA support: …)");
+  - the reason the administrator typed is never shown: a Company Admin
+    reads this page, and the reason is DEKA's internal note.
+  Tested: `ActivityLogTest`, `TenantImpersonationTest`.
 
 ## 14. Open UX issues (from the 2026-12-10 dry run and later)
 
 | Id | Screen | Issue | Proposed fix | Status |
 |---|---|---|---|---|
 | U136 | S7 | Module settings visible without the module grant | Require the grant | **Fixed v1.21.0** |
-| U137 | S5 | Role defaults to Standard Employee, easy to leave unchanged | Empty and required, or role first | Open |
-| U138 | S9 / users page | Resend and Revoke shown with no pending invitation | Show only while one is pending | Open |
+| U137 | S5 | Role defaults to Standard Employee, easy to leave unchanged | Empty and required | **Fixed v1.22.0** |
+| U138 | S9 / users page | Resend and Revoke shown with no pending invitation | Show only while one is pending | **Fixed v1.22.0** |
 | U139 | Billing lists | Subscriptions, Invoices and Payments follow the company switcher, so a Super Admin may read "No subscriptions yet" | Say which company is shown and offer All companies | Open (follows the switcher rule) |
-| U140 | S9 staff panel | "Switch to commercial" offered on a commercial company | Hide once commercial | Open |
-| U141 | S7 | After a Logistics grant, the client sees only Configuration until someone presses Enable | Say "granted; enable it in Logistics → Settings" | Open |
-| U142 | S8 | Additional currencies listed by name only; typing "USD" finds nothing | Search and show the ISO code | Open |
-| U143 | Notifications | Old "created" notifications re-shown on every save, with no actor | Name the actor or "System" | Open |
+| U140 | S9 staff panel | "Switch to commercial" offered on a commercial company | Shown only on a test company | **Fixed v1.22.0** |
+| U141 | S7 | After a Logistics grant, the client sees only Configuration until someone presses Enable | The grant confirmation says it must still be enabled in its Settings | **Fixed v1.22.0** |
+| U142 | S8 | Additional currencies listed by name only; typing "USD" finds nothing | Search and show the ISO code | **Fixed v1.22.0** |
+| U143 | Notifications | Old "created" notifications re-shown on every save, with no actor | Name the actor or "System" | Part fixed v1.22.0 ("System" named); why old ones reappear still open |
 | U144 | New invoice | Invoice date starts empty | Start on today | Open (check against the date rule) |
-| U126 | Menu | Staff switched into a company see modules the company lacks | Show the client's own menu to staff | Open |
-| U127 | S2 | No on-screen notice when a company has no accounting set up | "Accounting not set up" prompt | Root cause fixed; prompt open |
-| P1 | S11 | Conflicting evidence on impersonation rows (see S11) | Re-check; show security-log rows on the page | Open |
+| U126 | Menu | Staff switched into a company see modules the company lacks | Staff keep the full menu; a module the company lacks is tagged "Not in plan" | **Fixed v1.22.0** (owner decision) |
+| U127 | S2 | No on-screen notice when a company has no accounting set up | "Accounting is not set up" notice, with a set-up button for staff | **Fixed v1.22.0** |
+| P1 | S11 | Conflicting evidence on impersonation rows (see S11) | Settled: rows are on the page; labels and the support name added | **Fixed v1.22.0** |
 | P2 | S1 | "Additional information" section still open on create | Collapse it like the others | Open |
 
 ## 15. Planned (not built)
