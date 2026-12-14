@@ -1546,10 +1546,16 @@ log named):
   Table reports choose their period only through
   `Support\Filament\Tables\PeriodFilter`; do not add a from/until pair or a
   period button to a report again. "Switch to commercial" shows only on a
-  test company; `CompanyAccountType` keeps refusing a commercial one. Tests:
+  test company, and so does Add trial days; `CompanyAccountType` keeps
+  refusing a commercial one. The company page's "Accounting is not set up"
+  button runs only `AccountingSetupService::setUp()`, for installation staff
+  of that company (`CompanyCurrencyContributions::maySetUpAccounting()`).
+  Deka AI figure cards come only from tools (`ToolContext::addFigure()`),
+  never from model text. Tests:
   plugin-manager `PluginAccessTest` "tags a menu module ...", inventories
   `StockReportsTest` "takes the stock value period ...", platform-billing
-  `AdministrationScreensTest`.
+  `AdministrationScreensTest`, accounts `Workflows/AccountingSetupNoticeTest`,
+  assistant `ToolsTest` "keeps a figure card ...".
 
 • Customer price lists, 2026-12-13 (plan 11 PL-1/PL-2, UF-010; unreleased,
   monthly release): `Product\Services\PriceResolver` is the only code that

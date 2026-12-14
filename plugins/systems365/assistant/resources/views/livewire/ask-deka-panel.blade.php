@@ -84,6 +84,21 @@
                                 }) }}</p>
                             @endif
 
+                            {{-- Figure cards: counted by our own tools (ToolContext::addFigure), never written by the model. --}}
+                            @if (filled($message->figures))
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .5rem; margin-bottom: .5rem;">
+                                    @foreach ($message->figures as $figure)
+                                        <div style="border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: .5rem; padding: .5rem .625rem;">
+                                            <div style="font-size: .75rem; color: rgb(var(--gray-500));">{{ $figure['label'] ?? '' }}</div>
+                                            <div style="font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums;">{{ $figure['value'] ?? '' }}</div>
+                                            @if (filled($figure['url'] ?? null))
+                                                <x-filament::link :href="$figure['url']" size="xs">{{ __('assistant::assistant.figures.open') }}</x-filament::link>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+
                             @if (! $guideOnly || filled($message->content))
                                 {{ AnswerRenderer::toHtml($message->content) }}
                             @endif

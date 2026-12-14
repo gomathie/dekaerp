@@ -48,6 +48,7 @@ class PurchasesToReceive implements Tool
         $count = PurchaseOrder::query()->awaitingGoods()->count();
 
         $this->context->addResourceSource(__('assistant::assistant.sources.to-receive'), PurchaseOrderResource::class, ['activeTableView' => 'to-receive']);
+        $this->context->addFigure(__('assistant::assistant.sources.to-receive'), (string) $count, PurchaseOrderResource::class, ['activeTableView' => 'to-receive']);
 
         return 'Purchase orders waiting for goods: '.$count."\nAs of: ".now()->toDateString();
     }

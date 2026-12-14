@@ -10,6 +10,7 @@ use Systems365\Assistant\Ai\Tools\PurchasesToReceive;
 use Systems365\Assistant\Ai\Tools\ReadArticle;
 use Systems365\Assistant\Ai\Tools\SearchGuide;
 use Systems365\Assistant\Support\AnswerRenderer;
+use Systems365\Security\Filament\Resources\CompanyResource;
 use Systems365\Support\Enums\GuideAudience;
 use Systems365\Support\Services\GuideLibrary;
 
@@ -93,4 +94,22 @@ it('escapes answers and drops every link the model wrote', function (): void {
         ->not->toContain('<img')
         ->not->toContain('evil.example')
         ->toContain('&lt;img');
+});
+
+it('keeps a figure card exactly as the tool counted it, and links it only to a list the person may open', function (): void {
+    // Figure cards (2026-12-14, after OpenUI's closed component library): the
+    // tool decides the card, never the model, and the link is checked like a
+    // source. A clerk may not open the companies list, so that card has none.
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $clerk = AssistantHelper::user($company);
+    $this->actingAs($clerk);
+
+    $context = new ToolContext($clerk, $company->id, true);
+    $context->addFigure('Overdue invoices', '3', CompanyResource::class);
+    $context->addFigure('Still owed', 'GH₵ 120.00');
+
+    expect($context->figures())->toBe([
+        ['label' => 'Overdue invoices', 'value' => '3', 'url' => null],
+        ['label' => 'Still owed', 'value' => 'GH₵ 120.00', 'url' => null],
+    ]);
 });

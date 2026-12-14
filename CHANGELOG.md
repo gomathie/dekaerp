@@ -14,6 +14,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 - **Clearer user and company screens.** Add user no longer picks a role for you, so a new person is never left on the wrong access by mistake. Resend and Revoke invitation show only while an invitation is waiting. After a module with its own switch (such as Logistics) is given to a company, the confirmation says it still has to be switched on in its Settings. Additional currencies can be found by their code ("USD") and show it beside the name.
 - **Calmer dashboards.** On the Overview, the greeting keeps the count of things that need you and the list stays in Needs attention, instead of showing them twice. A company that buys nothing through purchase orders no longer sees an empty Purchases panel. A chart with only one or two sales marks them, so a single sale is not lost on a flat line. The "To invoice" icon is visible in dark mode. Notifications about changes made with nobody signed in name "System" rather than "Someone".
+- **Deka AI shows its figures as cards.** When Deka AI answers with your company's figures (overdue invoices, late deliveries, purchases to receive), they now also appear as small cards with a link to the list.
+- **Accounting set-up notice.** A company page now says when the company's accounting is not set up, with a button for DEKA staff to set it up.
 - **One way to choose a report's period.** Sales, purchase, logistics and stock reports now all use the same period picker as the accounting reports, with quick choices such as this month, last month and this year.
 - **Stock count differences first.** On a submitted stock count, the lines show what each difference is worth and are listed with the largest first, with a filter for differences only.
 

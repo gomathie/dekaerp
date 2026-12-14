@@ -484,9 +484,9 @@ Other class and table names below are written as they were in Logistics; after F
 
 | # | To | Question |
 |---|---|---|
-| TQ1 | PILOT | How is a v3 Bearer token obtained (endpoint, lifetime, renewal)? Please send the full v3 Swagger list, especially vehicles, mileage, trips and drivers. |
-| TQ2 | PILOT | Is v2 being retired, and if so, when? Which of `/api/CRIT/api.php` and `/api/api.php?cmd=` is current? |
-| TQ3 | ProTrack365 | Does the API answer over HTTPS? Which account types may use it, and what are the request limits? |
+| TQ1 | PILOT | How is a v3 Bearer token obtained (endpoint, lifetime, renewal)? Please send the full v3 Swagger list, especially vehicles, mileage, trips and drivers. *Answered 2026-12-14 from PILOT's public spec (`https://pilot-gps.com/doc/api/v3.en.yaml`, v7.10, linked from docs.pilot-gps.africa):* `POST /api/v3/auth/token` with `username`, `password` and optional `long_lived` (30 days after the last request, sliding; otherwise the server session lifetime, `expires_in` in seconds); response `token`, `expires_in`, `node_id`. Send `Authorization: Bearer` and, when `node_id` is not 0, the `X-Node` header. `DELETE /api/v3/auth/token` revokes it. Servers include `https://pilot-gps.africa` and `https://pilot-gps.com` (HTTPS). Vehicles `GET /api/v3/vehicles` (`agentid`, `imei`, `vehiclenumber` = plate, `name`, `current_mileage`), drivers `GET /api/v3/drivers`, trips `GET /api/v3/vehicles/trips` and distance `GET /api/v3/vehicles/distance` (max 31 days), odometer `GET /api/v3/vehicles/odo-fuel`, positions `GET /api/v3/vehicles/status`. No rate limit stated. |
+| TQ2 | PILOT | Is v2 being retired, and if so, when? Which of `/api/CRIT/api.php` and `/api/api.php?cmd=` is current? *Partly answered 2026-12-14:* every v3 endpoint names the v2 command it replaces (`x-legacy: cmd`), and the docs show `/api/api.php?cmd=` as the v2 form; `/api/CRIT/` is not mentioned. No retirement date is stated. |
+| TQ3 | ProTrack365 | Does the API answer over HTTPS? Which account types may use it, and what are the request limits? *HTTPS answered 2026-12-14:* `https://api.protrack365.com/api/track` answers over HTTPS (checked: JSON error asking for `access_token`), so TQ5's HTTPS-only rule can be met. Token from account, Unix time and `md5(md5(password) + time)`, valid 2 hours (cache it). Positions `GET /api/track` (imeis), playback `GET /api/playback` (1,000 points a call, page by the last `gpstime`), alarms `GET /api/alarm/list`. No odometer endpoint named in the summary the owner sent. Account types and limits still unknown. |
 | TQ4 | Wialon / clients | Do our clients use Wialon Hosting or their own Wialon Local server? Which profile field holds the registration plate? *Answered 2026-12-14 (owner): Wialon Hosting. The plate field is still to confirm on a client account.* |
 
 ### Decisions needed (user)
@@ -497,6 +497,35 @@ Other class and table names below are written as they were in Logistics; after F
 | TQ6 | Sync frequency | Fleet once a day, positions every 15 minutes, and "Sync now" at any time |
 | TQ7 | Order of T2-T4 | The platform our clients use first. Without that information: PILOT v3 (existing PILOT users), then Wialon (the most widely used), then ProTrack365 |
 | TQ8 | Default version for a new PILOT setup | v2 until v3 has been proven on a live account, then v3 |
+
+**Decided 2026-12-14 (owner, after reading PILOT's v3 spec and ProTrack's summary):**
+- PILOT server: the company types the PILOT link it signs in with on the GPS
+  settings form, and DEKA takes the server from that link. Security: the host
+  must be one of PILOT's own servers (`pilot-gps.africa`, `pilot-gps.com`,
+  `blade.`, `ksa.`, `global.`, `boooch.` sandbox) over HTTPS; any other
+  address is refused before a request is made (the form is otherwise a way to
+  make DEKA call an address of the attacker's choosing).
+- PILOT token: the 30-day renewing token (`long_lived: true`), kept
+  encrypted, renewed by signing in again when PILOT answers 401.
+- ProTrack365 km: added up from route playback points (paged by 1,000),
+  over HTTPS only. *Superseded the same day (owner):* use
+  `GET /api/device/mileage` (km per IMEI, at most 7 days a call, times on
+  :00 or :30, end exclusive); checked that ProTrack365 answers it. Playback
+  stays for drawing a route.
+- iTrackCare (`api.itrackcare.com`, owner 2026-12-14) is the same platform
+  family as ProTrack365: same token (`/api/authorization`, account + time +
+  `md5(md5(password) + time)`, 2 hours, a new token voids the old one, so
+  share one per account), `/api/track` (max 100 IMEIs; `mileage`,
+  `todaymileage` in metres, RFID `driver`), `/api/playback`,
+  `/api/device/list` (`devicename`, `platenumber` = plate, max 500),
+  `/api/device/mileage`, `/api/alarm/list2` (`/api/alarm/list` deprecated
+  2025-02-14). No trips or drivers endpoint; error 10009 = too frequent.
+  Decided: one shared connector for this family, a provider choice per
+  company with its own address. iTrackCare's HTTPS certificate is for another
+  name (checked: SEC_E_WRONG_PRINCIPAL), so only plain HTTP works; under TQ5
+  iTrackCare stays switched off until they fix HTTPS (owner: ask them first).
+- GPS work T1-T6 starts after the UX hotfix, PILOT v3 first; v2 stays the
+  default until v3 works on one real client account (TQ8).
 
 **Decided 2026-12-10 (user):** TQ6, TQ7 and TQ8 as recommended. TQ5 answered
 "both": read as HTTPS by default, plain HTTP only as a fallback the company

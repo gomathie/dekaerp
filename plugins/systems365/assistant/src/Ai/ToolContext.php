@@ -21,6 +21,11 @@ class ToolContext
      */
     protected array $sources = [];
 
+    /**
+     * @var list<array{label: string, value: string, url: ?string}>
+     */
+    protected array $figures = [];
+
     protected bool $usedCompanyData = false;
 
     public function __construct(
@@ -49,6 +54,35 @@ class ToolContext
         }
 
         $this->addSource('page', $title, $resource::getUrl('index', $parameters));
+    }
+
+    /**
+     * A figure card shown above the answer (2026-12-14, after OpenUI's
+     * "closed component library"): the tool, not the model, decides what is
+     * shown, so a card always says exactly what our own query counted. The
+     * model may describe the figure in words; it cannot add, change or link a
+     * card. The link is built like a source (route checked, list permission).
+     *
+     * @param  class-string|null  $resource
+     * @param  array<string, mixed>  $parameters
+     */
+    public function addFigure(string $label, string $value, ?string $resource = null, array $parameters = []): void
+    {
+        $url = null;
+
+        if ($resource !== null && Route::has($resource::getRouteBaseName().'.index') && $resource::canViewAny()) {
+            $url = $resource::getUrl('index', $parameters);
+        }
+
+        $this->figures[] = ['label' => $label, 'value' => $value, 'url' => $url];
+    }
+
+    /**
+     * @return list<array{label: string, value: string, url: ?string}>
+     */
+    public function figures(): array
+    {
+        return $this->figures;
     }
 
     /**

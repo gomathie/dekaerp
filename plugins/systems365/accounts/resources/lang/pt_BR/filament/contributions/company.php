@@ -27,6 +27,15 @@ return [
         'helper'      => 'Usada para mercadorias compradas em uma fatura quando nem o produto nem sua categoria têm conta. Deixe vazio para usar a primeira conta de custo das mercadorias vendidas do plano.',
     ],
 
+    'accounting-setup' => [
+        'title'        => 'A contabilidade não está configurada',
+        'description'  => 'Esta empresa ainda não tem plano de contas nem diários de vendas e compras, por isso não pode faturar nem receber.',
+        'action'       => 'Configurar a contabilidade',
+        'done'         => 'A contabilidade está configurada. A empresa já pode faturar.',
+        'not-possible' => 'Não foi possível configurar a contabilidade: não há empresa de onde copiar o plano de contas.',
+        'refused'      => 'Você não pode configurar a contabilidade desta empresa.',
+    ],
+
     'write-off' => [
         'title'       => 'Conta de baixas',
         'description' => 'Onde «Baixar» registra um saldo não pago de uma fatura de cliente.',

@@ -52,6 +52,13 @@ return [
         'to-receive'      => 'Commandes d\'achat à recevoir',
     ],
 
+    'figures' => [
+        'overdue' => 'Factures en retard',
+        'owed'    => 'Reste dû',
+        'drafts'  => 'Factures brouillon',
+        'open'    => 'Ouvrir',
+    ],
+
     'refusals' => [
         'not-allowed'  => 'Deka AI n\'est pas disponible pour vous dans cette société.',
         'paused'       => 'Deka AI est en pause pour le moment. L\'aide fonctionne toujours.',

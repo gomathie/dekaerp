@@ -52,6 +52,13 @@ return [
         'to-receive'      => 'Purchase orders to receive',
     ],
 
+    'figures' => [
+        'overdue' => 'Overdue invoices',
+        'owed'    => 'Still owed',
+        'drafts'  => 'Draft invoices',
+        'open'    => 'Open',
+    ],
+
     'refusals' => [
         'not-allowed'  => 'Deka AI is not available to you in this company.',
         'paused'       => 'Deka AI is paused for the moment. Help still works.',

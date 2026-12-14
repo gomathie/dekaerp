@@ -52,6 +52,13 @@ return [
         'to-receive'      => 'Maagizo ya ununuzi yanayosubiri bidhaa',
     ],
 
+    'figures' => [
+        'overdue' => 'Ankara zilizochelewa',
+        'owed'    => 'Kiasi kinachodaiwa',
+        'drafts'  => 'Ankara za rasimu',
+        'open'    => 'Fungua',
+    ],
+
     'refusals' => [
         'not-allowed'  => 'Deka AI haipatikani kwako katika kampuni hii.',
         'paused'       => 'Deka AI imesimamishwa kwa muda. Msaada bado unafanya kazi.',

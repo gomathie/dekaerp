@@ -10,7 +10,8 @@ use Systems365\Support\Traits\BelongsToCompany;
  * A question or an answer.
  *
  * `sources` holds the links our own code built for the answer (guide
- * articles, pages), never addresses the model wrote.
+ * articles, pages), never addresses the model wrote. `figures` holds the
+ * figure cards our own tools counted (ToolContext::addFigure()).
  */
 class Message extends Model
 {
@@ -44,6 +45,7 @@ class Message extends Model
         'role',
         'content',
         'sources',
+        'figures',
         'provider',
         'model',
         'input_tokens',
@@ -55,6 +57,7 @@ class Message extends Model
     {
         return [
             'sources'           => 'array',
+            'figures'           => 'array',
             'input_tokens'      => 'integer',
             'output_tokens'     => 'integer',
             'helpful'           => 'boolean',

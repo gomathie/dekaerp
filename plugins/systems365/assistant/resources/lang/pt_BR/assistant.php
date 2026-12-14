@@ -52,6 +52,13 @@ return [
         'to-receive'      => 'Pedidos de compra a receber',
     ],
 
+    'figures' => [
+        'overdue' => 'Faturas vencidas',
+        'owed'    => 'Ainda a receber',
+        'drafts'  => 'Faturas em rascunho',
+        'open'    => 'Abrir',
+    ],
+
     'refusals' => [
         'not-allowed'  => 'O Deka AI não está disponível para você nesta empresa.',
         'paused'       => 'O Deka AI está pausado no momento. A Ajuda continua funcionando.',

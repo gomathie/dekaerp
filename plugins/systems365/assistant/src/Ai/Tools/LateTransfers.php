@@ -68,6 +68,7 @@ class LateTransfers implements Tool
             $lines[] = $label.': '.$late;
 
             $this->context->addResourceSource(__('assistant::assistant.sources.'.$source), $resource, ['activeTableView' => 'late']);
+            $this->context->addFigure(__('assistant::assistant.sources.'.$source), (string) $late, $resource, ['activeTableView' => 'late']);
         }
 
         $lines[] = 'As of: '.now()->toDateString();

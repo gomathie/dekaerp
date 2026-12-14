@@ -239,9 +239,11 @@ class BillingCompanyContributions
                 Actions::make([
                     Action::make('addTrialDays')
                         ->label(__(static::$lang.'.add-days'))
-                        // Visible on a commercial company too. Hiding it would
-                        // make CompanyAccountType's "only a test company"
-                        // refusal unreachable from a forged action.
+                        // Shown only on a test company (owner 2026-12-14, with
+                        // U140). Filament refuses a hidden action, and
+                        // CompanyAccountType still refuses a commercial company
+                        // (AccountTypeTest), so the guard does not depend on this.
+                        ->visible(fn (?Company $record): bool => $record?->account_type === 'test')
                         ->schema([
                             TextInput::make('test_days')
                                 ->label(__(static::$lang.'.days'))

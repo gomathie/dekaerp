@@ -57,6 +57,9 @@ class OverdueInvoices implements Tool
         $drafts = Invoice::query()->where('move_type', MoveType::OUT_INVOICE)->where('state', MoveState::DRAFT)->count();
 
         $this->context->addResourceSource(__('assistant::assistant.sources.invoices'), InvoiceResource::class);
+        $this->context->addFigure(__('assistant::assistant.figures.overdue'), (string) $count, InvoiceResource::class);
+        $this->context->addFigure(__('assistant::assistant.figures.owed'), money($owed, current_company()?->currency?->name));
+        $this->context->addFigure(__('assistant::assistant.figures.drafts'), (string) $drafts, InvoiceResource::class);
 
         return implode("\n", [
             'Overdue customer invoices: '.$count,

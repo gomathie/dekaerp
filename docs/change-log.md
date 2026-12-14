@@ -1,5 +1,34 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-14, Deka AI figure cards (unreleased, monthly release)
+
+**Why:** owner asked what DEKA can learn from OpenUI (thesysdev/openui, MIT,
+"generative UI"). OpenUI lets the model choose components from a closed
+library and renders them in React. Not adopted as a package: it is a
+JavaScript runtime (React and others, no Livewire/Blade), and letting the
+model build UI conflicts with the protected rule that the model never writes
+anything we show beyond escaped text (`AnswerRenderer`). Taken from it: a
+closed set of structured components, rendered by us.
+
+**How:** `ToolContext::addFigure(label, value, resource?, parameters)`; the
+three figure tools (OverdueInvoices, LateTransfers, PurchasesToReceive) add a
+card for each figure they count. Saved on the answer in the new
+`assistant_messages.figures` (json, nullable; migration
+`2026_12_14_000003_add_figures_to_assistant_messages`, listed in
+`hasMigrations`). The panel shows them above the text, escaped, with an Open
+link only when the route exists and the person may open that list (same
+check as sources). The model cannot add, change or link a card.
+
+**Benefit:** the figures a person asks for are shown exactly as DEKA counted
+them, at a glance, with one click to the list.
+
+**Trade-off / risk:** none on the answer text; cards appear only when a figure
+tool ran (company consent and permissions unchanged).
+
+**Verification actually run:** see below.
+
+**Rollback:** revert the files; the migration's down() drops the column.
+
 ## 2026-12-14, Owner's UX decisions built (U112, U126, U140, unreleased)
 
 **Why:** the owner decided the three open UX questions on 2026-12-14
@@ -12,6 +41,20 @@
   `CompanyAccountType` still refuses a commercial company (AccountTypeTest), so
   nothing depends on the button. Add trial days is unchanged (not decided).
   `AdministrationScreensTest` inverted: asserts the action is hidden.
+  *Widened the same day (owner: "hide it too"):* Add trial days is hidden on
+  a commercial company as well; `AccountTypeTest` now pins the service's
+  `ONLY_TEST` refusal for `addDays()`, which only the button test covered.
+- U127 (owner: "notice + button"): accounts' `CompanyCurrencyContributions`
+  adds an "Accounting is not set up" callout to the company page's overview
+  (`page.overview`, priority 5), shown while
+  `AccountingSetupService::isSetUp()` is false. Its button runs that same
+  `setUp()`, only for installation staff of that company
+  (`maySetUpAccounting()`: `canSwitchCompanies()` and the company in
+  `allowedIds()`), re-checked in the action, after
+  `CompanyWrites::assertAllowed()` (setUp writes by query, CR-10). A company's
+  own administrators keep the existing callout on the accounting settings
+  pages (`GatesAccountingSetup`). Test: accounts
+  `Workflows/AccountingSetupNoticeTest`.
 - U126: cause found. `SalesAccess` and `PurchasesAccess` let a Super Admin
   skip the module grant, so those menus show in every company. Not changed
   (the bypass is how staff support a client). Instead the module sidebar
