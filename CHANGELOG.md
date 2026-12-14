@@ -21,7 +21,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - **Accounting set-up notice.** A company page now says when the company's accounting is not set up, with a button for DEKA staff to set it up.
 - **One way to choose a report's period.** Sales, purchase, logistics and stock reports now all use the same period picker as the accounting reports, with quick choices such as this month, last month and this year.
 - **Stock count differences first.** On a submitted stock count, the lines show what each difference is worth and are listed with the largest first, with a filter for differences only.
-- **Support sign-ins are clear in the Activity log.** When DEKA support signs in as one of your users, the Activity log now says "Support sign-in started" and "Support sign-in ended", with how it ended, and you can filter the log to show only these.
+- **Support sign-ins are clear in the Activity log.** When DEKA support signs in as one of your users, the Activity log now says "Support sign-in started" and "Support sign-in ended", with how it ended, and you can filter the log to show only these. Anything changed during that time shows your user and the DEKA support person who made the change, so your employee is never credited with support's work.
+- **Find a product by its barcode through the API.** Apps connected to DEKA (a phone app, a point of sale, a website) can look up a scanned code and get the product, whether the code is on the item or on its box.
 
 ### Fixes
 

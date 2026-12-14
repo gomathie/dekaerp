@@ -1,5 +1,46 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-14, Activity log names DEKA support; barcode lookup in the products API (v1.22.0)
+
+**Why:** owner, 2026-12-14. (1) "yes add the support admin name to the
+activity log": during a support sign-in the causer is the company's own
+employee, and the administrator's id went only to the application log
+(`SecurityServiceProvider` "Write during impersonation."), so the company's
+Activity log credited their employee with support's changes. (2) "yes add
+barcode lookup to the products API": scanning already works in any browser
+(`html5-qrcode`, keyboard-wedge scanners through the scan field), but an
+outside app could not ask "what is this code?" - the products API had no
+barcode filter (locations and package types had one).
+
+**How:** (1) chatter migration `2026_12_14_000001_add_acting_user_id_to_chatter_messages_table`
+(nullable, no foreign key, idempotent, listed in `hasMigrations`).
+`Message` gets `actingUser()`, a resolver hook `resolveActingUserUsing()`
+and a `creating` hook that sets `acting_user_id` only when the resolver
+answers (so an ordinary insert never names the column, safe before the
+deploy's migrate). Not fillable: an API payload cannot name an author.
+Security registers the resolver from `TenantImpersonation::state()` in
+`packageBooted()`; chatter does not name Security's service.
+`ActivityLog::whoLabel()` shows ":name (by DEKA support: :support)" in 7
+locales; the query eager-loads `actingUser`. (2) products
+`ProductController@index` `filter[barcode]`: exact match on the product's
+barcode or on one of its packagings' (`Packaging` read through its own
+scopes), comma-separated codes allowed, empty values match nothing.
+Documented in `.scribe/endpoints/03.yaml` (the source of `/api/docs` and
+Help › Developers).
+
+**Benefit:** a company sees who really made each change; any scanner app
+on any framework can turn a code into a product with an existing token.
+
+**Trade-off / risk:** rows written before this release keep no support
+name. Rows written without model events (`withoutEvents`, e.g.
+`SecurityAuditLogger`) are not stamped; those rows name the administrator
+as causer already. The barcode filter is exact, not partial, on purpose.
+
+**Verification actually run:** see the follow-up lines below.
+
+**Rollback:** (1) roll back the chatter migration and remove the hook,
+resolver and `whoLabel()`; (2) remove the filter and its Scribe block.
+
 ## 2026-12-14, Activity log: support sign-ins in words (v1.22.0)
 
 **Why:** owner, 2026-12-14: "yes translate the impersonation labels", for

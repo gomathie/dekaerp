@@ -2764,6 +2764,14 @@ log named):
     a Company Admin of that company reads this log, and the reason is
     DEKA's note. Test: "names a support sign-in in words and never shows
     the reason the administrator typed".
+  - *Widened 2026-12-14 (owner: "add the support admin name"):* rows
+    written during a support sign-in carry `chatter_messages.acting_user_id`,
+    set only by `Message`'s creating hook through the resolver Security
+    registers (`TenantImpersonation::state()`); never fillable, never from a
+    request. The log shows the employee and the DEKA administrator. Do not
+    make chatter name Security's service. Test: security
+    `TenantImpersonationTest` "puts the support administrator on activity
+    rows ...", `ActivityLogTest` "names the DEKA administrator ...".
 
 • Overview "All" tab board, 2026-11-13 (mockup approved by the user):
   - All = `OverviewBoard` + `OverviewModuleCards`, two components. Do not
