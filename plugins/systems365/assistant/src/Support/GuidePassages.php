@@ -183,9 +183,13 @@ class GuidePassages
     /**
      * Splits an article's HTML at its h2 and h3 headings.
      *
+     * Public because ReadArticle gives the model the same text: most guide
+     * articles keep their whole body in htmlContent, and one reader of that
+     * HTML keeps the two from drifting apart.
+     *
      * @return list<array{heading: string, text: string}>
      */
-    protected static function sections(string $html): array
+    public static function sections(string $html): array
     {
         $document = new DOMDocument;
         $previous = libxml_use_internal_errors(true);

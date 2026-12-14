@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.22.1 — 2026-12-15
+
+### Fixes
+
+- **Deka AI gives the full steps and finds every page.** Asked how to do something, Deka AI now reads the whole guide article instead of only its summary, and it finds pages that sit under a menu section, such as Payments under Invoices, instead of saying they are not in your menu.
+
 # CHANGELOG — v1.22.0 — 2026-12-14
 
 ### Improvements

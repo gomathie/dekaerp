@@ -2,9 +2,11 @@
 
 namespace Systems365\Assistant\Ai\Tools;
 
+use Filament\Clusters\Cluster;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
+use Filament\Panel;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -68,8 +70,10 @@ class FindPage implements Tool
      */
     public static function menu(): array
     {
+        $panel = Filament::getCurrentPanel();
+
         try {
-            $navigation = Filament::getCurrentPanel()?->getNavigation() ?? [];
+            $navigation = $panel?->getNavigation() ?? [];
         } catch (Throwable $exception) {
             report($exception);
 
@@ -97,6 +101,62 @@ class FindPage implements Tool
                         $pages[] = ['group' => $groupLabel, 'label' => (string) $child->getLabel(), 'url' => (string) $child->getUrl()];
                     }
                 }
+            }
+        }
+
+        return [...$pages, ...static::clusterPages($panel, $pages)];
+    }
+
+    /**
+     * The pages inside each cluster of the person's menu.
+     *
+     * The panel's navigation holds a cluster as one entry ("Invoices ›
+     * Customers"); the pages in it (Payments, Credit notes) are only its tabs.
+     * Without them Deka AI told a Super Admin there was no Payments page in
+     * their menu (production, 2026-12-15). A cluster is read only when its own
+     * entry is in this person's menu, and each page in it passes the same two
+     * checks Filament uses for the cluster's tabs (shouldRegisterNavigation(),
+     * canAccess()), so nothing is listed that the tabs would not show.
+     *
+     * @param  array<int, array{group: string, label: string, url: string}>  $menu
+     * @return array<int, array{group: string, label: string, url: string}>
+     */
+    protected static function clusterPages(?Panel $panel, array $menu): array
+    {
+        if (! $panel instanceof Panel) {
+            return [];
+        }
+
+        $entries = collect($menu)->keyBy('url');
+        $pages = [];
+
+        foreach ($panel->getClusters() as $cluster) {
+            if (! is_subclass_of($cluster, Cluster::class)) {
+                continue;
+            }
+
+            try {
+                $entry = $entries->get($cluster::getUrl());
+
+                if ($entry === null) {
+                    continue;
+                }
+
+                $path = trim($entry['group'].' › '.$entry['label'], ' ›');
+
+                foreach ($panel->getClusteredComponents($cluster) as $component) {
+                    if (! is_string($component) || ! $component::shouldRegisterNavigation() || ! $component::canAccess()) {
+                        continue;
+                    }
+
+                    foreach ($component::getNavigationItems() as $item) {
+                        if ($item instanceof NavigationItem && $item->isVisible() && filled($item->getUrl())) {
+                            $pages[] = ['group' => $path, 'label' => (string) $item->getLabel(), 'url' => (string) $item->getUrl()];
+                        }
+                    }
+                }
+            } catch (Throwable $exception) {
+                report($exception);
             }
         }
 

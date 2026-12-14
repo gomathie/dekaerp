@@ -1814,6 +1814,17 @@ log named):
     used figures, do not turn drafts on automatically, and keep the panel
     notice (`panel.learning-notice`). Test: assistant
     `AnswersWithoutAiTest`.
+  - *Widened 2026-12-15 (production: Deka AI could not give the Payments
+    steps and said a Super Admin had no Payments page; owner: "fix the
+    guide steps and Payments menu issue"):* `ReadArticle` gives the model
+    an article's `htmlContent` as text through `GuidePassages::sections()`,
+    the one reader of guide HTML; do not go back to summary and steps only
+    (76 of 90 articles have no steps). `FindPage::menu()` lists the pages
+    inside each cluster whose own entry is in the person's menu, each
+    passing `shouldRegisterNavigation()` and `canAccess()`; do not list a
+    cluster's pages without its entry, and do not drop those two checks.
+    Tests: assistant `ToolsTest` "reads the whole body of an article ...",
+    "finds a page inside a cluster ...".
   - Role templates get `page_assistant_ask_deka` through
     `RoleTemplateProvisioner::EXTRA_PERMISSIONS`; existing roles get it once,
     on the plugin's first install, never on every sync.

@@ -1,7 +1,7 @@
 # Deliverable 3: Current vs proposed onboarding workflow
 
-DEKA ERP, investor demo of 17 December 2026. Written 2026-12-14; production
-is v1.21.12.
+DEKA ERP, investor demo of 17 December 2026. Written 2026-12-14 against
+v1.21.12; production is v1.22.0 since 2026-12-15.
 
 Brief: `docs/completed/comprehensive-review-brief.md`, Deliverable 3. Sources:
 `docs/planned/01-comprehensive-review-plan.md` (CR-1 baseline, CR-3 run, CR-4,
