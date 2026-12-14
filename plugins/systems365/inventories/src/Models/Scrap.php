@@ -198,6 +198,14 @@ class Scrap extends Model
             return false;
         }
 
+        // WF-2: a held lot cannot be scrapped. A rejected lot can: that is
+        // how QC takes failed stock off the shelf. Lots in none/released
+        // keep today's scrap behaviour.
+        if ($this->lot_id) {
+            $lot = Lot::withoutGlobalScopes()->find($this->lot_id);
+            app(\Systems365\Inventory\Services\LotQuality::class)->assertMayLeave($lot, scrap: true);
+        }
+
         $locationQuantity->update([
             'quantity' => $locationQuantity->quantity - $baseQty,
         ]);

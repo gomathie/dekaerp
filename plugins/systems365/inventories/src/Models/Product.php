@@ -42,14 +42,18 @@ class Product extends BaseProduct
             'removal_time',
             'alert_time',
             'use_expiration_date',
+            'requires_release',
             'responsible_id',
         ]);
 
         $this->mergeCasts([
             'tracking'            => ProductTracking::class,
             'use_expiration_date' => 'boolean',
+            'requires_release'    => 'boolean',
             'is_storable'         => 'boolean',
         ]);
+
+        $this->attributes['requires_release'] ??= false;
 
         parent::__construct($attributes);
     }

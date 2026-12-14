@@ -47,6 +47,10 @@ class LotsTable
                 TextColumn::make('total_quantity')
                     ->label(__('inventories::filament/clusters/products/resources/lot.table.columns.on-hand-qty'))
                     ->sortable(),
+                TextColumn::make('quality_state')
+                    ->label(__('inventories::filament/clusters/products/resources/lot.table.columns.quality-state'))
+                    ->badge()
+                    ->sortable(),
                 // I7 (user 2026-12-02): the dates staff act on, coloured by
                 // the same rules as the Expiring soon and Expired views.
                 TextColumn::make('expiration_date')

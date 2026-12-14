@@ -57,4 +57,9 @@ class LotPolicy
     {
         return $user->can('delete_any_inventory_lot');
     }
+
+    public function release(User $user, Lot $lot): bool
+    {
+        return $user->can('release_inventory_lot');
+    }
 }

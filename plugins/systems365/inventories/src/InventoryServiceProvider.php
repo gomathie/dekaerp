@@ -126,6 +126,8 @@ class InventoryServiceProvider extends PackageServiceProvider
                 '2026_12_03_000001_provision_locations_for_companies_without_them',
                 // "Head office" warehouse for companies with Inventory (2026-12-04).
                 '2026_12_04_000001_provision_head_office_warehouse_for_companies_with_inventory',
+                // Lot quality state and the dispatch gate (plan 13 WF-2, 2026-12-14).
+                '2026_12_14_000001_add_lot_quality_state_to_inventories',
             ])
             ->runsMigrations()
             ->hasSettings([
@@ -149,6 +151,7 @@ class InventoryServiceProvider extends PackageServiceProvider
                 $command->startWith(function (UninstallCommand $command) {
                     $tables = [
                         // Counts point at locations (restrict): clear them first.
+                        'inventories_lot_quality_decisions',
                         'inventories_stock_count_lines',
                         'inventories_stock_counts',
                         'inventories_rules',
@@ -319,12 +322,14 @@ class InventoryServiceProvider extends PackageServiceProvider
             'removal_time',
             'alert_time',
             'use_expiration_date',
+            'requires_release',
             'responsible_id',
         ]);
 
         Product::contributeCasts([
             'tracking'            => ProductTracking::class,
             'use_expiration_date' => 'boolean',
+            'requires_release'    => 'boolean',
             'is_storable'         => 'boolean',
         ]);
 
