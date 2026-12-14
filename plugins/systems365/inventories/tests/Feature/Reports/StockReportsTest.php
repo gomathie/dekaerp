@@ -1,6 +1,7 @@
 <?php
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Systems365\Inventory\Enums\MoveState;
 use Systems365\Inventory\Enums\OperationState;
@@ -17,6 +18,7 @@ use Systems365\Inventory\Models\ValuationLayer;
 use Systems365\Inventory\Services\StockReports;
 use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Security\Enums\PermissionType;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 use Systems365\Support\Models\Company;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
@@ -215,4 +217,25 @@ it('values stock at the start, in, out and at the end of the period from the val
         ->and((float) $row->out_value)->toBe(21.0)
         ->and((float) $row->closing_quantity)->toBe(12.0)
         ->and((float) $row->stock_value)->toBe(69.0);
+});
+
+it('takes the stock value period from the shared period filter, and this month without one', function (): void {
+    // U112 (owner, 2026-12-14): every report chooses its period the same way.
+    // Stock value reads it inside its sums, so check what the page reads.
+    actingAsStockReader(['page_inventory_stock_value']);
+
+    $page = Livewire::test(StockValue::class)->call('showReport')->assertOk();
+
+    [$from, $until] = invade($page->instance())->period();
+
+    expect($from->toDateString())->toBe(now()->startOfMonth()->toDateString())
+        ->and($until->toDateString())->toBe(now()->toDateString());
+
+    $page->filterTable(PeriodFilter::NAME, PeriodFilter::state(Carbon::create(2026, 11, 1), Carbon::create(2026, 11, 30)))
+        ->assertOk();
+
+    [$from, $until] = invade($page->instance())->period();
+
+    expect($from->toDateString())->toBe('2026-11-01')
+        ->and($until->toDateString())->toBe('2026-11-30');
 });

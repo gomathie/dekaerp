@@ -2,6 +2,7 @@
 
 namespace Systems365\Sale\Filament\Clusters\Reporting\Pages;
 
+use Systems365\Support\Filament\Tables\PeriodFilter;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Actions\ExportAction;
@@ -278,14 +279,7 @@ class SalesByProduct extends Page implements HasTable
             ])
             ->defaultGroup('product_name')
             ->filters([
-                Filter::make('period')
-                    ->schema([
-                        DatePicker::make('from')->label(__($lang.'.filters.from')),
-                        DatePicker::make('until')->label(__($lang.'.filters.until')),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('sales_order_lines.date', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('sales_order_lines.date', '<=', $date))),
+                PeriodFilter::make('sales_order_lines.date'),
                 SelectFilter::make('product_id')
                     ->label(__($lang.'.columns.product'))
                     ->relationship('product', 'name')

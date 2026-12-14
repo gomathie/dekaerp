@@ -2,6 +2,7 @@
 
 namespace Systems365\Logistics\Filament\Clusters\Reporting\Pages;
 
+use Systems365\Support\Filament\Tables\PeriodFilter;
 use BackedEnum;
 use Filament\Actions\ExportAction;
 use Filament\Tables\Columns\Summarizers\Sum;
@@ -116,10 +117,7 @@ class ShipmentProfitability extends ReportPage
                     ->searchable()
                     ->preload(),
 
-                Filter::make('delivered')
-                    ->schema(DateRange::components(static::$lang))
-                    ->query(fn (Builder $query, array $data): Builder => DateRange::apply($query, $data, 'actual_delivery_at'))
-                    ->indicateUsing(fn (array $data): ?string => DateRange::indicator($data, static::$lang)),
+                PeriodFilter::make('actual_delivery_at', 'delivered'),
 
                 Filter::make('loss_making')
                     ->label(__(static::$lang.'.filters.loss-making'))

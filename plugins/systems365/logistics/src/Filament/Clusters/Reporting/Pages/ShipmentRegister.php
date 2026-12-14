@@ -2,6 +2,7 @@
 
 namespace Systems365\Logistics\Filament\Clusters\Reporting\Pages;
 
+use Systems365\Support\Filament\Tables\PeriodFilter;
 use BackedEnum;
 use Filament\Actions\ExportAction;
 use Filament\Tables\Columns\TextColumn;
@@ -83,9 +84,7 @@ class ShipmentRegister extends ReportPage
                     ->searchable()
                     ->preload(),
 
-                Filter::make('created')
-                    ->schema(DateRange::components(static::$lang))
-                    ->query(fn (Builder $query, array $data): Builder => DateRange::apply($query, $data, 'created_at')),
+                PeriodFilter::make('created_at', 'created'),
             ])
             ->headerActions([
                 ExportAction::make()

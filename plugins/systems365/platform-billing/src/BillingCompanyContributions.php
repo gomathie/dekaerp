@@ -262,8 +262,12 @@ class BillingCompanyContributions
                     Action::make('switchToCommercial')
                         ->label(__(static::$lang.'.switch'))
                         ->requiresConfirmation()
-                        // Same reason as add trial days: the service refuses a
-                        // company that is already commercial.
+                        // Shown only on a test company (U140, owner 2026-12-14):
+                        // staff read the button on a paying company as "not yet
+                        // commercial". Filament refuses a hidden action, and
+                        // CompanyAccountType still refuses a commercial company
+                        // (AccountTypeTest), so the guard does not depend on this.
+                        ->visible(fn (?Company $record): bool => $record?->account_type === 'test')
                         ->schema([
                             Select::make('price_id')
                                 ->label(__(static::$lang.'.price'))

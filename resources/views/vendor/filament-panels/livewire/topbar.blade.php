@@ -411,6 +411,9 @@
                         $itemUrl = $group->getItems()->first()?->getUrl();
                         $groupCase = $group->getItems()->first()?->getGroup();
                         $section = $groupCase instanceof \Systems365\Support\Enums\NavigationGroup ? $groupCase->section() : null;
+                        // U126: staff see every module; tag the ones this client does not have.
+                        $notInPlan = $groupCase instanceof \Systems365\Support\Enums\NavigationGroup
+                            && \Systems365\PluginManager\Support\PluginEntitlement::missingForStaff($groupCase->plugin());
                     @endphp
 
                     @if (! $groupLabel || ! $itemUrl || ! $groupIcon)
@@ -436,12 +439,16 @@
                     >
                         <a
                             href="{{ $itemUrl }}"
-                            title="{{ $groupLabel }}"
+                            title="{{ $notInPlan ? $groupLabel.' ('.__('admin.navigation-not-in-plan').')' : $groupLabel }}"
                             class="module-sidebar-link"
                         >
                             <x-filament::icon :icon="$groupIcon" class="module-sidebar-icon" />
 
                             <span class="module-sidebar-label">{{ $groupLabel }}</span>
+
+                            @if ($notInPlan)
+                                <span class="module-sidebar-tag">{{ __('admin.navigation-not-in-plan') }}</span>
+                            @endif
                         </a>
                     </div>
                 @endforeach
@@ -707,8 +714,26 @@
                     color: var(--gray-400, #9ca3af);
                 }
 
+                /* U126: a module this client does not have, shown to staff only */
+                .module-sidebar-tag {
+                    margin-inline-start: auto;
+                    padding: 0.0625rem 0.375rem;
+                    border: 1px dashed var(--gray-300, #d1d5db);
+                    border-radius: 9999px;
+                    color: var(--gray-500, #6b7280);
+                    font-size: 0.625rem;
+                    font-weight: 600;
+                    white-space: nowrap;
+                }
+
+                .dark .module-sidebar-tag {
+                    border-color: var(--gray-600, #4b5563);
+                    color: var(--gray-400, #9ca3af);
+                }
+
                 /* Collapsed: icons only; a heading shrinks to its divider */
                 .module-sidebar.is-collapsed .module-sidebar-label,
+                .module-sidebar.is-collapsed .module-sidebar-tag,
                 .module-sidebar.is-collapsed .module-sidebar-section-label {
                     display: none;
                 }
@@ -761,6 +786,10 @@
 
                     .module-sidebar.is-collapsed .module-sidebar-label,
                     .module-sidebar.is-collapsed .module-sidebar-section-label {
+                        display: inline;
+                    }
+
+                    .module-sidebar.is-collapsed .module-sidebar-tag {
                         display: inline;
                     }
 

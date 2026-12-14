@@ -25,6 +25,8 @@ return [
         'barcode'       => 'Barcode',
     ],
 
+    'navigation-not-in-plan' => 'Not in plan',
+
     'navigation-sections' => [
         'contacts-crm'    => 'Contacts & CRM',
         'sales-purchases' => 'Sales & Purchases',

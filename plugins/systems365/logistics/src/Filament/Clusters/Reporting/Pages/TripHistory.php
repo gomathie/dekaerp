@@ -2,6 +2,7 @@
 
 namespace Systems365\Logistics\Filament\Clusters\Reporting\Pages;
 
+use Systems365\Support\Filament\Tables\PeriodFilter;
 use Filament\Actions\ExportAction;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
@@ -94,10 +95,7 @@ abstract class TripHistory extends ReportPage
                     ->options(TripState::class)
                     ->multiple(),
 
-                Filter::make('period')
-                    ->schema(DateRange::components(static::$lang))
-                    ->query(fn (Builder $query, array $data): Builder => DateRange::apply($query, $data, 'actual_start_at'))
-                    ->indicateUsing(fn (array $data): ?string => DateRange::indicator($data, static::$lang)),
+                PeriodFilter::make('actual_start_at'),
             ])
             ->headerActions([
                 ExportAction::make()

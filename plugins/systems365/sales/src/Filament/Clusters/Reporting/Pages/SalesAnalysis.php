@@ -2,6 +2,7 @@
 
 namespace Systems365\Sale\Filament\Clusters\Reporting\Pages;
 
+use Systems365\Support\Filament\Tables\PeriodFilter;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\ExportAction;
 use Filament\Forms\Components\DatePicker;
@@ -117,14 +118,7 @@ class SalesAnalysis extends Page implements HasTable
                     ->scopeQueryByKeyUsing(fn (Builder $query, ?string $key): Builder => MonthGroup::scope($query, 'date_order', $key)),
             ])
             ->filters([
-                Filter::make('period')
-                    ->schema([
-                        DatePicker::make('from')->label(__($lang.'.filters.from')),
-                        DatePicker::make('until')->label(__($lang.'.filters.until')),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('date_order', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('date_order', '<=', $date))),
+                PeriodFilter::make('date_order'),
                 SelectFilter::make('partner_id')
                     ->label(__($lang.'.columns.customer'))
                     ->relationship('partner', 'name')

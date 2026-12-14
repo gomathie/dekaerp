@@ -2,6 +2,7 @@
 
 namespace Systems365\Purchase\Filament\Admin\Clusters\Reporting\Pages;
 
+use Systems365\Support\Filament\Tables\PeriodFilter;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\ExportAction;
 use Filament\Forms\Components\DatePicker;
@@ -112,14 +113,8 @@ class PurchasesByProduct extends Page implements HasTable
             ])
             ->defaultGroup('product.name')
             ->filters([
-                Filter::make('period')
-                    ->schema([
-                        DatePicker::make('from')->label(__($lang.'.filters.from')),
-                        DatePicker::make('until')->label(__($lang.'.filters.until')),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, $date): Builder => $q->whereHas('order', fn (Builder $o): Builder => $o->whereDate('ordered_at', '>=', $date)))
-                        ->when($data['until'] ?? null, fn (Builder $q, $date): Builder => $q->whereHas('order', fn (Builder $o): Builder => $o->whereDate('ordered_at', '<=', $date)))),
+                PeriodFilter::make(fn (Builder $query, $from, $until): Builder => $query
+                    ->whereHas('order', fn (Builder $order): Builder => $order->whereBetween('ordered_at', [$from, $until]))),
                 SelectFilter::make('product_id')
                     ->label(__($lang.'.columns.product'))
                     ->relationship('product', 'name')

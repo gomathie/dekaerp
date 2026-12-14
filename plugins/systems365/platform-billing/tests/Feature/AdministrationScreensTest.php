@@ -457,9 +457,10 @@ it('adds trial days, switches an assigned company, and refuses the other company
         ->callAction(billingCompanyAction('addTrialDays'), data: ['test_days' => 5])
         ->assertNotified(CompanyAccountType::ONLY_TEST);
 
+    // U140 (owner, 2026-12-14): the switch is hidden on a commercial company.
+    // The service's own ONLY_TEST_SWITCH refusal is pinned in AccountTypeTest.
     Livewire::test(EditCompany::class, ['record' => $commercial->getRouteKey()])
-        ->callAction(billingCompanyAction('switchToCommercial'), data: ['price_id' => $priceId])
-        ->assertNotified(CompanyAccountType::ONLY_TEST_SWITCH);
+        ->assertActionHidden(billingCompanyAction('switchToCommercial'));
 
     expect($commercial->fresh()->account_type)->toBe('commercial')
         ->and(Subscription::withoutGlobalScopes()->where('company_id', $commercial->getKey())->exists())->toBeFalse();

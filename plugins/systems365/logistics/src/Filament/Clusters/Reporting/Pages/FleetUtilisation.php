@@ -2,6 +2,7 @@
 
 namespace Systems365\Logistics\Filament\Clusters\Reporting\Pages;
 
+use Systems365\Support\Filament\Tables\PeriodFilter;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Tables\Columns\TextColumn;
@@ -72,10 +73,10 @@ class FleetUtilisation extends ReportPage
      */
     public function period(): array
     {
-        $state = $this->getTableFilterState('period') ?? [];
+        $range = PeriodFilter::range($this->getTableFilterState('period'));
 
-        $until = filled($state['until'] ?? null) ? CarbonImmutable::parse($state['until']) : CarbonImmutable::today();
-        $from = filled($state['from'] ?? null) ? CarbonImmutable::parse($state['from']) : $until->subDays(29);
+        $until = $range !== null ? CarbonImmutable::parse($range[1]->toDateString()) : CarbonImmutable::today();
+        $from = $range !== null ? CarbonImmutable::parse($range[0]->toDateString()) : $until->subDays(29);
 
         // A reversed range would give empty figures that look like an idle
         // fleet: read it the way it was meant.
@@ -150,12 +151,9 @@ class FleetUtilisation extends ReportPage
             ->query(fn (): Builder => Vehicle::query()->where('is_active', true))
             ->columns($columns)
             ->filters([
-                Filter::make('period')
-                    ->schema(DateRange::components(static::$lang))
-                    // The period sets the figures; every active vehicle stays
-                    // listed, so an idle one shows as idle rather than vanishing.
-                    ->query(fn (Builder $query): Builder => $query)
-                    ->indicateUsing(fn (array $data): ?string => DateRange::indicator($data, static::$lang)),
+                // The period sets the figures; every active vehicle stays
+                // listed, so an idle one shows as idle rather than vanishing.
+                PeriodFilter::make(null),
 
                 SelectFilter::make('vehicleType')
                     ->label(__(static::$lang.'.filters.vehicle-type'))

@@ -100,13 +100,13 @@ it('prints the purchases of the filtered period with its total, and no other com
     FilamentHelper::actingAsCompanyUser($company, ['page_purchase_purchase_analysis']);
 
     $html = ReportPdfHelper::tableHtml(
-        Livewire::test(PurchaseAnalysis::class)->call('showReport')->filterTable('period', ['from' => '2026-11-01', 'until' => '2026-11-30'])
+        Livewire::test(PurchaseAnalysis::class)->call('showReport')->filterTable('period', ['period' => '01/11/2026 - 30/11/2026'])
     );
 
     expect($html)->toContain(e($inPeriod->name))
         ->not->toContain(e($before->name))
         ->not->toContain(e($theirs->name))
-        ->toContain('From 1 Nov 2026, Until 30 Nov 2026')
+        ->toContain('Period: 1 Nov 2026 to 30 Nov 2026')
         ->toContain(e(__('support::report-pdf.total')))
         ->toContain('321.50')
         ->not->toContain('999.00');

@@ -2,6 +2,7 @@
 
 namespace Systems365\Logistics\Filament\Clusters\Reporting\Pages;
 
+use Systems365\Support\Filament\Tables\PeriodFilter;
 use BackedEnum;
 use Filament\Actions\ExportAction;
 use Filament\Tables\Columns\TextColumn;
@@ -137,10 +138,7 @@ class DeliveryPerformance extends ReportPage
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query->where('state', ShipmentState::FAILED_DELIVERY)),
 
-                Filter::make('period')
-                    ->schema(DateRange::components(static::$lang))
-                    ->query(fn (Builder $query, array $data): Builder => DateRange::apply($query, $data, 'expected_delivery_at'))
-                    ->indicateUsing(fn (array $data): ?string => DateRange::indicator($data, static::$lang)),
+                PeriodFilter::make('expected_delivery_at'),
             ])
             ->headerActions([
                 ExportAction::make()

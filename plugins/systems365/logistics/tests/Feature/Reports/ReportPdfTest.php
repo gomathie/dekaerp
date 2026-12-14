@@ -94,10 +94,10 @@ it('describes a date range that shows no filter chip', function () {
     // The register's "created" filter has no indicator of its own; without a
     // description the PDF of one month would read as if it covered all time.
     $html = ReportPdfHelper::tableHtml(
-        Livewire::test(ShipmentRegister::class)->call('showReport')->filterTable('created', ['from' => '2026-11-01', 'until' => '2026-11-30'])
+        Livewire::test(ShipmentRegister::class)->call('showReport')->filterTable('created', ['created' => '01/11/2026 - 30/11/2026'])
     );
 
-    expect($html)->toContain('From 1 Nov 2026, Until 30 Nov 2026');
+    expect($html)->toContain('Period: 1 Nov 2026 to 30 Nov 2026');
 });
 
 it('never prints another company’s shipments', function () {
