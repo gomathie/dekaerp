@@ -13,6 +13,9 @@ use Systems365\PlatformBilling\Models\Subscription;
 use Systems365\PlatformBilling\Services\CompanyReadOnlyWriteGuard;
 use Systems365\PlatformBilling\Services\SubscriptionDrafts;
 use Systems365\PlatformBilling\Services\SubscriptionLifecycle;
+use Systems365\Product\Models\Attribute;
+use Systems365\Product\Models\Product;
+use Systems365\Product\Models\ProductAttribute;
 use Systems365\Project\Models\Task;
 use Systems365\Project\Models\TaskStage;
 use Systems365\Security\Models\Role;
@@ -22,6 +25,7 @@ use Systems365\Support\Filament\Resources\CalendarResource\Pages\CreateCalendar;
 use Systems365\Support\Models\Calendar;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
+use Systems365\Support\Services\CompanyWrites;
 
 require_once __DIR__.'/../../../support/tests/Helpers/SecurityHelper.php';
 require_once __DIR__.'/../../../support/tests/Helpers/TestBootstrapHelper.php';
@@ -299,6 +303,54 @@ it('refuses expired and cancelled subscriptions while leaving active subscriptio
     expect(app(SubscriptionLifecycle::class)->isReadOnly($expiredCompany))->toBeTrue()
         ->and(app(SubscriptionLifecycle::class)->isReadOnly($cancelledCompany))->toBeTrue()
         ->and(app(SubscriptionLifecycle::class)->isReadOnly($activeCompany))->toBeFalse();
+});
+
+/**
+ * A write made only by query fires no model event, so the guard never saw it
+ * (CR-10 write-path inventory, 2026-12-14). Such actions ask through
+ * support's CompanyWrites, which this plugin answers with the same rule.
+ */
+it('refuses a write made only by query in a read-only company and allows it in a writable one', function () {
+    [$company, $staff, $subscription] = makeCompanyWithActiveSubscription();
+    [$writableCompany] = makeCompanyWithActiveSubscription();
+    markCompanyReadOnly($subscription, $staff);
+    $user = authenticateForReadOnlyCompany($company);
+    $user->allowedCompanies()->attach($writableCompany->getKey());
+
+    expectReadOnlyRefusal(fn () => CompanyWrites::assertAllowed($company->getKey()));
+
+    CompanyWrites::assertAllowed($writableCompany->getKey());
+
+    Auth::guard('web')->login($staff);
+    // The guard reads auth()->user(): the default guard can be Sanctum's.
+    Auth::shouldUse('web');
+    app()->forgetInstance(CompanyContext::class);
+    CompanyWrites::assertAllowed($company->getKey());
+});
+
+/**
+ * A product's attributes have no company of their own, so the attributes tab
+ * and the API changed a locked company's products (CR-10, 2026-12-14).
+ */
+it('refuses adding or removing a product attribute in a read-only company', function () {
+    TestBootstrapHelper::ensurePluginInstalled('products');
+
+    [$company, $staff, $subscription] = makeCompanyWithActiveSubscription();
+    $product = Product::factory()->create(['company_id' => $company->getKey()]);
+    // Made before the lock: a new Attribute from the factory would itself be
+    // refused, and the test would pass without reaching ProductAttribute.
+    $attribute = Attribute::factory()->create();
+    $existing = ProductAttribute::factory()->create(['product_id' => $product->getKey(), 'attribute_id' => $attribute->getKey()]);
+    markCompanyReadOnly($subscription, $staff);
+    authenticateForReadOnlyCompany($company);
+
+    expectReadOnlyRefusal(fn () => ProductAttribute::query()->create([
+        'product_id'   => $product->getKey(),
+        'attribute_id' => $attribute->getKey(),
+    ]));
+    expectReadOnlyRefusal(fn () => $existing->delete());
+
+    expect(ProductAttribute::query()->whereKey($existing->getKey())->exists())->toBeTrue();
 });
 
 /**

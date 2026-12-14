@@ -32,6 +32,19 @@
   alone: 31 passed (163 assertions). No browser check.
 - **Rollback:** revert `FleetKpis` and remove the `packageBooted()`
   registrations in `FleetServiceProvider`; no schema change.
+- **Shipped:** hotfix v1.21.14 (user: "VB13 confirmed, ship it as a
+  hotfix"), B1-B6 together; Fleet 1.1.0, Logistics 1.12.0. Develop commit
+  `c3900f482`; production commit `eccd8e5d3`, built as production plus
+  only that commit's changes, because develop also holds unreleased work
+  (customer price lists, invoice parity IZ-5..IZ-8, Deka AI saved answers)
+  that waits for the monthly release. Production checked after deploy as
+  the test Super Admin (Chrome, headless): profile shows 1.21.14; Vehicle
+  bookings, Calendar, Book a vehicle, Vehicles and Fleet settings answer
+  200 with no 5xx; the Overview shows the Fleet card and lists Fleet under
+  Operations. Sentry: no unresolved issue in the 24 hours before the push
+  or the hour after it. The Fleet suite ran on develop's tree, not on the
+  production tree; every shipped file is identical to develop's and the
+  shared code it calls is unchanged between the two.
 
 ## 2026-12-14, Fleet: no-show, late returns and the vehicle's bookings (plan 03 B5, hotfix v1.21.14)
 
@@ -194,6 +207,46 @@
   `aureuserp_testing_fleetb`: 25 passed, 112 assertions.
 - **Rollback:** the migration's `down()` drops the column; remove the
   scope, the three screen entries and the sync line.
+
+## 2026-12-14, Read-only companies: query-only writes checked (plan 01 CR-10, unreleased)
+
+- **Why:** CR-10's CRITICAL open item. The read-only guard listens to
+  Eloquent creating/saving/deleting and the settings event; a write made
+  only by query fires none of them. The owner asked for plans 1 to 4 in
+  order while away (2026-12-14).
+- **How:** inventory of about 230 query, `DB::table()`, insert/upsert and
+  `*Quietly` writes in `plugins/systems365/*/src`, classified in plan 01
+  ("CR-10 write-path inventory"). New `Support\Services\CompanyWrites::assertAllowed($companyId)`
+  fires `support.company.writing`; platform-billing answers it with the
+  existing `CompanyReadOnlyWriteGuard::assertCompanyMayWrite()` (one rule;
+  support names no billing class). Called by the four query-only user
+  actions found: `StockCounts::fill()` (it deleted the lines, then the
+  re-creation was refused: an emptied count), `classify()`, `setClass()`;
+  `WorkCenter::unblock()`; and `ProductAttribute` saving/deleting (the row
+  has no company; read the product's past the scopes).
+- **Benefit:** a locked company can no longer change stock count lines,
+  ABC classes, work-centre logs or product attributes.
+- **Trade-off / risk:** a future query-only write must call the helper
+  itself; nothing enforces it. Users, invitations and roles are still not
+  covered (not company models): a user decision, listed in the plan.
+- **Verification actually run:** platform-billing
+  `SubscriptionReadOnlyEnforcementTest` on `aureuserp_testing_cr10w`:
+  first run 13 passed, 1 failed (the new query-only test logged staff in
+  without `Auth::shouldUse('web')`, so the guard still saw the tenant
+  user; a test fault, the sibling staff test already does this). Fixed the
+  test; re-run 14 passed, 32 assertions. Before the hotfix, on the same
+  database: inventories `StockCountTest`, manufacturing `WorkOrderTest` and
+  `CompanyIsolationTest`, products `ProductAttributeTest` and
+  `ProductVariantNameTest`, platform-billing
+  `SubscriptionReadOnlyEnforcementTest`, security `SeatCapacityTest`: 87
+  passed, 1 failed. The failure was an invitation test that hit the
+  unfinished U145 change (the new `language` column did not exist yet in
+  that run's database); it was not part of CR-10. Re-run `SeatCapacityTest`,
+  including the new two-connection seat-lock test, with the invitation tests and
+  `MigrationRegistrationTest` on a fresh database: 103 passed, 368
+  assertions.
+- **Rollback:** remove the listener in `PlatformBillingServiceProvider`
+  (the helper then does nothing), or revert the five call sites.
 
 ## 2026-12-14, Deka AI answers without AI: guide passages, saved answers, learning (plan 02, unreleased)
 

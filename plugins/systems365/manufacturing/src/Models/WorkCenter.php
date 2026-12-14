@@ -20,6 +20,7 @@ use Systems365\Manufacturing\Enums\WorkCenterWorkingState;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Calendar;
 use Systems365\Support\Models\Company;
+use Systems365\Support\Services\CompanyWrites;
 use Systems365\Support\Traits\BelongsToCompany;
 
 class WorkCenter extends Model implements Sortable
@@ -374,6 +375,12 @@ class WorkCenter extends Model implements Sortable
     {
         if ($this->working_state !== WorkCenterWorkingState::BLOCKED) {
             throw new \Exception(__('manufacturing::system.work-center.already-unblocked'));
+        }
+
+        // A query update: no model event reaches the read-only guard (CR-10,
+        // 2026-12-14).
+        if ($this->company_id !== null) {
+            CompanyWrites::assertAllowed((int) $this->company_id);
         }
 
         $this->productivityLogs()->whereNull('finished_at')->update(['finished_at' => now()]);

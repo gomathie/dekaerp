@@ -14,6 +14,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 - **Deka AI answers even without AI.** When no AI service is available, Deka AI now shows the steps from the guide section that covers your question, or a ready answer written by the DEKA team, instead of only a list of articles. Answers you mark Helpful may be read by the DEKA team to write better answers for everyone.
 
+# CHANGELOG — v1.21.15 — 2026-12-14
+
+### Fixes
+
+- **A company whose subscription needs attention stays read-only everywhere.** Stock counts, product classes, work centres and product attributes could still be changed; they are now locked like everything else until the subscription is settled.
+
 # CHANGELOG — v1.21.14 — 2026-12-14
 
 ### Features
