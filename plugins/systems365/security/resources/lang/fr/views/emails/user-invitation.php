@@ -6,6 +6,7 @@ return [
     'instructions'        => 'Cliquez sur le bouton ci-dessous pour créer votre compte.',
     'create-account'      => 'Créer un compte',
     'expires'             => 'Cette invitation expire le :date.',
-    'link-fallback'       => 'Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :',
+    'link-fallback'       => 'Si le bouton ne fonctionne pas, utilisez ce lien :',
+    'link-label'          => 'Ouvrir votre invitation',
     'discard-email'       => 'Si vous n’attendiez pas cette invitation, vous pouvez ignorer cet e-mail.',
 ];

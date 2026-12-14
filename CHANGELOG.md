@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.17 — 2026-12-14
+
+### Fixes
+
+- **Invitations in the invitee’s language.** When you invite someone, choose the language of the email (it starts on the language your company already uses). The email, its expiry date and the sign-up page follow it, and the new account starts in that language. The long link at the bottom of the email is now a short “Open your invitation” link.
+
 # CHANGELOG — v1.21.16 — 2026-12-14
 
 ### Improvements

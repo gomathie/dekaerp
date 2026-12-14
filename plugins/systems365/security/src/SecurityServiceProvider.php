@@ -87,6 +87,8 @@ class SecurityServiceProvider extends PackageServiceProvider
                 '2026_11_26_000001_grant_sales_manager_payment_permission',
                 // A deleted company's pending invitations stop working (2026-12-11).
                 '2026_12_11_000001_revoke_invitations_of_deleted_companies',
+                // The invitation's own language (U145).
+                '2026_12_14_000001_add_language_to_user_invitations_table',
             ])
             ->hasSettings([
                 '2024_11_05_042358_create_user_settings',

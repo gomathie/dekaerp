@@ -16,8 +16,8 @@
 {{ __('security::views/emails/user-invitation.expires', ['date' => $expiresOn]) }}
 
 <x-slot:subcopy>
-{{ __('security::views/emails/user-invitation.link-fallback') }}
-<span class="break-all">[{{ $acceptUrl }}]({{ $acceptUrl }})</span>
+{{-- A short link text, not the signed address itself (U146): the address ran over five lines on a phone. --}}
+{{ __('security::views/emails/user-invitation.link-fallback') }} [{{ __('security::views/emails/user-invitation.link-label') }}]({{ $acceptUrl }})
 
 {{ __('security::views/emails/user-invitation.discard-email') }}
 </x-slot:subcopy>

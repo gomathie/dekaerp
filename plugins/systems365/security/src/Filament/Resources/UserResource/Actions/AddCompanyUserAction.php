@@ -11,6 +11,7 @@ use Illuminate\Validation\ValidationException;
 use Systems365\Security\Models\Invitation;
 use Systems365\Security\Services\CompanyUserCreator;
 use Systems365\Security\Settings\UserSettings;
+use Systems365\Security\Support\InvitationLanguage;
 
 class AddCompanyUserAction extends Action
 {
@@ -41,6 +42,9 @@ class AddCompanyUserAction extends Action
                 Select::make('roles')->label(__($lang.'.role'))->options(fn (): array => CompanyUserCreator::roleOptions())
                     ->searchable()->preload()->required()
                     ->default(fn (): int|string|null => array_search('Standard Employee', CompanyUserCreator::roleOptions(), true) ?: null),
+                // U145: the invitation email's language. Invitation only.
+                InvitationLanguage::field(fn (): ?int => current_company_id())
+                    ->visible(fn (Get $get): bool => $get('mode') === 'invite'),
                 TextInput::make('password')->label(__('security::filament/resources/user.form.sections.general-information.fields.password'))
                     ->password()->revealable(filament()->arePasswordsRevealable())->minLength(8)->maxLength(255)
                     ->required(fn (Get $get): bool => $get('mode') === 'password')
