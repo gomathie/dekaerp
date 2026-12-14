@@ -50,6 +50,37 @@ class SearchGuide implements Tool
     }
 
     /**
+     * The meaningful words of a text, lower case, without stop words or
+     * words under three letters. One rule for every keyword match in the
+     * assistant (guide ranking, guide passages, saved answers).
+     *
+     * @return list<string>
+     */
+    public static function words(string $text): array
+    {
+        return collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower(mb_substr($text, 0, 1000))) ?: [])
+            ->filter(fn (string $word): bool => mb_strlen($word) >= 3 && ! in_array($word, static::STOP_WORDS, true))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * words(), with a plural "s" dropped from longer words, so "payments"
+     * meets "payment". Used for matching only, never for searching the guide
+     * text itself (its search is a substring match, which already finds both).
+     *
+     * @return list<string>
+     */
+    public static function stems(string $text): array
+    {
+        return array_values(array_unique(array_map(
+            fn (string $word): string => mb_strlen($word) > 4 && str_ends_with($word, 's') && ! str_ends_with($word, 'ss') ? mb_substr($word, 0, -1) : $word,
+            static::words($text),
+        )));
+    }
+
+    /**
      * @return array<int, array{id: string, title: string, summary: ?string, category: string, categoryId: string}>
      */
     public static function rank(string $keywords, int $limit = 6): array
@@ -57,11 +88,7 @@ class SearchGuide implements Tool
         $library = app(GuideLibrary::class);
         $keywords = trim(mb_substr($keywords, 0, 200));
 
-        $words = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($keywords)) ?: [])
-            ->filter(fn (string $word): bool => mb_strlen($word) >= 3 && ! in_array($word, static::STOP_WORDS, true))
-            ->unique()
-            ->take(8)
-            ->values();
+        $words = collect(static::words($keywords))->take(8)->values();
 
         $scores = [];
         $articles = [];

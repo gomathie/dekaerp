@@ -49,6 +49,8 @@ class OverdueInvoices implements Tool
             return 'This person may not see invoice figures.';
         }
 
+        $this->context->markCompanyData();
+
         $overdue = InvoiceAttention::open(MoveType::OUT_INVOICE)->whereDate('invoice_date_due', '<', now()->toDateString());
         $count = (clone $overdue)->count();
         $owed = abs((float) DashboardCurrency::whereRateIsUsable(clone $overdue, 'accounts_account_moves', 'invoice_currency_rate')->sum('amount_residual_signed'));

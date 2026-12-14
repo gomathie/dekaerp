@@ -21,6 +21,8 @@ class ToolContext
      */
     protected array $sources = [];
 
+    protected bool $usedCompanyData = false;
+
     public function __construct(
         public readonly User $user,
         public readonly int $companyId,
@@ -47,6 +49,21 @@ class ToolContext
         }
 
         $this->addSource('page', $title, $resource::getUrl('index', $parameters));
+    }
+
+    /**
+     * Called by every figure tool when it reads this company's records. An
+     * answer marked this way is never turned into a saved answer for every
+     * company (AnswerLearning).
+     */
+    public function markCompanyData(): void
+    {
+        $this->usedCompanyData = true;
+    }
+
+    public function usedCompanyData(): bool
+    {
+        return $this->usedCompanyData;
     }
 
     /**

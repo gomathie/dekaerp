@@ -43,6 +43,8 @@ class PurchasesToReceive implements Tool
             return 'This person may not see purchase orders.';
         }
 
+        $this->context->markCompanyData();
+
         $count = PurchaseOrder::query()->awaitingGoods()->count();
 
         $this->context->addResourceSource(__('assistant::assistant.sources.to-receive'), PurchaseOrderResource::class, ['activeTableView' => 'to-receive']);

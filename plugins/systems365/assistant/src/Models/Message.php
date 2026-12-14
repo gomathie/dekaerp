@@ -26,6 +26,15 @@ class Message extends Model
      */
     public const PROVIDER_GUIDE = 'guide';
 
+    /**
+     * With PROVIDER_GUIDE, what the answer text is (kept in `model`): a
+     * Super Admin's written answer, or a passage of the guide. No model
+     * value and no text: only the matching articles are listed.
+     */
+    public const MODEL_SAVED_ANSWER = 'saved-answer';
+
+    public const MODEL_GUIDE_PASSAGE = 'guide-passage';
+
     protected $table = 'assistant_messages';
 
     protected $fillable = [
@@ -45,10 +54,11 @@ class Message extends Model
     protected function casts(): array
     {
         return [
-            'sources'       => 'array',
-            'input_tokens'  => 'integer',
-            'output_tokens' => 'integer',
-            'helpful'       => 'boolean',
+            'sources'           => 'array',
+            'input_tokens'      => 'integer',
+            'output_tokens'     => 'integer',
+            'helpful'           => 'boolean',
+            'used_company_data' => 'boolean',
         ];
     }
 
