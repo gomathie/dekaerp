@@ -20,6 +20,7 @@ use Systems365\Inventory\Models\StockCountLine;
 use Systems365\Inventory\Models\Warehouse;
 use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Security\Models\User;
+use Systems365\Support\Services\CompanyWrites;
 use Systems365\Support\Services\SequenceService;
 
 /**
@@ -97,6 +98,11 @@ class StockCounts
         if ($count->state !== StockCountState::DRAFT) {
             throw ValidationException::withMessages(['state' => __(self::LANG.'.not-draft')]);
         }
+
+        // The lines are removed by query before they are made again: in a
+        // read-only company the removal passed and only the re-creation was
+        // refused, which emptied the count (CR-10, 2026-12-14).
+        CompanyWrites::assertAllowed((int) $count->company_id);
 
         $location = $this->companyLocation((int) $count->company_id, (int) $count->location_id);
 
@@ -341,6 +347,10 @@ class StockCounts
      */
     public function classify(int $companyId): array
     {
+        // Classes are written by query; no model event reaches the read-only
+        // guard (CR-10, 2026-12-14).
+        CompanyWrites::assertAllowed($companyId);
+
         $values = Move::query()->withoutGlobalScopes()->toBase()
             ->join('inventories_locations as destination', 'destination.id', '=', 'inventories_moves.destination_location_id')
             ->join('products_products', 'products_products.id', '=', 'inventories_moves.product_id')
@@ -493,6 +503,9 @@ class StockCounts
         if ($class !== null && ! in_array($class, ['A', 'B', 'C'], true)) {
             throw ValidationException::withMessages(['abc_class' => __(self::LANG.'.class')]);
         }
+
+        // A query update: no model event reaches the read-only guard (CR-10).
+        CompanyWrites::assertAllowed((int) $product->company_id);
 
         Product::query()->withoutGlobalScopes()->whereKey($product->getKey())->update([
             'abc_class'        => $class,

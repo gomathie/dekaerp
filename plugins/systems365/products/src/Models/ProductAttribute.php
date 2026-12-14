@@ -12,6 +12,7 @@ use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
 use Systems365\Product\Database\Factories\ProductAttributeFactory;
 use Systems365\Security\Models\User;
+use Systems365\Support\Services\CompanyWrites;
 
 class ProductAttribute extends Model implements Sortable
 {
@@ -64,9 +65,28 @@ class ProductAttribute extends Model implements Sortable
             $attribute->creator_id ??= Auth::id();
         });
 
+        // This row has no company of its own, so the read-only guard never
+        // saw it: the product's attributes tab and the API changed a locked
+        // company's products (CR-10, 2026-12-14). Ask with the product's
+        // company, read past the scopes.
+        static::saving(function (self $attribute): void {
+            static::assertCompanyMayWrite($attribute);
+        });
+
         static::deleting(function ($attribute) {
+            static::assertCompanyMayWrite($attribute);
+
             $attribute->product->variants()->forceDelete();
         });
+    }
+
+    protected static function assertCompanyMayWrite(self $attribute): void
+    {
+        $companyId = Product::withoutGlobalScopes()->whereKey($attribute->product_id)->value('company_id');
+
+        if ($companyId !== null) {
+            CompanyWrites::assertAllowed((int) $companyId);
+        }
     }
 
     protected static function newFactory(): ProductAttributeFactory

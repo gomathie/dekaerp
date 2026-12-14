@@ -137,6 +137,15 @@ of it was tried in a live Pilot, Odoo or ERPNext system.
 - Where a feature test already covers a step, cite it; run the browser for the
   rest. Record PASS / FAIL / BLOCKED / NOT IMPLEMENTED per step.
 - Every FAIL becomes a fix with a test, recorded the four-place way.
+- **Observed 2026-12-14 (owner, production, phone):** the invitation email
+  for the test company "Invitation Test Co (delete me)" arrived in Gmail on
+  a phone and rendered legibly in dark mode: DEKA logo, inviter and company
+  named, Create account button, expiry date (4 days), and the fallback
+  link. Step "invitation mail arrives": PASS (observed). Still to record:
+  opening the link, choosing a password and landing signed in on the
+  dashboard, then deleting the test company (deleting it revokes the
+  pending invitation, `Invitation::revokeForDeletedCompanies()`). Findings
+  U145-U146 in docs/ux-findings.md.
 
 **Run 2026-11-14 in production, v1.10.0** (D-CR-8; local server was
 crashing). Super Admin `smooth@admin.local` (user-provided test admin).
@@ -342,7 +351,7 @@ continuation and decisions while away. No push, merge or production access.
 | Website entitlement middleware was defined and directly tested but not registered on the customer panel; a company customer could keep using the portal after the grant was revoked. | SAAS-05 review finding; `CustomerPanelProvider`; `EnsureCustomerPortalIsEntitled` | **Fixed in this branch:** customer auth middleware now runs `Authenticate` then the entitlement guard persistently; shared customers with no company remain eligible. `PanelMiddlewareTest` pins the registration/order; Plugin Manager's direct guard test covers shared and company customers. Full SupportFeature is running. | CRITICAL, closed in code; full suite pending |
 | Invitation mail failure test mocked `Mail::to()`, while D16's `CompanyMailer` sends through `Mail::mailer()->to()`. | SAAS-07 onboarding/mail; `CompanyOnboardingTest` | **Fixed in test:** mock the mailer returned by `Mail::mailer()`. The single failing case passes on `aureuserp_testing_cr10_security_retry` (1 test, 5 assertions). | RELATED, closed |
 | Seat last-seat race has no two-connection regression test. The existing service takes a company row lock and counts active memberships plus pending reservations. | SAAS-06 handoff; `SeatCapacityService`; `SeatCapacityTest` | **Open verification gap:** no concurrent last-seat test was found in the current suite. No capacity rule was duplicated or changed. | RELATED |
-| Read-only enforcement is registered on Eloquent create/save/delete events plus the company-settings event. Direct query-builder/bulk updates and quiet writes do not pass those model events. | SAAS-09/14 read-only assessment; `CompanyReadOnlyWriteGuard`; `PlatformBillingServiceProvider` | **Open:** a broad write-path inventory is needed before claiming every tenant write is covered. A single safe guard over arbitrary query-builder and queued-job writes has not been identified; no partial enforcement was added. | CRITICAL |
+| Read-only enforcement is registered on Eloquent create/save/delete events plus the company-settings event. Direct query-builder/bulk updates and quiet writes do not pass those model events. | SAAS-09/14 read-only assessment; `CompanyReadOnlyWriteGuard`; `PlatformBillingServiceProvider` | **Open:** a broad write-path inventory is needed before claiming every tenant write is covered. A single safe guard over arbitrary query-builder and queued-job writes has not been identified; no partial enforcement was added. *Inventory done 2026-12-14, see "CR-10 write-path inventory" below: four query-only user actions are now checked; what remains is listed there as decisions, not unknowns.* | CRITICAL → RELATED |
 | SAAS-09A handoff's five old gaps are stale. | SAAS-09A handoff; D-SAAS-08 addendum; `DiscountCodeTest`, recurring invoice tests, migration `2026_11_11_000001` | **Closed by later code/user decision:** next N invoices are free (confirmed again by the user 2026-11-30); code terms lock after redemption; company-list codes require a company; the DB cap check and row lock protect redemption count. | RELATED, closed |
 | Browser acceptance for company onboarding, seats, entitlements, billing screens, grace/extensions, trial expiry, impersonation and role assignment lacks local evidence. | CR-3 and SAAS-12/13/15 handoffs | **Open:** local Playwright/Mailpit run has not started. Existing feature tests may substitute for individual steps only when they directly prove that step; no screenshot is claimed. | RELATED |
 | Earlier CR-3 production run left currency setup and plan creation pending, and its old test company is past its stated trial end. | CR-3 run table, 2026-11-14 | **Open / not inspected:** no production read or write was performed in this pass. Local browser evidence and any necessary operator follow-up will be recorded separately. | RELATED |
@@ -358,6 +367,38 @@ assertions, 94.44s. The earlier full SecurityFeature run on
 SecurityFeature rerun is still required. SupportFeature is currently running;
 its exact totals and failure details are pending. PluginManagerFeature has not
 started. Browser smoke, Pint, final gap review and commit remain pending.
+
+#### CR-10 write-path inventory — 2026-12-14
+
+Scope: every query-builder write, `DB::table()` write, `insert`/`upsert` and
+`*Quietly` call in `plugins/systems365/*/src` (about 230 sites, from two
+greps kept in the handoff). Each was read for one question: does a guarded
+model write of the same company run first, in the same flow?
+
+| Class | Sites (examples) | Verdict |
+|---|---|---|
+| After a guarded model save, same transaction | API `update` + `sync*Lines` (invoices, bills, credit notes, refunds, orders, agreements, fiscal positions, journals); `Reconciler`, `StockValuation`, `OrderFromBill`, `PickBatches::finish`, warehouse and order-line hooks, `*Quietly` recomputes in `Move`, `Operation`, `Location`, `WorkOrder`, `ShipmentTotals` | Covered: the save is refused first and the transaction rolls back |
+| Starts with a guarded model write, then query updates by design | Customer messages (`schedule()` saves, then status by query so a no-user job can deliver); invoice reminders (`firstOrCreate`/`save`, then delivery status) | Covered |
+| Deliberately allowed in a read-only company | Share-link open count; customer opt-out (unsubscribe); stop-link revoke (reduces exposure); chatter read flags and followers; table views; What's New seen; Deka AI conversations, ratings and saved answers (help stays usable) | Allowed: not business data, or the customer's own right. Revisit only with the user |
+| Platform, setup or console | Plugin install/uninstall, `erp:sync-permissions`, `AccountingSetupService`, `ChartLocalizer`, `PaymentWaysProvisioner`, backfills, `DocumentNumberGenerator`, discount slots, seat limits, company mail/SMS servers, Usage page | Staff or provisioning; staff pass the guard anyway |
+| **Query-only user actions (gap, fixed)** | `StockCounts::fill()` (deleted the lines, then the re-creation was refused: an emptied count), `classify()`, `setClass()`; `WorkCenter::unblock()`; `ProductAttribute` (no company of its own: attributes tab and API) | **Fixed:** they call `Support\Services\CompanyWrites::assertAllowed()`, which platform-billing answers with `assertCompanyMayWrite()` |
+
+**Still open, as decisions (not found gaps in business data):**
+1. *Users, invitations, roles and memberships* are not company models, so a
+   read-only company's administrator can still invite users and change roles.
+   Whether a locked company may manage its own people is a user decision.
+2. *Global inventory settings pages* (`ManageLogistics`, `ManageWarehouses`)
+   write operation types after saving settings that are not company-scoped;
+   that is the shared-settings design, not the read-only guard.
+3. A new query-only write must call `CompanyWrites::assertAllowed()`; nothing
+   enforces that automatically. A database-level hook (`DB::beforeExecuting`)
+   was considered and not built: a statement does not say which company it
+   writes, and sessions, notifications and the allowed rows above would need
+   their own exemptions.
+
+Test: platform-billing `SubscriptionReadOnlyEnforcementTest` "refuses a write
+made only by query in a read-only company and allows it in a writable one",
+"refuses adding or removing a product attribute in a read-only company".
 
 ### CR-11 — Company activity log (P1)
 

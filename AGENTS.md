@@ -2480,6 +2480,20 @@ log named):
     an upload to the wrong component, fix that screen; do not widen this.
     Same test file.
 
+• Query-only writes ask the read-only rule, 2026-12-14 (plan 01 CR-10;
+  `docs/change-log.md`): a user action that writes a company's data only
+  by query (`->update()`, `->delete()`, `DB::table()`, `*Quietly`) and has
+  no guarded model save before it in the same transaction calls
+  `Support\Services\CompanyWrites::assertAllowed($companyId)` first.
+  Platform-billing answers it with `assertCompanyMayWrite()`; do not write
+  a second read-only check, and do not make support name platform-billing.
+  `ProductAttribute` asks from its own hooks (it has no company). The
+  inventory and the deliberate exceptions (share-link opens, opt-outs,
+  stop-link revoke, chatter flags, Deka AI) are in plan 01. Tests:
+  platform-billing `SubscriptionReadOnlyEnforcementTest` "refuses a write
+  made only by query ...", "refuses adding or removing a product attribute
+  ...".
+
 • Platform invoices, 2026-11-09 (`docs/completed/saas-administration-billing-audit-plan.md`,
   SAAS-10 handoff):
   - Number them with `DocumentNumberGenerator`, not `SequenceService`.

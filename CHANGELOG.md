@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.15 — 2026-12-14
+
+### Fixes
+
+- **A company whose subscription needs attention stays read-only everywhere.** Stock counts, product classes, work centres and product attributes could still be changed; they are now locked like everything else until the subscription is settled.
+
 # CHANGELOG — v1.21.14 — 2026-12-14
 
 ### Features

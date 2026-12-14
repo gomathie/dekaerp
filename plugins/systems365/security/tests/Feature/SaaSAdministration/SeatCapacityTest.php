@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -413,4 +414,49 @@ it('records a limit change with the actor and the before/after values', function
 
     expect($capacity->limitFor($company))->toBeNull()
         ->and($capacity->isUnlimited($company))->toBeTrue();
+});
+
+/**
+ * CR-10 (2026-12-14): the last-seat race had no two-connection test. Two
+ * invitations for the last seat are safe only because the second waits for
+ * the first's company row lock and then counts again. Another connection
+ * holds that lock here; the service, given a short lock timeout, must wait
+ * for it (and time out) rather than count beside the holder.
+ *
+ * The company must be committed for the second connection to see it, and
+ * every test runs inside a transaction, so this uses the installation's
+ * first company and writes nothing.
+ */
+it('makes a second seat decision wait for the company lock another connection holds', function () {
+    config(['database.connections.seat_race' => config('database.connections.'.config('database.default'))]);
+    $other = DB::connection('seat_race');
+    $companyId = (int) $other->table('companies')->min('id');
+
+    expect($companyId)->toBeGreaterThan(0);
+
+    $other->beginTransaction();
+
+    try {
+        $other->table('companies')->where('id', $companyId)->lockForUpdate()->first();
+
+        DB::statement("SET LOCAL lock_timeout = '300ms'");
+        $counted = false;
+
+        try {
+            app(SeatCapacityService::class)->withLockedCompany($companyId, function () use (&$counted): void {
+                $counted = true;
+            });
+
+            throw new RuntimeException('The seat decision did not wait for the company lock.');
+        } catch (QueryException $exception) {
+            // 55P03: lock_not_available, the timeout set above.
+            expect($exception->getCode())->toBe('55P03')
+                ->and($counted)->toBeFalse();
+        } finally {
+            DB::statement('SET LOCAL lock_timeout = 0');
+        }
+    } finally {
+        $other->rollBack();
+        DB::purge('seat_race');
+    }
 });
