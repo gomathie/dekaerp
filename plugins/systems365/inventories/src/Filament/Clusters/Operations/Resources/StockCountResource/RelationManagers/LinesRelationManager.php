@@ -8,6 +8,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,6 +30,12 @@ use Systems365\Inventory\Services\StockCounts;
 class LinesRelationManager extends RelationManager
 {
     protected static string $relationship = 'lines';
+
+    /**
+     * Size of a line's difference in money, for sorting (U117). Fixed SQL,
+     * no input; a line not yet counted sorts as no difference.
+     */
+    protected const DIFFERENCE_VALUE_SQL = 'ABS((COALESCE(inventories_stock_count_lines.counted_quantity, inventories_stock_count_lines.expected_quantity) - inventories_stock_count_lines.expected_quantity) * COALESCE((SELECT products_products.cost FROM products_products WHERE products_products.id = inventories_stock_count_lines.product_id), 0))';
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
@@ -84,13 +91,34 @@ class LinesRelationManager extends RelationManager
                     ->formatStateUsing(fn ($state): string => $state === null ? '—' : ($state > 0 ? '+' : '').number_format((float) $state, 2))
                     ->color(fn ($state): ?string => $state === null || (float) $state == 0.0 ? null : ((float) $state > 0 ? 'success' : 'danger'))
                     ->alignEnd(),
+                // U117: what a difference is worth (difference x the
+                // product's cost), so the person applying a submitted count
+                // sees the lines that matter first.
+                TextColumn::make('difference_value')
+                    ->label(__($lang.'.difference-value'))
+                    ->state(fn (StockCountLine $record): ?float => $record->difference === null
+                        ? null
+                        : round($record->difference * (float) ($record->product?->cost ?? 0), 2))
+                    ->formatStateUsing(fn ($state): string => $state === null ? '—' : ($state > 0 ? '+' : '').number_format((float) $state, 2))
+                    ->placeholder('—')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
+                        static::DIFFERENCE_VALUE_SQL.' '.($direction === 'asc' ? 'asc' : 'desc'),
+                    ))
+                    ->alignEnd(),
                 TextColumn::make('applied_difference')
                     ->label(__($lang.'.applied'))
                     ->numeric(decimalPlaces: 2)
                     ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            // Largest value differences first once counting is over (U117).
+            ->defaultSort(fn (): ?string => $this->getOwnerRecord()->state->isCounting() ? null : 'difference_value', 'desc')
             ->filters([
+                Filter::make('differences')
+                    ->label(__($lang.'.differences-filter'))
+                    ->query(fn (Builder $query): Builder => $query
+                        ->whereNotNull('counted_quantity')
+                        ->whereColumn('counted_quantity', '!=', 'expected_quantity')),
                 TernaryFilter::make('counted')
                     ->label(__($lang.'.counted-filter'))
                     ->queries(

@@ -1,5 +1,52 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-14, Open UX findings worked through (U117-U143, unreleased)
+
+**Why:** user, 2026-12-14: "work through the open UX findings". The small
+(S) findings with a clear fix were done; U112, U114 and U126 (M, need a
+decision) and U140 (conflicts with a why-comment) were left.
+
+**How (one line each; why-comments at the code):**
+- U137 `AddCompanyUserAction`: the role starts empty and is required (it
+  preselected "Standard Employee").
+- U138 `ListUsers`: Resend/Revoke invitation visible only while
+  `pendingInvitationOptions()` is not empty (it already checks the
+  permission and the administrator's companies).
+- U141 `PluginManager\CompanyContributions::switchOnReminder()`: after
+  Change modules, newly granted modules on `switched_on_per_company` are
+  named with "switch it on in its Settings". No module is named in code.
+- U142 security `CompanyAdminContributions`: permitted currencies show and
+  search the ISO code (`name`) with the full name.
+- U143 `ChatterNotificationService`: no causer reads "System" (translated),
+  not "Someone". Why old notifications reappear was not reproduced.
+- U133 `PurchaseHeadlineWidget::panel()` returns null with no spend in the
+  period or the one before and nothing waiting; `OverviewBoard` skips a null
+  panel like a module the company does not have.
+- U135 support `ShowsAttentionList` marker: a dashboard that lists Needs
+  attention itself (Overview) gets the banner's count sentence without the
+  chips; other dashboards keep them.
+- U121 `HasChartTheme::sparsePointRadius()`: a gradient line with one or
+  two values marks them.
+- U122 dashboard.css: dark mode uses `--info-300` for the info stat (the
+  brand info colour is Slate 800). support.css rebuilt from the root and
+  copied to public (the build also picked up classes added since the last
+  build).
+- U117 stock count lines: "Difference value" (difference x product cost),
+  sorted largest first once counting is over, and an "Only differences"
+  filter. Fixed SQL, no input.
+- U118 was already done (help line under Costing); closed.
+
+**Benefit:** fewer wrong roles, no phantom invitation buttons, no silent
+"granted but off" modules, currencies found by code, quieter dashboards,
+and the big count differences first.
+
+**Trade-off / risk:** U133 hides the panel for a company with purchase
+orders only before the previous period; U135 relies on pages opting in.
+
+**Verification actually run:** see below.
+
+**Rollback:** revert the files; no schema change.
+
 ## 2026-12-14, Invitations in the invitee's language and a short link (U145, U146, hotfix v1.21.17)
 
 **Why:** the owner's phone showed the invitation email in English with an
@@ -42,6 +89,13 @@ support `MigrationRegistrationTest`: 103 passed, 368 assertions. Not yet
 seen on a phone.
 
 **Rollback:** revert the files; the migration's `down()` drops the column.
+
+**Shipped:** hotfix v1.21.17 (user: "ship U145 and U146 as a hotfix");
+security 1.21.6. Develop `b04d5b998`, production `e7dff4b38` (production
+plus only that commit; every changed security file was identical on both
+before). Checked after deploy as the test Super Admin: profile shows
+1.21.17, Settings › Users opens, and its Invite dialog shows "Email
+language" (nothing sent). No 5xx; Sentry clean before and after.
 
 ## 2026-12-14, Fleet bookings in the fleet figures and on the Overview (plan 03 B6, hotfix v1.21.14)
 

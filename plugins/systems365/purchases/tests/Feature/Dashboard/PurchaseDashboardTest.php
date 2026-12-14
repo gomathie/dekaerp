@@ -199,6 +199,23 @@ it('shows four purchase figures, confirmed orders only to whoever its own widget
 });
 
 /**
+ * U133 (production): a company that buys nothing through purchase orders saw
+ * a Purchases panel of "GHS 0.00" and "0" on the Overview. With no spend in
+ * the period or the one before and nothing waiting, there is no panel.
+ */
+it('leaves the overview purchases panel out while there is nothing to show', function (): void {
+    $company = Company::factory()->create();
+    $user = CompanyHelper::actingAsCompanyUser($company, ['page_purchase_purchases']);
+
+    expect((new PurchaseHeadlineWidget)->panel([]))->toBeNull();
+
+    $order = PurchaseHelper::order(['company_id' => $company->getKey(), 'user_id' => $user->getKey()]);
+    Order::withoutGlobalScopes()->whereKey($order->getKey())->update(['ordered_at' => now(), 'state' => 'draft']);
+
+    expect((new PurchaseHeadlineWidget)->panel([]))->toBeArray();
+});
+
+/**
  * U69 (2026-11-23): TRACE365's two July orders left the Purchases tab at
  * zero with no word of why. An empty period now names the latest order.
  */

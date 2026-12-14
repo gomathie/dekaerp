@@ -387,6 +387,9 @@ model write of the same company run first, in the same flow?
 1. *Users, invitations, roles and memberships* are not company models, so a
    read-only company's administrator can still invite users and change roles.
    Whether a locked company may manage its own people is a user decision.
+   *Decided 2026-12-14 (owner): allowed.* A locked company may still invite,
+   remove and re-role its own users (for example to remove someone who left);
+   its books stay locked. No change needed.
 2. *Global inventory settings pages* (`ManageLogistics`, `ManageWarehouses`)
    write operation types after saving settings that are not company-scoped;
    that is the shared-settings design, not the read-only guard.

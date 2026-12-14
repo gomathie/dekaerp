@@ -77,12 +77,33 @@ trait HasChartTheme
             'fill'                  => true,
             'tension'               => 0.4,
             'borderWidth'           => 2,
-            'pointRadius'           => 0,
+            'pointRadius'           => static::sparsePointRadius($data),
             'pointHoverRadius'      => 6,
             'pointBackgroundColor'  => $this->brandColor('primary'),
             'pointHoverBorderColor' => $this->brandColor('gray', 50),
             'pointHoverBorderWidth' => 2,
         ];
+    }
+
+    /**
+     * U121: with one or two values in the whole series, a line without point
+     * markers hid them (a company's single $10 sale in December read as a
+     * flat line at 0 under a $10 Revenue figure). Mark those points; a
+     * busier series keeps the clean line.
+     *
+     * @param  array<int, mixed>  $data
+     * @return int|list<int>
+     */
+    protected static function sparsePointRadius(array $data): int|array
+    {
+        $values = array_values($data);
+        $filled = array_filter($values, fn ($value): bool => is_numeric($value) && (float) $value != 0.0);
+
+        if ($filled === [] || count($filled) > 2) {
+            return 0;
+        }
+
+        return array_map(fn ($value): int => is_numeric($value) && (float) $value != 0.0 ? 4 : 0, $values);
     }
 
     /**

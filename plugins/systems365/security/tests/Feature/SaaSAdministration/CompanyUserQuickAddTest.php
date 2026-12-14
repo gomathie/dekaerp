@@ -202,3 +202,17 @@ it('does not expose shared invitation delivery to an unrelated company administr
         ->toThrow(AuthorizationException::class);
     Mail::assertNotSent(UserInvitationMail::class);
 });
+
+/**
+ * U137: the role used to start on "Standard Employee", which was easy to
+ * leave unchanged. It starts empty and must be chosen.
+ */
+it('starts the short modal with no role and requires one', function (): void {
+    Livewire::test(ListUsers::class)
+        ->mountAction('addCompanyUser')
+        ->assertActionDataSet(['roles' => null])
+        ->callMountedAction()
+        ->assertHasActionErrors(['roles' => 'required']);
+
+    expect(User::query()->where('email', 'colleague@quick-add.test')->exists())->toBeFalse();
+});

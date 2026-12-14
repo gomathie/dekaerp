@@ -251,7 +251,7 @@ Tools in A1, all read-only, all built on existing code:
 | H3 | Top-bar icon button and panel (desktop and phone), suggested questions, feedback buttons | H2. Mockup first, as with WP-25 |
 | H4 | Test-question set and evaluation script; tune instructions until the pass mark is met | H2 |
 | H5 | A2 page awareness and "Take me there" | H3 |
-| H6 | Pilot with one company (TRACE365 or HiTrace, AQ9), two weeks, then all companies that switch it on | H4, H5 |
+| H6 | Pilot with one company (*decided 2026-12-14, owner: TRACE365*), two weeks, then all companies that switch it on | H4, H5 |
 | H7 | A3 data tools, one by one, each with its own permission tests | AQ4 = yes, after H6 |
 
 ## 8. Decisions needed (user)

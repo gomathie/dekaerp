@@ -71,7 +71,11 @@ class OverviewBoard extends Widget
             }
 
             try {
-                $panels[$key] = app($class)->panel($filters);
+                // A section with nothing to show answers null and is left
+                // out, like a module the company does not have (U133).
+                if (($panel = app($class)->panel($filters)) !== null) {
+                    $panels[$key] = $panel;
+                }
             } catch (Throwable $exception) {
                 report($exception);
             }

@@ -2,6 +2,8 @@
 
 return [
     'database' => [
+        'system' => 'Mfumo',
+
         'actions' => [
             'view' => 'Tazama',
         ],

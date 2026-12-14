@@ -220,10 +220,14 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
      * said "by category"; supplier is used because every purchase order has
      * one, while a category depends on how products were set up.
      *
+     * Null (U133) when the period and the one before have no confirmed
+     * spend and nothing is waiting: a company that buys nothing through
+     * purchase orders saw "GHS 0.00" and "0", which read as broken.
+     *
      * @param  array<string, mixed>  $filters
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null
      */
-    public function panel(array $filters): array
+    public function panel(array $filters): ?array
     {
         $this->pageFilters = $filters;
 
@@ -246,6 +250,10 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
         $openRequests = $this->purchaseOrders()
             ->whereIn('state', [OrderState::DRAFT->value, OrderState::SENT->value, OrderState::TO_APPROVE->value])
             ->count();
+
+        if ((float) $spend == 0.0 && (float) $previousSpend == 0.0 && $openRequests === 0) {
+            return null;
+        }
 
         $spendOrders = DashboardCurrency::whereRateIsUsable(clone $confirmed, 'purchases_orders');
 

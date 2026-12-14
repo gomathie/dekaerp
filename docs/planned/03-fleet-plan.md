@@ -487,7 +487,7 @@ Other class and table names below are written as they were in Logistics; after F
 | TQ1 | PILOT | How is a v3 Bearer token obtained (endpoint, lifetime, renewal)? Please send the full v3 Swagger list, especially vehicles, mileage, trips and drivers. |
 | TQ2 | PILOT | Is v2 being retired, and if so, when? Which of `/api/CRIT/api.php` and `/api/api.php?cmd=` is current? |
 | TQ3 | ProTrack365 | Does the API answer over HTTPS? Which account types may use it, and what are the request limits? |
-| TQ4 | Wialon / clients | Do our clients use Wialon Hosting or their own Wialon Local server? Which profile field holds the registration plate? |
+| TQ4 | Wialon / clients | Do our clients use Wialon Hosting or their own Wialon Local server? Which profile field holds the registration plate? *Answered 2026-12-14 (owner): Wialon Hosting. The plate field is still to confirm on a client account.* |
 
 ### Decisions needed (user)
 

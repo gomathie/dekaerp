@@ -298,8 +298,11 @@ class CompanyAdminContributions
                         titleAttribute: 'full_name',
                         modifyQueryUsing: fn ($query) => $query->where('active', true),
                     )
+                    // U142: staff type the ISO code ("USD"); `name` holds it,
+                    // and searching the full name alone found nothing.
+                    ->getOptionLabelFromRecordUsing(fn (Currency $record): string => $record->name.', '.$record->full_name)
                     ->multiple()
-                    ->searchable()
+                    ->searchable(['name', 'full_name'])
                     ->preload()
                     // What the company sees right now (plan #10 MC-1, D-MC-1):
                     // an empty list allows every active currency, which was

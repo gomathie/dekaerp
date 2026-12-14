@@ -2,6 +2,8 @@
 
 return [
     'database' => [
+        'system' => 'Система',
+
         'actions' => [
             'view' => 'Открыть',
         ],
