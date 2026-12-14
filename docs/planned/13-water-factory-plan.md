@@ -1,13 +1,11 @@
 # Water Factory: benchmark, audit and implementation plan
 
-Status: **plan only, waiting for implementation approval** (drafted
-2026-12-14 at the user's request for an investor-group sachet-water company).
-Decisions D-WF-1..9 answered by the user on 2026-12-14 (§14): delivery-only,
-materials-only cost, perpetual pilot, Mobile Money verified by a cashier by
-hand, the maker may release, shortages owed by the driver, standard QC list,
-no offline, film in kg.
-Nothing in this plan is built. Reviewed at `develop` commit `df4b725a8`
-(includes price lists PL-1/PL-2, `303cea8a3`).
+Status: **implementation in progress** on `feature/water-factory` (started
+2026-12-14 after the owner approved implementation). Decisions D-WF-1..9
+answered by the user on 2026-12-14 (§14): delivery-only, materials-only cost,
+perpetual pilot, Mobile Money verified by a cashier by hand, the maker may
+release, shortages owed by the driver, standard QC list, no offline, film in
+kg. WF-2 and WF-3 are built; later items are still open. See §15.
 
 Evidence labels used throughout:
 
@@ -536,3 +534,60 @@ All answered by the user on 2026-12-14.
   change was made.
 - 2026-12-14: D-WF-1..9 answered by the user (§14); scope is delivery-only
   without offline. Waiting for implementation approval.
+- 2026-12-14: implementation started on `feature/water-factory` from
+  `develop` `88ac3cebe`. Test database `aureuserp_testing_wf`. No push, no
+  merge, no production change.
+
+### Decisions made while the owner was away (2026-12-14)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| A-WF-1 | Stay out of `security`, `platform-billing`, `plugin-manager`, `assistant`, `fleet`, and docs 01/03. | Another agent owns those files. |
+| A-WF-2 | Held and rejected lots are skipped by reservation even when the lot is named. | Naming a held lot would otherwise send a batch QC has not released. Stricter than expiry on purpose. |
+| A-WF-3 | Scrap of a held lot is refused. Scrap of a rejected lot is allowed. | Held stock stays until QC decides. Rejected stock leaves the shelf as scrap. |
+| A-WF-4 | A count write-off of a held lot is refused. A rejected lot may be written off. | A count that removes held stock is stock leaving. Rejected stock may be destroyed. |
+| A-WF-5 | `quality_state` is not fillable. Only `LotQuality` writes it. | A form or API payload must not release a held lot. |
+| A-WF-6 | `requires_release` defaults to false. | Existing products and lots keep today's behaviour. |
+| A-WF-7 | The quantity decrease is refused in `ProductQuantity` `saving`, and `applyCount()` checks before it writes. | `applyCount()` writes the new quantity first; a check only in `applyCountedDifference()` ran after the stock was already gone. |
+| A-WF-8 | Manufacturing output is valued at consumed component layers ÷ good quantity. By-products take their `cost_share`; the finished product takes the rest. If no consumed value exists, the previous average is kept. | D-WF-3 materials only. A zero output would hide the goods from stock value. |
+| A-WF-9 | Docker tests bind the worktree with a real `vendor` copy. A Windows junction is not visible in the container, and overlaying the main `vendor` made Composer resolve plugin helpers outside the worktree. | Tests must run this branch's code. |
+| A-WF-10 | WF-1 will not edit `plugin-manager` or `security`. The workspace can still gate on the company grant (`PluginAccess`) and its own switch. Adding `water-factory` to `switched_on_per_company` and role templates is an owner follow-up. | Those files belong to the other agent. |
+
+### WF-0 owner production checklist (do not do from this branch)
+
+1. Switch Blue Springs Water (company 21) to perpetual with `switchToPerpetual()` as Super Admin, before the first shift (D-WF-4).
+2. Confirm Logistics and Fleet company settings are on, not only the module grant.
+3. Confirm the company admin and a narrow role can create a product, BOM, order, lot, delivery with backorder, and a trip with a proof-of-delivery link.
+4. Ask the factory to confirm D-WF-1..9 still stand on the shop floor.
+
+### WF-2 built
+
+**Why.** Lots had no quality state. Expired lots were skipped only when unnamed, and completion did not check even that.
+
+**How.** `LotQuality` is the only writer of `inventories_lots.quality_state`. Decisions are append-only in `inventories_lot_quality_decisions`. Reservation skips held/rejected lots. `MoveCompleter` refuses them before quants are written. Scrap allows a rejected lot. `ProductQuantity` refuses a decrease of a held lot. Manufactured lots of a `requires_release` product start held.
+
+**Benefit.** A held lot cannot leave through reservation, delivery completion, scrap, or a count write-off.
+
+**Trade-off.** Existing lots stay `none` and behave as today. The maker does not need the release ability to put a manufactured lot on hold.
+
+**Verification.** Database `aureuserp_testing_wf`. `LotQualityTest`: 17 passed / 31 assertions. `MigrationRegistrationTest`: 2 passed / 4 assertions. `LotExpiryTest`: 6 passed / 18 assertions. Pint `--dirty` passed.
+
+**Rollback.** Drop the new columns and decisions table; lots without the gate behave as before.
+
+### WF-3 built
+
+**Why.** Finished goods were valued at their own average or `product.cost`, so cost per bag did not exist in the ledger.
+
+**How.** `StockValuation` remains the only layer writer. An inbound manufacturing move (`order_id`) takes the consumed component layers of that order. Labour, power and overhead are not included.
+
+**Benefit.** Cost per bag is consumed materials ÷ good bags, in the layer and the journal entry.
+
+**Trade-off.** Periodic companies still record nothing. If components have no valued cost yet, the previous average is kept so output is not booked at zero.
+
+**Verification.** Database `aureuserp_testing_wf`. `OutputCostTest`: 4 passed / 17 assertions. `StockValuationTest`: 9 passed / 42 assertions.
+
+**Rollback.** Revert the manufacturing branch in `StockValuation::recordMove()`; receipts and deliveries are unchanged.
+
+### Left
+
+WF-1 workspace plugin, WF-4, WF-5 if time, WF-6 trace, WF-7/WF-8 later. Role templates and `switched_on_per_company` wait on the other agent's files.

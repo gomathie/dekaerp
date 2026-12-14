@@ -2744,10 +2744,17 @@ log named):
 • Lot expiry, 2026-12-02 (I7, user): a product with expiry dates always
   goes out earliest-expiry first (`ProductQuantity::resolveRemovalStrategy()`),
   and automatic reservation skips lots past their removal date
-  (`planReservation()`, `Lot::scopeExpired()`); a lot named on purpose can
+  (  `planReservation()`, `Lot::scopeExpired()`); a lot named on purpose can
   still be reserved (scrap, return). Expiring/expired are one rule each
   (`Lot` scopes) for the list views and Needs attention. Test: inventories
   `Workflows/LotExpiryTest`.
+
+• Lot quality gate, 2026-12-14 (plan 13 WF-2): `LotQuality` is the only
+  writer of `inventories_lots.quality_state`. Held and rejected lots are
+  skipped by reservation even when named, and cannot leave internal stock.
+  A rejected lot may leave only as scrap or a count write-off. Existing
+  lots stay `none`. `quality_state` is not fillable. Test: inventories
+  `Workflows/LotQualityTest`.
 
 • Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
   `QuickPayment::withBankCharges()`. Only money received, only a payment
@@ -3379,6 +3386,11 @@ log named):
   let it fall back to an expense account, or the cost counts twice. Switching
   a company (`switchToPerpetual()`) is a production data change: ask the
   user first. Test: inventories `Workflows/StockValuationTest`.
+  *Widened 2026-12-14 (plan 13 WF-3, D-WF-3):* a manufacturing output
+  move is valued at the materials that order consumed, divided by the
+  good quantity, not at the finished product's own average. Labour,
+  power and overhead stay out. Do not value output at `product.cost`
+  again. Test: manufacturing `Workflows/OutputCostTest`.
   In a perpetual company a customer invoice with stocked goods always
   makes its sales order and delivery (Sales `InvoiceContributions`, box
   locked on, via `StockValuation::isPerpetual()`): the delivery books cost
