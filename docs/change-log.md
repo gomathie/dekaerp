@@ -208,7 +208,7 @@
 - **Rollback:** the migration's `down()` drops the column; remove the
   scope, the three screen entries and the sync line.
 
-## 2026-12-14, Read-only companies: query-only writes checked (plan 01 CR-10, unreleased)
+## 2026-12-14, Read-only companies: query-only writes checked (plan 01 CR-10, hotfix v1.21.15)
 
 - **Why:** CR-10's CRITICAL open item. The read-only guard listens to
   Eloquent creating/saving/deleting and the settings event; a write made
@@ -247,6 +247,13 @@
   assertions.
 - **Rollback:** remove the listener in `PlatformBillingServiceProvider`
   (the helper then does nothing), or revert the five call sites.
+- **Shipped:** hotfix v1.21.15 (user: "ship CR-10 as a hotfix too");
+  support 1.30.2, inventories 1.28.1, manufacturing 1.11.1,
+  platform-billing 1.5.4, products 1.10.2. Develop `5b63230c8`, production
+  `55ba5f230` (production plus only that commit). Checked after deploy as
+  the test Super Admin: profile shows 1.21.15, Companies, Vehicles and
+  Products open, no 5xx. Sentry: nothing unresolved in the 24 hours before
+  or the first hour after.
 
 ## 2026-12-14, Deka AI answers without AI: guide passages, saved answers, learning (plan 02, unreleased)
 
@@ -287,8 +294,15 @@
   falls back to the passage or links. A Super Admin reads other companies'
   Helpful questions (disclosed in the panel). Prepare spends AI credit once
   per article and language (about 90 articles).
-- **Verification actually run:** see the handoff below this entry when the
-  AssistantFeature run finishes.
+- **Verification actually run:** full assistant suite on
+  `aureuserp_testing_ai`: 41 passed, 1 failed ("keeps a Helpful first
+  answer as a switched-off draft": the duplicate insert aborted the
+  PostgreSQL transaction, SQLSTATE 25P02). Fixed in `AnswerLearning`
+  (exists check first, save in a savepoint, still catches the unique
+  violation). Re-run `AnswersWithoutAiTest` + support
+  `MigrationRegistrationTest`, same database: 18 passed, 64 assertions.
+  Before the hotfix, the full AssistantFeature suite again with the fix,
+  same database: 42 passed, 162 assertions.
 - **Rollback:** revert the assistant plugin changes; drop
   `assistant_saved_answers` and `assistant_messages.used_company_data`
   (migrations `2026_12_14_000001`, `000002`, both with `down()`).

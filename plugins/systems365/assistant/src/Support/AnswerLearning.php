@@ -3,6 +3,7 @@
 namespace Systems365\Assistant\Support;
 
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Systems365\Assistant\Models\Message;
 use Systems365\Assistant\Models\SavedAnswer;
 use Systems365\Security\Models\User;
@@ -50,6 +51,11 @@ class AnswerLearning
             return null;
         }
 
+        // Marked Helpful twice: the first draft stands.
+        if (SavedAnswer::query()->where('source_message_id', $answer->getKey())->exists()) {
+            return null;
+        }
+
         $draft = new SavedAnswer;
         $draft->fill([
             'question'  => mb_substr(trim((string) $earlier->first()->content), 0, 300),
@@ -63,10 +69,14 @@ class AnswerLearning
             'source_message_id' => $answer->getKey(),
         ]);
 
+        // In its own transaction (a savepoint inside a request's): on
+        // PostgreSQL a failed insert aborts the whole enclosing transaction,
+        // so two simultaneous Helpful clicks broke everything after the
+        // second one (AnswersWithoutAiTest, 2026-12-14). The savepoint is
+        // rolled back alone and the first draft stands.
         try {
-            $draft->save();
+            DB::transaction(fn () => $draft->save());
         } catch (UniqueConstraintViolationException) {
-            // Marked Helpful twice: the first draft stands.
             return null;
         }
 
