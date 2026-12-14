@@ -1,5 +1,200 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-14, Fleet bookings in the fleet figures and on the Overview (plan 03 B6, hotfix v1.21.14)
+
+- **Why:** plan 03 B6. A pool car out on a booking counted as idle in the
+  fleet figures, and fleet keepers had no Overview view of requests
+  waiting or cars not back.
+- **How:** `Logistics\Services\FleetKpis` counts a picked-up booking's
+  days as deployed and its odometer distance in km (`booking_km`,
+  `bookings`), and takes booking km out of the empty-running gap between
+  trips. `Fleet\Filament\OverviewCard` (DashboardCardRegistry `fleet`,
+  OverviewRegistry section `fleet` under Operations, Needs attention
+  items), visible only to booking reviewers of the current company,
+  counted through the bookings resource query for that company. Fix:
+  `VehicleBookingService::mayReview()` now asks the Fleet switch for the
+  approver branch too (an approver of a company that switched Fleet off
+  still passed; found by the card's test). Card text
+  in seven languages (`fleet::filament/overview-card`).
+- **Benefit:** utilisation reflects cars used for bookings; keepers see
+  waiting requests and late returns on the first page.
+- **Trade-off / risk:** booking time is not added to productive time
+  (agent default; it measures delivery work). Utilisation and empty
+  running change for companies with bookings, so a month's figure may
+  differ from one printed before this release.
+- **Verification actually run:** fleet `VehicleBookingTest`, `VehicleBookingScreensTest` and
+  logistics `Reports/FleetUtilisationTest` alone on
+  `aureuserp_testing_fleetc`: 42 passed, 1 failed (221 assertions); the
+  failure was the card still showing to an approver after Fleet was
+  switched off, fixed in `mayReview()`. Then the whole `FleetFeature`
+  suite alone on the same database: 63 passed (311 assertions). Pint and
+  `php -l` on every changed file. Invoices' `Dashboard/OverviewTest`
+  alone: 31 passed (163 assertions). No browser check.
+- **Rollback:** revert `FleetKpis` and remove the `packageBooted()`
+  registrations in `FleetServiceProvider`; no schema change.
+
+## 2026-12-14, Fleet: no-show, late returns and the vehicle's bookings (plan 03 B5, hotfix v1.21.14)
+
+- **Why:** plan 03 B5 (VB6, decided 2026-12-05). A booking nobody picked
+  up kept the vehicle blocked, and a car kept out past its booking went
+  unnoticed.
+- **How:** command `fleet:booking-follow-up` every 15 minutes, logic in
+  `VehicleBookingService::markNoShows()` / `reportLateReturns()`:
+  conditional query updates (no user in the run; applied only while the
+  booking is still in the expected state), companies with Fleet off
+  skipped. New column `late_return_notified_at` (migration
+  `2026_12_14_000004`, listed in `hasMigrations`) so a late return is told
+  once. Vehicle page Bookings tab, read only, for reviewers of that company
+  only. Every booking notice is also emailed (`BookingNoticeMail`, escaped)
+  through `CompanyMailer::deliver()` with the booking's company; a mail
+  failure is reported, never blocks. VB5: where a company keeps driver
+  records, someone driving themselves must be its active driver with a
+  licence valid to the booking's end (`Driver::isLicenseExpired()`);
+  without records the form only reminds. A read-only bookings calendar
+  (page of the bookings resource; the base widget's edit, delete, drag
+  and select switched off; records only through the resource's query).
+  Drag to reschedule on the calendar through `reschedule()`: booking
+  managers only, requested or approved bookings, same clash checks
+  (VB13, confirmed by the user 2026-12-14). Booking rules editable on Fleet
+  settings (B2 had no screen for them).
+  SMS only through the company's own provider when switched on, never
+  MSG91. Photos on pick-up and return (at most four each), stored only by
+  `storePhoto()` (content-checked image, random name, company prefix) and
+  accepted by `checkOut()`/`checkIn()` only as paths `isPhotoPath()`
+  recognises (migration `2026_12_14_000005`). Seven languages. Details in
+  plan 03 §6.
+- **Benefit:** missed pick-ups free the vehicle on their own; keepers hear
+  of a late return; managers see a vehicle's history and kilometres.
+- **Trade-off / risk:** the no-show is decided by the clock only; a driver
+  who took the car without pressing Pick up is marked no-show after the
+  company's minutes (they can be booked again; the keepers see it).
+- **Verification actually run:** whole `FleetFeature` suite alone on
+  `aureuserp_testing_fleetc`: 55 passed, 1 failed (270 assertions). The
+  failure was `CompanyScopingInvariantsTest` counting 5 company-scoped
+  models: B2 added `VehicleBooking` as the sixth and that test was not in
+  the B2 runs. Its other invariants (stamped, scoped) passed; the count is
+  now 6 with the model named, re-run 4 passed. Earlier focused runs: B4
+  and follow-up 20 passed (88 assertions, with support
+  `MigrationRegistrationTest`), screens 4 passed (35), bookings with
+  email and VB5 20 passed (91); screens with the calendar (own events
+  only for staff, all for a reviewer, forged click on another's booking
+  finds nothing, forged drag changes nothing) 5 passed (41). Pint and
+  `php -l` on every changed file. After booking settings and SMS: whole
+  `FleetFeature` suite alone on `aureuserp_testing_fleetc`, 59 passed
+  (289 assertions). After drag to reschedule: `VehicleBookingTest` and
+  `VehicleBookingScreensTest` alone, 28 passed (141 assertions). After
+  photos: `VehicleBookingTest`, `VehicleBookingScreensTest` and support `MigrationRegistrationTest` alone: 30 passed, 1 failed (the photo test called company storage with nobody signed in; it now signs in the driver, as the pick-up dialog does), then passed in the B6 runs below. No browser check yet.
+- **Rollback:** remove the schedule entry and the relation manager; the
+  migration's `down()` drops the column.
+
+## 2026-12-14, Fleet: pick-up and return (plan 03 B4, hotfix v1.21.14)
+
+- **Why:** plan 03 B4 (VB8, VB9; "complete plan 1 to 4 in order",
+  2026-12-14). Without a recorded pick-up and return there is no distance
+  per booking and damage goes unreported.
+- **How:** `VehicleBookingService::checkOut()` / `checkIn()` and
+  `mayHandOver()` (the person who booked, or a booking manager of that
+  company; membership first). Pick-up opens 60 minutes before the start;
+  the odometer may not go below the vehicle's last return or, on return,
+  below the pick-up; damage needs a note. Damage opens a corrective
+  maintenance request when Maintenance is granted to the company and the
+  vehicle is linked to its equipment with a team (VB8), stored on the
+  booking; the fleet keepers are told in the app either way. Row actions
+  Pick up and Return; seven languages. Details in plan 03 §6.
+- **Benefit:** kilometres per booking (VB9) and damage reach the people
+  who repair the vehicle.
+- **Trade-off / risk:** no photos yet; the vehicle record holds no
+  odometer of its own, so the last reading is read from bookings only (a
+  trip or GPS reading does not count).
+- **Verification actually run:** fleet `VehicleBookingTest` (B2 and the
+  five B4 cases, Maintenance installed for the damage case) alone on
+  `aureuserp_testing_fleetc`: 15 passed (69 assertions). Pint and `php -l`
+  on every changed file, all seven locales included. No browser check yet.
+- **Rollback:** remove the two row actions; the service methods write only
+  columns B2 already created.
+
+## 2026-12-14, Fleet: booking screens (plan 03 B3, hotfix v1.21.14)
+
+- **Why:** plan 03 B3 (mockup approved 2026-12-05); the owner asked for
+  plans 1 to 4 in order (2026-12-14).
+- **How:** Fleet › Vehicle bookings in the menu: "Book a vehicle"
+  (vehicle list only from `VehicleBookingService::freeVehicles()`), tabs
+  My bookings / To review / All, row actions Approve (may switch to another
+  free vehicle), Refuse (reason), Cancel; "Book this vehicle" on the
+  vehicle page. Every button is shown by, and acts through, the service
+  (new `mayCancel()` shared by the button and `cancel()`). The resource
+  reads memberships through `TenantRoleResolver::membershipIds()`. Seven
+  languages. Details in plan 03 §6.
+- **Benefit:** staff book pool vehicles themselves; reviewers decide in one
+  list; a taken vehicle is never offered.
+- **Trade-off / risk:** no booking numbers, Draft, Bookings tab on the
+  vehicle or e-mail/SMS notices yet (B4/B5). Production's PILOT vehicles
+  start not bookable (B1), so the list is empty until a manager ticks them.
+- **Verification actually run:** fleet `VehicleBookingScreensTest` alone
+  on `aureuserp_testing_fleetc`: 3 passed (31 assertions). Its first run,
+  beside a parallel container, failed once on a compiled-view `filemtime`
+  race (see B2), not on code. Pint and `php -l` on every changed file.
+  No browser check yet.
+- **Rollback:** set `$shouldRegisterNavigation = false` on
+  `VehicleBookingResource` and drop the create page, or revert the files.
+
+## 2026-12-14, Fleet: vehicle bookings, request and decide (plan 03 B2, hotfix v1.21.14)
+
+- **Why:** plan 03 B2 (user decisions VB1-VB11, 2026-12-05; "complete plan
+  1 to 4 in order", 2026-12-14). Staff ask for a pool vehicle and a
+  manager approves; today it is done by phone and two people take the
+  same car.
+- **How:** table `logistics_vehicle_bookings` and booking settings on
+  `fleet_company_settings` (Fleet migrations `2026_12_14_000002`/`000003`),
+  `VehicleBooking`, `BookingState`, `BookingPurpose`, policy and Shield
+  entry (`create`, `approve`, `manage` on `vehicle::booking`).
+  `VehicleBookingService` is the only writer; `VehicleAvailability::clashFor()`
+  the only "is it free" rule (bookings, off-the-road, then registered
+  checks; Logistics registers trips). In-app notices, escaped.
+- **Benefit:** a slot is granted once (vehicle row locked, clash
+  re-checked on approval); requests go to the manager or the fleet
+  keepers; nobody approves their own unless alone, and that is recorded.
+- **Trade-off / risk:** no screens yet (B3), so nothing is visible to
+  users; email/SMS notices wait for B5. Settings sit in Fleet's own table,
+  not Logistics' as §4 said, because Fleet runs without Logistics.
+- **Verification actually run:** first run (fleet `VehicleBookingTest`,
+  `FleetModuleTest`, support `MigrationRegistrationTest`) on
+  `aureuserp_testing_fleetc`: 13 passed, 7 failed, all one cause: the
+  Logistics provider boots where Logistics is not installed and its trip
+  check queried the missing `logistics_trips`. Fixed (the check asks
+  `LogisticsAccess::enabledFor()` first). Re-run with B3's screen tests:
+  22 passed, 1 failed (a compiled-view `filemtime` race with a parallel
+  container on the shared `storage/framework/testing/views`; not code; the
+  screens file re-run alone, see B3). Logistics `Dispatch/TripBookingClashTest`
+  (new: planned trip blocks, cancelled frees, touching ends free, switched
+  off company ignored) with `OffTheRoadDispatchTest` on
+  `aureuserp_testing_fleetb`: 5 passed, 12 assertions.
+- **Rollback:** the two migrations' `down()`; remove the service, model,
+  policy, resource, Shield entry and the `busyWhen('trip')` line in
+  `LogisticsServiceProvider`.
+
+## 2026-12-14, Fleet: Bookable switch on vehicles (plan 03 B1, hotfix v1.21.14)
+
+- **Why:** plan 03 B1, VB11 (user, 2026-12-05): staff may book only the
+  vehicles a manager chose; a GPS account also lists lorries and
+  generators. The owner asked for plans 1 to 4 in order (2026-12-14).
+- **How:** `logistics_vehicles.is_bookable` (Fleet migration
+  `2026_12_14_000001`), `Vehicle::bookable()` (active and ticked), form
+  toggle, list column, vehicle page entry, seven languages. PILOT sync
+  creates vehicles not bookable and never changes the flag; the migration
+  sets existing vehicles with a GPS device reference to not bookable by
+  query update (no user at deploy; the read-only guard would refuse a
+  model save in a locked company).
+- **Benefit:** B2 bookings can offer only pool vehicles.
+- **Trade-off / risk:** production's PILOT vehicles all start not
+  bookable; a manager ticks the pool cars once bookings ship.
+- **Verification actually run:** fleet `BookableVehicleTest`,
+  `FleetResourceTest` and security `SeatCapacityTest` (with the new
+  "second seat decision waits for the company lock" case, plan 01) on
+  `aureuserp_testing_fleetb`: 25 passed, 112 assertions.
+- **Rollback:** the migration's `down()` drops the column; remove the
+  scope, the three screen entries and the sync line.
+
 ## 2026-12-14, Deka AI answers without AI: guide passages, saved answers, learning (plan 02, unreleased)
 
 - **Why:** user, 2026-12-14: with no AI key, an empty budget or a provider
@@ -67,7 +262,17 @@
 - **Trade-off / risk:** a module with exactly one active month loses its
   chart and the first figure's sparkline until a second month has activity.
   Its figure card still shows the amount.
-- **Verification actually run:** see below.
+- **Verification actually run:** support `DashboardTrendTest`, invoices
+  `OverviewTest`, accounting `AccountingOverviewTest`, inventories
+  `InventoryHeadlineTest`, logistics `WidgetsTest` on
+  `aureuserp_testing_wp12`: 71 passed, 305 assertions. Shipped as hotfix
+  v1.21.13 (production commit `4ea40bf8f`, the ten chart files on
+  production's own history). Production checked after deploy as the test
+  Super Admin (Chrome, headless): profile menu shows 1.21.13; the Sales &
+  purchases, Operations and Accounting tabs open with no 5xx response; on
+  a company with activity in one month only the charts row is left out, as
+  intended. Sentry: no unresolved issue before the push or in the hour
+  after it.
 - **Rollback:** revert the three files; no data or schema change.
 
 ## 2026-12-13, Customer price lists: schema and price rule (plan 12 PL-1, PL-2, unreleased)

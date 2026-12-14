@@ -104,6 +104,10 @@ class VehicleForm
                 Toggle::make('is_active')
                     ->label(__(static::$lang.'.form.fields.is-active'))
                     ->default(true),
+                Toggle::make('is_bookable')
+                    ->label(__(static::$lang.'.form.fields.is-bookable'))
+                    ->helperText(__(static::$lang.'.form.fields.is-bookable-helper'))
+                    ->default(true),
             ])
             ->columns(2);
     }

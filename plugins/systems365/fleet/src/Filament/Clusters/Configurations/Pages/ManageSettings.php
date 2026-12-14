@@ -7,6 +7,7 @@ use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -104,6 +105,38 @@ class ManageSettings extends Page
                                 : __(static::$lang.'.status.disabled'))
                             ->badge()
                             ->color(fn (): string => $this->setting()?->is_enabled ? 'success' : 'gray'),
+                    ]),
+
+                // Booking rules of this company (plan 03 B2/B5: VB2, VB6, VB7).
+                Section::make(__(static::$lang.'.sections.bookings'))
+                    ->icon('heroicon-o-calendar-days')
+                    ->compact()
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('booking_auto_approve_hours')
+                            ->label(__(static::$lang.'.fields.booking-auto-approve-hours'))
+                            ->helperText(__(static::$lang.'.fields.booking-auto-approve-hours-helper'))
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(72),
+                        TextInput::make('booking_max_hours')
+                            ->label(__(static::$lang.'.fields.booking-max-hours'))
+                            ->helperText(__(static::$lang.'.fields.booking-max-hours-helper'))
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(720),
+                        TextInput::make('booking_no_show_minutes')
+                            ->label(__(static::$lang.'.fields.booking-no-show-minutes'))
+                            ->helperText(__(static::$lang.'.fields.booking-no-show-minutes-helper'))
+                            ->integer()
+                            ->required()
+                            ->minValue(15)
+                            ->maxValue(480)
+                            ->default(60),
+                        Toggle::make('booking_sms')
+                            ->label(__(static::$lang.'.fields.booking-sms'))
+                            ->helperText(__(static::$lang.'.fields.booking-sms-helper'))
+                            ->inline(false),
                     ]),
 
                 Section::make(__(static::$lang.'.sections.integrations'))
@@ -303,6 +336,10 @@ class ManageSettings extends Page
             'telematics_username',
             'telematics_password',
             'telematics_options',
+            'booking_auto_approve_hours',
+            'booking_max_hours',
+            'booking_no_show_minutes',
+            'booking_sms',
         ];
     }
 
@@ -326,10 +363,10 @@ class ManageSettings extends Page
         $setting = $this->setting();
 
         if (! $setting?->exists) {
-            return [];
+            return ['booking_no_show_minutes' => 60, 'booking_sms' => false];
         }
 
-        return collect($setting->only(['telematics_provider', 'telematics_server', 'telematics_options']))
+        return collect($setting->only(['telematics_provider', 'telematics_server', 'telematics_options', 'booking_auto_approve_hours', 'booking_max_hours', 'booking_no_show_minutes', 'booking_sms']))
             ->map(fn ($value) => $value instanceof BackedEnum ? $value->value : $value)
             ->all();
     }

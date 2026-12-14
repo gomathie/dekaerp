@@ -29,6 +29,7 @@ class VehicleInfolist
                     TextEntry::make('defaultDriver.name')->label(__(static::$lang.'.form.fields.default-driver'))->placeholder('—'),
                     TextEntry::make('company.name')->label(__(static::$lang.'.form.fields.company')),
                     IconEntry::make('is_active')->label(__(static::$lang.'.form.fields.is-active'))->boolean(),
+                    IconEntry::make('is_bookable')->label(__(static::$lang.'.form.fields.is-bookable'))->boolean(),
                 ]),
             // WP-25: where the vehicle stands now, and its recent periods off
             // the road. Notes are user text: TextEntry escapes them.

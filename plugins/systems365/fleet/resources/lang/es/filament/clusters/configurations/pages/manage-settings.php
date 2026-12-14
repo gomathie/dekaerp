@@ -10,6 +10,7 @@ return [
     'no-company' => 'Elija primero una empresa: los ajustes de la flota son propios de cada empresa.',
 
     'sections' => [
+        'bookings'                 => 'Reservas',
         'status'                   => 'Estado',
         'integrations'             => 'Seguimiento GPS',
         'integrations-description' => 'Conecte su plataforma de seguimiento GPS para importar sus vehículos y su última posición.',
@@ -21,14 +22,22 @@ return [
     ],
 
     'fields' => [
-        'telematics-provider'        => 'Plataforma GPS',
-        'telematics-provider-helper' => 'La plataforma de seguimiento GPS que usa esta empresa. Déjelo vacío si no usa ninguna.',
-        'telematics-server'          => 'URL del servidor',
-        'telematics-server-helper'   => 'La dirección de su plataforma GPS.',
-        'telematics-node'            => 'Nodo',
-        'telematics-node-helper'     => 'Solo PILOT. Deje 1 salvo que su cuenta use otro nodo.',
-        'telematics-username'        => 'Usuario',
-        'telematics-password'        => 'Contraseña',
+        'booking-auto-approve-hours'        => 'Aprobar al instante hasta (horas)',
+        'booking-auto-approve-hours-helper' => 'Déjelo vacío para enviar cada reserva a un aprobador. Una reserva de un vehículo concreto de esta duración o menos se aprueba al instante.',
+        'booking-max-hours'                 => 'Reserva más larga (horas)',
+        'booking-max-hours-helper'          => 'Déjelo vacío para no poner límite.',
+        'booking-no-show-minutes'           => 'No utilizada después de (minutos)',
+        'booking-no-show-minutes-helper'    => 'Una reserva no recogida este tiempo después de su inicio se libera.',
+        'booking-sms'                       => 'SMS de reservas',
+        'booking-sms-helper'                => 'Se envían solo por el proveedor de SMS propio de la empresa (página de la empresa › Correo y SMS), al móvil de la ficha del empleado.',
+        'telematics-provider'               => 'Plataforma GPS',
+        'telematics-provider-helper'        => 'La plataforma de seguimiento GPS que usa esta empresa. Déjelo vacío si no usa ninguna.',
+        'telematics-server'                 => 'URL del servidor',
+        'telematics-server-helper'          => 'La dirección de su plataforma GPS.',
+        'telematics-node'                   => 'Nodo',
+        'telematics-node-helper'            => 'Solo PILOT. Deje 1 salvo que su cuenta use otro nodo.',
+        'telematics-username'               => 'Usuario',
+        'telematics-password'               => 'Contraseña',
     ],
 
     'actions' => [

@@ -31,7 +31,9 @@ class CompanySetting extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'is_enabled' => false,
+        'is_enabled'              => false,
+        'booking_no_show_minutes' => 60,
+        'booking_sms'             => false,
     ];
 
     protected $fillable = [
@@ -45,14 +47,22 @@ class CompanySetting extends Model
         'telematics_username',
         'telematics_password',
         'telematics_options',
+        'booking_auto_approve_hours',
+        'booking_max_hours',
+        'booking_no_show_minutes',
+        'booking_sms',
     ];
 
     protected $casts = [
-        'is_enabled'          => 'boolean',
-        'enabled_at'          => 'datetime',
-        'disabled_at'         => 'datetime',
-        'telematics_provider' => TelematicsProvider::class,
-        'telematics_options'  => 'array',
+        'is_enabled'                 => 'boolean',
+        'enabled_at'                 => 'datetime',
+        'disabled_at'                => 'datetime',
+        'telematics_provider'        => TelematicsProvider::class,
+        'telematics_options'         => 'array',
+        'booking_sms'                => 'boolean',
+        'booking_auto_approve_hours' => 'integer',
+        'booking_max_hours'          => 'integer',
+        'booking_no_show_minutes'    => 'integer',
     ];
 
     // Null-safe, unlike Laravel's encrypted cast, which throws on null.

@@ -10,6 +10,7 @@ return [
     'no-company' => 'Chagua kampuni kwanza: mipangilio ya magari ni ya kila kampuni.',
 
     'sections' => [
+        'bookings'                 => 'Uhifadhi',
         'status'                   => 'Hali',
         'integrations'             => 'Ufuatiliaji wa GPS',
         'integrations-description' => 'Unganisha jukwaa lako la ufuatiliaji wa GPS ili kuleta magari yako na mahali yalipo mwisho.',
@@ -21,14 +22,22 @@ return [
     ],
 
     'fields' => [
-        'telematics-provider'        => 'Jukwaa la GPS',
-        'telematics-provider-helper' => 'Jukwaa la ufuatiliaji wa GPS linalotumiwa na kampuni hii. Acha wazi kama haitumii.',
-        'telematics-server'          => 'URL ya seva',
-        'telematics-server-helper'   => 'Anwani ya jukwaa lako la GPS.',
-        'telematics-node'            => 'Nodi',
-        'telematics-node-helper'     => 'PILOT pekee. Acha 1 isipokuwa akaunti yako inatumia nodi nyingine.',
-        'telematics-username'        => 'Jina la mtumiaji',
-        'telematics-password'        => 'Nenosiri',
+        'booking-auto-approve-hours'        => 'Idhinisha papo hapo hadi (saa)',
+        'booking-auto-approve-hours-helper' => 'Acha tupu ili kila uhifadhi upelekwe kwa mwidhinishaji. Uhifadhi wa gari maalum wa muda huu au mfupi zaidi unaidhinishwa papo hapo.',
+        'booking-max-hours'                 => 'Uhifadhi mrefu zaidi (saa)',
+        'booking-max-hours-helper'          => 'Acha tupu kwa bila kikomo.',
+        'booking-no-show-minutes'           => 'Haukutumika baada ya (dakika)',
+        'booking-no-show-minutes-helper'    => 'Uhifadhi usiochukuliwa muda huu baada ya kuanza unaachiliwa.',
+        'booking-sms'                       => 'SMS za uhifadhi',
+        'booking-sms-helper'                => 'Hutumwa tu kupitia mtoa huduma wa SMS wa kampuni yenyewe (ukurasa wa kampuni › Barua pepe na SMS), kwa namba ya simu kwenye rekodi ya mfanyakazi.',
+        'telematics-provider'               => 'Jukwaa la GPS',
+        'telematics-provider-helper'        => 'Jukwaa la ufuatiliaji wa GPS linalotumiwa na kampuni hii. Acha wazi kama haitumii.',
+        'telematics-server'                 => 'URL ya seva',
+        'telematics-server-helper'          => 'Anwani ya jukwaa lako la GPS.',
+        'telematics-node'                   => 'Nodi',
+        'telematics-node-helper'            => 'PILOT pekee. Acha 1 isipokuwa akaunti yako inatumia nodi nyingine.',
+        'telematics-username'               => 'Jina la mtumiaji',
+        'telematics-password'               => 'Nenosiri',
     ],
 
     'actions' => [

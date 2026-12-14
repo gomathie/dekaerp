@@ -72,6 +72,10 @@ class VehiclesTable
                 IconColumn::make('is_active')
                     ->label(__(static::$lang.'.table.columns.is-active'))
                     ->boolean(),
+                IconColumn::make('is_bookable')
+                    ->label(__(static::$lang.'.table.columns.is-bookable'))
+                    ->boolean()
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('ownership')

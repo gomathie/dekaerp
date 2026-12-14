@@ -21,6 +21,8 @@ return [
             'capacity-kg'                => 'Capacidad de peso',
             'capacity-m3'                => 'Capacidad de volumen',
             'is-active'                  => 'Activo',
+            'is-bookable'                => 'Reservable',
+            'is-bookable-helper'         => 'El personal puede solicitar este vehículo en Reservar un vehículo. Los vehículos de la plataforma GPS empiezan sin marcar.',
         ],
     ],
 
@@ -36,6 +38,7 @@ return [
             'telematics-agent-id'   => 'Agente telemático',
             'company'               => 'Empresa',
             'is-active'             => 'Activo',
+            'is-bookable'           => 'Reservable',
         ],
 
         'filters' => [

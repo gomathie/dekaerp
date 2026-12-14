@@ -106,6 +106,10 @@ class PilotClient
                     'name'                  => $row['NAME'] ?? $plate,
                     'telematics_device_ref' => $row['IMEI'] ?? null,
                     'is_active'             => true,
+                    // VB11: a GPS account also lists lorries and generators;
+                    // a manager ticks Bookable per vehicle. The update
+                    // branch above never touches the flag.
+                    'is_bookable'           => false,
                     'company_id'            => $company->id,
                     'creator_id'            => Auth::id(),
                 ] + $locationFields);

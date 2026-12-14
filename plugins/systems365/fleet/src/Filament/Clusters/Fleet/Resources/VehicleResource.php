@@ -13,6 +13,7 @@ use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Pages\Cre
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Pages\EditVehicle;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Pages\ListVehicles;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Pages\ViewVehicle;
+use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\RelationManagers\BookingsRelationManager;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Schemas\VehicleForm;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Schemas\VehicleInfolist;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Tables\VehiclesTable;
@@ -73,6 +74,13 @@ class VehicleResource extends Resource
             ViewVehicle::class,
             EditVehicle::class,
         ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            BookingsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
