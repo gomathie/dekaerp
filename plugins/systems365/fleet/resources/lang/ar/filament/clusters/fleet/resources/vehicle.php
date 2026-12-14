@@ -21,6 +21,8 @@ return [
             'capacity-kg'                 => 'سعة الوزن',
             'capacity-m3'                 => 'سعة الحجم',
             'is-active'                   => 'نشط',
+            'is-bookable'                 => 'قابل للحجز',
+            'is-bookable-helper'          => 'يمكن للموظفين طلب هذه المركبة في حجز مركبة. تبدأ المركبات القادمة من منصة GPS غير محددة.',
         ],
     ],
 
@@ -36,6 +38,7 @@ return [
             'telematics-agent-id'   => 'وكيل التتبع',
             'company'               => 'الشركة',
             'is-active'             => 'نشط',
+            'is-bookable'           => 'قابل للحجز',
         ],
 
         'filters' => [

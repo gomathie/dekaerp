@@ -2,6 +2,7 @@
 
 namespace Systems365\Logistics;
 
+use Carbon\CarbonInterface;
 use Filament\Panel;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -10,7 +11,9 @@ use Illuminate\Support\Facades\RateLimiter;
 use Systems365\Chatter\Services\ChatterCleanupService;
 use Systems365\Fleet\Models\Driver;
 use Systems365\Fleet\Models\Vehicle;
+use Systems365\Fleet\Services\VehicleAvailability;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
+use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Filament\Pages\Dashboard as LogisticsDashboard;
 use Systems365\Logistics\Filament\PartnerContributions;
 use Systems365\Logistics\Listeners\CreateShipmentFromOrder;
@@ -107,6 +110,23 @@ class LogisticsServiceProvider extends PackageServiceProvider
         // relation, used by the dispatch board and the fleet widget.
         Vehicle::resolveRelationUsing('trips', fn (Vehicle $vehicle) => $vehicle->hasMany(Trip::class));
         Driver::resolveRelationUsing('trips', fn (Driver $driver) => $driver->hasMany(Trip::class));
+
+        // Fleet plan B2: a vehicle on a planned or running trip is not free
+        // to book. Fleet asks through its availability rule and cannot read
+        // trips itself. A trip with no start date is not on any calendar yet;
+        // one with no end is busy until it ends. Keyed: re-booting replaces it.
+        // This provider boots even where Logistics is not installed, so the
+        // check first asks whether the vehicle's company uses Logistics: a
+        // Fleet-only company (an NGO) has no trips table, and the query
+        // stopped every booking there (B2 tests, 2026-12-14).
+        VehicleAvailability::busyWhen('trip', fn (Vehicle $vehicle, CarbonInterface $from, CarbonInterface $until): bool => LogisticsAccess::enabledFor((int) $vehicle->company_id) && Trip::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('company_id', $vehicle->company_id)
+            ->whereIn('state', [TripState::PLANNED, TripState::ASSIGNED, TripState::DISPATCHED, TripState::IN_PROGRESS])
+            ->whereRaw('COALESCE(actual_start_at, planned_start_at) < ?', [$until])
+            ->whereRaw('(COALESCE(actual_end_at, planned_end_at) IS NULL OR COALESCE(actual_end_at, planned_end_at) > ?)', [$from])
+            ->exists());
 
         // The Logistics card on the Overview (2026-11-13). Keyed: re-booting replaces it.
         DashboardCardRegistry::card(

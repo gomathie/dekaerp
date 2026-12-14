@@ -4,7 +4,9 @@ namespace Systems365\Fleet\Services;
 
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Closure;
 use Systems365\Fleet\Models\Vehicle;
+use Systems365\Fleet\Models\VehicleBooking;
 use Systems365\Fleet\Models\VehicleDowntime;
 
 /**
@@ -14,11 +16,75 @@ use Systems365\Fleet\Models\VehicleDowntime;
  *
  * Periods are half-open, [starts_at, ends_at): a vehicle back in service at
  * 12:00 is available at 12:00. An open period (ends_at null) lasts until it
- * is closed. Bookings join this rule in Fleet plan B2; trips are Logistics'
- * and are not read here (Fleet must not name a Logistics class).
+ * is closed. Bookings joined this rule in Fleet plan B2 (clashFor()). Trips
+ * are Logistics' and Fleet must not name a Logistics class, so Logistics adds
+ * its own check through busyWhen().
  */
 class VehicleAvailability
 {
+    public const CLASH_BOOKING = 'booking';
+
+    public const CLASH_OFF_THE_ROAD = 'off-the-road';
+
+    /**
+     * Checks other plugins add (Logistics: planned and running trips), keyed
+     * so a provider booted twice registers once.
+     *
+     * @var array<string, Closure(Vehicle, CarbonInterface, CarbonInterface): bool>
+     */
+    protected static array $busyChecks = [];
+
+    /**
+     * @param  Closure(Vehicle, CarbonInterface, CarbonInterface): bool  $check
+     */
+    public static function busyWhen(string $key, Closure $check): void
+    {
+        static::$busyChecks[$key] = $check;
+    }
+
+    /**
+     * Why a vehicle cannot be used in [from, until), or null when it is free:
+     * an approved or running booking, an off-the-road period, or a check
+     * another plugin added (its key, e.g. "trip"). Half-open, so a booking
+     * ending at 12:00 and one starting at 12:00 do not clash.
+     *
+     * Read past the scopes but held to the vehicle's own company: the caller
+     * may act from another active company.
+     */
+    public function clashFor(Vehicle $vehicle, CarbonInterface $from, CarbonInterface $until, ?int $ignoreBookingId = null): ?string
+    {
+        $booked = VehicleBooking::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('company_id', $vehicle->company_id)
+            ->when($ignoreBookingId, fn ($query, $id) => $query->whereKeyNot($id))
+            ->holdingBetween($from, $until)
+            ->exists();
+
+        if ($booked) {
+            return self::CLASH_BOOKING;
+        }
+
+        $offTheRoad = VehicleDowntime::withoutGlobalScopes()
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('company_id', $vehicle->company_id)
+            ->where('starts_at', '<', $until)
+            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', $from))
+            ->exists();
+
+        if ($offTheRoad) {
+            return self::CLASH_OFF_THE_ROAD;
+        }
+
+        foreach (static::$busyChecks as $key => $check) {
+            if ($check($vehicle, $from, $until)) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
     public function isOffTheRoad(Vehicle $vehicle, ?CarbonInterface $at = null): bool
     {
         return $this->periodAt($vehicle, $at ?? now()) !== null;

@@ -147,3 +147,31 @@ it('renders the vehicle types list for users with the fleet permission', functio
 
     Livewire::test(ManageVehicleTypes::class)->assertOk();
 });
+
+it('saves the company\'s booking rules from the settings page, within their limits (plan 03 B5)', function () {
+    $company = FleetHelper::enable(FleetHelper::company());
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_fleet_manage_settings']);
+
+    Livewire::test(ManageSettings::class)
+        ->fillForm(['booking_no_show_minutes' => 5])
+        ->call('save')
+        ->assertHasFormErrors(['booking_no_show_minutes']);
+
+    Livewire::test(ManageSettings::class)
+        ->fillForm([
+            'booking_auto_approve_hours' => 4,
+            'booking_max_hours'          => 48,
+            'booking_no_show_minutes'    => 90,
+            'booking_sms'                => true,
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $setting = CompanySetting::forCompany($company->id);
+
+    expect($setting->booking_auto_approve_hours)->toBe(4)
+        ->and($setting->booking_max_hours)->toBe(48)
+        ->and($setting->booking_no_show_minutes)->toBe(90)
+        ->and($setting->booking_sms)->toBeTrue();
+});

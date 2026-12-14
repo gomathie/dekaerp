@@ -38,8 +38,9 @@ class Vehicle extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'ownership' => 'owned',
-        'is_active' => true,
+        'ownership'   => 'owned',
+        'is_active'   => true,
+        'is_bookable' => true,
     ];
 
     protected $fillable = [
@@ -55,6 +56,7 @@ class Vehicle extends Model
         'last_longitude',
         'last_located_at',
         'is_active',
+        'is_bookable',
         'vehicle_type_id',
         'carrier_id',
         'default_driver_id',
@@ -70,11 +72,21 @@ class Vehicle extends Model
         'last_longitude'  => 'decimal:7',
         'last_located_at' => 'datetime',
         'is_active'       => 'boolean',
+        'is_bookable'     => 'boolean',
     ];
 
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Vehicles staff may book (Fleet plan B1, VB11): active and ticked
+     * Bookable. Bookings read this, never the flag on its own.
+     */
+    public function scopeBookable(Builder $query): Builder
+    {
+        return $query->where('is_active', true)->where('is_bookable', true);
     }
 
     public function vehicleType(): BelongsTo
@@ -98,6 +110,14 @@ class Vehicle extends Model
     public function downtimes(): HasMany
     {
         return $this->hasMany(VehicleDowntime::class);
+    }
+
+    /**
+     * Bookings (Fleet plan B2). Written by VehicleBookingService only.
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(VehicleBooking::class);
     }
 
     public function company(): BelongsTo

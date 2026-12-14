@@ -10,6 +10,19 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.21.14 — 2026-12-14
+
+### Features
+
+- **Book a company vehicle.** Under Fleet › Vehicle bookings, staff choose the dates, the purpose and a reason, and pick from the vehicles that are free for the whole period. The request goes to their manager, or to the fleet keepers, who approve it (and can give another free vehicle), refuse it with a reason, or cancel it. Everyone is told in the app. A vehicle page has "Book this vehicle". Two people can no longer be given the same car at the same time.
+- **Pick up and return a booked vehicle.** The driver records the odometer and fuel when taking and returning the car, and can add up to four photos each time. Damage on return is reported to the fleet keepers and, where Maintenance is used, opens a repair request for the vehicle.
+- **Fleet on the Overview.** Fleet keepers see booking requests waiting, vehicles out now and late returns on the Overview, with waiting requests and late returns under Needs attention. Fleet figures now count the days and kilometres of booked trips, so a pool car out on a booking no longer looks idle.
+- **Unused bookings release the car.** A booking not picked up within an hour of its start (each company can change this) is marked as not used and the vehicle is free again. If a car is not back on time, the driver and the fleet keepers are told. A vehicle's page now lists its bookings and the kilometres driven on each. Booking notices now also arrive by email. Where a company keeps a list of drivers, only a listed driver with a valid licence can book a car to drive themselves. A calendar shows the bookings week by week; fleet keepers can drag a booking to another time. Fleet settings now let each company choose when bookings are approved at once, the longest booking, when an unused booking is released, and whether booking notices are also sent by text message (through its own SMS provider).
+
+### Improvements
+
+- **Choose which vehicles staff may book.** Each vehicle in Fleet has a Bookable switch. Vehicles you add by hand start bookable; vehicles brought in from your GPS platform start switched off, so lorries and other equipment never appear in a pool-car list until a manager switches them on.
+
 # CHANGELOG — v1.21.13 — 2026-12-14
 
 ### Improvements

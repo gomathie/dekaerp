@@ -21,6 +21,8 @@ return [
             'capacity-kg'                  => 'Capacity weight',
             'capacity-m3'                  => 'Capacity volume',
             'is-active'                    => 'Active',
+            'is-bookable'                  => 'Bookable',
+            'is-bookable-helper'           => 'Staff may request this vehicle in Book a vehicle. Vehicles from the GPS platform start unticked.',
         ],
     ],
 
@@ -36,6 +38,7 @@ return [
             'telematics-agent-id'   => 'Telematics agent',
             'company'               => 'Company',
             'is-active'             => 'Active',
+            'is-bookable'           => 'Bookable',
         ],
 
         'filters' => [

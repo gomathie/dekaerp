@@ -10,6 +10,7 @@ return [
     'no-company' => 'Сначала выберите компанию: параметры автопарка хранятся для каждой компании.',
 
     'sections' => [
+        'bookings'                 => 'Бронирования',
         'status'                   => 'Статус',
         'integrations'             => 'GPS-мониторинг',
         'integrations-description' => 'Подключите платформу GPS-мониторинга, чтобы загрузить транспорт и его последнее местоположение.',
@@ -21,14 +22,22 @@ return [
     ],
 
     'fields' => [
-        'telematics-provider'        => 'GPS-платформа',
-        'telematics-provider-helper' => 'Платформа GPS-мониторинга этой компании. Оставьте пустым, если она не используется.',
-        'telematics-server'          => 'URL сервера',
-        'telematics-server-helper'   => 'Адрес вашей GPS-платформы.',
-        'telematics-node'            => 'Узел',
-        'telematics-node-helper'     => 'Только для PILOT. Оставьте 1, если ваша учётная запись не использует другой узел.',
-        'telematics-username'        => 'Имя пользователя',
-        'telematics-password'        => 'Пароль',
+        'booking-auto-approve-hours'        => 'Одобрять сразу до (часов)',
+        'booking-auto-approve-hours-helper' => 'Оставьте пустым, чтобы каждая бронь шла на одобрение. Бронь конкретного автомобиля такой длительности или короче одобряется сразу.',
+        'booking-max-hours'                 => 'Самая длинная бронь (часов)',
+        'booking-max-hours-helper'          => 'Оставьте пустым без ограничения.',
+        'booking-no-show-minutes'           => 'Неявка через (минут)',
+        'booking-no-show-minutes-helper'    => 'Бронь, не забранная за это время после начала, снимается.',
+        'booking-sms'                       => 'SMS о бронированиях',
+        'booking-sms-helper'                => 'Отправляются только через собственного SMS-провайдера компании (страница компании › Почта и SMS) на мобильный из карточки сотрудника.',
+        'telematics-provider'               => 'GPS-платформа',
+        'telematics-provider-helper'        => 'Платформа GPS-мониторинга этой компании. Оставьте пустым, если она не используется.',
+        'telematics-server'                 => 'URL сервера',
+        'telematics-server-helper'          => 'Адрес вашей GPS-платформы.',
+        'telematics-node'                   => 'Узел',
+        'telematics-node-helper'            => 'Только для PILOT. Оставьте 1, если ваша учётная запись не использует другой узел.',
+        'telematics-username'               => 'Имя пользователя',
+        'telematics-password'               => 'Пароль',
     ],
 
     'actions' => [

@@ -1651,6 +1651,55 @@ log named):
     `/admin/logistics/configurations/vehicle-types` addresses redirect
     (301) in `routes/web.php`.
   - Tests: fleet `FleetModuleTest`, logistics `Foundation/FleetHandoverTest`.
+  - *Widened 2026-12-14 (plan 03 B1, VB11):* which vehicles staff may
+    book is `is_bookable` read through `Vehicle::bookable()` (active and
+    ticked). Hand-entered vehicles start bookable; the GPS sync creates
+    them not bookable and never changes the flag. Do not let a sync set
+    it. Test: fleet `BookableVehicleTest`.
+  - *Widened 2026-12-14 (plan 03 B2):* bookings are written only by
+    `Fleet\Services\VehicleBookingService`, which repeats every check
+    (membership first, Fleet on, permission in that company); the policy
+    refuses update and delete. Whether a vehicle is free is only
+    `VehicleAvailability::clashFor()`; Logistics adds trips through
+    `busyWhen('trip')`, never Fleet reading trips; that check asks
+    `LogisticsAccess::enabledFor()` first, because the Logistics provider
+    boots where Logistics is not installed and the bare query stopped
+    every Fleet-only booking (test: logistics
+    `Dispatch/TripBookingClashTest`). Approval locks the
+    vehicle row before the booking, so one slot is granted once. Nobody
+    approves their own booking unless they are the only approver
+    (`self_approved` stored). Test: fleet `VehicleBookingTest`.
+  - *Widened 2026-12-14 (plan 03 B4):* pick-up and return go only through
+    `checkOut()` / `checkIn()`, for the person who booked or a booking
+    manager of that company (`mayHandOver()`, also behind the buttons).
+    Pick-up opens 60 minutes before the start; an odometer below the
+    vehicle's last return, or a return below the pick-up, is refused (km
+    per booking, VB9). Damage needs a note and opens a corrective
+    maintenance request only in the booking's company, only when
+    Maintenance is granted there and the vehicle is linked to its own
+    equipment; never guess another team or company. Same test file.
+  - *Widened 2026-12-14 (plan 03 B5):* no-show and late-return are only
+    `markNoShows()` / `reportLateReturns()` (command
+    `fleet:booking-follow-up`, every 15 minutes): conditional query
+    updates, because the run has no user and a pick-up at the same moment
+    must win; a late return is told once (`late_return_notified_at`).
+    The vehicle's Bookings tab shows only to `mayReview()` in that
+    company: it lists other people's bookings. Booking emails go only
+    through `CompanyMailer::deliver()` with the booking's company, never
+    `Mail::to()`, and a mail failure never stops the booking. VB5: a
+    self-driver needs a valid licence only where the company keeps driver
+    records (`assertMayDrive()`); do not block companies without any.
+    On the bookings calendar, never re-enable the Full Calendar base
+    widget's edit, delete or select handlers (they save without the
+    service); drag and resize call only `reschedule()` (booking managers,
+    requested or approved, clash checked; VB13, user-confirmed 2026-12-14).
+    Read records only through `VehicleBookingResource::getEloquentQuery()`. Booking SMS only
+    through the company's own provider and only when `booking_sms` is on;
+    never fall back to MSG91. Pick-up and return photos are stored only
+    by `storePhoto()` (content-checked image, random name, company
+    prefix) and saved only as paths `isPhotoPath()` accepts; never store
+    a path from the browser as given. Tests: fleet
+    `VehicleBookingTest`, `VehicleBookingScreensTest`.
   - *Widened 2026-12-11 (WP-25, user K1-K4):* off-the-road periods are
     written only by `Fleet\Services\VehicleDowntimeService` and read only
     through `Fleet\Services\VehicleAvailability` (one open period per
@@ -1661,6 +1710,16 @@ log named):
     booking (plan 03 B1) asks `VehicleAvailability::isOffTheRoad()`, never
     a copy. Tests: fleet `VehicleDowntimeTest`, logistics
     `Dispatch/OffTheRoadDispatchTest`, `Reports/FleetUtilisationTest`.
+  - *Widened 2026-12-14 (plan 03 B6):* `FleetKpis` counts a picked-up
+    booking's days as deployed and its odometer distance in km; booking
+    km is never empty running (taken out of the gap between trips only
+    when its readings sit inside it). Fleet's Overview card and attention
+    items (`Fleet\Filament\OverviewCard`) show only to `mayReview()` in
+    the current company and count through
+    `VehicleBookingResource::getEloquentQuery()` for that company; do not
+    show them to staff or count across companies. Tests: logistics
+    `Reports/FleetUtilisationTest` "counts a picked-up booking day ...",
+    fleet `VehicleBookingScreensTest` "shows requests waiting ...".
 
 • Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.

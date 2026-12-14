@@ -21,6 +21,8 @@ return [
             'capacity-kg'                  => 'Uwezo wa uzito',
             'capacity-m3'                  => 'Uwezo wa ujazo',
             'is-active'                    => 'Hai',
+            'is-bookable'                  => 'Inaweza kuhifadhiwa',
+            'is-bookable-helper'           => 'Wafanyakazi wanaweza kuomba gari hili katika Hifadhi gari. Magari kutoka jukwaa la GPS huanza bila alama.',
         ],
     ],
 
@@ -36,6 +38,7 @@ return [
             'telematics-agent-id'   => 'Wakala wa telematiki',
             'company'               => 'Kampuni',
             'is-active'             => 'Hai',
+            'is-bookable'           => 'Inaweza kuhifadhiwa',
         ],
 
         'filters' => [
