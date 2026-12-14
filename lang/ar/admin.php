@@ -25,6 +25,8 @@ return [
         'barcode'       => 'الباركود',
     ],
 
+    'navigation-not-in-plan' => 'غير مشمول',
+
     'navigation-sections' => [
         'contacts-crm'    => 'جهات الاتصال وإدارة العملاء',
         'sales-purchases' => 'المبيعات والمشتريات',

@@ -15,7 +15,7 @@ use Systems365\Account\Models\Move;
 use Systems365\PluginManager\Support\PluginEntitlement;
 
 /**
- * IZ-8 (plan 11, Zoho's "Share Invoice Link"; IZ-D4 public only for now):
+ * IZ-8 (invoice parity plan, Zoho's "Share Invoice Link"; IZ-D4 public only for now):
  * a link that opens one posted customer invoice and its PDF without signing
  * in, for customers reached on WhatsApp rather than email.
  *

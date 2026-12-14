@@ -14,6 +14,7 @@ use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Filament\Exports\TripHistoryExporter;
 use Systems365\Logistics\Models\Trip;
 use Systems365\Support\Filament\Actions\ExportTablePdfAction;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Trips, by vehicle or by driver (WP-11).
@@ -94,10 +95,7 @@ abstract class TripHistory extends ReportPage
                     ->options(TripState::class)
                     ->multiple(),
 
-                Filter::make('period')
-                    ->schema(DateRange::components(static::$lang))
-                    ->query(fn (Builder $query, array $data): Builder => DateRange::apply($query, $data, 'actual_start_at'))
-                    ->indicateUsing(fn (array $data): ?string => DateRange::indicator($data, static::$lang)),
+                PeriodFilter::make('actual_start_at'),
             ])
             ->headerActions([
                 ExportAction::make()

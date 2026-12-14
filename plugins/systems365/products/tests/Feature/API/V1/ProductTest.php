@@ -2,6 +2,7 @@
 
 use Systems365\Product\Enums\ProductType;
 use Systems365\Product\Models\Category;
+use Systems365\Product\Models\Packaging;
 use Systems365\Product\Models\Product;
 use Systems365\Product\Models\Tag;
 use Systems365\Security\Enums\PermissionType;
@@ -208,6 +209,37 @@ it('filters products by type', function () {
 
     expect($ids)->toContain($goodsProduct->id);
     collect($response->json('data'))->each(fn ($item) => expect($item['type'])->toBe(ProductType::GOODS->value));
+});
+
+it('finds a product by a scanned barcode, its own or a packaging\'s, exact match only', function () {
+    // Owner, 2026-12-14: any app with a scanner (browser, mobile, point of
+    // sale) must be able to ask "what is this code?".
+    actingAsProductsProductApiUser(['view_any_product_product']);
+
+    $bottle = Product::factory()->create(['barcode' => '5901234123457']);
+    $crate = Product::factory()->create(['barcode' => '4006381333931']);
+    Packaging::factory()->create(['product_id' => $crate->id, 'barcode' => '4006381333948']);
+    Product::factory()->create(['barcode' => '59012341234570']);
+
+    $idsFor = fn (string $code): array => collect($this->getJson(productsProductRoute('index').'?filter[barcode]='.$code)
+        ->assertOk()
+        ->json('data'))->pluck('id')->all();
+
+    expect($idsFor('5901234123457'))->toBe([$bottle->id])
+        ->and($idsFor('4006381333948'))->toBe([$crate->id])
+        ->and($idsFor('59012341'))->toBe([]);
+});
+
+it('never finds another company\'s product by its barcode', function () {
+    actingAsProductsProductApiUser(['view_any_product_product']);
+
+    $other = Company::factory()->create();
+    $foreign = Product::factory()->create(['barcode' => '7622210449283']);
+    Product::withoutGlobalScopes()->whereKey($foreign->id)->update(['company_id' => $other->id]);
+
+    $this->getJson(productsProductRoute('index').'?filter[barcode]=7622210449283')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
 });
 
 it('filters products by enable_sales', function () {

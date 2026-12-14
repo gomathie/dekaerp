@@ -9,7 +9,7 @@ use Systems365\Account\Models\Move;
 use Systems365\Account\Services\InvoiceCloner;
 
 /**
- * IZ-7 (plan 11): "Clone" in the invoice's More menu. Makes a draft dated
+ * IZ-7 (invoice parity plan): "Clone" in the invoice's More menu. Makes a draft dated
  * today and opens it for editing.
  */
 class CloneAction extends Action

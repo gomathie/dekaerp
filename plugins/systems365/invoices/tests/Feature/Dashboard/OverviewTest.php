@@ -2,6 +2,7 @@
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Filament\Forms\Components\Hidden;
+use Filament\Pages\Dashboard;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\TableWidget;
 use Illuminate\Support\Carbon;
@@ -23,6 +24,7 @@ use Systems365\Invoice\Filament\Widgets\OverviewModuleCards;
 use Systems365\Invoice\Filament\Widgets\RevenueOverTimeWidget;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Support\PluginAccess;
+use Systems365\Support\Filament\Contributions\DashboardBannerContributions;
 use Systems365\Support\Filament\Contributions\DashboardBannerRegistry;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 use Systems365\Support\Models\Company;
@@ -37,7 +39,7 @@ beforeEach(function (): void {
 });
 
 afterEach(function (): void {
-    foreach (['test-section', 'test-ops', 'test-ops-hidden', 'test-acc'] as $key) {
+    foreach (['test-section', 'test-ops', 'test-ops-hidden', 'test-acc', 'test-chips'] as $key) {
         OverviewRegistry::forget($key);
     }
 });
@@ -279,6 +281,32 @@ it('lists only sections\' items that need someone, and the greeting reads the sa
         ->and($labels)->not->toContain('nothing here')
         ->and(DashboardBannerRegistry::summaryPhrases())->toContain('2 things late')
         ->and(DashboardBannerRegistry::quickActions())->toHaveCount(3);
+});
+
+/**
+ * U135: the greeting's chips and the board's Needs attention list showed the
+ * same items twice on the Overview. There the banner keeps only its count;
+ * another dashboard, with no list of its own, still shows the chips.
+ */
+it('keeps only the count in the greeting on the overview, and the chips elsewhere', function (): void {
+    CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
+
+    OverviewRegistry::register(
+        'test-chips',
+        fn (): string => 'Test',
+        [],
+        fn (): array => [],
+        fn (): bool  => true,
+        sort: 99,
+        attention: fn (): array => [['label' => 'U135 chip item', 'count' => 1, 'url' => null, 'tone' => 'danger']],
+    );
+
+    $showChips = fn (string $page): bool => ! DashboardBannerContributions::pageListsAttention([$page]);
+
+    expect($showChips(Overview::class))->toBeFalse()
+        ->and($showChips(Dashboard::class))->toBeTrue()
+        ->and(view('support::dashboard-banner', ['showChips' => false])->render())->not->toContain('U135 chip item')
+        ->and(view('support::dashboard-banner', ['showChips' => true])->render())->toContain('U135 chip item');
 });
 
 it('counts an overdue customer invoice in Needs attention', function (): void {

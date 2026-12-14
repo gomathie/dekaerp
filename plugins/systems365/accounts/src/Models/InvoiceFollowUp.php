@@ -8,7 +8,7 @@ use Systems365\Support\Traits\BelongsToCompany;
 use Systems365\Support\Traits\InheritsParentCompany;
 
 /**
- * IZ-5 (plan 11): an invoice's reminder switch and expected payment date.
+ * IZ-5 (invoice parity plan): an invoice's reminder switch and expected payment date.
  * Nothing is fillable: only `Account\Services\InvoiceFollowUps` writes it,
  * after its own permission and company checks.
  */

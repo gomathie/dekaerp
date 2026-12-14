@@ -139,6 +139,7 @@ class AssistantService
             'role'          => Message::ROLE_ASSISTANT,
             'content'       => (string) $response->text,
             'sources'       => $context->sources(),
+            'blocks'        => $context->blocks(),
             'provider'      => $response->meta->provider ?? null,
             'model'         => $response->meta->model ?? null,
             'input_tokens'  => (int) ($response->usage->promptTokens ?? 0),

@@ -27,6 +27,15 @@ return [
         'helper'      => 'Se usa para los bienes comprados en una factura cuando ni el producto ni su categoría tienen cuenta. Déjelo vacío para usar la primera cuenta de coste de los bienes vendidos del plan.',
     ],
 
+    'accounting-setup' => [
+        'title'        => 'La contabilidad no está configurada',
+        'description'  => 'Esta empresa aún no tiene plan de cuentas ni diarios de ventas y compras, así que no puede facturar ni cobrar.',
+        'action'       => 'Configurar la contabilidad',
+        'done'         => 'La contabilidad está configurada. La empresa ya puede facturar.',
+        'not-possible' => 'No se pudo configurar la contabilidad: no hay ninguna empresa de la que copiar el plan de cuentas.',
+        'refused'      => 'No puede configurar la contabilidad de esta empresa.',
+    ],
+
     'write-off' => [
         'title'       => 'Cuenta de bajas',
         'description' => 'Dónde «Dar de baja» registra un saldo impagado de una factura de cliente.',

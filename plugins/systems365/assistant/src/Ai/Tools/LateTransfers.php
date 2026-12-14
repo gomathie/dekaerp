@@ -60,14 +60,40 @@ class LateTransfers implements Tool
                 continue;
             }
 
-            $late = Operation::query()
+            $lateQuery = Operation::query()
                 ->whereHas('operationType', fn (Builder $query) => $query->where('type', $type))
-                ->late()
-                ->count();
+                ->late();
+
+            $late = (clone $lateQuery)->count();
 
             $lines[] = $label.': '.$late;
 
             $this->context->addResourceSource(__('assistant::assistant.sources.'.$source), $resource, ['activeTableView' => 'late']);
+            $this->context->addFigure(__('assistant::assistant.sources.'.$source), (string) $late, $resource, ['activeTableView' => 'late']);
+
+            // Names to the person only (user, 2026-12-14): the rows reach the
+            // panel through addTable(); the model gets the count above.
+            if ($late > 0) {
+                $this->context->addTable(
+                    __('assistant::assistant.sources.'.$source),
+                    [__('assistant::assistant.tables.reference'), __('assistant::assistant.tables.contact'), __('assistant::assistant.tables.scheduled')],
+                    $lateQuery
+                        ->with('partner:id,name')
+                        ->orderBy('scheduled_at')
+                        ->orderBy('id')
+                        ->limit(ToolContext::MAX_TABLE_ROWS)
+                        ->get()
+                        ->map(fn (Operation $operation): array => [
+                            (string) $operation->name,
+                            (string) ($operation->partner?->name ?? ''),
+                            (string) $operation->scheduled_at?->translatedFormat('j M Y'),
+                        ])
+                        ->all(),
+                    $late,
+                    $resource,
+                    ['activeTableView' => 'late'],
+                );
+            }
         }
 
         $lines[] = 'As of: '.now()->toDateString();

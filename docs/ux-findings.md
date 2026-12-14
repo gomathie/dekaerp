@@ -1,5 +1,21 @@
 # UX findings
 
+## Six-month charts in production (2026-12-13, v1.21.12 check)
+
+- "My Company" shows one chart (Sales over time); purchases, transfers,
+  deliveries and bank movement are all zero there, so those charts stay
+  hidden as designed. A company with one active month gets a single peak,
+  which reads as a spike rather than a trend. Worth considering: below
+  two non-zero months, show the figure alone instead of a chart.
+- The chart has no value scale, as in the approved mockup; the summary
+  line and the aria-label carry the numbers. If people ask "how many in
+  October?", a hover value per month is the next step.
+- A single chart on a tab spans the full width; with two it splits in
+  half. Fine at 1440 px; on a phone each takes the full width.
+- *Done 2026-12-14 (unreleased):* a chart now needs two active months,
+  and each month prints its value under its name and on hover. The
+  full-width single chart was kept on purpose (docs/change-log.md).
+
 ## Overview group tabs in production (2026-12-13, v1.21.9 check)
 
 - A group tab now opens on its figure cards alone, and every chart and list
@@ -486,21 +502,21 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U109 | TRACE365 kept a separate monthly sales sheet (SKU, country, month subtotals, in stock, next-month forecast) | Sales by product carries it: SKU, Country, Unit price, Month grouping, Stock and next month with a suggested and an own forecast | M | **Built** 2026-12-01 (v1.18.20 and this release) |
 | U110 | The accounting reports' filters recompute the figures on every change, so a half-chosen date range briefly shows a misleading report | Hide the figures when a filter changes until Show report is pressed again | S | **Built** 2026-12-01 (with U108) |
 | U111 | A bill confirmed in a perpetual company now creates a purchase order and receipt silently; the bill page does not say so or link to them (2026-12-02) | Show "Purchase order PO/… made from this bill — goods received / waiting" on the bill view, through a schema slot on the bill infolist (none exists yet) | S | **Built** 2026-12-02 (any bill linked to an order; Goods received button) |
-| U112 | The Stock value report's period is a header button showing the dates; the other report types use filters, so the two ways of choosing a period differ (2026-12-02) | One shared period control for all report pages (date range above the table, with presets: this month, last month, this year) | M | Open |
+| U112 | The Stock value report's period is a header button showing the dates; the other report types use filters, so the two ways of choosing a period differ (2026-12-02) | One shared period control for all report pages (date range above the table, with presets: this month, last month, this year) | M | **Built 2026-12-14 (unreleased):** shared `PeriodFilter` on every table report |
 | U115 | TRACE365 (2026-12-02): on the reports the Filters button is hard to find, and "Show report" does not read as the step that makes the report | Filters always open above the table, in columns, and the button renamed "Generate report" (all report pages, one trait) | S | **Built** 2026-12-02 |
-| U114 | Receipts and attachments of Zoho-imported expenses and bills stay in Zoho (plan "Everyday flows" Z3, carried over 2026-12-02 when that plan moved to completed) | After an import is checked, a second read-only pass downloads each receipt or attachment from Zoho and attaches it to the imported entry | M | Open |
+| U114 | Receipts and attachments of Zoho-imported expenses and bills stay in Zoho (plan "Everyday flows" Z3, carried over 2026-12-02 when that plan moved to completed) | After an import is checked, a second read-only pass downloads each receipt or attachment from Zoho and attaches it to the imported entry | M | Decided 2026-12-14 (owner): fetch them, read-only from Zoho, after ZS-6 is live for HiTrace. To build |
 | U113 | TRACE365 and HiTrace staff could not choose between "Supplier bills (pay later)" and "Expenses (paid now)": electricity "comes from a supplier", so it looked like a supplier bill (2026-12-02) | Name them by whether the cost is still owed ("Bills to pay", "Expenses"; "Paid expenses" for one release, then plain "Expenses" by the user's choice) and add "Record a cost", which asks "goods for stock?" and "paid already?" and opens the right form | S | **Built** 2026-12-02 |
 
 ## Stock counts, FIFO and printed logos (2026-12-03, code review; no browser tool connected)
 
 | # | Seen | Proposal | Effort | Status |
 |---|---|---|---|---|
-| U117 | Stock counts: after **Submit**, the counter cannot see which lines differ most from the expected quantity until the reviewer opens the count | A "Differences" view on the count, sorted by value of the difference, for the person who applies it | S | Open |
-| U118 | FIFO: the product category's **Costing** choice gives no hint that stock already on hand becomes the first batch at today's average cost | One line of help under the field saying what happens to stock on hand when the choice changes | S | Open |
+| U117 | Stock counts: after **Submit**, the counter cannot see which lines differ most from the expected quantity until the reviewer opens the count | A "Differences" view on the count, sorted by value of the difference, for the person who applies it | S | Fixed 2026-12-14 (unreleased) |
+| U118 | FIFO: the product category's **Costing** choice gives no hint that stock already on hand becomes the first batch at today's average cost | One line of help under the field saying what happens to stock on hand when the choice changes | S | Fixed earlier (help line under Costing, all locales); closed 2026-12-14 |
 | U119 | 4 of 7 production companies print invoices and orders with no logo; nothing told them a logo was missing | "Add your company logo" in Needs attention for whoever may edit the company, linking to the company page | S | Built 2026-12-03 (`feature/document-logos`) |
 | U120 | Purchase orders, requests for quotation and purchase agreements printed on an older plain layout with no logo, unlike invoices and quotations | Print them on the shared document layout, with the company logo and the Taxes column only when a line is taxed | M | Built 2026-12-03 (`feature/document-logos`) |
-| U121 | Sales dashboard, "Sales over time": a company with a single sale this year (My Company, $10 in December) shows a flat line at 0, while Revenue above says $10. Seen in the DB-4 browser check on production, 2026-12-03 | Draw the month that holds the sale. A single point at the right edge may be drawn with no visible point marker | S | Open |
-| U122 | Sales dashboard in dark mode: the "To invoice" icon in Order activity is barely visible, unlike the other three icons | Give it the same icon colour as the other three | S | Open |
+| U121 | Sales dashboard, "Sales over time": a company with a single sale this year (My Company, $10 in December) shows a flat line at 0, while Revenue above says $10. Seen in the DB-4 browser check on production, 2026-12-03 | Draw the month that holds the sale. A single point at the right edge may be drawn with no visible point marker | S | Fixed 2026-12-14 (unreleased) |
+| U122 | Sales dashboard in dark mode: the "To invoice" icon in Order activity is barely visible, unlike the other three icons | Give it the same icon colour as the other three | S | Fixed 2026-12-14 (unreleased) |
 
 ## New companies for Zambia and DRC (CR-6 check on production, 2026-12-03)
 
@@ -509,8 +525,8 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U123 | Company create form: with the account type set to Test, an empty "Trial days" field stops the submit with no visible message. The button seems to do nothing | Show the field's error under it, or start the field at 14 days | S | **Done** in v1.18.44: the field starts at 14 |
 | U124 | Company create form: no module is ticked, so a Super Admin who forgets to tick them creates a company that can do nothing | Tick the chosen plan's modules, or Starter's for a Test company | S | **Done** in v1.18.44: every installed module starts ticked (the set a new company is provisioned with); choosing a plan ticks exactly its modules; unticking a plan module is refused |
 | U125 | Choosing Zambia or DRC as the country left the currency on USD (as U21 for Ghana) | Same proposal as U21: fill the currency from the country while it was not touched by hand | S | Not a bug (2026-12-05): production has Zambia → ZMW and DRC → CDF, both active, and the form sets it after the server round trip, as U21. The scripted check read the field too early |
-| U126 | A Super Admin who switches to a new company sees Purchase, Logistics and Employees in the menu although the company was not given them; staff cannot tell from the menu what the client sees | Show staff the client's own menu, or mark modules the company does not have | M | Open |
-| U127 | New companies created from the form had no chart of accounts, journals or taxes, so they could not invoice, and nothing on screen said so | Fixed at the root (company events reached no plugin, see change log 2026-12-03). The company page could still show "Accounting not set up" when a company has no journals | S | Root cause fixed; prompt open |
+| U126 | A Super Admin who switches to a new company sees Purchase, Logistics and Employees in the menu although the company was not given them; staff cannot tell from the menu what the client sees | Show staff the client's own menu, or mark modules the company does not have | M | **Built 2026-12-14 (unreleased):** "Not in plan" tag in the module sidebar for staff |
+| U127 | New companies created from the form had no chart of accounts, journals or taxes, so they could not invoice, and nothing on screen said so | Fixed at the root (company events reached no plugin, see change log 2026-12-03). The company page could still show "Accounting not set up" when a company has no journals | S | Root cause fixed; prompt **built 2026-12-14 (unreleased)**: "Accounting is not set up" with a set-up button for staff on the company page |
 
 ## Icon-only buttons (user, 2026-12-05, while building Customer messages)
 
@@ -526,9 +542,9 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U130 | No view of where the money went; Zoho has "Top expenses" | An Expenses panel: total, trend, top three accounts | S | Built 2026-12-07 |
 | U131 | Cash at bank: every line reads "in account currency; company total: ... (GHS)", three lines of it | One amount per account; the long form only for a foreign-currency account | S | Built 2026-12-07 |
 | U132 | Headline amounts cut with "..." ("GHS 18,63...") in Sales and Invoices & bills | Let amounts wrap and scale with the panel | S | Built 2026-12-07 |
-| U133 | Purchases panel shows "GHS 0.00" and "0" for a company that buys nothing through purchase orders | Hide the panel while the period and the one before have no purchase orders | S | Open |
+| U133 | Purchases panel shows "GHS 0.00" and "0" for a company that buys nothing through purchase orders | Hide the panel while the period and the one before have no purchase orders | S | Fixed 2026-12-14 (unreleased) |
 | U134 | "Cash at bank (reconciled)" is negative for Bank and Cash because unreconciled receipts are left out; a clerk reads it as an overdraft | Show the book balance, with "to reconcile" beside it | M | Open (needs the user's decision) |
-| U135 | The greeting chips and the "Needs attention" panel list the same four items twice on one screen | Keep the count in the greeting and the list only in the panel | S | Open |
+| U135 | The greeting chips and the "Needs attention" panel list the same four items twice on one screen | Keep the count in the greeting and the list only in the panel | S | Fixed 2026-12-14 (unreleased) |
 
 
 ## Investor demo dry run (production, company #10, 2026-12-10)
@@ -536,13 +552,13 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | # | Seen | Proposal | Effort | Status |
 |---|---|---|---|---|
 | U136 | A Growth company without Logistics or Attendance still has "Logistics" (Configuration) and "Employees" (Attendance settings) in its menu. Logistics configuration was left open on purpose so it can be set up before the company switch, but it never checks the module grant | Keep setup before the switch, but require the company's Logistics grant (and Attendances' for its settings page) | S | Open (fix next) |
-| U137 | Add user starts on "Standard Employee"; the role is easy to leave unchanged | Leave the role empty and required, or put it first | S | Open |
-| U138 | Users page shows "Resend invitation" and "Revoke invitation" with no pending invitation | Show them only while one is pending | S | Open |
+| U137 | Add user starts on "Standard Employee"; the role is easy to leave unchanged | Leave the role empty and required, or put it first | S | Fixed 2026-12-14 (unreleased) |
+| U138 | Users page shows "Resend invitation" and "Revoke invitation" with no pending invitation | Show them only while one is pending | S | Fixed 2026-12-14 (unreleased) |
 | U139 | Platform Billing lists (Subscriptions, Invoices, Payments) show only the company in the switcher, so a Super Admin on "My Company" reads "No subscriptions yet" | On the platform billing pages, list every company, or say which company is shown and offer All companies | S | Open (user's decision: it follows the switcher rule) |
-| U140 | Company Billing panel offers "Switch to commercial" on a company already commercial | Hide it once the account is commercial | S | Open |
-| U141 | After granting Logistics the administrator sees only Configuration until someone presses Enable Logistics; the grant gives no hint | After a grant, say "Logistics is granted; enable it in Logistics → Settings" on the company page | S | Open |
-| U142 | Additional currencies are listed by name only; staff type "USD" and find nothing | Search and show the ISO code too ("USD, United States dollar") | S | Open |
-| U143 | The Super Admin's notifications repeat "Someone created All 5 days ago, a new Category was created" on every save | Name the actor or "System"; do not re-show old notifications | S | Open |
+| U140 | Company Billing panel offers "Switch to commercial" on a company already commercial | Hide it once the account is commercial | S | **Built 2026-12-14 (unreleased):** shown only on a test company |
+| U141 | After granting Logistics the administrator sees only Configuration until someone presses Enable Logistics; the grant gives no hint | After a grant, say "Logistics is granted; enable it in Logistics → Settings" on the company page | S | Fixed 2026-12-14 (unreleased) |
+| U142 | Additional currencies are listed by name only; staff type "USD" and find nothing | Search and show the ISO code too ("USD, United States dollar") | S | Fixed 2026-12-14 (unreleased) |
+| U143 | The Super Admin's notifications repeat "Someone created All 5 days ago, a new Category was created" on every save | Name the actor or "System"; do not re-show old notifications | S | Part fixed 2026-12-14: names "System" when nobody acted; why old ones reappear still to check on production |
 | U144 | New invoice opens with an empty invoice date | Start it on today | S | Open (check against the date rule first) |
 | U145 | Invitation email is always in English ("Dec 18, 2026"), even for a French-speaking invitee (owner's phone, 2026-12-14) | Send it in the inviting company's or inviter's language and format the date for that locale | M | Fixed 2026-12-14 (v1.21.17) |
 | U146 | Invitation email: the long signed fallback link wraps over five lines on a phone and dominates the footer | Shorten the visible text ("Open the invitation page") and keep the full link only as the target, or a short invitation code | S | Fixed 2026-12-14 (v1.21.17) |

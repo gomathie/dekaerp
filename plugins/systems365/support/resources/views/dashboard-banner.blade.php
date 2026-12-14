@@ -171,7 +171,7 @@
 
             <p class="deka-welcome__sentence">{{ $sentence }}</p>
 
-            @if ($items !== [])
+            @if ($items !== [] && ($showChips ?? true))
                 <ul class="deka-welcome__chips">
                     @foreach ($items as $item)
                         @php($tone = "var(--{$item['tone']}-500)")

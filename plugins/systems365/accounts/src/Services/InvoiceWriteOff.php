@@ -19,7 +19,7 @@ use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Support\Services\CompanyContext;
 
 /**
- * IZ-6 (plan 11, Zoho's "Write off"): close what is left on a posted
+ * IZ-6 (invoice parity plan, Zoho's "Write off"): close what is left on a posted
  * customer invoice against the expense account the company chose for
  * write-offs (bad debts), with a reason.
  *
@@ -55,7 +55,7 @@ class InvoiceWriteOff
 
     /**
      * The account this company writes off to: chosen once by a company
-     * administrator on the company page (plan 11 IZ-D3, user 2026-12-11),
+     * administrator on the company page (invoice parity plan IZ-D3, user 2026-12-11),
      * never in the dialog, so every write-off of a company lands on the same
      * account. Null when none is set, or when the stored one is no longer one
      * of the company's own active expense accounts (deprecated, re-typed).

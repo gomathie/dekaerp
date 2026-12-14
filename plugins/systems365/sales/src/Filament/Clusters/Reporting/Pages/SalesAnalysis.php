@@ -4,7 +4,6 @@ namespace Systems365\Sale\Filament\Clusters\Reporting\Pages;
 
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\ExportAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
@@ -28,6 +27,7 @@ use Systems365\Support\Filament\CompanyMembers;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Filament\Concerns\ShowsReportOnDemand;
 use Systems365\Support\Filament\Tables\MonthGroup;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Sales analysis (reports plan R2, 2026-11-13): confirmed orders with their
@@ -117,14 +117,7 @@ class SalesAnalysis extends Page implements HasTable
                     ->scopeQueryByKeyUsing(fn (Builder $query, ?string $key): Builder => MonthGroup::scope($query, 'date_order', $key)),
             ])
             ->filters([
-                Filter::make('period')
-                    ->schema([
-                        DatePicker::make('from')->label(__($lang.'.filters.from')),
-                        DatePicker::make('until')->label(__($lang.'.filters.until')),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('date_order', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('date_order', '<=', $date))),
+                PeriodFilter::make('date_order'),
                 SelectFilter::make('partner_id')
                     ->label(__($lang.'.columns.customer'))
                     ->relationship('partner', 'name')

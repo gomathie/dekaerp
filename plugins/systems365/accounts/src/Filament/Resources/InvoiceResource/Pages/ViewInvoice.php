@@ -74,7 +74,7 @@ class ViewInvoice extends ViewRecord
                 ->resource($this->getResource())
                 ->activityPlans($this->getRecord()->activityPlans()),
             BaseActions\PrintAndSendAction::make(),
-            // IZ-5 (plan 11): Zoho's Reminders menu. Each item keeps its own
+            // IZ-5 (invoice parity plan): Zoho's Reminders menu. Each item keeps its own
             // visibility; the group hides when none is shown.
             ActionGroup::make([
                 BaseActions\SendReminderAction::make(),
@@ -85,7 +85,7 @@ class ViewInvoice extends ViewRecord
                 ->icon('heroicon-o-bell')
                 ->color('gray')
                 ->button(),
-            // IZ-8 (plan 11): Zoho's Share menu.
+            // IZ-8 (invoice parity plan): Zoho's Share menu.
             ActionGroup::make([
                 BaseActions\ShareLinkAction::make(),
                 BaseActions\DisableShareLinksAction::make(),
@@ -113,7 +113,7 @@ class ViewInvoice extends ViewRecord
                 ->label(__('accounts::filament/resources/invoice/pages/view-invoice.header-actions.reverse.label'))
                 ->modalHeading(__('accounts::filament/resources/invoice/pages/view-invoice.header-actions.reverse.modal-heading')),
             BaseActions\ResetToDraftAction::make(),
-            // IZ-7 (plan 11): Zoho's More menu. Plugins that depend on
+            // IZ-7 (invoice parity plan): Zoho's More menu. Plugins that depend on
             // Accounts add their own items (Invoices: Make recurring;
             // Accounting: View journal entry) so Accounts names neither.
             ActionGroup::make([

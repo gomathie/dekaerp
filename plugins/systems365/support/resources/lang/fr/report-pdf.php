@@ -16,6 +16,11 @@ return [
         'body'  => 'Ce rapport compte :count lignes et un PDF en contient au plus :max. Affinez les filtres, ou utilisez Exporter vers Excel, qui n\'a pas de limite.',
     ],
 
+    'period' => [
+        'label'     => 'Période',
+        'indicator' => 'Période : du :from au :until',
+    ],
+
     'on-demand' => [
         'show'             => 'Générer le rapport',
         'heading'          => 'Choisissez vos filtres, puis générez le rapport',

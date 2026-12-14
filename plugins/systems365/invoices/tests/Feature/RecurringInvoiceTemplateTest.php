@@ -176,7 +176,7 @@ it('does not generate while paused and stopping leaves prior draft invoices unto
 });
 
 /**
- * IZ-7 (plan 11, "Make recurring"): the new recurring invoice starts from
+ * IZ-7 (invoice parity plan, "Make recurring"): the new recurring invoice starts from
  * the invoice's customer and product lines. The id in the address is only
  * a pointer, read through the scoped model in the current company.
  */

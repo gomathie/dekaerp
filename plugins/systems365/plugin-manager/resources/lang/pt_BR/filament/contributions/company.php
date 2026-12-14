@@ -17,6 +17,7 @@ return [
         'change'             => 'Alterar módulos',
         'change-description' => 'Marque os módulos que esta empresa pode usar.',
         'saved'              => 'Módulos salvos',
+        'switch-on'          => 'Agora disponível: :modules. Cada um continua desligado até ser ativado na sua própria página de Configurações, trabalhando nesta empresa.',
         'on'                 => 'Ativados',
         'off'                => 'Desativados',
         'none'               => 'Nenhum',

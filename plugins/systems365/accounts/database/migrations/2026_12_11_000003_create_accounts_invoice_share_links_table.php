@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * IZ-8 (plan 11, Zoho's "Share Invoice Link"): a link that opens one invoice
+ * IZ-8 (invoice parity plan, Zoho's "Share Invoice Link"): a link that opens one invoice
  * without signing in, for customers reached on WhatsApp rather than email.
  *
  * Only a SHA-256 hash of the token is stored: the link is a credential, and a

@@ -360,6 +360,38 @@ it('logs every write made while impersonating with the administrator’s id', fu
         && $context['impersonator_id'] === (int) $admin->getKey())->atLeast()->once();
 });
 
+it('puts the support administrator on activity rows written while impersonating, and on no others', function () {
+    // Owner, 2026-12-14: the company's Activity log credited its own employee
+    // with changes DEKA support made while signed in as them.
+    $company = impersonationCompany();
+    $target = impersonationUser($company, [impersonationTenantRole()]);
+    $admin = impersonationSuperAdmin();
+    impersonationSignIn($admin);
+    impersonationStart($admin, $target, $company);
+
+    $activityRow = fn (): Message => Message::query()->create([
+        'company_id'       => $company->getKey(),
+        'messageable_type' => User::class,
+        'messageable_id'   => $target->getKey(),
+        'type'             => 'notification',
+        'body'             => 'test',
+        'event'            => 'updated',
+        'causer_type'      => $target->getMorphClass(),
+        'causer_id'        => $target->getKey(),
+        // Not fillable: a payload cannot name someone else as the author.
+        'acting_user_id'   => 999999,
+    ]);
+
+    $during = $activityRow();
+
+    impersonationService()->end();
+
+    $after = $activityRow();
+
+    expect($during->fresh()->acting_user_id)->toBe((int) $admin->getKey())
+        ->and($after->fresh()->acting_user_id)->toBeNull();
+});
+
 it('records the end when the impersonated session logs out', function () {
     $company = impersonationCompany();
     $target = impersonationUser($company, [impersonationTenantRole()]);

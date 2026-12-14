@@ -25,6 +25,8 @@ return [
         'barcode'       => 'Code-barres',
     ],
 
+    'navigation-not-in-plan' => 'Hors forfait',
+
     'navigation-sections' => [
         'contacts-crm'    => 'Contacts et CRM',
         'sales-purchases' => 'Ventes et achats',

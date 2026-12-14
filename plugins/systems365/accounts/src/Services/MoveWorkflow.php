@@ -389,7 +389,7 @@ class MoveWorkflow
     }
 
     /**
-     * The card at the top of a customer invoice email (IZ-4, plan 11; Zoho
+     * The card at the top of a customer invoice email (IZ-4, invoice parity plan; Zoho
      * shows the amount, number and dates before the message). Plain values:
      * the mail view escapes them. Only for customer invoices and credit
      * notes; other documents keep the message alone.

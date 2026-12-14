@@ -121,6 +121,8 @@ class CompanyContributions
                             abort(403);
                         }
 
+                        $before = static::grantedPluginIds($record);
+
                         try {
                             static::syncGrants($record, array_map('intval', (array) ($data['modules'] ?? [])));
                         } catch (ValidationException $exception) {
@@ -134,7 +136,9 @@ class CompanyContributions
 
                         PluginAccess::flush();
 
-                        Notification::make()->success()->title(__($lang.'.saved'))->send();
+                        Notification::make()->success()->title(__($lang.'.saved'))
+                            ->body(static::switchOnReminder($before, static::grantedPluginIds($record)))
+                            ->send();
                     })])->key('companyModules'),
                 TextEntry::make('company_modules_on')
                     ->label(__($lang.'.on'))
@@ -164,6 +168,34 @@ class CompanyContributions
             ->orderBy('name')
             ->pluck('name', 'id')
             ->map(fn (string $name): string => Str::headline($name)));
+    }
+
+    /**
+     * U141: a newly granted module that has its own per-company switch stays
+     * off until someone switches it on, so after the grant the administrator
+     * saw only Configuration and thought the grant had failed. Name those
+     * modules and the next step. The list is the one the install notice uses
+     * (`switched_on_per_company`), so no module is named here.
+     *
+     * @param  array<int, int>  $before
+     * @param  array<int, int>  $after
+     */
+    public static function switchOnReminder(array $before, array $after): ?string
+    {
+        $switched = (array) config('plugin-manager.switched_on_per_company', []);
+
+        $names = Plugin::query()
+            ->whereIn('id', array_diff($after, $before))
+            ->whereIn('name', $switched)
+            ->orderBy('name')
+            ->pluck('name')
+            ->map(fn (string $name): string => Str::headline($name));
+
+        if ($names->isEmpty()) {
+            return null;
+        }
+
+        return __('plugin-manager::filament/contributions/company.page.switch-on', ['modules' => $names->join(', ')]);
     }
 
     /**

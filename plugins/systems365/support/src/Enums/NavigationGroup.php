@@ -72,13 +72,40 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Dashboard => null,
             // Contacts under its own heading (user, 2026-11-11), where a CRM
             // module will join it (docs/planned/08-crm-plan.md).
-            self::Contact                                                                           => 'contacts-crm',
-            self::Sale, self::Purchase, self::Invoice, self::Expenditure                            => 'sales-purchases',
-            self::Accounting                                                                        => 'finance',
+            self::Contact                                                                                        => 'contacts-crm',
+            self::Sale, self::Purchase, self::Invoice, self::Expenditure                                         => 'sales-purchases',
+            self::Accounting                                                                                     => 'finance',
             self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Fleet, self::Barcode => 'operations',
-            self::Project                                                                           => 'projects',
-            self::Employee, self::TimeOff, self::Attendance, self::Recruitment                      => 'human-resources',
-            self::Plugin, self::Setting, self::Help                                                 => 'administration',
+            self::Project                                                                                        => 'projects',
+            self::Employee, self::TimeOff, self::Attendance, self::Recruitment                                   => 'human-resources',
+            self::Plugin, self::Setting, self::Help                                                              => 'administration',
+        };
+    }
+
+    /**
+     * The plugin a company must be granted to use this module, or null for a
+     * part of the installation every company has. Only a name: support must
+     * not reference plugin-manager, which reads it (U126, staff menu tag).
+     */
+    public function plugin(): ?string
+    {
+        return match ($this) {
+            self::Sale                         => 'sales',
+            self::Purchase                     => 'purchases',
+            self::Invoice, self::Expenditure   => 'invoices',
+            self::Accounting                   => 'accounting',
+            self::Maintenance                  => 'maintenance',
+            self::Manufacturing                => 'manufacturing',
+            self::Inventory                    => 'inventories',
+            self::Logistics                    => 'logistics',
+            self::Fleet                        => 'fleet',
+            self::Barcode                      => 'barcode',
+            self::Project                      => 'projects',
+            self::Employee                     => 'employees',
+            self::TimeOff                      => 'time-off',
+            self::Attendance                   => 'attendances',
+            self::Recruitment                  => 'recruitments',
+            default                            => null,
         };
     }
 

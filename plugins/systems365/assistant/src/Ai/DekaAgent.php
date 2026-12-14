@@ -8,12 +8,14 @@ use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Promptable;
 use Stringable;
 use Systems365\Assistant\Ai\Tools\ApiReferenceTool;
+use Systems365\Assistant\Ai\Tools\DrawChart;
 use Systems365\Assistant\Ai\Tools\FindPage;
 use Systems365\Assistant\Ai\Tools\LateTransfers;
 use Systems365\Assistant\Ai\Tools\OverdueInvoices;
 use Systems365\Assistant\Ai\Tools\PurchasesToReceive;
 use Systems365\Assistant\Ai\Tools\ReadArticle;
 use Systems365\Assistant\Ai\Tools\SearchGuide;
+use Systems365\Assistant\Ai\Tools\ShowSteps;
 use Systems365\Assistant\Ai\Tools\WhatsNew;
 use Systems365\Support\Services\ApiReference;
 
@@ -49,7 +51,7 @@ class DekaAgent implements Agent, Conversational, HasTools
             : 'The page the person is on is not known.';
 
         $data = $this->context->dataTools && ! $this->guideToolsOnly
-            ? 'You may use the figure tools for questions about this company\'s own invoices, deliveries and purchase orders. Report the figures exactly as the tool gives them, with the date.'
+            ? 'You may use the figure tools for questions about this company\'s own invoices, deliveries and purchase orders, and draw_chart for a trend over time. Report the figures exactly as the tool gives them, with the date. Tables and charts the tools show already list the details: do not repeat them, and never name a customer or supplier yourself.'
             : 'You cannot see this company\'s own figures. If asked for them, say that an administrator can allow it on the Deka AI settings page.';
 
         return <<<TEXT
@@ -58,7 +60,7 @@ You are Deka AI, the help assistant inside DEKA ERP, a business management appli
 How to answer:
 - Answer only from what the tools return. Search the guide (search_guide), then read the one to three best articles (read_article) before answering a "how do I" question.
 - Answer in {$this->language}, the person's language, even though the guide is in English.
-- Be short: a sentence of context, then numbered steps. Use the exact names of menus, buttons and fields as the article gives them.
+- Be short: a sentence of context, then the steps. For a "how do I" answer, show the steps with show_steps (naming the menu page a step starts on) instead of writing a numbered list. Use the exact names of menus, buttons and fields as the article gives them.
 - Never invent a menu, button, field, setting, rule or figure. If the tools do not give the answer, say plainly that you could not find it in the guide and suggest opening Help or contacting support.
 - Do not write web addresses or links. The links to the articles and pages you used are added below your answer automatically.
 - Use find_page when the person asks where something is or wants to go somewhere.
@@ -96,6 +98,9 @@ TEXT;
             new ReadArticle($this->context),
             new WhatsNew($this->context),
             new FindPage($this->context),
+            // Steps are the model's own text, printed escaped; a step links
+            // only to a page of this person's menu (ShowSteps::pageIn()).
+            new ShowSteps($this->context),
         ];
 
         // Offered at all only to an administrator (protected decision, Help ›
@@ -107,7 +112,7 @@ TEXT;
         // Phase A3 (AQ4): only after the company agreed to send its figures,
         // and each tool only for someone who may see those figures.
         if ($this->context->dataTools) {
-            foreach ([OverdueInvoices::class, LateTransfers::class, PurchasesToReceive::class] as $tool) {
+            foreach ([OverdueInvoices::class, LateTransfers::class, PurchasesToReceive::class, DrawChart::class] as $tool) {
                 if ($tool::available()) {
                     $tools[] = new $tool($this->context);
                 }

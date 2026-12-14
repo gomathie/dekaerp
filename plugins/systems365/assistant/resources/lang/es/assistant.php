@@ -52,6 +52,43 @@ return [
         'to-receive'      => 'Órdenes de compra por recibir',
     ],
 
+    'tables' => [
+        'overdue'   => 'Facturas vencidas más antiguas',
+        'number'    => 'Número',
+        'customer'  => 'Cliente',
+        'due'       => 'Vencimiento',
+        'days-late' => 'Días de retraso',
+        'owed'      => 'Pendiente',
+        'reference' => 'Referencia',
+        'contact'   => 'Contacto',
+        'scheduled' => 'Programado',
+        'supplier'  => 'Proveedor',
+        'ordered'   => 'Pedido',
+    ],
+
+    'charts' => [
+        'sales'           => 'Ventas',
+        'purchases'       => 'Compras',
+        'money-in'        => 'Dinero recibido',
+        'money-out'       => 'Dinero pagado',
+        'deliveries-done' => 'Entregas realizadas',
+        'receipts-done'   => 'Recepciones realizadas',
+        'total'           => 'Total: :amount',
+    ],
+
+    'blocks' => [
+        'open'      => 'Abrir',
+        'open-list' => 'Abrir la lista',
+        'more'      => '{1} :count más sin mostrar|[2,*] :count más sin mostrar',
+    ],
+
+    'figures' => [
+        'overdue' => 'Facturas vencidas',
+        'owed'    => 'Pendiente de cobro',
+        'drafts'  => 'Facturas en borrador',
+        'open'    => 'Abrir',
+    ],
+
     'refusals' => [
         'not-allowed'  => 'Deka AI no está disponible para usted en esta empresa.',
         'paused'       => 'Deka AI está en pausa por el momento. La Ayuda sigue funcionando.',

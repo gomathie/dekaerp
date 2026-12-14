@@ -1,6 +1,10 @@
 # Invoice page: what Zoho Books shows that DEKA does not yet
 
-Status: **building** (user, 2026-12-11: "start building the Zoho invoice
+Status: **done, moved to completed 2026-12-14** (user: "move plan 11 to
+completed"). IZ-1 to IZ-8 are in production; IZ-9 (Pay now) is out of this
+plan and needs a payment gateway and a plan of its own.
+
+Earlier: **building** (user, 2026-12-11: "start building the Zoho invoice
 plan"). IZ-D1 to IZ-D6 were decided as recommended on 2026-12-11 (user:
 "accept all").
 

@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * IZ-5 (plan 11, Zoho's Reminders menu): per invoice, whether automatic
+ * IZ-5 (invoice parity plan, Zoho's Reminders menu): per invoice, whether automatic
  * reminders are stopped, and when the customer said they would pay. A table
  * of its own, keyed by the invoice, so no column is added to moves and the
  * API's move payloads cannot set these.

@@ -3,7 +3,9 @@
 use Illuminate\Support\Facades\DB;
 use Systems365\PluginManager\Services\CompanyPluginProvisioner;
 use Systems365\PluginManager\Support\PluginAccess;
+use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Support\Models\Company;
+use Systems365\Support\Services\CompanyContext;
 
 require_once __DIR__.'/../../../support/tests/Helpers/TestBootstrapHelper.php';
 require_once __DIR__.'/../../../support/tests/Helpers/CompanyHelper.php';
@@ -197,4 +199,36 @@ it('lists the companies allowed a plugin', function () {
 
     expect($ids)->toContain((int) $allowed->getKey())
         ->and($ids)->not->toContain((int) $denied->getKey());
+});
+
+it('tags a menu module the company lacks for staff only, in one company at a time', function () {
+    // U126 (owner, 2026-12-14): staff keep the full menu, so they must see
+    // which modules this client does not have. A label only: it grants nothing.
+    $plugin = installedPlugin();
+    $has = freshCompany('Has it');
+    $lacks = freshCompany('Lacks it');
+    revokePlugin((int) $lacks->getKey(), $plugin['id']);
+
+    $context = function (bool $staff, array $active): void {
+        $mock = Mockery::mock(CompanyContext::class)->makePartial();
+        $mock->shouldReceive('canSwitchCompanies')->andReturn($staff);
+        $mock->shouldReceive('activeIds')->andReturn($active);
+        $mock->shouldReceive('currentId')->andReturn($active[0] ?? null);
+        app()->instance(CompanyContext::class, $mock);
+    };
+
+    $context(true, [(int) $lacks->getKey()]);
+    expect(PluginEntitlement::missingForStaff($plugin['name']))->toBeTrue()
+        ->and(PluginEntitlement::missingForStaff(null))->toBeFalse();
+
+    $context(true, [(int) $has->getKey()]);
+    expect(PluginEntitlement::missingForStaff($plugin['name']))->toBeFalse();
+
+    // All companies mode: no single client to compare with.
+    $context(true, [(int) $has->getKey(), (int) $lacks->getKey()]);
+    expect(PluginEntitlement::missingForStaff($plugin['name']))->toBeFalse();
+
+    // A client's own user never sees the tag (they do not see the module).
+    $context(false, [(int) $lacks->getKey()]);
+    expect(PluginEntitlement::missingForStaff($plugin['name']))->toBeFalse();
 });

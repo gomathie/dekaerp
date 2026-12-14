@@ -12,7 +12,7 @@ use Systems365\Account\Models\Move;
 use Systems365\Account\Services\InvoiceFollowUps;
 
 /**
- * IZ-5 (plan 11): "Expected payment date" in the Reminders menu. Clearing
+ * IZ-5 (invoice parity plan): "Expected payment date" in the Reminders menu. Clearing
  * the date removes the promise.
  */
 class ExpectedPaymentAction extends Action

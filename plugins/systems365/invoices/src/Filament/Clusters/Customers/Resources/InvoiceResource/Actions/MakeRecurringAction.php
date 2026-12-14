@@ -9,7 +9,7 @@ use Systems365\Account\Models\Move;
 use Systems365\Invoice\Filament\Clusters\Customers\Resources\RecurringInvoiceTemplateResource;
 
 /**
- * IZ-7 (plan 11, Zoho's "Make recurring"), in the invoice's More menu.
+ * IZ-7 (invoice parity plan, Zoho's "Make recurring"), in the invoice's More menu.
  * Opens a new recurring invoice filled in from this invoice; nothing is
  * saved until the person saves that form, with all of its own checks.
  *

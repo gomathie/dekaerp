@@ -136,7 +136,7 @@ it('does not offer sending a draft supplier bill', function () {
 });
 
 /**
- * IZ-4 (plan 11, Zoho's invoice email): the mail opens with a card holding
+ * IZ-4 (invoice parity plan, Zoho's invoice email): the mail opens with a card holding
  * the amount, number and dates; the invoice PDF is a switch; "Copy me" sends
  * one copy to the sender's own address, never to a typed one.
  */

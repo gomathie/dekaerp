@@ -11,7 +11,7 @@ use Systems365\Account\Models\Move;
 use Systems365\Account\Services\InvoiceShareLinks;
 
 /**
- * IZ-8 (plan 11, Zoho's "Share Invoice Link"): make a link that opens this
+ * IZ-8 (invoice parity plan, Zoho's "Share Invoice Link"): make a link that opens this
  * invoice without signing in. The link is shown once, in the notification,
  * with a Copy button; it is not stored and cannot be shown again.
  */

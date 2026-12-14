@@ -60,6 +60,11 @@ later fills the last column.
 
 ### Dry run, 2026-12-10 (v1.20.1, production, Claude driving)
 
+*Demo company (owner, 2026-12-14): use #10 for the 17 December demo.*
+Read-only production check the same day: commercial, active Growth
+subscription, next billing run 2027-01-09, 3 members; it stays writable
+through the demo.
+
 Company #10 "DEKA Demo Ghana (dry run)", Ghana, Growth. All ten steps passed;
 no new Sentry errors. Cleaned up the same night: subscription set to cancel at
 period end (9 Jan 2027, nothing invoiced), both users archived. Email was
@@ -69,26 +74,29 @@ Notes for the presenter (each one changes what you click on the day):
 
 - Step 3: the first sign-in lands on Profile with "Choose your own password";
   press "Update Password" (top right), then Overview opens.
-- Step 4: "Add user" starts on "Send invitation" and the role "Standard
-  Employee". Choose the role before submitting; it is easy to miss.
+- Step 4: "Add user" starts on "Send invitation" with no role chosen
+  (v1.22.0); the form will not send until a role is picked.
 - Step 5: Billing → Subscriptions shows only the company in the switcher.
   Switch to **All companies** first, or the list says "No subscriptions yet".
-- Step 6: ticking Logistics grants it (Employees comes with it), but the
-  administrator sees only Configuration until Logistics → Configuration →
+- Step 6: ticking Logistics grants it (Employees comes with it); since
+  v1.22.0 the confirmation says it must still be enabled. The administrator
+  sees only Configuration until Logistics → Configuration →
   Settings → **Enable Logistics** → Confirm. Then Operations, Fleet,
   Finance and Reporting appear. Show both, or enable it before the demo.
-- Step 7: the Additional currencies list shows names ("United States
-  dollar"), not codes. The Currencies section is on the Super Admin's form
+- Step 7: the Additional currencies list shows the code beside the name and
+  finds "USD" by its code (v1.22.0). EUR is active in production since
+  2026-12-14. The Currencies section is on the Super Admin's form
   only.
-- Step 10: the impersonation record is in the security log (Sentry),
-  not on the company's Activity log page. Say "every step is logged" and
-  show Sentry only if asked.
+- Step 10 (corrected 2026-12-14): the impersonation start and end are on
+  the company's Activity log page; the dry-run note missed them because
+  they showed the raw event name. Since v1.22.0 they read "Support sign-in
+  started / ended", and every change made meanwhile shows the colleague
+  and the support person by name. Filter the log by "Support sign-ins".
 
-Found and to fix (not demo blockers): a company without the Logistics or
-Attendance module still sees Logistics → Configuration and Employees →
-Attendance settings in its menu (no other company's data); the company
-Billing panel offers "Switch to commercial" on a company that already is.
-Details in `docs/ux-findings.md`.
+Found in the dry run and fixed since (not demo blockers): a company without
+the Logistics or Attendance module saw their settings in its menu (fixed
+v1.21.0); the company Billing panel offered "Switch to commercial" on a
+company that already was (fixed v1.22.0). Details in `docs/ux-findings.md`.
 
 ## 4. What is not shown, and why
 
@@ -104,10 +112,12 @@ Details in `docs/ux-findings.md`.
 
 | # | Deliverable | Source material | Status |
 |---|---|---|---|
-| 1 | Executive audit report | Plan §1-§2, CR-1, CR-3, `docs/change-log.md` | To write |
-| 2 | Benchmark report | CR-2 (Pilot, Odoo, ERPNext, sources cited) | Findings written; to format |
-| 3 | Current vs proposed workflow | CR-1 baseline, CR-4, this script | To draw (AS-IS and TO-BE) |
-| 4 | Technical architecture | AGENTS.md multi-company facts, SaaS plan, CR-6, D-CR-4 | To write |
-| 5 | UI/UX specification | CR-4, CR-7, `docs/ux-findings.md` | To write |
-| 6 | QA test report | CR-3 table, test suites named in the protected decisions | To assemble; executed and proposed kept apart |
-| 7 | Prioritised backlog | `docs/planned/README.md`, CR-8, CR-3 second script | To write |
+| 1 | Executive audit report | Plan §1-§2, CR-1, CR-3, `docs/change-log.md` | Final 2026-12-14: `docs/investor-deliverables/01-executive-audit-report.md` |
+| 2 | Benchmark report | CR-2 (Pilot, Odoo, ERPNext, sources cited) | Final 2026-12-14: `02-benchmark-report.md` |
+| 3 | Current vs proposed workflow | CR-1 baseline, CR-4, this script | Final 2026-12-14, with AS-IS and TO-BE diagrams: `03-current-vs-proposed-workflow.md` |
+| 4 | Technical architecture | AGENTS.md multi-company facts, SaaS plan, CR-6, D-CR-4 | Final 2026-12-14: `04-technical-architecture.md` |
+| 5 | UI/UX specification | CR-4, CR-7, `docs/ux-findings.md` | Final 2026-12-14: `05-ui-ux-specification.md` |
+| 6 | QA test report | CR-3 table, test suites named in the protected decisions | Final 2026-12-14, executed and proposed kept apart: `06-qa-test-report.md` |
+| 7 | Prioritised backlog | `docs/planned/README.md`, CR-8, CR-3 second script | Final 2026-12-14: `07-prioritised-backlog.md` |
+
+The deliverables were written from the plans and records, then checked against production and git on 2026-12-14. The two records that disagreed are settled: impersonation start and end are on the company Activity log (production query, company #10; labelled and attributed since v1.22.0), and the customer-portal entitlement check first shipped in hotfix v1.18.5 on 2026-11-30.

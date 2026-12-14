@@ -27,6 +27,15 @@ return [
         'helper'      => 'Utilisé pour les marchandises achetées sur une facture quand ni le produit ni sa catégorie n’ont de compte. Laissez vide pour utiliser le premier compte de coût des marchandises vendues du plan comptable.',
     ],
 
+    'accounting-setup' => [
+        'title'        => 'La comptabilité n’est pas configurée',
+        'description'  => 'Cette société n’a pas encore de plan comptable ni de journaux de ventes et d’achats ; elle ne peut ni facturer ni encaisser.',
+        'action'       => 'Configurer la comptabilité',
+        'done'         => 'La comptabilité est configurée. La société peut facturer.',
+        'not-possible' => 'La comptabilité n’a pas pu être configurée : aucune société ne permet de copier le plan comptable.',
+        'refused'      => 'Vous ne pouvez pas configurer la comptabilité de cette société.',
+    ],
+
     'write-off' => [
         'title'       => 'Compte de pertes sur créances',
         'description' => 'Le compte où « Passer en perte » enregistre un solde impayé d\'une facture client.',

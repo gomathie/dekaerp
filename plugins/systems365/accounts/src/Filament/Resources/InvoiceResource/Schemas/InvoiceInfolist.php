@@ -51,7 +51,7 @@ class InvoiceInfolist
                     ->schema([
                         TextEntry::make('payment_state')
                             ->badge(),
-                        // Plan 11 IZ-2/IZ-3 (user, 2026-12-11, from Zoho
+                        // Invoice parity plan IZ-2/IZ-3 (user, 2026-12-11, from Zoho
                         // Books): where a customer invoice stands and what
                         // to do next, worded by InvoiceNextStep only.
                         TextEntry::make('next_step_status')

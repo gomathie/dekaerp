@@ -30,6 +30,20 @@ class OverviewCard
     }
 
     /**
+     * Transfers finished between two dates, by the date they were done;
+     * only one direction when a type is given. One rule for the Operations
+     * chart and Deka AI's charts (ChartMeasures).
+     */
+    public static function doneBetween(Carbon $start, Carbon $end, ?OperationType $type = null): int
+    {
+        return Operation::query()
+            ->where('state', OperationState::DONE->value)
+            ->whereBetween('closed_at', [$start, $end])
+            ->when($type !== null, fn (Builder $query) => $query->whereHas('operationType', fn (Builder $query) => $query->where('type', $type->value)))
+            ->count();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function data(): array
@@ -75,11 +89,8 @@ class OverviewCard
             // transfers finished each month, by the date they were done.
             'chart' => fn (): ?array => DashboardTrend::chart(
                 __($lang.'.chart-title'),
-                fn (Carbon $start, Carbon $end): int => Operation::query()
-                    ->where('state', OperationState::DONE->value)
-                    ->whereBetween('closed_at', [$start, $end])
-                    ->count(),
-                fn (float $total): string => trans_choice($lang.'.chart-total', (int) $total, ['count' => number_format($total)]),
+                fn (Carbon $start, Carbon $end): int => static::doneBetween($start, $end),
+                fn (float $total): string            => trans_choice($lang.'.chart-total', (int) $total, ['count' => number_format($total)]),
             ),
         ];
     }

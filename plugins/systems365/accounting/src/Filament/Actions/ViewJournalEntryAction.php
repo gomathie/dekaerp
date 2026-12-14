@@ -10,7 +10,7 @@ use Systems365\Accounting\Filament\Clusters\Accounting;
 use Systems365\Accounting\Filament\Clusters\Accounting\Resources\JournalEntryResource;
 
 /**
- * IZ-7 (plan 11, Zoho's "View journal entry"), in the customer invoice's
+ * IZ-7 (invoice parity plan, Zoho's "View journal entry"), in the customer invoice's
  * More menu. Opens the invoice's own entry on the Journal Entries screen.
  *
  * Contributed by Accounting through `InvoiceSchemaRegistry` slot

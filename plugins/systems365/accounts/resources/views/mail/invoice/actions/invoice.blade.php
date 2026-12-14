@@ -3,7 +3,7 @@
         <p>{{ $payload['record_name'] }}</p>
     </div>
 
-    {{-- IZ-4 (plan 11): the amount, number and dates first, as Zoho's
+    {{-- IZ-4 (invoice parity plan): the amount, number and dates first, as Zoho's
          invoice email shows them. Every value is escaped. --}}
     @if (! empty($payload['summary']))
         @php($card = 'accounts::filament/resources/invoice/actions/print-and-send.card')

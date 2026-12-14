@@ -2,6 +2,8 @@
 
 return [
     'database' => [
+        'system' => 'النظام',
+
         'actions' => [
             'view' => 'عرض',
         ],

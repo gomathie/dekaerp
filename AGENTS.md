@@ -1538,6 +1538,46 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Staff menu and report periods, 2026-12-14 (owner; U126, U112, U140;
+  `docs/change-log.md`): staff keep every module in the menu (the Super
+  Admin bypass in `SalesAccess`/`PurchasesAccess` stays), and a module the
+  current company lacks is tagged "Not in plan" only through
+  `PluginEntitlement::missingForStaff()`; a label, never a grant or refusal.
+  Table reports choose their period only through
+  `Support\Filament\Tables\PeriodFilter`; do not add a from/until pair or a
+  period button to a report again. "Switch to commercial" shows only on a
+  test company, and so does Add trial days; `CompanyAccountType` keeps
+  refusing a commercial one. The company page's "Accounting is not set up"
+  button runs only `AccountingSetupService::setUp()`, for installation staff
+  of that company (`CompanyCurrencyContributions::maySetUpAccounting()`).
+  Deka AI figure cards come only from tools (`ToolContext::addFigure()`),
+  never from model text. *Widened the same day (owner: "build the AI
+  blocks"):* steps, tables and charts too (`ToolContext::blocks()`, stored
+  in `assistant_messages.blocks`). A step links only to a page of the
+  person's own menu (`ShowSteps::pageIn()`); table rows with names go to the
+  panel only, never into a tool's text for the model; a chart only measures
+  in `ChartMeasures`, each a module's existing rule with that screen's
+  visibility, re-checked in `DrawChart::handle()`. Do not let the model pass
+  a URL, a query, a column or a label, and do not compute a figure in
+  ChartMeasures. Tests:
+  plugin-manager `PluginAccessTest` "tags a menu module ...", inventories
+  `StockReportsTest` "takes the stock value period ...", platform-billing
+  `AdministrationScreensTest`, accounts `Workflows/AccountingSetupNoticeTest`,
+  assistant `ToolsTest` "keeps a figure card ...", "links a step only ...",
+  "keeps table rows for the person only ...", "charts only a measure ...".
+
+• Customer price lists, 2026-12-13 (plan 11 PL-1/PL-2, UF-010; unreleased,
+  monthly release): `Product\Services\PriceResolver` is the only code that
+  decides a sales line's starting price (typed, else the customer's list
+  in the document's company, else the product price). Forms and APIs call
+  it; none keeps its own lookup (PL-D2). It filters by the document's
+  company past the scopes, so another company's list is never used, even
+  by staff (PL-D1). A per-product list is used only in its own currency
+  (PL-D5). A list needs a company; rows and customer assignments take the
+  list's company and refuse another company's product or contact. Do not
+  put the customer's list on the contact row (PL-D6). Tests: products
+  `Workflows/PriceResolverTest`, `Workflows/PriceListCompanyTest`.
+
 • Filament 5.12 follow-ups, 2026-12-12 (UF-042, hotfix v1.21.7;
   `docs/upstream-fix-adoption-plan.md`): no Livewire `dehydrate` hook may
   pull or rewrite `filament.notifications` (upstream's
@@ -1585,7 +1625,7 @@ log named):
   who may create a customer invoice in a company that has Sales and
   Invoices. Test: sales `Filament/DirectSaleMenuTest`.
 
-• Invoice Reminders and More menus, 2026-12-11 (plan 11 IZ-5, IZ-7; user
+• Invoice Reminders and More menus, 2026-12-11 (invoice parity plan IZ-5, IZ-7; user
   "accept all"): stop-reminders and the expected payment date live in
   `accounts_invoice_follow_ups`, written only by `InvoiceFollowUps`, whose
   rule is `InvoiceReminders::maySend()`; automatic reminders skip a stopped
@@ -2718,6 +2758,20 @@ log named):
     one tenant's history to all. Access: page permission, or Company Admin
     who is a member of the current company.
   - Tests: security `Authorization/ActivityLogTest.php`.
+  - *Widened 2026-12-14 (owner: "translate the impersonation labels"):*
+    support sign-in rows (`security.impersonation_*`) show a label and only
+    how the session ended. Never show the reason the administrator typed:
+    a Company Admin of that company reads this log, and the reason is
+    DEKA's note. Test: "names a support sign-in in words and never shows
+    the reason the administrator typed".
+  - *Widened 2026-12-14 (owner: "add the support admin name"):* rows
+    written during a support sign-in carry `chatter_messages.acting_user_id`,
+    set only by `Message`'s creating hook through the resolver Security
+    registers (`TenantImpersonation::state()`); never fillable, never from a
+    request. The log shows the employee and the DEKA administrator. Do not
+    make chatter name Security's service. Test: security
+    `TenantImpersonationTest` "puts the support administrator on activity
+    rows ...", `ActivityLogTest` "names the DEKA administrator ...".
 
 • Overview "All" tab board, 2026-11-13 (mockup approved by the user):
   - All = `OverviewBoard` + `OverviewModuleCards`, two components. Do not

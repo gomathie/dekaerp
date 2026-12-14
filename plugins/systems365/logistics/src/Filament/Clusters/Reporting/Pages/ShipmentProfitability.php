@@ -15,6 +15,7 @@ use Systems365\Logistics\Enums\ExpenseState;
 use Systems365\Logistics\Filament\Exports\ShipmentProfitabilityExporter;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Support\Filament\Actions\ExportTablePdfAction;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Revenue less cost, per shipment (WP-11, D2).
@@ -116,10 +117,7 @@ class ShipmentProfitability extends ReportPage
                     ->searchable()
                     ->preload(),
 
-                Filter::make('delivered')
-                    ->schema(DateRange::components(static::$lang))
-                    ->query(fn (Builder $query, array $data): Builder => DateRange::apply($query, $data, 'actual_delivery_at'))
-                    ->indicateUsing(fn (array $data): ?string => DateRange::indicator($data, static::$lang)),
+                PeriodFilter::make('actual_delivery_at', 'delivered'),
 
                 Filter::make('loss_making')
                     ->label(__(static::$lang.'.filters.loss-making'))

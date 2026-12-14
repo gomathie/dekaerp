@@ -13,7 +13,7 @@ use Systems365\Support\Services\CompanyContext;
 use Systems365\Support\Traits\PDFHandler;
 
 /**
- * IZ-8 (plan 11): the public page of a shared invoice and its PDF.
+ * IZ-8 (invoice parity plan): the public page of a shared invoice and its PDF.
  *
  * No session and no sign-in (see routes/web.php): the token is the only
  * credential. Anything that must not be shown answers a plain 404, the same

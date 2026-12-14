@@ -169,6 +169,11 @@ it('switches a test company to commercial at the next period and refuses the rev
 
     expect(fn () => app(CompanyAccountType::class)->switchToCommercial($actor, $switched, trialPrice(), $at))
         ->toThrow(ValidationException::class, CompanyAccountType::ONLY_TEST_SWITCH);
+
+    // The buttons are hidden on a commercial company (U140); the service still
+    // refuses, which is the guard a forged action meets.
+    expect(fn () => app(CompanyAccountType::class)->addDays($actor, $switched, 5, $at))
+        ->toThrow(ValidationException::class, CompanyAccountType::ONLY_TEST);
 });
 
 it('lets an assigned multi-company admin switch a test company to commercial', function () {

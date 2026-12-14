@@ -12,7 +12,7 @@ use Systems365\Account\Models\InvoiceFollowUp;
 use Systems365\Account\Models\Move;
 
 /**
- * IZ-5 (plan 11, Zoho's Reminders menu): stop automatic reminders for one
+ * IZ-5 (invoice parity plan, Zoho's Reminders menu): stop automatic reminders for one
  * invoice, and record when the customer said they would pay.
  *
  * The only writer of `accounts_invoice_follow_ups`. Who may change them is

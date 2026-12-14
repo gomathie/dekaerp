@@ -17,6 +17,7 @@ return [
         'change'             => 'Change modules',
         'change-description' => 'Tick the modules this company may use.',
         'saved'              => 'Modules saved',
+        'switch-on'          => 'Now available: :modules. Each stays off until it is switched on in its own Settings page while working in this company.',
         'on'                 => 'Switched on',
         'off'                => 'Switched off',
         'none'               => 'None',

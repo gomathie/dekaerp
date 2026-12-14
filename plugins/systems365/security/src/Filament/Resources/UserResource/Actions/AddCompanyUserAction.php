@@ -39,9 +39,10 @@ class AddCompanyUserAction extends Action
                     ->visible(fn (Get $get): bool => $get('mode') === 'password')->maxLength(255),
                 TextInput::make('email')->label(__('security::filament/resources/user.form.sections.general-information.fields.email'))
                     ->email()->required()->maxLength(255)->unique('users', 'email'),
+                // U137: no preselected role. "Standard Employee" was easy to
+                // leave unchanged, so people were added with the wrong access.
                 Select::make('roles')->label(__($lang.'.role'))->options(fn (): array => CompanyUserCreator::roleOptions())
-                    ->searchable()->preload()->required()
-                    ->default(fn (): int|string|null => array_search('Standard Employee', CompanyUserCreator::roleOptions(), true) ?: null),
+                    ->searchable()->preload()->required(),
                 // U145: the invitation email's language. Invitation only.
                 InvitationLanguage::field(fn (): ?int => current_company_id())
                     ->visible(fn (Get $get): bool => $get('mode') === 'invite'),

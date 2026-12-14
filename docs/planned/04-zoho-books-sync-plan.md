@@ -93,7 +93,7 @@ Not a goal: bringing changes made in Zoho back into DEKA.
 | ZS-4 | Expenses | Done 2026-12-07 (unreleased) |
 | ZS-5 | "Not sent" list with Retry; status line on records; daily-limit pause | Done 2026-12-07 (unreleased; status line on customer invoices only) |
 | ZS-6 | HiTrace go-live: Zoho API client, environment values, connect, one live invoice checked on both sides | Needs the user (section 7) |
-| ZS-7 | "Bring in from Zoho": the one-time import fed by the connection instead of an uploaded export file (user, 2026-12-07) | Proposed, after ZS-1..5 |
+| ZS-7 | "Bring in from Zoho": the one-time import fed by the connection instead of an uploaded export file (user, 2026-12-07) | Approved 2026-12-14 (owner: build it); also fetch receipts and attachments read-only (UX U114) |
 
 ## 7. What the user must do once
 
@@ -126,9 +126,20 @@ the same page, for migration only:
 
 ## 8. Open questions
 
-- ZS-Q1: Zoho's current daily call limit on the free plan (believed about
-  1,000; to confirm in Zoho's documentation before go-live).
-- ZS-Q2: whether HiTrace wants quotations sent too.
+- ZS-Q1: *Answered 2026-12-14 from Zoho's own documentation:* the Free
+  plan allows 1,000 API requests a day per organisation, 100 a minute
+  (HTTP 429 above that) and 5 at once; Zoho can raise the daily limit on
+  request. Paid plans allow more. Sources:
+  zoho.com/books/api/v4/introduction and the help article "What is the per
+  day API calls limit?" (zoho.com/us/books/kb/automation/per-day-api-limit.html).
+  The sender's daily-limit pause (ZS-5) already handles a 429.
+- ZS-Q2: whether HiTrace wants quotations sent too. *Answered 2026-12-14
+  (owner): yes.* Confirmed (sent) quotations go to Zoho as estimates,
+  through the same outbox; a new step after ZS-6, each send counts
+  against Zoho's daily limit. *When (owner, 2026-12-14):* once it is sent
+  to the customer (emailed or marked sent); drafts never go. Later changes
+  update the estimate; a cancelled quotation is voided in Zoho (the
+  invoice pattern, ZS-D3/D4).
 
 ## 9. Handoff log
 

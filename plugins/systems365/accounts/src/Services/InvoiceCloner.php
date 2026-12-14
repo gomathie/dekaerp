@@ -19,7 +19,7 @@ use Systems365\Security\Models\User;
 use Systems365\Support\Services\CompanyContext;
 
 /**
- * IZ-7 (plan 11, Zoho's "Clone"): a new draft customer invoice with the
+ * IZ-7 (invoice parity plan, Zoho's "Clone"): a new draft customer invoice with the
  * same customer and lines, dated today.
  *
  * Always in the source invoice's own company, never the session's: the

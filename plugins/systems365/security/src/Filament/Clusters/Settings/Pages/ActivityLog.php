@@ -104,7 +104,7 @@ class ActivityLog extends Page implements HasTable
             ->withoutGlobalScopes()
             ->whereIn('company_id', app(CompanyContext::class)->activeIds())
             ->whereNotNull('event')
-            ->with('causer');
+            ->with(['causer', 'actingUser']);
     }
 
     public function table(Table $table): Table
@@ -120,6 +120,7 @@ class ActivityLog extends Page implements HasTable
                     ->sortable(),
                 TextColumn::make('causer.name')
                     ->label(__($lang.'.columns.who'))
+                    ->formatStateUsing(fn (?string $state, Message $record): string => static::whoLabel($record))
                     ->placeholder(__($lang.'.system')),
                 TextColumn::make('messageable_type')
                     ->label(__($lang.'.columns.record'))
@@ -158,9 +159,10 @@ class ActivityLog extends Page implements HasTable
                 SelectFilter::make('event')
                     ->label(__($lang.'.columns.action'))
                     ->options([
-                        'created' => static::eventLabel('created'),
-                        'updated' => static::eventLabel('updated'),
-                        'deleted' => static::eventLabel('deleted'),
+                        'created'       => static::eventLabel('created'),
+                        'updated'       => static::eventLabel('updated'),
+                        'deleted'       => static::eventLabel('deleted'),
+                        'impersonation' => static::eventLabel('impersonation'),
                     ])
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
                         ? $query->where('event', 'like', '%'.$data['value'].'%')
@@ -209,6 +211,22 @@ class ActivityLog extends Page implements HasTable
             : $type.' #'.$message->messageable_id;
     }
 
+    /**
+     * The person a row is credited to, and the DEKA administrator behind it
+     * when it was written during a support sign-in (owner, 2026-12-14).
+     * Plain text: the column does not render HTML.
+     */
+    public static function whoLabel(Message $message): string
+    {
+        $lang = 'security::filament/clusters/activity-log';
+        $causer = $message->causer?->name ?? __($lang.'.system');
+        $support = $message->actingUser?->name;
+
+        return filled($support)
+            ? __($lang.'.by-support', ['name' => $causer, 'support' => $support])
+            : (string) $causer;
+    }
+
     public static function eventLabel(?string $event): string
     {
         $key = 'security::filament/clusters/activity-log.events.'.str_replace('.', '-', (string) $event);
@@ -227,6 +245,20 @@ class ActivityLog extends Page implements HasTable
 
         if (isset($properties['reason'])) {
             return (string) $properties['reason'];
+        }
+
+        // A support sign-in row says how it ended, never the reason the
+        // administrator typed: that is DEKA's internal note, and a Company
+        // Admin of the company reads this log.
+        if ($message->event === 'security.impersonation_ended') {
+            $ending = (string) data_get($properties, 'after.end_reason');
+            $key = 'security::filament/clusters/activity-log.impersonation-endings.'.$ending;
+
+            return __($key) !== $key ? __($key) : '';
+        }
+
+        if ($message->event === 'security.impersonation_started') {
+            return '';
         }
 
         $parts = [];

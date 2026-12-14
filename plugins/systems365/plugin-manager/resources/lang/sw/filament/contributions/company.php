@@ -17,6 +17,7 @@ return [
         'change'             => 'Badilisha moduli',
         'change-description' => 'Chagua moduli ambazo kampuni hii inaweza kutumia.',
         'saved'              => 'Moduli zimehifadhiwa',
+        'switch-on'          => 'Sasa inapatikana: :modules. Kila moja inabaki imezimwa hadi iwashwe kwenye ukurasa wake wa Mipangilio ukifanya kazi ndani ya kampuni hii.',
         'on'                 => 'Zimewashwa',
         'off'                => 'Zimezimwa',
         'none'               => 'Hakuna',

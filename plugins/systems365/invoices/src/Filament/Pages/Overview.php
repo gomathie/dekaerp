@@ -22,6 +22,7 @@ use Systems365\Product\Models\Category;
 use Systems365\Product\Models\Product;
 use Systems365\Support\Enums\NavigationGroup;
 use Systems365\Support\Filament\Concerns\HasDashboardFilterBar;
+use Systems365\Support\Filament\Contracts\ShowsAttentionList;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 use Systems365\Support\Filament\Forms\Components\DashboardDateRange;
 use Systems365\Support\Filament\Forms\Components\DashboardFilters;
@@ -37,8 +38,11 @@ use Throwable;
  * its own dashboard's canAccess() (module switch plus that page's Shield
  * permission). A new permission would have hidden the page from every
  * existing role until someone ticked it.
+ *
+ * ShowsAttentionList (U135): the board lists Needs attention, so the greeting
+ * banner above keeps only its count.
  */
-class Overview extends BaseDashboard
+class Overview extends BaseDashboard implements ShowsAttentionList
 {
     use BaseDashboard\Concerns\HasFiltersForm;
     use HasDashboardFilterBar;

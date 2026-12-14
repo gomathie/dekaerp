@@ -157,7 +157,7 @@ class AccountServiceProvider extends PackageServiceProvider
                 '2026_12_07_000001_add_goods_cost_account_to_accounts_company_settings',
                 '2026_12_11_000001_create_accounts_invoice_follow_ups_table',
                 '2026_12_11_000002_add_write_off_account_to_accounts_company_settings',
-                // Invoice share links (plan 11 IZ-8).
+                // Invoice share links (invoice parity plan IZ-8).
                 '2026_12_11_000003_create_accounts_invoice_share_links_table',
             ])
             ->runsMigrations()
@@ -188,7 +188,7 @@ class AccountServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * IZ-8 (plan 11): anyone can call the invoice share page, so it is limited
+     * IZ-8 (invoice parity plan): anyone can call the invoice share page, so it is limited
      * per token and per address. The token is hashed into the key: the
      * plaintext is a live credential and does not belong in the cache store.
      */

@@ -27,6 +27,15 @@ return [
         'helper'      => 'Hutumika kwa bidhaa zilizonunuliwa kwenye ankara pale bidhaa na kundi lake hazina akaunti. Acha wazi ili kutumia akaunti ya kwanza ya gharama ya bidhaa zilizouzwa.',
     ],
 
+    'accounting-setup' => [
+        'title'        => 'Uhasibu haujawekwa',
+        'description'  => 'Kampuni hii bado haina chati ya akaunti wala daftari za mauzo na manunuzi, kwa hiyo haiwezi kutoa ankara wala kupokea malipo.',
+        'action'       => 'Weka uhasibu',
+        'done'         => 'Uhasibu umewekwa. Kampuni inaweza kutoa ankara sasa.',
+        'not-possible' => 'Uhasibu haukuweza kuwekwa: hakuna kampuni ya kunakili chati ya akaunti.',
+        'refused'      => 'Huwezi kuweka uhasibu wa kampuni hii.',
+    ],
+
     'write-off' => [
         'title'       => 'Akaunti ya kufuta madeni',
         'description' => 'Mahali ambapo Futa deni hurekodi salio lisilolipwa la ankara ya mteja.',

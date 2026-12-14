@@ -4,12 +4,17 @@ use Laravel\Ai\Tools\Request;
 use Systems365\Assistant\Ai\DekaAgent;
 use Systems365\Assistant\Ai\ToolContext;
 use Systems365\Assistant\Ai\Tools\ApiReferenceTool;
+use Systems365\Assistant\Ai\Tools\DrawChart;
 use Systems365\Assistant\Ai\Tools\LateTransfers;
 use Systems365\Assistant\Ai\Tools\OverdueInvoices;
 use Systems365\Assistant\Ai\Tools\PurchasesToReceive;
 use Systems365\Assistant\Ai\Tools\ReadArticle;
 use Systems365\Assistant\Ai\Tools\SearchGuide;
+use Systems365\Assistant\Ai\Tools\ShowSteps;
+use Systems365\Assistant\Models\Message;
+use Systems365\Assistant\Support\AnswerLearning;
 use Systems365\Assistant\Support\AnswerRenderer;
+use Systems365\Security\Filament\Resources\CompanyResource;
 use Systems365\Support\Enums\GuideAudience;
 use Systems365\Support\Services\GuideLibrary;
 
@@ -93,4 +98,150 @@ it('escapes answers and drops every link the model wrote', function (): void {
         ->not->toContain('<img')
         ->not->toContain('evil.example')
         ->toContain('&lt;img');
+});
+
+it('keeps a figure card exactly as the tool counted it, and links it only to a list the person may open', function (): void {
+    // Figure cards (2026-12-14, after OpenUI's closed component library): the
+    // tool decides the card, never the model, and the link is checked like a
+    // source. A clerk may not open the companies list, so that card has none.
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $clerk = AssistantHelper::user($company);
+    $this->actingAs($clerk);
+
+    $context = new ToolContext($clerk, $company->id, true);
+    $context->addFigure('Overdue invoices', '3', CompanyResource::class);
+    $context->addFigure('Still owed', 'GH₵ 120.00');
+
+    expect($context->figures())->toBe([
+        ['label' => 'Overdue invoices', 'value' => '3', 'url' => null],
+        ['label' => 'Still owed', 'value' => 'GH₵ 120.00', 'url' => null],
+    ]);
+});
+
+it('links a step only to a page of the person\'s own menu, never to an address the model wrote', function (): void {
+    // AI blocks (user, 2026-12-14): the model writes the step text; the link
+    // is looked up in the person's menu by our code (ShowSteps::pageIn()).
+    $menu = [
+        ['group' => 'Sales', 'label' => 'Invoices', 'url' => 'https://deka.test/admin/invoices'],
+        ['group' => 'Sales', 'label' => 'Invoice templates', 'url' => 'https://deka.test/admin/templates'],
+        ['group' => 'Purchase', 'label' => 'Purchase orders', 'url' => 'https://deka.test/admin/orders'],
+    ];
+
+    expect(ShowSteps::pageIn($menu, 'Invoices')['url'])->toBe('https://deka.test/admin/invoices')
+        ->and(ShowSteps::pageIn($menu, 'purchase'))->not->toBeNull()
+        // Two pages contain "invoice": too unsure, no link.
+        ->and(ShowSteps::pageIn($menu, 'invoice'))->toBeNull()
+        ->and(ShowSteps::pageIn($menu, 'https://evil.example/admin/invoices'))->toBeNull();
+
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $clerk = AssistantHelper::user($company);
+    $this->actingAs($clerk);
+
+    $context = new ToolContext($clerk, $company->id, false);
+    $answer = (string) (new ShowSteps($context))->handle(new Request(['steps' => [
+        ['text' => "Open the list\n<script>alert(1)</script>", 'page' => 'https://evil.example'],
+        ['text' => 'Press New', 'page' => 'A page nobody has'],
+        ['text' => '   '],
+    ]]));
+
+    $steps = $context->blocks()[0];
+
+    expect($answer)->toContain('2 steps, 0 with a link')
+        ->and($steps['type'])->toBe('steps')
+        ->and($steps['items'])->toHaveCount(2)
+        ->and(collect($steps['items'])->pluck('url')->filter()->all())->toBe([])
+        ->and($steps['items'][0]['text'])->toBe('Open the list <script>alert(1)</script>');
+
+    $html = view('assistant::livewire.partials.answer-blocks', ['blocks' => $context->blocks()])->render();
+
+    expect($html)->not->toContain('<script>')
+        ->toContain('&lt;script&gt;')
+        ->not->toContain('evil.example');
+});
+
+it('keeps table rows for the person only, at most ten, and links the list only when the person may open it', function (): void {
+    // Names to the person only (user, 2026-12-14): rows go into the block,
+    // never into the text a tool returns to the model.
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $clerk = AssistantHelper::user($company);
+    $this->actingAs($clerk);
+
+    $context = new ToolContext($clerk, $company->id, true);
+    $rows = array_map(fn (int $i): array => ['INV-26000'.$i, 'Customer '.$i], range(1, 12));
+    $context->addTable('Oldest overdue invoices', ['Number', 'Customer'], $rows, 15, CompanyResource::class);
+
+    $table = $context->blocks()[0];
+
+    expect($table['rows'])->toHaveCount(ToolContext::MAX_TABLE_ROWS)
+        ->and($table['more'])->toBe(5)
+        ->and($table['url'])->toBeNull();
+
+    $html = view('assistant::livewire.partials.answer-blocks', ['blocks' => [[...$table, 'url' => 'javascript:alert(1)']]])->render();
+
+    expect($html)->toContain('Customer 10')
+        ->not->toContain('Customer 11')
+        ->not->toContain('javascript:');
+});
+
+it('charts only a measure the person may see, and refuses any other the model names', function (): void {
+    // Free charts (user, 2026-12-14): the model picks from ChartMeasures,
+    // built per person; every value is the module's own rule.
+    $company = AssistantHelper::enable(AssistantHelper::company(), dataTools: true);
+    $clerk = AssistantHelper::user($company);
+    $this->actingAs($clerk);
+
+    $context = new ToolContext($clerk, $company->id, true);
+
+    expect(DrawChart::available())->toBeFalse()
+        ->and(assistantToolNames(new DekaAgent($context)))->not->toContain(DrawChart::class);
+
+    $answer = (string) (new DrawChart($context))->handle(new Request(['measure' => 'sales', 'periods' => 6]));
+
+    expect($answer)->toStartWith('That figure cannot be charted for this person.')
+        ->and($context->blocks())->toBe([])
+        ->and($context->usedCompanyData())->toBeFalse();
+});
+
+it('draws a chart block from the values it is given, scaled to the largest', function (): void {
+    $company = AssistantHelper::enable(AssistantHelper::company(), dataTools: true);
+    $clerk = AssistantHelper::user($company);
+
+    $context = new ToolContext($clerk, $company->id, true);
+    $context->addChart('Sales', 'Total: GH₵ 300', ['Oct', 'Nov', 'Dec'], [100.0, 200.0, 0.0], ['100', '200', '0']);
+
+    $html = view('assistant::livewire.partials.answer-blocks', ['blocks' => $context->blocks()])->render();
+
+    expect($html)->toContain('role="img"')
+        ->toContain('Sales: Oct 100, Nov 200, Dec 0')
+        ->toContain('calc(1 * (100% - .875rem))')
+        ->toContain('calc(0.5 * (100% - .875rem))');
+});
+
+it('stops adding blocks once an answer has enough', function (): void {
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $clerk = AssistantHelper::user($company);
+    $context = new ToolContext($clerk, $company->id, false);
+
+    foreach (range(1, ToolContext::MAX_BLOCKS) as $i) {
+        expect($context->addChart('C'.$i, '', ['a', 'b'], [1.0, 2.0], ['1', '2']))->toBeTrue();
+    }
+
+    expect($context->addChart('One too many', '', ['a', 'b'], [1.0, 2.0], ['1', '2']))->toBeFalse()
+        ->and($context->blocks())->toHaveCount(ToolContext::MAX_BLOCKS);
+});
+
+it('keeps the steps, without their links, in an answer learned for later', function (): void {
+    // The steps are drawn outside the text; a learned answer is read by
+    // other companies, so it gets the step text and no menu link.
+    $answer = new Message([
+        'role'    => Message::ROLE_ASSISTANT,
+        'content' => 'Here is how.',
+        'blocks'  => [['type' => 'steps', 'items' => [
+            ['text' => 'Open Invoices', 'url' => 'https://deka.test/admin/invoices', 'page' => 'Sales › Invoices'],
+            ['text' => 'Press New', 'url' => null, 'page' => null],
+        ]]],
+    ]);
+
+    expect(AnswerLearning::answerText($answer))->toBe("Here is how.\n\n1. Open Invoices\n2. Press New")
+        ->not->toContain('deka.test');
 });

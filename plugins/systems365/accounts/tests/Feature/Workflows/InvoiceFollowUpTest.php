@@ -27,7 +27,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../Helpers/AccountHelper.php';
 
 /**
- * IZ-5 (plan 11, Zoho's Reminders menu): stop automatic reminders for one
+ * IZ-5 (invoice parity plan, Zoho's Reminders menu): stop automatic reminders for one
  * invoice and record when the customer expects to pay. Only someone who
  * may send the invoice a reminder may change either, and every change is
  * written to the invoice's history.

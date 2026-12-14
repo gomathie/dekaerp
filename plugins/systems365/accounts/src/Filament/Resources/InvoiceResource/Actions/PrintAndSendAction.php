@@ -79,12 +79,12 @@ class PrintAndSendAction extends Action
                     RichEditor::make('description')
                         ->label(__('accounts::filament/resources/invoice/actions/print-and-send.modal.form.description'))
                         ->hiddenLabel(),
-                    // IZ-4 (plan 11, Zoho's invoice email): the invoice PDF is a
+                    // IZ-4 (invoice parity plan, Zoho's invoice email): the invoice PDF is a
                     // switch, made when the mail is sent, so it is always the
                     // current one; the upload below is for extra files only.
                     Toggle::make('attach_pdf')
                         ->label(__('accounts::filament/resources/invoice/actions/print-and-send.modal.form.attach-pdf')),
-                    // IZ-D2 (plan 11): what the customer still owes this company,
+                    // IZ-D2 (invoice parity plan): what the customer still owes this company,
                     // built from this invoice's own company, customer and
                     // currency (CustomerStatement), never from the form.
                     Toggle::make('attach_statement')

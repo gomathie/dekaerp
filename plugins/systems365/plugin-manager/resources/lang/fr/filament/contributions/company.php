@@ -17,6 +17,7 @@ return [
         'change'             => 'Modifier les modules',
         'change-description' => 'Cochez les modules que cette entreprise peut utiliser.',
         'saved'              => 'Modules enregistrés',
+        'switch-on'          => 'Désormais disponible : :modules. Chaque module reste désactivé tant qu’il n’est pas activé dans sa propre page Paramètres, en travaillant dans cette entreprise.',
         'on'                 => 'Activés',
         'off'                => 'Désactivés',
         'none'               => 'Aucun',

@@ -7,6 +7,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
+use Systems365\Support\Filament\Contracts\ShowsAttentionList;
 use Systems365\Support\Filament\Contracts\ShowsDashboardBanner;
 
 /**
@@ -46,9 +47,28 @@ class DashboardBannerContributions
                     return '';
                 }
 
-                return view('support::dashboard-banner')->render();
+                return view('support::dashboard-banner', [
+                    'showChips' => ! static::pageListsAttention($scopes),
+                ])->render();
             },
         );
+    }
+
+    /**
+     * U135: a page with its own Needs attention list gets the count sentence
+     * only, not the same items again as chips.
+     *
+     * @param  array<int, string>  $scopes
+     */
+    public static function pageListsAttention(array $scopes): bool
+    {
+        foreach ($scopes as $scope) {
+            if (is_string($scope) && class_exists($scope) && is_subclass_of($scope, ShowsAttentionList::class)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

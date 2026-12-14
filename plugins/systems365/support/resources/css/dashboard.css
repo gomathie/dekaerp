@@ -104,6 +104,13 @@
     --stat-accent: var(--info-500);
 }
 
+/* U122: the brand's info colour is a dark slate (Slate 800), so its 500
+   shade vanished on the dark background. Dark mode takes a light shade of
+   the same colour. */
+.dark .fi-wi-stats-overview-stat.dashboard-stat--info {
+    --stat-accent: var(--info-300);
+}
+
 .fi-wi-stats-overview-stat.dashboard-stat--success {
     --stat-accent: var(--success-500);
 }

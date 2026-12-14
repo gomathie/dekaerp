@@ -5,7 +5,6 @@ namespace Systems365\Sale\Filament\Clusters\Reporting\Pages;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Actions\ExportAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -16,7 +15,6 @@ use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
@@ -41,6 +39,7 @@ use Systems365\Sale\Support\DirectInvoices;
 use Systems365\Support\Filament\Actions\ExportTablePdfAction;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Filament\Concerns\ShowsReportOnDemand;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Sales by product (reports plan R2, "by product"; 2026-11-13): the lines of
@@ -278,14 +277,7 @@ class SalesByProduct extends Page implements HasTable
             ])
             ->defaultGroup('product_name')
             ->filters([
-                Filter::make('period')
-                    ->schema([
-                        DatePicker::make('from')->label(__($lang.'.filters.from')),
-                        DatePicker::make('until')->label(__($lang.'.filters.until')),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('sales_order_lines.date', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('sales_order_lines.date', '<=', $date))),
+                PeriodFilter::make('sales_order_lines.date'),
                 SelectFilter::make('product_id')
                     ->label(__($lang.'.columns.product'))
                     ->relationship('product', 'name')

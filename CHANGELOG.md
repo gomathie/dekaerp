@@ -10,6 +10,24 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.22.0 — 2026-12-14
+
+### Improvements
+
+- **Clearer user and company screens.** Add user no longer picks a role for you, so a new person is never left on the wrong access by mistake. Resend and Revoke invitation show only while an invitation is waiting. After a module with its own switch (such as Logistics) is given to a company, the confirmation says it still has to be switched on in its Settings. Additional currencies can be found by their code ("USD") and show it beside the name.
+- **Calmer dashboards.** On the Overview, the greeting keeps the count of things that need you and the list stays in Needs attention, instead of showing them twice. A company that buys nothing through purchase orders no longer sees an empty Purchases panel. A chart with only one or two sales marks them, so a single sale is not lost on a flat line. The "To invoice" icon is visible in dark mode. Notifications about changes made with nobody signed in name "System" rather than "Someone".
+- **Deka AI shows its figures as cards.** When Deka AI answers with your company's figures (overdue invoices, late deliveries, purchases to receive), they now also appear as small cards with a link to the list.
+- **Deka AI shows steps, lists and charts.** "How do I" answers come as numbered steps with a link to the right page of your menu. Questions about overdue invoices, late deliveries or purchases to receive also list the oldest ones by name, and you can ask for a chart, for example "how did sales go this year" or "money in by week".
+- **Accounting set-up notice.** A company page now says when the company's accounting is not set up, with a button for DEKA staff to set it up.
+- **One way to choose a report's period.** Sales, purchase, logistics and stock reports now all use the same period picker as the accounting reports, with quick choices such as this month, last month and this year.
+- **Stock count differences first.** On a submitted stock count, the lines show what each difference is worth and are listed with the largest first, with a filter for differences only.
+- **Support sign-ins are clear in the Activity log.** When DEKA support signs in as one of your users, the Activity log now says "Support sign-in started" and "Support sign-in ended", with how it ended, and you can filter the log to show only these. Anything changed during that time shows your user and the DEKA support person who made the change, so your employee is never credited with support's work.
+- **Find a product by its barcode through the API.** Apps connected to DEKA (a phone app, a point of sale, a website) can look up a scanned code and get the product, whether the code is on the item or on its box.
+
+### Fixes
+
+- **Report PDFs export without a period chosen.** Sales, purchase and logistics reports could not be exported to PDF when no period was picked; they now export.
+
 # CHANGELOG — v1.21.17 — 2026-12-14
 
 ### Fixes

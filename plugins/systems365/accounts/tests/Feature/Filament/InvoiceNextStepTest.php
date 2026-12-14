@@ -16,7 +16,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
 require_once __DIR__.'/../../Helpers/AccountHelper.php';
 
 /**
- * Plan 11 IZ-2/IZ-3 (user, 2026-12-11, from Zoho Books): the top of a
+ * Invoice parity plan IZ-2/IZ-3 (user, 2026-12-11, from Zoho Books): the top of a
  * customer invoice says where it stands ("Overdue by 3 days", "Due in 5
  * days", "Paid") and what to do next, using the same overdue rule as
  * Send reminder.

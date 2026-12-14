@@ -26,7 +26,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../Helpers/AccountHelper.php';
 
 /**
- * IZ-6 (plan 11, Zoho's "Write off"): a company administrator closes what
+ * IZ-6 (invoice parity plan, Zoho's "Write off"): a company administrator closes what
  * is left on a posted customer invoice against the expense account the
  * company chose once for write-offs (IZ-D3), with a reason. One general-journal entry, reconciled with the invoice; the
  * amount is the invoice's own balance, never a figure from the form.

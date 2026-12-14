@@ -4,13 +4,11 @@ namespace Systems365\Purchase\Filament\Admin\Clusters\Reporting\Pages;
 
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\ExportAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
@@ -27,6 +25,7 @@ use Systems365\Support\Filament\CompanyMembers;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Filament\Concerns\ShowsReportOnDemand;
 use Systems365\Support\Filament\Tables\MonthGroup;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Purchase analysis (reports plan R2, 2026-11-13): confirmed purchase orders
@@ -114,14 +113,7 @@ class PurchaseAnalysis extends Page implements HasTable
                     ->scopeQueryByKeyUsing(fn (Builder $query, ?string $key): Builder => MonthGroup::scope($query, 'ordered_at', $key)),
             ])
             ->filters([
-                Filter::make('period')
-                    ->schema([
-                        DatePicker::make('from')->label(__($lang.'.filters.from')),
-                        DatePicker::make('until')->label(__($lang.'.filters.until')),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('ordered_at', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('ordered_at', '<=', $date))),
+                PeriodFilter::make('ordered_at'),
                 SelectFilter::make('partner_id')
                     ->label(__($lang.'.columns.supplier'))
                     ->relationship('partner', 'name')
