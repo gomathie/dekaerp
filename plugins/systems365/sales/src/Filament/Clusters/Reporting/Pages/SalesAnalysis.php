@@ -2,10 +2,8 @@
 
 namespace Systems365\Sale\Filament\Clusters\Reporting\Pages;
 
-use Systems365\Support\Filament\Tables\PeriodFilter;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\ExportAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
@@ -29,6 +27,7 @@ use Systems365\Support\Filament\CompanyMembers;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Filament\Concerns\ShowsReportOnDemand;
 use Systems365\Support\Filament\Tables\MonthGroup;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Sales analysis (reports plan R2, 2026-11-13): confirmed orders with their

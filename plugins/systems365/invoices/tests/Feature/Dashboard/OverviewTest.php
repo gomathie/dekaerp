@@ -39,7 +39,7 @@ beforeEach(function (): void {
 });
 
 afterEach(function (): void {
-    foreach (['test-section', 'test-ops', 'test-ops-hidden', 'test-acc'] as $key) {
+    foreach (['test-section', 'test-ops', 'test-ops-hidden', 'test-acc', 'test-chips'] as $key) {
         OverviewRegistry::forget($key);
     }
 });

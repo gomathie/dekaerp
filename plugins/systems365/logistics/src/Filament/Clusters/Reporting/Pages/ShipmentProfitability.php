@@ -2,7 +2,6 @@
 
 namespace Systems365\Logistics\Filament\Clusters\Reporting\Pages;
 
-use Systems365\Support\Filament\Tables\PeriodFilter;
 use BackedEnum;
 use Filament\Actions\ExportAction;
 use Filament\Tables\Columns\Summarizers\Sum;
@@ -16,6 +15,7 @@ use Systems365\Logistics\Enums\ExpenseState;
 use Systems365\Logistics\Filament\Exports\ShipmentProfitabilityExporter;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Support\Filament\Actions\ExportTablePdfAction;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Revenue less cost, per shipment (WP-11, D2).

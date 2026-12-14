@@ -2,11 +2,9 @@
 
 namespace Systems365\Logistics\Filament\Clusters\Reporting\Pages;
 
-use Systems365\Support\Filament\Tables\PeriodFilter;
 use BackedEnum;
 use Filament\Actions\ExportAction;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +12,7 @@ use Systems365\Logistics\Enums\ShipmentState;
 use Systems365\Logistics\Filament\Exports\ShipmentRegisterExporter;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Support\Filament\Actions\ExportTablePdfAction;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Every shipment, filtered (WP-11).

@@ -2,11 +2,9 @@
 
 namespace Systems365\Sale\Filament\Clusters\Reporting\Pages;
 
-use Systems365\Support\Filament\Tables\PeriodFilter;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Actions\ExportAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -17,7 +15,6 @@ use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
@@ -42,6 +39,7 @@ use Systems365\Sale\Support\DirectInvoices;
 use Systems365\Support\Filament\Actions\ExportTablePdfAction;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Filament\Concerns\ShowsReportOnDemand;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Sales by product (reports plan R2, "by product"; 2026-11-13): the lines of

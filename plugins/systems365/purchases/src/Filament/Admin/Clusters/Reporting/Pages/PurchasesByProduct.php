@@ -2,16 +2,13 @@
 
 namespace Systems365\Purchase\Filament\Admin\Clusters\Reporting\Pages;
 
-use Systems365\Support\Filament\Tables\PeriodFilter;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\ExportAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
@@ -26,6 +23,7 @@ use Systems365\Purchase\Support\PurchasesAccess;
 use Systems365\Support\Filament\Actions\ExportTablePdfAction;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Filament\Concerns\ShowsReportOnDemand;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Purchases by product (reports plan R2, "by product"; 2026-11-13): lines of

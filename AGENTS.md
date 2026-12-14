@@ -1538,6 +1538,19 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Staff menu and report periods, 2026-12-14 (owner; U126, U112, U140;
+  `docs/change-log.md`): staff keep every module in the menu (the Super
+  Admin bypass in `SalesAccess`/`PurchasesAccess` stays), and a module the
+  current company lacks is tagged "Not in plan" only through
+  `PluginEntitlement::missingForStaff()`; a label, never a grant or refusal.
+  Table reports choose their period only through
+  `Support\Filament\Tables\PeriodFilter`; do not add a from/until pair or a
+  period button to a report again. "Switch to commercial" shows only on a
+  test company; `CompanyAccountType` keeps refusing a commercial one. Tests:
+  plugin-manager `PluginAccessTest` "tags a menu module ...", inventories
+  `StockReportsTest` "takes the stock value period ...", platform-billing
+  `AdministrationScreensTest`.
+
 • Customer price lists, 2026-12-13 (plan 11 PL-1/PL-2, UF-010; unreleased,
   monthly release): `Product\Services\PriceResolver` is the only code that
   decides a sales line's starting price (typed, else the customer's list

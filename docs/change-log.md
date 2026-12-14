@@ -1,5 +1,50 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-14, Owner's UX decisions built (U112, U126, U140, unreleased)
+
+**Why:** the owner decided the three open UX questions on 2026-12-14
+("build the decided UX fixes"). U114 (Zoho receipts) waits for ZS-6/ZS-7.
+
+**How:**
+- U140: platform-billing `BillingCompanyContributions` shows "Switch to
+  commercial" only on a test company. The old why-comment kept it visible so
+  the service refusal stayed reachable; Filament refuses a hidden action and
+  `CompanyAccountType` still refuses a commercial company (AccountTypeTest), so
+  nothing depends on the button. Add trial days is unchanged (not decided).
+  `AdministrationScreensTest` inverted: asserts the action is hidden.
+- U126: cause found. `SalesAccess` and `PurchasesAccess` let a Super Admin
+  skip the module grant, so those menus show in every company. Not changed
+  (the bypass is how staff support a client). Instead the module sidebar
+  (`resources/views/vendor/filament-panels/livewire/topbar.blade.php`) tags a
+  module "Not in plan" when `PluginEntitlement::missingForStaff()` says so:
+  installation staff (`CompanyContext::canSwitchCompanies()`), exactly one
+  active company, plugin not exempt and not granted. `NavigationGroup::plugin()`
+  names each module's plugin (support stays free of plugin-manager). A label
+  only: grants and refuses nothing. Lang `admin.navigation-not-in-plan`, 7
+  locales.
+- U112: new `Support\Filament\Tables\PeriodFilter` wraps the accounting
+  reports' range picker (malzariey DateRangeFilter, its translated quick
+  choices) as a table filter. Sales analysis and by product, purchase
+  analysis and by product, the five logistics reports and Stock value use it;
+  logistics' own `DateRange` helper is deleted. Stock value reads it through
+  `PeriodFilter::range()` (its dates sit in the sums); with none chosen it is
+  still this month so far. Its period is no longer kept in the URL. Indicator
+  "Period: 1 Nov 2026 to 30 Nov 2026" is what the PDF prints. Slow movers
+  keeps its 30/60/90-day choice (a different question, not a date range).
+
+**Benefit:** a paying company no longer shows a switch that reads as "not yet
+commercial"; staff see which modules a client lacks; every report picks a
+period the same way.
+
+**Trade-off / risk:** the old from/until filter keys of the changed reports no
+longer exist, so a saved table state with them is ignored. Logistics filters
+"created" and "delivered" are now labelled "Period" (the report says which
+date it counts).
+
+**Verification actually run:** see below.
+
+**Rollback:** revert the files named above; no migration.
+
 ## 2026-12-14, Open UX findings worked through (U117-U143, unreleased)
 
 **Why:** user, 2026-12-14: "work through the open UX findings". The small
@@ -43,7 +88,7 @@ and the big count differences first.
 **Trade-off / risk:** U133 hides the panel for a company with purchase
 orders only before the previous period; U135 relies on pages opting in.
 
-**Verification actually run:** see below.
+**Verification actually run:** database `aureuserp_testing_cr10w`, one container: security InvitationLifecycleTest, CompanyUserQuickAddTest, CompanyCurrenciesFormTest; plugin-manager CompanyModulesTest; chatter SystemCauserNotificationTest, DeletedFollowerTest; support SparsePointRadiusTest; purchases PurchaseDashboardTest; invoices OverviewTest; inventories StockCountTest; attendances DashboardBannerTest; sales SalesDashboardTest: 158 passed, 2 failed (735 assertions). Both failures were the new U135 test leaving its `test-chips` section in the static OverviewRegistry, which two later group tests then saw; it is now forgotten in the file's afterEach. OverviewTest is re-run with the next entry's files. `php -l` on every changed PHP file; Pint.
 
 **Rollback:** revert the files; no schema change.
 

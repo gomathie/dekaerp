@@ -72,13 +72,13 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Dashboard => null,
             // Contacts under its own heading (user, 2026-11-11), where a CRM
             // module will join it (docs/planned/08-crm-plan.md).
-            self::Contact                                                                           => 'contacts-crm',
-            self::Sale, self::Purchase, self::Invoice, self::Expenditure                            => 'sales-purchases',
-            self::Accounting                                                                        => 'finance',
+            self::Contact                                                                                        => 'contacts-crm',
+            self::Sale, self::Purchase, self::Invoice, self::Expenditure                                         => 'sales-purchases',
+            self::Accounting                                                                                     => 'finance',
             self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Fleet, self::Barcode => 'operations',
-            self::Project                                                                           => 'projects',
-            self::Employee, self::TimeOff, self::Attendance, self::Recruitment                      => 'human-resources',
-            self::Plugin, self::Setting, self::Help                                                 => 'administration',
+            self::Project                                                                                        => 'projects',
+            self::Employee, self::TimeOff, self::Attendance, self::Recruitment                                   => 'human-resources',
+            self::Plugin, self::Setting, self::Help                                                              => 'administration',
         };
     }
 

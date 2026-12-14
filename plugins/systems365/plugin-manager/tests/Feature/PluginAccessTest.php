@@ -4,8 +4,8 @@ use Illuminate\Support\Facades\DB;
 use Systems365\PluginManager\Services\CompanyPluginProvisioner;
 use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\PluginManager\Support\PluginEntitlement;
-use Systems365\Support\Services\CompanyContext;
 use Systems365\Support\Models\Company;
+use Systems365\Support\Services\CompanyContext;
 
 require_once __DIR__.'/../../../support/tests/Helpers/TestBootstrapHelper.php';
 require_once __DIR__.'/../../../support/tests/Helpers/CompanyHelper.php';
