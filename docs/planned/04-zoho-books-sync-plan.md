@@ -133,7 +133,13 @@ the same page, for migration only:
   zoho.com/books/api/v4/introduction and the help article "What is the per
   day API calls limit?" (zoho.com/us/books/kb/automation/per-day-api-limit.html).
   The sender's daily-limit pause (ZS-5) already handles a 429.
-- ZS-Q2: whether HiTrace wants quotations sent too.
+- ZS-Q2: whether HiTrace wants quotations sent too. *Answered 2026-12-14
+  (owner): yes.* Confirmed (sent) quotations go to Zoho as estimates,
+  through the same outbox; a new step after ZS-6, each send counts
+  against Zoho's daily limit. *When (owner, 2026-12-14):* once it is sent
+  to the customer (emailed or marked sent); drafts never go. Later changes
+  update the estimate; a cancelled quotation is voided in Zoho (the
+  invoice pattern, ZS-D3/D4).
 
 ## 9. Handoff log
 

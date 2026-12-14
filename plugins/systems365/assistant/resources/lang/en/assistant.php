@@ -52,6 +52,36 @@ return [
         'to-receive'      => 'Purchase orders to receive',
     ],
 
+    'tables' => [
+        'overdue'   => 'Oldest overdue invoices',
+        'number'    => 'Number',
+        'customer'  => 'Customer',
+        'due'       => 'Due',
+        'days-late' => 'Days late',
+        'owed'      => 'Still owed',
+        'reference' => 'Reference',
+        'contact'   => 'Contact',
+        'scheduled' => 'Scheduled',
+        'supplier'  => 'Supplier',
+        'ordered'   => 'Ordered',
+    ],
+
+    'charts' => [
+        'sales'           => 'Sales',
+        'purchases'       => 'Purchases',
+        'money-in'        => 'Money in',
+        'money-out'       => 'Money out',
+        'deliveries-done' => 'Deliveries done',
+        'receipts-done'   => 'Receipts done',
+        'total'           => 'Total: :amount',
+    ],
+
+    'blocks' => [
+        'open'      => 'Open',
+        'open-list' => 'Open the list',
+        'more'      => '{1} :count more not shown|[2,*] :count more not shown',
+    ],
+
     'figures' => [
         'overdue' => 'Overdue invoices',
         'owed'    => 'Still owed',

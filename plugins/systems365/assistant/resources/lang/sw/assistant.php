@@ -52,6 +52,36 @@ return [
         'to-receive'      => 'Maagizo ya ununuzi yanayosubiri bidhaa',
     ],
 
+    'tables' => [
+        'overdue'   => 'Ankara za zamani zaidi zilizochelewa',
+        'number'    => 'Namba',
+        'customer'  => 'Mteja',
+        'due'       => 'Tarehe ya mwisho',
+        'days-late' => 'Siku za kuchelewa',
+        'owed'      => 'Kinachodaiwa',
+        'reference' => 'Kumbukumbu',
+        'contact'   => 'Mwasiliani',
+        'scheduled' => 'Iliyopangwa',
+        'supplier'  => 'Msambazaji',
+        'ordered'   => 'Iliagizwa',
+    ],
+
+    'charts' => [
+        'sales'           => 'Mauzo',
+        'purchases'       => 'Manunuzi',
+        'money-in'        => 'Pesa zilizoingia',
+        'money-out'       => 'Pesa zilizotoka',
+        'deliveries-done' => 'Uwasilishaji uliokamilika',
+        'receipts-done'   => 'Mapokezi yaliyokamilika',
+        'total'           => 'Jumla: :amount',
+    ],
+
+    'blocks' => [
+        'open'      => 'Fungua',
+        'open-list' => 'Fungua orodha',
+        'more'      => '{1} :count zaidi haijaonyeshwa|[2,*] :count zaidi hazijaonyeshwa',
+    ],
+
     'figures' => [
         'overdue' => 'Ankara zilizochelewa',
         'owed'    => 'Kiasi kinachodaiwa',

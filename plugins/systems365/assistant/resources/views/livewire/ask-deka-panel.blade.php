@@ -84,10 +84,16 @@
                                 }) }}</p>
                             @endif
 
+                            @php
+                                $blocks = (array) ($message->blocks ?? []);
+                                $figures = collect($blocks)->firstWhere('type', 'figures')['items'] ?? [];
+                                $otherBlocks = array_values(array_filter($blocks, fn ($block): bool => ($block['type'] ?? null) !== 'figures'));
+                            @endphp
+
                             {{-- Figure cards: counted by our own tools (ToolContext::addFigure), never written by the model. --}}
-                            @if (filled($message->figures))
+                            @if (filled($figures))
                                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .5rem; margin-bottom: .5rem;">
-                                    @foreach ($message->figures as $figure)
+                                    @foreach ($figures as $figure)
                                         <div style="border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: .5rem; padding: .5rem .625rem;">
                                             <div style="font-size: .75rem; color: rgb(var(--gray-500));">{{ $figure['label'] ?? '' }}</div>
                                             <div style="font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums;">{{ $figure['value'] ?? '' }}</div>
@@ -101,6 +107,10 @@
 
                             @if (! $guideOnly || filled($message->content))
                                 {{ AnswerRenderer::toHtml($message->content) }}
+                            @endif
+
+                            @if ($otherBlocks !== [])
+                                @include('assistant::livewire.partials.answer-blocks', ['blocks' => $otherBlocks])
                             @endif
 
                             @if (filled($message->sources))

@@ -157,7 +157,7 @@ GHS + USD, all 19 modules; users #5 (administrator) and #6 (accountant),
 |---|---|
 | Super Admin sign-in | PASS (11.4 s) |
 | Create company: country, currency, admin password, Test type, modules | PASS, ~13 actions, saved in 9.7 s. Country did not change the preset USD (U21) |
-| Plan on the form | BLOCKED: no plans exist in production; Test type hides the plan anyway |
+| Plan on the form | BLOCKED: no plans exist in production; Test type hides the plan anyway. *Superseded 2026-12-03: four plans exist; the 2026-12-10 dry run used Growth* |
 | Setup status on the list (CR-7) | PASS: "Active" (admin can sign in) |
 | Administrator first sign-in, forced password change | PASS (13.5 s); no explanation shown (U26, U27) |
 | Users list isolation | PASS: administrator sees only their company's users |
@@ -173,9 +173,23 @@ GHS + USD, all 19 modules; users #5 (administrator) and #6 (accountant),
 | Invoice currency follows the company list (CR-6) | PASS: new invoice defaults to GHS, offers GHS and USD only (ZMW excluded) |
 | Accounting setup with the Ghana template (A4, v1.11.0) | PASS: GRA/SSNIT/Tier 2/WHT accounts, VAT 20 % sale and purchase, exempt 0 % pair, 16 tax distribution lines copied |
 
-**Open from the run:** (1) user decision: give Admin2 the template
+**Open from the run:** (1) ~~user decision: give Admin2 the template
 permissions (Roles screen) or choose another business role for new
-administrators; (2) activate EUR, ZAR, CDF; (3) create real plans; (4) U21-U30
+administrators~~ *closed 2026-12-14 (owner: "give Admin2 the template
+permissions"):* already built on 2026-11-14 (`erp:sync-permissions` calls
+`RoleTemplateProvisioner::coverBusinessRole()` on every deploy). Read-only
+production check 2026-12-14: the business role (id 2, now named "Business
+Administrator") holds all 1,357 permissions of the eight templates, none
+missing; (2) ~~activate EUR, ZAR, CDF~~ *closed 2026-12-14 (owner:
+"activate EUR, ZAR and CDF"):* ZAR and CDF were already active (since
+2026-11-14); EUR (id 125) switched on in production the same day, one row,
+`active` only. No currency observer exists; it now appears in pickers and
+in the daily rate sync; (3) ~~create real plans~~ *closed 2026-12-14
+(read-only production check):* four active plans exist since 2026-12-03 -
+Starter (3 seats, USD 12/month, 120/year), Growth (10 seats, 29/290),
+Business (25 seats, 59/590), Enterprise (no seat limit, 129/1,290) - plus
+the inactive "Starter (draft)" from the CR-3 run. Prices are in USD only, which is intended for now (owner, 2026-12-14:
+"USD only is fine for now"); (4) U21-U30
 in `docs/ux-findings.md`. The test company is left active for the user to
 look at; as a Test account it turns read-only by itself when its 14 days end
 (2026-11-28). Its two users can then be archived from Users and logins.
@@ -302,6 +316,9 @@ depend on platform-billing. Details: `docs/change-log.md` 2026-11-13.
   assign plans within a partner price list; sees commercial status only, if the branch feature can work we may leave it that way for now. That way the multicompany admin can be termed as a reseller to reduce the work load at this moment.
   never the client's accounting, HR or payroll records.
 - Largest package; needs its own design document first.
+- *Decided 2026-12-14 (owner): later.* Until a real partner signs, a
+  Multi-Company Admin acts as the reseller (assigned companies only). CR-8 is
+  designed when a partner signs, not before.
 
 ### CR-10 — Finish the SaaS administration plan (P0 defects, P1 rest)
 
@@ -454,6 +471,8 @@ otherwise); a field-by-field diff for every model (only logged attributes).
 - Demo script: the brief's ten steps, on real features only, with a scorecard
   of measured KPIs (time to provision, steps, first-login time).
 - **Demo date: 2026-12-17** (user, 2026-12-03).
+- **Demo date (owner, 2026-12-14): 17 December 2026.** Deliverables 1-7
+  are finished before it, and the two records that disagree are re-checked.
 - **Script, scorecard and deliverables status: `docs/investor-demo.md`** (drafted 2026-12-05). Next: the timed dry run on production (by 2026-12-12), then deliverables 1-7.
   *Dry run done 2026-12-10* (v1.20.1, company #10, all ten steps passed, no
   Sentry errors, cleaned up the same night; results and presenter notes in

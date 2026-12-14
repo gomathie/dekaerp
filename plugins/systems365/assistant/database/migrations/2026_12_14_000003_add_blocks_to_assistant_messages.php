@@ -8,18 +8,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Figure cards our own tools counted for an answer (overdue invoices,
-        // late transfers, purchases to receive), shown above the text. Null on
-        // every earlier answer: no cards.
+        // What our own tools built for an answer, shown above the text:
+        // figure cards, steps linked to the person's own menu, tables and
+        // charts (ToolContext::blocks()). Never written by the model. Null
+        // on every earlier answer: nothing is drawn.
         Schema::table('assistant_messages', function (Blueprint $table) {
-            $table->json('figures')->nullable();
+            $table->json('blocks')->nullable();
         });
     }
 
     public function down(): void
     {
         Schema::table('assistant_messages', function (Blueprint $table) {
-            $table->dropColumn('figures');
+            $table->dropColumn('blocks');
         });
     }
 };

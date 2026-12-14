@@ -1,6 +1,71 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-14, Deka AI blocks: steps, tables and charts (unreleased, monthly release)
+
+**Why:** owner, 2026-12-14: "build the AI blocks: steps, table and chart",
+after the figure cards below. Decisions the same day: tables show customer
+and supplier names to the person only (never to the AI provider); charts are
+"free charts from any question" (owner chose this over "same as the
+Overview"), read here as: the model chooses what to chart from a closed list
+of measures, our code computes every value.
+
+**How:**
+- Storage: the unreleased `figures` column became `assistant_messages.blocks`
+  (json; migration renamed to `2026_12_14_000003_add_blocks_to_assistant_messages`,
+  `hasMigrations` updated). `ToolContext::blocks()` = figure cards first,
+  then steps, tables and charts; at most `MAX_BLOCKS` (4) per answer.
+- Steps: new tool `ShowSteps` (offered with the guide tools, not to
+  `PrepareSavedAnswer`). The model writes the text (escaped, one line, 200
+  characters, 2 to 8 steps) and may name a page; `ShowSteps::pageIn()` looks
+  it up in `FindPage::menu()` (the person's own navigation) and links only an
+  exact label or the single containing match. Instructions now ask for
+  show_steps instead of a written list.
+- Tables: OverdueInvoices (oldest 10: number, customer, due, days late,
+  still owed), LateTransfers (reference, contact, scheduled) and
+  PurchasesToReceive (number, supplier, ordered) add a table through
+  `ToolContext::addTable()`. The text returned to the model is unchanged
+  (counts only).
+- Charts: new tool `DrawChart` (figure tools only: company consent AQ4) and
+  `Assistant\Support\ChartMeasures`. Measures, each the module's own rule
+  through a new public entry point and the same visibility as its screen:
+  sales (`SaleHeadlineWidget::revenueOver()`, `canView()`), purchases
+  (`PurchaseHeadlineWidget::spendOver()`), money in / money out incl.
+  expenses (`OverviewCashFlowChart::moneyOver()`, `Invoices::canAccess()`),
+  deliveries and receipts done (`Inventory\Filament\OverviewCard::doneBetween()`,
+  which the Operations chart now also uses). 2 to 12 months or weeks. The
+  schema's measure list is built per person and re-checked in `handle()`.
+- Panel: `partials/answer-blocks.blade.php`, all text escaped, links drawn
+  only when they point into this application, chart as server-drawn bars
+  (no script) with a text label for screen readers.
+- `AnswerLearning::answerText()` adds the steps (numbered, no links) to a
+  learned draft; answers with tables or charts were already never learned
+  (they mark company data).
+
+**Benefit:** "how do I" answers become clickable steps into the person's own
+menu; figure answers show which invoices, transfers and orders, and trends
+draw as a chart, all from DEKA's own numbers.
+
+**Trade-off / risk:** customer and supplier names are now shown in the
+panel (to someone who may already open that list). A new chart measure must
+reuse an existing rule; ChartMeasures computes nothing itself.
+
+**Verification actually run:** 2026-12-14, database
+`aureuserp_testing_aiblocks`: assistant Feature suite (AccessTest,
+AskingTest, AnswersWithoutAiTest, ToolsTest with the 6 new block tests) plus
+support `Plugins/MigrationRegistrationTest`: 51 passed, 202 assertions,
+912.79s. `php -l` on every changed PHP and locale file (7 locales): clean.
+Pint on the changed files (one spacing fix in inventories `OverviewCard`).
+Not run: the sales, purchases, invoices and inventories dashboard suites
+against the new public entry points (`revenueOver`, `spendOver`,
+`moneyOver`, `doneBetween`; the Operations chart now calls `doneBetween`),
+and no browser check of the panel.
+
+**Rollback:** revert the files; the migration's down() drops the column.
+
 ## 2026-12-14, Deka AI figure cards (unreleased, monthly release)
+
+*Storage superseded the same day by the blocks entry above (`figures` column
+renamed `blocks` before release).*
 
 **Why:** owner asked what DEKA can learn from OpenUI (thesysdev/openui, MIT,
 "generative UI"). OpenUI lets the model choose components from a closed

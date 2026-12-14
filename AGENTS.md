@@ -1551,11 +1551,20 @@ log named):
   button runs only `AccountingSetupService::setUp()`, for installation staff
   of that company (`CompanyCurrencyContributions::maySetUpAccounting()`).
   Deka AI figure cards come only from tools (`ToolContext::addFigure()`),
-  never from model text. Tests:
+  never from model text. *Widened the same day (owner: "build the AI
+  blocks"):* steps, tables and charts too (`ToolContext::blocks()`, stored
+  in `assistant_messages.blocks`). A step links only to a page of the
+  person's own menu (`ShowSteps::pageIn()`); table rows with names go to the
+  panel only, never into a tool's text for the model; a chart only measures
+  in `ChartMeasures`, each a module's existing rule with that screen's
+  visibility, re-checked in `DrawChart::handle()`. Do not let the model pass
+  a URL, a query, a column or a label, and do not compute a figure in
+  ChartMeasures. Tests:
   plugin-manager `PluginAccessTest` "tags a menu module ...", inventories
   `StockReportsTest` "takes the stock value period ...", platform-billing
   `AdministrationScreensTest`, accounts `Workflows/AccountingSetupNoticeTest`,
-  assistant `ToolsTest` "keeps a figure card ...".
+  assistant `ToolsTest` "keeps a figure card ...", "links a step only ...",
+  "keeps table rows for the person only ...", "charts only a measure ...".
 
 • Customer price lists, 2026-12-13 (plan 11 PL-1/PL-2, UF-010; unreleased,
   monthly release): `Product\Services\PriceResolver` is the only code that

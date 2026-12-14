@@ -52,6 +52,36 @@ return [
         'to-receive'      => 'Commandes d\'achat à recevoir',
     ],
 
+    'tables' => [
+        'overdue'   => 'Factures en retard les plus anciennes',
+        'number'    => 'Numéro',
+        'customer'  => 'Client',
+        'due'       => 'Échéance',
+        'days-late' => 'Jours de retard',
+        'owed'      => 'Reste dû',
+        'reference' => 'Référence',
+        'contact'   => 'Contact',
+        'scheduled' => 'Prévu',
+        'supplier'  => 'Fournisseur',
+        'ordered'   => 'Commandé',
+    ],
+
+    'charts' => [
+        'sales'           => 'Ventes',
+        'purchases'       => 'Achats',
+        'money-in'        => 'Encaissements',
+        'money-out'       => 'Décaissements',
+        'deliveries-done' => 'Livraisons effectuées',
+        'receipts-done'   => 'Réceptions effectuées',
+        'total'           => 'Total : :amount',
+    ],
+
+    'blocks' => [
+        'open'      => 'Ouvrir',
+        'open-list' => 'Ouvrir la liste',
+        'more'      => '{1} :count de plus non affiché|[2,*] :count de plus non affichés',
+    ],
+
     'figures' => [
         'overdue' => 'Factures en retard',
         'owed'    => 'Reste dû',

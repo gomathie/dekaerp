@@ -45,6 +45,17 @@ class SaleHeadlineWidget extends StatsOverviewWidget
         return SalesDashboard::canAccess();
     }
 
+    /**
+     * Invoiced revenue between two dates in the company currency, outside a
+     * dashboard: the rule behind the Revenue figure and the six-month chart,
+     * with no page filters. Deka AI's charts read it (ChartMeasures), so
+     * they never keep a revenue rule of their own.
+     */
+    public static function revenueOver(Carbon $start, Carbon $end): float
+    {
+        return (new static)->revenueBetween($start, $end);
+    }
+
     public function getHeading(): ?string
     {
         return __('invoices::filament/pages/overview.headline.sales');

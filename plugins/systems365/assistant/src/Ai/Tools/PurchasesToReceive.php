@@ -45,10 +45,35 @@ class PurchasesToReceive implements Tool
 
         $this->context->markCompanyData();
 
-        $count = PurchaseOrder::query()->awaitingGoods()->count();
+        $awaiting = PurchaseOrder::query()->awaitingGoods();
+        $count = (clone $awaiting)->count();
 
         $this->context->addResourceSource(__('assistant::assistant.sources.to-receive'), PurchaseOrderResource::class, ['activeTableView' => 'to-receive']);
         $this->context->addFigure(__('assistant::assistant.sources.to-receive'), (string) $count, PurchaseOrderResource::class, ['activeTableView' => 'to-receive']);
+
+        // Supplier names to the person only (user, 2026-12-14); the model
+        // gets the count.
+        if ($count > 0) {
+            $this->context->addTable(
+                __('assistant::assistant.sources.to-receive'),
+                [__('assistant::assistant.tables.number'), __('assistant::assistant.tables.supplier'), __('assistant::assistant.tables.ordered')],
+                $awaiting
+                    ->with('partner:id,name')
+                    ->orderBy('ordered_at')
+                    ->orderBy('id')
+                    ->limit(ToolContext::MAX_TABLE_ROWS)
+                    ->get()
+                    ->map(fn (PurchaseOrder $order): array => [
+                        (string) $order->name,
+                        (string) ($order->partner?->name ?? ''),
+                        (string) $order->ordered_at?->translatedFormat('j M Y'),
+                    ])
+                    ->all(),
+                $count,
+                PurchaseOrderResource::class,
+                ['activeTableView' => 'to-receive'],
+            );
+        }
 
         return 'Purchase orders waiting for goods: '.$count."\nAs of: ".now()->toDateString();
     }

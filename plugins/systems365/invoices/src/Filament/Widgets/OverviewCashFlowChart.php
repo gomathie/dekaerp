@@ -161,6 +161,16 @@ class OverviewCashFlowChart extends RevenueOverTimeWidget
     /**
      * @return list<float>
      */
+    /**
+     * Money in or out between two dates in the company currency, outside a
+     * dashboard: the chart's own rule (money out includes posted expenses),
+     * with no page filters. Deka AI's charts read it (ChartMeasures).
+     */
+    public static function moneyOver(PaymentType $type, Carbon $start, Carbon $end): float
+    {
+        return round(array_sum((new static)->readDailyPayments($type, $start, $end)), 2);
+    }
+
     protected function readDailyPayments(PaymentType $type, Carbon $start, Carbon $end): array
     {
         $filters = $this->dashboardFilters();

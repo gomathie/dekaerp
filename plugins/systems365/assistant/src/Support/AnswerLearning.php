@@ -29,6 +29,24 @@ use Systems365\Support\Services\GuideLibrary;
  */
 class AnswerLearning
 {
+    /**
+     * The answer as text: what the model wrote, then the steps it showed
+     * (ShowSteps), numbered and without their links. The steps are drawn
+     * outside the text, and a link points into one person's menu, which
+     * means nothing to the company that later reads the saved answer.
+     */
+    public static function answerText(Message $answer): string
+    {
+        $steps = collect((array) $answer->blocks)
+            ->where('type', 'steps')
+            ->flatMap(fn (array $block): array => (array) ($block['items'] ?? []))
+            ->values()
+            ->map(fn (array $step, int $index): string => ($index + 1).'. '.trim((string) ($step['text'] ?? '')))
+            ->implode("\n");
+
+        return trim(trim((string) $answer->content)."\n\n".$steps);
+    }
+
     public static function learnFrom(Message $answer, User $user): ?SavedAnswer
     {
         if ($answer->role !== Message::ROLE_ASSISTANT
@@ -36,7 +54,7 @@ class AnswerLearning
             || $answer->provider === Message::PROVIDER_GUIDE
             || filled($answer->error_code)
             || $answer->used_company_data !== false
-            || blank($answer->content)) {
+            || blank(static::answerText($answer))) {
             return null;
         }
 
@@ -59,7 +77,7 @@ class AnswerLearning
         $draft = new SavedAnswer;
         $draft->fill([
             'question'  => mb_substr(trim((string) $earlier->first()->content), 0, 300),
-            'answer'    => mb_substr(trim((string) $answer->content), 0, 4000),
+            'answer'    => mb_substr(static::answerText($answer), 0, 4000),
             'locale'    => app()->getLocale(),
             'audience'  => static::audienceFor((array) $answer->sources, $user)->value,
             'is_active' => false,

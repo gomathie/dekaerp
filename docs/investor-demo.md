@@ -60,6 +60,11 @@ later fills the last column.
 
 ### Dry run, 2026-12-10 (v1.20.1, production, Claude driving)
 
+*Demo company (owner, 2026-12-14): use #10 for the 17 December demo.*
+Read-only production check the same day: commercial, active Growth
+subscription, next billing run 2027-01-09, 3 members; it stays writable
+through the demo.
+
 Company #10 "DEKA Demo Ghana (dry run)", Ghana, Growth. All ten steps passed;
 no new Sentry errors. Cleaned up the same night: subscription set to cancel at
 period end (9 Jan 2027, nothing invoiced), both users archived. Email was
