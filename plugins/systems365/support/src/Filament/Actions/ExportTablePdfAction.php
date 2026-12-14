@@ -188,6 +188,14 @@ class ExportTablePdfAction extends Action
         $state = $filter->getState();
         $parts = [];
 
+        // A filter with nothing set describes nothing. Checked before
+        // getSchemaComponents(): the date-range package's version reads a
+        // `$schema` property Filament 5 removed, so a report exported with no
+        // period chosen (PeriodFilter) failed with "Undefined property".
+        if (blank(array_filter((array) $state, fn (mixed $value): bool => filled($value) && $value !== false))) {
+            return null;
+        }
+
         foreach ($filter->getSchemaComponents() as $component) {
             if (! $component instanceof Field) {
                 continue;

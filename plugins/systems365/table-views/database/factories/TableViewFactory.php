@@ -1,6 +1,6 @@
 <?php
 
-namespace Systems365\TableView\Database\Factories;
+namespace Systems365\TableViews\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Systems365\Security\Models\User;

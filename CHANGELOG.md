@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.22.0 — 2026-12-14
+
 ### Improvements
 
 - **Clearer user and company screens.** Add user no longer picks a role for you, so a new person is never left on the wrong access by mistake. Resend and Revoke invitation show only while an invitation is waiting. After a module with its own switch (such as Logistics) is given to a company, the confirmation says it still has to be switched on in its Settings. Additional currencies can be found by their code ("USD") and show it beside the name.
@@ -19,6 +21,11 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - **Accounting set-up notice.** A company page now says when the company's accounting is not set up, with a button for DEKA staff to set it up.
 - **One way to choose a report's period.** Sales, purchase, logistics and stock reports now all use the same period picker as the accounting reports, with quick choices such as this month, last month and this year.
 - **Stock count differences first.** On a submitted stock count, the lines show what each difference is worth and are listed with the largest first, with a filter for differences only.
+- **Support sign-ins are clear in the Activity log.** When DEKA support signs in as one of your users, the Activity log now says "Support sign-in started" and "Support sign-in ended", with how it ended, and you can filter the log to show only these.
+
+### Fixes
+
+- **Report PDFs export without a period chosen.** Sales, purchase and logistics reports could not be exported to PDF when no period was picked; they now export.
 
 # CHANGELOG — v1.21.17 — 2026-12-14
 

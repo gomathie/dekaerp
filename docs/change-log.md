@@ -1,5 +1,72 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-14, Activity log: support sign-ins in words (v1.22.0)
+
+**Why:** owner, 2026-12-14: "yes translate the impersonation labels", for
+the 17 December investor demo (company #10). `SecurityAuditLogger` writes
+`security.impersonation_started` / `_ended` rows to `chatter_messages`, and
+the Activity log showed them as a headline of the raw event ("Security
+Impersonation Started") with an empty summary.
+
+**How:** security `activity-log` lang (7 locales): `events.security-impersonation_started`,
+`events.security-impersonation_ended`, `events.impersonation` (filter
+option) and `impersonation-endings.*` (ended, expired, invalid, logout).
+`ActivityLog::changesSummary()` shows only how a session ended; for a start
+it shows nothing. The reason the administrator typed is never shown: it is
+DEKA's internal note, and a Company Admin of that company can read this
+log (shared activity-logging skill rule: no typed values in the log). The
+action filter gains "Support sign-ins" (`event like %impersonation%`).
+
+**Benefit:** a company sees plainly when support entered as one of its
+users and how the session ended.
+
+**Trade-off / risk:** the reason stays only in the application log
+(`Log::notice`) and the row's stored properties, not on screen.
+
+**Verification actually run:** security `Authorization/ActivityLogTest`
+on `aureuserp_testing_actlog`: 10 passed (21 assertions), 276.00s.
+
+**Rollback:** remove the lang keys and the two early returns.
+
+## 2026-12-14, v1.22.0 early release; report PDF export with no period
+
+**Why:** owner, 2026-12-14: "lets do the early release now since one ai key
+has been added" (DeepSeek key set in Laravel Cloud), scope "Everything
+collected (v1.22.0)". The UX test run (database `aureuserp_testing_cr10w`)
+showed 15 failures "Undefined property DateRangeFilter::$schema" in sales,
+purchases and logistics report PDF tests: `ExportTablePdfAction::describeFilter()`
+called the date-range package's `getSchemaComponents()`, which reads a
+`$schema` property Filament 5 removed, whenever the period filter
+(`PeriodFilter`) was left empty.
+
+**How:** `describeFilter()` returns null for a filter whose state holds
+nothing filled before it asks for the schema components (why comment at the
+code). A filter with a value is described as before.
+
+**Benefit:** a report exported with no period chosen produces its PDF
+instead of a 500.
+
+**Trade-off / risk:** an empty filter is no longer listed in the PDF's
+filter line, which is what it showed before the period picker anyway.
+
+**Verification actually run:** see the release handoff in this entry's
+follow-up lines (reruns on `aureuserp_testing_cr10w` and
+`aureuserp_testing_aiblocks`).
+
+**Rollback:** remove the early return; reports then fail to export again
+when no period is chosen.
+
+**Release:** app 1.22.0; plugins bumped one minor each: accounting 1.22.0,
+accounts 1.33.0, assistant 1.2.0, chatter 1.12.0, inventories 1.29.0,
+invoices 1.29.0, logistics 1.13.0, platform-billing 1.6.0, plugin-manager
+1.14.0, products 1.11.0, purchases 1.33.0, sales 1.32.0, security 1.22.0,
+support 1.31.0, table-views 1.9.1 (fix only: its two factories declared
+`Systems365\TableView\Database\Factories` while the plugin's PSR-4 map is
+`Systems365\TableViews\...`, so Composer skipped them on every build
+with "does not comply with psr-4"; renamed to the mapped namespace, nothing
+referenced the old name). Every entry below marked "unreleased" up to v1.21.17 ships
+in it, including price lists PL-1/PL-2 (schema and resolver only, no screen).
+
 ## 2026-12-14, Deka AI blocks: steps, tables and charts (unreleased, monthly release)
 
 **Why:** owner, 2026-12-14: "build the AI blocks: steps, table and chart",

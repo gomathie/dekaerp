@@ -2758,6 +2758,12 @@ log named):
     one tenant's history to all. Access: page permission, or Company Admin
     who is a member of the current company.
   - Tests: security `Authorization/ActivityLogTest.php`.
+  - *Widened 2026-12-14 (owner: "translate the impersonation labels"):*
+    support sign-in rows (`security.impersonation_*`) show a label and only
+    how the session ended. Never show the reason the administrator typed:
+    a Company Admin of that company reads this log, and the reason is
+    DEKA's note. Test: "names a support sign-in in words and never shows
+    the reason the administrator typed".
 
 • Overview "All" tab board, 2026-11-13 (mockup approved by the user):
   - All = `OverviewBoard` + `OverviewModuleCards`, two components. Do not
