@@ -1,6 +1,6 @@
 # Deliverable 5: UI/UX specification, company onboarding and administration
 
-Prepared 2026-12-14 against production v1.21.12. Requirement: comprehensive
+Prepared 2026-12-14 against production v1.21.12, updated for v1.22.0 (2026-12-15). Requirement: comprehensive
 review brief, Deliverable 5 ("describe the proposed screens, field behavior,
 validation rules, and state transitions").
 

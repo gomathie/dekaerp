@@ -1,6 +1,6 @@
 # Deliverable 6: QA test report, company onboarding and administration
 
-Prepared 2026-12-14 against production v1.21.12. Requirement: comprehensive
+Prepared 2026-12-14 against production v1.21.12, updated for v1.22.0 (2026-12-15). Requirement: comprehensive
 review brief, Deliverable 6. Executed tests (Part A) and proposed tests
 (Part B) are kept strictly apart.
 

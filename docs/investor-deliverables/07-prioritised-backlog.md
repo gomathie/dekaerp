@@ -1,6 +1,6 @@
 # Deliverable 7: Prioritised backlog
 
-DEKA ERP, 14 December 2026. Production version: v1.21.12.
+DEKA ERP, 14 December 2026. Production version: v1.22.0 (released 2026-12-15; audited on v1.21.12).
 Brief: `docs/completed/comprehensive-review-brief.md`, Deliverable 7.
 Companion: `01-executive-audit-report.md`.
 

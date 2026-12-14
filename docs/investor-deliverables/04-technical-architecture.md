@@ -1,6 +1,6 @@
 # Deliverable 4: Technical Architecture Report
 
-DEKA ERP, production release v1.21.12. Written 2026-12-14 for the investors'
+DEKA ERP, production release v1.22.0 (written against v1.21.12). Written 2026-12-14 for the investors'
 technical adviser. Scope as set in `docs/completed/comprehensive-review-brief.md`,
 Deliverable 4.
 

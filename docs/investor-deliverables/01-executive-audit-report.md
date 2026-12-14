@@ -1,6 +1,6 @@
 # Deliverable 1: Executive audit report
 
-DEKA ERP, 14 December 2026. Production version: v1.21.12.
+DEKA ERP, 14 December 2026. Production version: v1.22.0 (released 2026-12-15; audited on v1.21.12).
 Brief: `docs/completed/comprehensive-review-brief.md`, Deliverable 1.
 Plan: `docs/planned/01-comprehensive-review-plan.md` (CR-1 to CR-11).
 

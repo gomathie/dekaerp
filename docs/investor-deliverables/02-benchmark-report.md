@@ -1,7 +1,7 @@
 # Deliverable 2: SaaS platform benchmark
 
-DEKA ERP, investor demo of 17 December 2026. Written 2026-12-14; production
-is v1.21.12.
+DEKA ERP, investor demo of 17 December 2026. Written 2026-12-14 against
+v1.21.12; production is v1.22.0 since 2026-12-15.
 
 Brief: `docs/completed/comprehensive-review-brief.md`, Phase 2 and
 Deliverable 2. Source of the findings: `docs/planned/01-comprehensive-review-plan.md`,
