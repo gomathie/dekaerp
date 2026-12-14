@@ -1,5 +1,70 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-15, Deka AI reads whole guide articles and finds pages inside clusters (v1.22.1)
+
+**Why:** production check after v1.22.0. Asked "How do I record a payment
+received for a customer invoice?" as the Super Admin in TRACE365, Deka AI
+(DeepSeek) said only the Payments article's summary came back, and that
+there was no Payments page in the menu. Owner: "fix the guide steps and
+Payments menu issue". Two root causes:
+1. `ReadArticle::plainText()` read `summary` and `steps` only. 76 of the 90
+   guide articles (64 user ones, every admin and Super Admin one) have no
+   steps and keep their body in `htmlContent`.
+2. `FindPage::menu()` read the panel's navigation only, where a cluster is
+   one entry ("Invoices › Customers"). Payments, credit notes and every
+   other page inside a cluster were missing, for `FindPage` and for the
+   step links in `ShowSteps`.
+
+**How:** `ReadArticle` appends each `htmlContent` section ("Heading: ...",
+text) through `GuidePassages::sections()`, made public so the answers
+without AI and the model read the same text. `FindPage::menu()` adds, for
+each panel cluster whose own entry is in the person's menu, the navigation
+items of its components that pass `shouldRegisterNavigation()` and
+`canAccess()` (Filament's own checks for cluster tabs), with the path
+"group › cluster". Files: assistant `Ai/Tools/ReadArticle.php`,
+`Ai/Tools/FindPage.php`, `Support/GuidePassages.php`, `tests/Feature/ToolsTest.php`.
+
+**Benefit:** how-to answers can give the guide's steps; a page under a
+cluster is found and linked, so Deka AI no longer tells someone a page
+they have is missing.
+
+**Trade-off / risk:** longer tool results (capped at 8,000 characters as
+before), so a few more input tokens per article read. The cluster pages
+are only ones the person can already open from the cluster's tabs.
+
+**Verification actually run:** assistant `ToolsTest` and
+`AnswersWithoutAiTest` on `aureuserp_testing_aiblocks`: 29 passed, 1
+failed: the new article test, because an h2 followed straight by an h3
+has no text and was dropped with its heading. Headings without text are
+now kept (they are the outline). Rerun of `ToolsTest`: 14 passed (63
+assertions). Pint clean.
+
+**Rollback:** revert the four files; the menu again lists clusters only,
+and articles again reach the model as title and summary.
+
+**Release:** hotfix v1.22.1 (owner, 2026-12-15: "yes ship it as v1.22.1"),
+ahead of the 17 December demo; app 1.22.1, assistant plugin 1.2.1 (fix
+only).
+
+## 2026-12-15, Deka AI on with company figures for the demo company and TRACE365 (production settings, no code)
+
+**Why:** owner, 2026-12-15: "yes switch it on for the demo company and
+trace365", after Deka AI refused "how much did we make this month" in
+TRACE365 because company figures were not allowed (AQ4: figures reach the
+AI provider only after an explicit agreement).
+
+**How:** on Settings › Deka AI, signed in as the Super Admin: company #10
+(DEKA Demo Ghana (dry run)) Switch on, then Allow questions about our
+figures; company #2 (TRACE365, already on) Allow questions about our
+figures. The page stores who agreed and when (`assistant_company_settings`).
+
+**Verification actually run:** read-only query: both rows `is_enabled`
+and `data_tools_enabled` true, agreed 2026-12-14 22:06:57 and 22:07:40
+UTC by the Super Admin; no 5xx during the change. Before that, one
+how-to question in TRACE365 was answered by `deepseek` / `deepseek-flash`.
+
+**Rollback:** Stop on the same page (Stop figures, Switch off), per company.
+
 ## 2026-12-14, Activity log names DEKA support; barcode lookup in the products API (v1.22.0)
 
 **Why:** owner, 2026-12-14. (1) "yes add the support admin name to the

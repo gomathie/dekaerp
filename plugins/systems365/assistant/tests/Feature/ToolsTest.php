@@ -5,15 +5,18 @@ use Systems365\Assistant\Ai\DekaAgent;
 use Systems365\Assistant\Ai\ToolContext;
 use Systems365\Assistant\Ai\Tools\ApiReferenceTool;
 use Systems365\Assistant\Ai\Tools\DrawChart;
+use Systems365\Assistant\Ai\Tools\FindPage;
 use Systems365\Assistant\Ai\Tools\LateTransfers;
 use Systems365\Assistant\Ai\Tools\OverdueInvoices;
 use Systems365\Assistant\Ai\Tools\PurchasesToReceive;
 use Systems365\Assistant\Ai\Tools\ReadArticle;
 use Systems365\Assistant\Ai\Tools\SearchGuide;
 use Systems365\Assistant\Ai\Tools\ShowSteps;
+use Systems365\Assistant\Filament\Pages\ManageSettings;
 use Systems365\Assistant\Models\Message;
 use Systems365\Assistant\Support\AnswerLearning;
 use Systems365\Assistant\Support\AnswerRenderer;
+use Systems365\Assistant\Support\AssistantAccess;
 use Systems365\Security\Filament\Resources\CompanyResource;
 use Systems365\Support\Enums\GuideAudience;
 use Systems365\Support\Services\GuideLibrary;
@@ -64,6 +67,46 @@ it('reads a user article and records it as the source', function (): void {
     expect($answer)->toContain('Title: ')
         ->and($context->sources())->toHaveCount(1)
         ->and($context->sources()[0]['url'])->toContain('article='.urlencode((string) $article['id']));
+});
+
+it('reads the whole body of an article the guide keeps as HTML, not only its summary', function (): void {
+    // Production, 2026-12-15: most articles (Payments among them) keep their
+    // body in htmlContent; reading only summary and steps, Deka AI said it
+    // could not give the steps.
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    $clerk = AssistantHelper::user($company);
+
+    $found = app(GuideLibrary::class)->article('invoice-customers-payments');
+
+    expect($found)->not->toBeNull()
+        ->and($found['article']['steps'] ?? [])->toBe([]);
+
+    $answer = (string) (new ReadArticle(new ToolContext($clerk, $company->id, false)))
+        ->handle(new Request(['id' => 'invoice-customers-payments']));
+
+    expect($answer)->toContain('Heading: Payment Creation')
+        ->not->toContain('<h2')
+        ->not->toContain('href=')
+        ->and(mb_strlen($answer))->toBeGreaterThan(mb_strlen((string) $found['article']['summary']) + 500);
+});
+
+it('finds a page inside a cluster of the person\'s menu, and only one they may open', function (): void {
+    // Production, 2026-12-15: the menu held a cluster as one entry, so Deka AI
+    // told a Super Admin there was no Payments page. The Deka AI settings page
+    // sits inside the Settings cluster the same way.
+    $company = AssistantHelper::enable(AssistantHelper::company());
+
+    AssistantHelper::user($company, ['page_assistant_ask_deka', AssistantAccess::SETTINGS_PERMISSION]);
+
+    $page = collect(FindPage::menu())->firstWhere('url', ManageSettings::getUrl());
+
+    expect($page)->not->toBeNull()
+        ->and($page['label'])->toBe(ManageSettings::getNavigationLabel())
+        ->and($page['group'])->toContain('›');
+
+    AssistantHelper::user($company);
+
+    expect(collect(FindPage::menu())->pluck('url')->all())->not->toContain(ManageSettings::getUrl());
 });
 
 it('offers figures only after the company agreed, and only to someone who may see them', function (): void {
