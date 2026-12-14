@@ -2280,6 +2280,16 @@ log named):
     is alive. Revoke, never delete. Test: security
     `InvitationLifecycleTest` "revokes a deleted company's pending
     invitations".
+  - *Widened 2026-12-14 (U145, U146, owner's phone):* an invitation
+    carries its own language (`user_invitations.language`), chosen by the
+    inviter and checked only through `Security\Support\InvitationLanguage`
+    (supported locales only; else the company's other members' language,
+    else the inviter's). The email is rendered in it (`Mailable::locale()`),
+    the accept link carries `lang` inside the signature, and the new user
+    starts in it. The email's fallback is a short link text, never the
+    signed address as visible text. Do not drop `lang` from the signed
+    parameters: unsigned, anyone could change the sign-up page. Test:
+    security `InvitationLanguageTest`.
   - Test includes: a file directly in `tests/Feature/` reaches helpers with
     `__DIR__.'/../../../support/tests/Helpers/...'`, and each extra directory
     level adds one `../`. A wrong path fatals Pest discovery and breaks **every**

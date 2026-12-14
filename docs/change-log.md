@@ -1,5 +1,48 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-14, Invitations in the invitee's language and a short link (U145, U146, hotfix v1.21.17)
+
+**Why:** the owner's phone showed the invitation email in English with an
+English date ("Dec 18, 2026") for a French-speaking company, and the
+fallback printed the whole signed address over five lines (U145, U146).
+
+**How:**
+- `user_invitations.language` (security migration
+  `2026_12_14_000001`, listed in `hasMigrations`). One rule,
+  `Security\Support\InvitationLanguage`: only supported locales are
+  stored; the default is the language most of the company's other active
+  members use, else the inviter's, else the application's.
+- Every invite path offers it: Users › Invite, Add user (invite), the
+  company form's Administrator section on create, and Add administrator on
+  the company page. `UserInvitationService::create()` normalises it again,
+  so a forged value is never stored; `CompanyUserCreator` validates it.
+- `UserInvitationMail` renders and sends in that locale; the expiry date
+  uses `isoFormat('LL')` in it. `Invitation::acceptUrl()` adds `lang`
+  before signing, so `SetLocale` opens the sign-up page in it and the
+  parameter cannot be changed without breaking the signature. Accepting
+  sets the new user's language.
+- The fallback line is "If the button does not work, use this link: Open
+  your invitation", with the signed address only as the link target.
+
+**Benefit:** the invitee reads the email, the date and the sign-up page in
+their language and starts there; the email footer stays short on a phone.
+
+**Trade-off / risk:** invitations sent before this have no language and
+behave as before (application default, no `lang`). The language field
+starts on the company's majority language, which a mixed company may need
+to change per invitation.
+
+**Verification actually run:** `php -l` on every changed PHP and locale
+file; Pint. On `aureuserp_testing_cr10w`, fresh: security
+`InvitationLanguageTest` (new, 3 tests), `CompanyAdministratorInvitationTest`,
+`SeatCapacityTest`, `CompanyOnboardingTest`, `AccountTypeOnboardingTest`,
+`CompanyCreationOnboardingCharacterizationTest`, `InvitationLifecycleTest`,
+`InvitationMailBrandingTest`, `InvitationUniquenessCharacterizationTest` and
+support `MigrationRegistrationTest`: 103 passed, 368 assertions. Not yet
+seen on a phone.
+
+**Rollback:** revert the files; the migration's `down()` drops the column.
+
 ## 2026-12-14, Fleet bookings in the fleet figures and on the Overview (plan 03 B6, hotfix v1.21.14)
 
 - **Why:** plan 03 B6. A pool car out on a booking counted as idle in the
@@ -255,7 +298,7 @@
   Products open, no 5xx. Sentry: nothing unresolved in the 24 hours before
   or the first hour after.
 
-## 2026-12-14, Deka AI answers without AI: guide passages, saved answers, learning (plan 02, unreleased)
+## 2026-12-14, Deka AI answers without AI: guide passages, saved answers, learning (plan 02, hotfix v1.21.16)
 
 - **Why:** user, 2026-12-14: with no AI key, an empty budget or a provider
   outage, Deka AI only listed guide links ("is there a way for it to
@@ -303,6 +346,12 @@
   `MigrationRegistrationTest`, same database: 18 passed, 64 assertions.
   Before the hotfix, the full AssistantFeature suite again with the fix,
   same database: 42 passed, 162 assertions.
+- **Shipped:** hotfix v1.21.16 (user: "ship the Deka AI fix as a hotfix
+  too", then "Ship whole feature"); assistant 1.1.0. Develop `f2da19396`,
+  production `b40ec890e` (production plus the assistant plugin, plan 02
+  and this entry's AGENTS lines only). Checked after deploy as the test
+  Super Admin: profile shows 1.21.16, Settings › Saved answers opens, no
+  5xx. Sentry: nothing unresolved before or in the hour after.
 - **Rollback:** revert the assistant plugin changes; drop
   `assistant_saved_answers` and `assistant_messages.used_company_data`
   (migrations `2026_12_14_000001`, `000002`, both with `down()`).

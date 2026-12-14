@@ -20,6 +20,7 @@ use Systems365\Security\Models\User;
 use Systems365\Security\Services\CompanyAdministratorAccount;
 use Systems365\Security\Services\CompanyProvisioningStatus;
 use Systems365\Security\Services\SeatCapacityService;
+use Systems365\Security\Support\InvitationLanguage;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanyOverviewCard;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
@@ -247,6 +248,12 @@ class CompanyAdminContributions
                     ->visibleOn('create')
                     ->dehydrated(false)
                     ->live(onBlur: true),
+
+                // U145: the invitation email's language, chosen by the person
+                // inviting (the invitee has no account yet). Invitation only.
+                InvitationLanguage::field(fn (): ?int => null, 'administrator_language')
+                    ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && blank($get('administrator_password')))
+                    ->dehydrated(false),
 
                 // CR-4: only with a password. An invited administrator types
                 // their own name when accepting; without this field a password

@@ -22,6 +22,7 @@ use Systems365\Security\Services\CompanyUserCreator;
 use Systems365\Security\Services\MultiCompanyAdminService;
 use Systems365\Security\Services\UserInvitationService;
 use Systems365\Security\Settings\UserSettings;
+use Systems365\Security\Support\InvitationLanguage;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyMailer;
 
@@ -104,6 +105,8 @@ class ListUsers extends ListRecords
                         ->searchable()
                         ->preload()
                         ->required(),
+                    // U145: the invitation email's language.
+                    InvitationLanguage::field(fn (): ?int => current_company_id()),
                 ])
                 ->action(function (array $data): void {
                     $actor = Auth::user();
@@ -114,6 +117,7 @@ class ListUsers extends ListRecords
                         $data['email'],
                         (int) $data['company_id'],
                         (array) $data['roles'],
+                        $data['language'] ?? null,
                     );
 
                     try {

@@ -560,3 +560,5 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U142 | Additional currencies are listed by name only; staff type "USD" and find nothing | Search and show the ISO code too ("USD, United States dollar") | S | Open |
 | U143 | The Super Admin's notifications repeat "Someone created All 5 days ago, a new Category was created" on every save | Name the actor or "System"; do not re-show old notifications | S | Open |
 | U144 | New invoice opens with an empty invoice date | Start it on today | S | Open (check against the date rule first) |
+| U145 | Invitation email is always in English ("Dec 18, 2026"), even for a French-speaking invitee (owner's phone, 2026-12-14) | Send it in the inviting company's or inviter's language and format the date for that locale | M | Fixed 2026-12-14 (v1.21.17) |
+| U146 | Invitation email: the long signed fallback link wraps over five lines on a phone and dominates the footer | Shorten the visible text ("Open the invitation page") and keep the full link only as the target, or a short invitation code | S | Fixed 2026-12-14 (v1.21.17) |

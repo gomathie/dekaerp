@@ -10,6 +10,7 @@ use Systems365\Security\Enums\PermissionType;
 use Systems365\Security\Models\Invitation;
 use Systems365\Security\Models\User;
 use Systems365\Security\Settings\UserSettings;
+use Systems365\Security\Support\InvitationLanguage;
 
 class UserInvitationService
 {
@@ -23,7 +24,12 @@ class UserInvitationService
         string $email,
         int $defaultCompanyId,
         array $roleIds,
+        ?string $language = null,
     ): Invitation {
+        // U145: the person inviting chooses; an unsupported or missing value
+        // takes the same default the form starts on, never the raw input.
+        $language = InvitationLanguage::normalize($language) ?? InvitationLanguage::defaultFor($defaultCompanyId, $actor);
+
         Validator::make(
             ['email' => $email],
             ['email' => ['required', 'email', 'max:255', 'unique:users,email']],
@@ -47,7 +53,7 @@ class UserInvitationService
          * moment both see "one seat free", both succeed, and the customer ends
          * up with an invitation that cannot be accepted.
          */
-        $invitation = $capacity->withLockedCompany($defaultCompanyId, function () use ($actor, $email, $defaultCompanyId, $companyIds, $roleIds, $capacity): Invitation {
+        $invitation = $capacity->withLockedCompany($defaultCompanyId, function () use ($actor, $email, $defaultCompanyId, $companyIds, $roleIds, $capacity, $language): Invitation {
             // Case-insensitive: PostgreSQL compares text exactly, and
             // "Ann@x.com" and "ann@x.com" are one mailbox holding two seats.
             $alreadyPending = Invitation::query()
@@ -70,6 +76,7 @@ class UserInvitationService
                 'default_company_id' => $defaultCompanyId,
                 'company_ids'        => $companyIds,
                 'role_ids'           => $roleIds,
+                'language'           => $language,
                 'expires_at'         => now()->addDays(Invitation::ACCEPT_WINDOW_DAYS),
             ]);
         });
@@ -122,6 +129,9 @@ class UserInvitationService
                 'password'           => $password,
                 'email'              => $invitation->email,
                 'default_company_id' => $defaultCompanyId,
+                // The account starts in the language the invitation was
+                // written in (U145); the person can change it in their profile.
+                'language'           => InvitationLanguage::normalize($locked->language),
                 /*
                  * Company-wide for everyone, not only Multi-Company Admins: people
                  * in the same company are meant to see that company's records, and

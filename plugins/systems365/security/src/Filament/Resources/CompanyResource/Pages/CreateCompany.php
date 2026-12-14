@@ -44,6 +44,8 @@ class CreateCompany extends BaseCreateCompany
             (string) ($this->data['administrator_name'] ?? ''),
             // Read by plugins listening to CompanyOnboarded (CR-4: the plan).
             $this->visibleFormData(),
+            // The invitation email's language (U145).
+            (string) ($this->data['administrator_language'] ?? '') ?: null,
         );
 
         return $this->onboardingResult['company'];

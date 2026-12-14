@@ -23,6 +23,7 @@ use Systems365\Security\Models\Invitation;
 use Systems365\Security\Models\User;
 use Systems365\Security\Services\CompanyAdministratorAccount;
 use Systems365\Security\Services\CompanyAdministratorInviter;
+use Systems365\Security\Support\InvitationLanguage;
 use Systems365\Support\Models\Company;
 
 /**
@@ -256,6 +257,10 @@ class AdministratorPanel
                     ->email()
                     ->required()
                     ->maxLength(255),
+                // U145: the invitation email's language. Invitation only.
+                InvitationLanguage::field(fn (): ?int => null)
+                    ->default(fn (?Company $record): string => InvitationLanguage::defaultFor($record?->getKey(), Auth::user() instanceof User ? Auth::user() : null))
+                    ->visible(fn (Get $get): bool => ($get('method') ?? 'invite') === 'invite'),
                 TextInput::make('name')
                     ->label(__(static::LANG.'.fields.name'))
                     ->maxLength(255)
@@ -298,7 +303,7 @@ class AdministratorPanel
                 }
 
                 static::notifyInvitationOutcome(
-                    app(CompanyAdministratorInviter::class)->invite($record, $actor, $email),
+                    app(CompanyAdministratorInviter::class)->invite($record, $actor, $email, $data['language'] ?? null),
                     $email,
                 );
             });
