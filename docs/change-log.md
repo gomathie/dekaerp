@@ -1,5 +1,63 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-15, Guide article on sales forecasts (v1.22.2)
+
+**Why:** production, 2026-12-15: asked "project my sales for the rest of
+the year", Deka AI said DEKA had no forecasting feature, because the guide
+had no article on it. DEKA has per-product monthly forecasts on Sales by
+product (TRACE365, 2026-12-01). Owner: "add a guide article on sales
+forecasts", then "yes ship both as v1.22.2". Deka AI still never projects
+figures itself (protected: figures only from tools).
+
+**How:** one article, `sales-forecasts`, in the Sales category of support
+`resources/data/guide.json`, after Products, in the category's HTML form
+(toc and htmlContent). It names the screen, the "Stock and next month"
+table, how the suggestion is worked out (`SalesByProduct::suggestedForecasts()`:
+last three full months' average, rounded up) and Set forecast (this month
+or the next six, starting at the saved figure or the suggestion). Every
+label was checked against the sales `reporting.php` language file. The
+file was rewritten with the same JSON layout, so the diff is the article
+alone.
+
+**Benefit:** the Help page and Deka AI can answer forecasting questions
+with the real screen.
+
+**Trade-off / risk:** English only, like the rest of `guide.json`.
+
+**Verification actually run:** see the follow-up line below.
+
+**Rollback:** remove the article from `guide.json`.
+
+## 2026-12-15, Deka AI step links only to the one page that fits (v1.22.2)
+
+**Why:** production check of v1.22.1. The Payments answer's first step read
+"Go to Invoices → Customers → Payments" but linked to Accounting ›
+Customers › Invoices. Owner: "yes fix the step link matching". Cause:
+`ShowSteps::pageIn()` returned the first page whose label equalled the
+name. Since v1.22.1 the menu holds cluster pages, and several share a
+label ("Invoices" under Accounting and under Invoices), so the first one
+won.
+
+**How:** `pageIn()` splits the name and each page's "group › label" into
+parts (›, >, → or /) and keeps pages whose path ends with the name's parts;
+if none, pages whose label contains the name. It links only when the
+pages left have one URL (one page reached by two paths counts once). The
+tool now asks the model for the full menu path as `find_page` returns it.
+File: assistant `Ai/Tools/ShowSteps.php`; test in `ToolsTest`.
+
+**Benefit:** a step link opens the page the step names or no page, never
+a different one.
+
+**Trade-off / risk:** a short, unclear name ("Invoices") now gets no link
+where it used to get the first match; the "Based on" links still show.
+
+**Verification actually run:** see the follow-up line below.
+
+**Rollback:** revert `ShowSteps.php`.
+
+**Release:** hotfix v1.22.2 (owner, 2026-12-15: "yes ship it as v1.22.2");
+app 1.22.2, assistant plugin 1.2.2 (fix only).
+
 ## 2026-12-15, Deka AI reads whole guide articles and finds pages inside clusters (v1.22.1)
 
 **Why:** production check after v1.22.0. Asked "How do I record a payment

@@ -28,7 +28,7 @@ class ShowSteps implements Tool
 
     public function description(): Stringable|string
     {
-        return 'Show the person numbered steps for a "how do I" answer, after reading the guide. Give each step a short instruction and, when the step starts on a page of the DEKA menu, that page\'s name (for example "Invoices"); a link is added only if the page is in this person\'s menu. Use it once per answer, with 2 to 8 steps. Do not repeat the steps in your text.';
+        return 'Show the person numbered steps for a "how do I" answer, after reading the guide. Give each step a short instruction and, when the step starts on a page of the DEKA menu, that page\'s full menu path as find_page returns it (for example "Invoices › Customers › Payments"); a link is added only if exactly one page of this person\'s menu fits. Use it once per answer, with 2 to 8 steps. Do not repeat the steps in your text.';
     }
 
     public function schema(JsonSchema $schema): array
@@ -39,7 +39,7 @@ class ShowSteps implements Tool
                 ->max(self::MAX_STEPS)
                 ->items($schema->object([
                     'text' => $schema->string()->max(self::MAX_TEXT)->description('The step, in the person\'s language')->required(),
-                    'page' => $schema->string()->max(100)->description('Optional: the menu page the step starts on'),
+                    'page' => $schema->string()->max(100)->description('Optional: the full menu path of the page the step starts on, as find_page returns it'),
                 ]))
                 ->required(),
         ];
@@ -86,29 +86,59 @@ class ShowSteps implements Tool
     }
 
     /**
-     * The menu page the model named: the exact label first, then the only
-     * page whose label contains the name. Anything less sure gets no link.
+     * The menu page the model named, linked only when exactly one page fits.
+     *
+     * The name may be a full menu path ("Invoices › Customers › Payments",
+     * with ›, > or →) or its last parts ("Payments"); it fits a page whose
+     * path ends with those parts. If nothing fits that way, the only page
+     * whose label contains the name is used. Two different pages fitting
+     * means no link: since cluster pages joined the menu (v1.22.1) several
+     * pages share a label such as "Invoices", and taking the first linked
+     * "Invoices → Customers → Payments" to Accounting's invoices
+     * (production, 2026-12-15). The same page reached by two paths counts
+     * once.
      *
      * @param  array<int, array{group: string, label: string, url: string}>  $menu
      * @return array{group: string, label: string, url: string}|null
      */
     public static function pageIn(array $menu, string $name): ?array
     {
-        $needle = mb_strtolower(trim(mb_substr($name, 0, 100)));
+        $wanted = static::pathParts(mb_substr($name, 0, 100));
 
-        if (mb_strlen($needle) < 2) {
+        if ($wanted === [] || mb_strlen(implode(' ', $wanted)) < 2) {
             return null;
         }
 
-        foreach ($menu as $page) {
-            if (mb_strtolower($page['label']) === $needle || mb_strtolower(trim($page['group'].' › '.$page['label'], ' ›')) === $needle) {
-                return $page;
-            }
+        $fits = array_filter($menu, function (array $page) use ($wanted): bool {
+            $path = static::pathParts($page['group'].' › '.$page['label']);
+
+            return count($path) >= count($wanted) && array_slice($path, -count($wanted)) === $wanted;
+        });
+
+        if ($fits === []) {
+            $needle = implode(' › ', $wanted);
+            $fits = array_filter($menu, fn (array $page): bool => str_contains(mb_strtolower($page['label']), $needle));
         }
 
-        $matches = array_values(array_filter($menu, fn (array $page): bool => str_contains(mb_strtolower($page['label']), $needle)));
+        $byUrl = collect($fits)->unique('url')->values();
 
-        return count($matches) === 1 ? $matches[0] : null;
+        return $byUrl->count() === 1 ? $byUrl->first() : null;
+    }
+
+    /**
+     * A menu path as lower-case parts: "Invoices > Customers → Payments"
+     * becomes ["invoices", "customers", "payments"].
+     *
+     * @return list<string>
+     */
+    protected static function pathParts(string $path): array
+    {
+        $parts = preg_split('/\s*(?:›|>|→|\/)\s*/u', mb_strtolower($path)) ?: [];
+
+        return array_values(array_filter(array_map(
+            fn (string $part): string => trim((string) preg_replace('/\s+/u', ' ', $part)),
+            $parts,
+        ), fn (string $part): bool => $part !== ''));
     }
 
     protected static function oneLine(string $text): string

@@ -109,6 +109,23 @@ it('finds a page inside a cluster of the person\'s menu, and only one they may o
     expect(collect(FindPage::menu())->pluck('url')->all())->not->toContain(ManageSettings::getUrl());
 });
 
+it('finds the sales forecasts article when someone asks to project their sales', function (): void {
+    // Production, 2026-12-15: "project my sales for the rest of the year" got
+    // "DEKA has no forecasting feature in the guide". Deka AI does not project
+    // figures itself; the guide now points to the Sales by product forecasts.
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    AssistantHelper::user($company);
+
+    expect(collect(SearchGuide::rank('project my sales forecast'))->pluck('id')->take(3)->all())
+        ->toContain('sales-forecasts');
+
+    $answer = (string) (new ReadArticle(new ToolContext(auth()->user(), $company->id, false)))
+        ->handle(new Request(['id' => 'sales-forecasts']));
+
+    expect($answer)->toContain('Heading: Set your own forecast')
+        ->toContain('Sales → Reporting → Sales by product');
+});
+
 it('offers figures only after the company agreed, and only to someone who may see them', function (): void {
     $company = AssistantHelper::enable(AssistantHelper::company());
     $clerk = AssistantHelper::user($company);
@@ -200,6 +217,28 @@ it('links a step only to a page of the person\'s own menu, never to an address t
     expect($html)->not->toContain('<script>')
         ->toContain('&lt;script&gt;')
         ->not->toContain('evil.example');
+});
+
+it('links a step to a page only when exactly one page of the menu fits its path', function (): void {
+    // Production, 2026-12-15: with cluster pages in the menu several pages are
+    // called "Invoices"; taking the first linked "Invoices → Customers →
+    // Payments" to Accounting's invoices.
+    $menu = [
+        ['group' => 'Accounting › Customers', 'label' => 'Invoices', 'url' => 'https://deka.test/admin/accounting/invoices'],
+        ['group' => 'Invoices › Customers', 'label' => 'Invoices', 'url' => 'https://deka.test/admin/invoices/invoices'],
+        ['group' => 'Accounting › Customers', 'label' => 'Payments', 'url' => 'https://deka.test/admin/accounting/payments'],
+        ['group' => 'Invoices › Customers', 'label' => 'Payments', 'url' => 'https://deka.test/admin/invoices/payments'],
+        ['group' => 'Settings', 'label' => 'Deka AI', 'url' => 'https://deka.test/admin/settings/assistant'],
+        ['group' => 'Settings › Settings', 'label' => 'Deka AI', 'url' => 'https://deka.test/admin/settings/assistant'],
+    ];
+
+    expect(ShowSteps::pageIn($menu, 'Invoices → Customers → Payments')['url'])->toBe('https://deka.test/admin/invoices/payments')
+        ->and(ShowSteps::pageIn($menu, 'invoices > customers > invoices')['url'])->toBe('https://deka.test/admin/invoices/invoices')
+        // Two different pages fit: no link rather than the wrong one.
+        ->and(ShowSteps::pageIn($menu, 'Invoices'))->toBeNull()
+        ->and(ShowSteps::pageIn($menu, 'Customers › Payments'))->toBeNull()
+        // One page reached by two paths is still one page.
+        ->and(ShowSteps::pageIn($menu, 'Deka AI')['url'])->toBe('https://deka.test/admin/settings/assistant');
 });
 
 it('keeps table rows for the person only, at most ten, and links the list only when the person may open it', function (): void {

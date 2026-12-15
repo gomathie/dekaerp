@@ -1825,6 +1825,11 @@ log named):
     cluster's pages without its entry, and do not drop those two checks.
     Tests: assistant `ToolsTest` "reads the whole body of an article ...",
     "finds a page inside a cluster ...".
+    A step gets a link only when exactly one page fits the name the model
+    gave (`ShowSteps::pageIn()`: a full menu path or its last parts, one
+    URL); never take the first of several, since cluster pages share
+    labels such as "Invoices". Test: "links a step to a page only when
+    exactly one page of the menu fits its path".
   - Role templates get `page_assistant_ask_deka` through
     `RoleTemplateProvisioner::EXTRA_PERMISSIONS`; existing roles get it once,
     on the plugin's first install, never on every sync.

@@ -10,6 +10,16 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.22.2 — 2026-12-15
+
+### Improvements
+
+- **A guide article on sales forecasts.** Help now explains where to see and set forecasts (Sales › Reporting › Sales by product) and how the suggested figure is worked out, so Deka AI can point you there when you ask about projecting sales.
+
+### Fixes
+
+- **Deka AI's step links open the right page.** A step that names a page now links to that exact page, or to none when the name could mean more than one.
+
 # CHANGELOG — v1.22.1 — 2026-12-15
 
 ### Fixes
