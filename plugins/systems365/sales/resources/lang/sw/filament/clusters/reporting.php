@@ -72,6 +72,12 @@ return [
             'saved'      => 'Makadirio yamehifadhiwa',
             'invalid'    => 'Chagua mwezi huu au mmoja wa miezi sita ijayo, na kiasi cha sifuri au zaidi.',
             'suggestion' => 'Yanayopendekezwa: :quantity (wastani wa miezi mitatu kamili iliyopita, umezungushwa juu). Yabaki au andika yako.',
+            'all'        => [
+                'action'      => 'Tabiri bidhaa zote',
+                'description' => 'Kila bidhaa iliyouzwa katika miezi mitatu kamili iliyopita inapata utabiri unaopendekezwa kwa mwezi utakaouchagua. Utabiri uliokwisha wekwa kwa mwezi huo unabaki.',
+                'done'        => 'Utabiri umewekwa kwa bidhaa :count',
+                'kept'        => 'Utabiri :count uliokwisha wekwa kwa mwezi huo umebaki.',
+            ],
         ],
         'filters' => [
             'from'  => 'Kuanzia',
