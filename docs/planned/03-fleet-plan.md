@@ -48,7 +48,7 @@ in §4 under "Where it lives" (VB10).
 | B4 | Pick-up and return, damage to Maintenance | B3 | done 2026-12-14 (handoff in §6; photos and the licence warning deferred to B5) |
 | B5 | Calendar, no-show and late-return command | B3 | done 2026-12-14: no-show and late-return follow-up, vehicle Bookings tab, email notices, licence check, calendar with drag to reschedule, booking settings, SMS, pick-up and return photos (handoff in §6) |
 | B6 | Fleet figures integration, dashboard tiles, translations | B5 | done 2026-12-14 (handoff in §6) |
-| T1-T6 | GPS providers (§5) | F0 | planned; TQ1-TQ8 open |
+| T1-T6 | GPS providers (§5) | F0 | planned; all TQ questions answered 2026-12-15 (§5) |
 
 Every step follows AGENTS.md: own test database (`aureuserp_testing_fleet`),
 migrations listed in `hasMigrations`, why comments, tests named after the
@@ -526,6 +526,34 @@ Other class and table names below are written as they were in Logistics; after F
   iTrackCare stays switched off until they fix HTTPS (owner: ask them first).
 - GPS work T1-T6 starts after the UX hotfix, PILOT v3 first; v2 stays the
   default until v3 works on one real client account (TQ8).
+
+**Decided 2026-12-15 (owner, all open Fleet questions asked):**
+- **T2 PILOT:** build both v2 and v3. When the company chooses PILOT on the
+  GPS settings form, a "v2 / v3" drop-down follows, and the form shows only
+  the fields that version needs (v2: today's fields; v3: the PILOT link,
+  username, password). v2 stays the default for a new setup until v3 has
+  synced one real client account, then v3 becomes the default. No retirement
+  question goes to PILOT (TQ2 closed).
+- **TQ7 order confirmed:** PILOT v3, then Wialon, then ProTrack365/iTrackCare.
+- **TQ4 Wialon plate (researched, Wialon Remote API):** there is no fixed
+  plate field. The plate is a profile field (`pflds`, flag 0x00800000, entries
+  `n` name / `v` value) whose name the account chooses. DEKA reads the field
+  named `registration_plate` by default; the company may name another field
+  on the GPS form (`telematics_options.plate_field`). Matching stays unit id
+  first, then plate. Other facts for T3: sign-in `token/login` (72-character
+  token, returns `eid`); session errors 1 and 1011 mean sign in again once;
+  odometer `cnm` (counters flag 0x00002000; unit from `mu`, `cnm_km` per the
+  help page); limits: at most 10 requests at once per session and 120
+  sign-ins a minute per IP; error 1003 or 10 = too many, back off. Sources:
+  sdk.wialon.com remote API reference (format/unit, core/search_items,
+  limits, errors) and help.wialon.com/en/api.
+- **TQ3 ProTrack365:** build without asking the vendor; back off on error
+  10009. iTrackCare stays switched off until its HTTPS certificate is fixed.
+- **VB12:** built right after T5, once positions are stored; a warning only,
+  never a block.
+- **Browser check of the booking screens:** run on production demo company
+  #10 as the Super Admin (request, approve, pick up, return), then cancel or
+  clean up the test booking.
 
 **Decided 2026-12-10 (user):** TQ6, TQ7 and TQ8 as recommended. TQ5 answered
 "both": read as HTTPS by default, plain HTTP only as a fallback the company
