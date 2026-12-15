@@ -1,5 +1,38 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-15, Payments guide article rewritten for today's flow (v1.22.2)
+
+**Why:** once Deka AI could read the whole Payments article (v1.22.1), it
+quoted the article's old flow: every payment saved as a draft, then
+Confirm to "In Process". Today a received payment for invoices is posted
+at once. Owner: "update the Payments guide article too".
+
+**How:** `invoice-customers-payments` in support `resources/data/guide.json`
+rewritten (same id, title and place): Record payment on the invoice
+(How was it paid?, amount, Payment Date, Reference; balance-after and
+kept-as-credit hints; Bank charges only for a full settlement; Paid now
+on a new invoice), Record payment on the invoices list for several
+invoices (`RecordSeveralAction`), the Payments page (Receive with open
+invoices posts at once through `QuickPayment::createReceivedPayment()`,
+none chosen is kept as credit; Send stays a draft until Confirm),
+customer credit (the Apply question, Refund unused amount for company
+administrators), and limits (create-payment right, only drafts deleted).
+Each label was checked against the accounts English language files.
+Test: assistant `ToolsTest` "reads the whole body of an article ..." now
+expects the new heading.
+
+**Benefit:** the Help page and Deka AI describe the flow people actually
+see.
+
+**Trade-off / risk:** English only, like the rest of `guide.json`.
+
+**Verification actually run:** in Sail, database `aureuserp_testing_aiblocks`:
+assistant `ToolsTest` + `AnswersWithoutAiTest` 32 passed (132 assertions);
+support `Feature/Guide` 21 passed (112 assertions). The first ToolsTest
+run (1 of 15 failed) had read the article before the edit; the rerun passed.
+
+**Rollback:** restore the article from git.
+
 ## 2026-12-15, Guide article on sales forecasts (v1.22.2)
 
 **Why:** production, 2026-12-15: asked "project my sales for the rest of
@@ -24,7 +57,10 @@ with the real screen.
 
 **Trade-off / risk:** English only, like the rest of `guide.json`.
 
-**Verification actually run:** see the follow-up line below.
+**Verification actually run:** in Sail, database `aureuserp_testing_aiblocks`:
+assistant `ToolsTest` + `AnswersWithoutAiTest` 32 passed (132 assertions);
+support `Feature/Guide` 21 passed (112 assertions). The first ToolsTest
+run (1 of 15 failed) had read the article before the edit; the rerun passed.
 
 **Rollback:** remove the article from `guide.json`.
 
@@ -51,7 +87,10 @@ a different one.
 **Trade-off / risk:** a short, unclear name ("Invoices") now gets no link
 where it used to get the first match; the "Based on" links still show.
 
-**Verification actually run:** see the follow-up line below.
+**Verification actually run:** in Sail, database `aureuserp_testing_aiblocks`:
+assistant `ToolsTest` + `AnswersWithoutAiTest` 32 passed (132 assertions);
+support `Feature/Guide` 21 passed (112 assertions). The first ToolsTest
+run (1 of 15 failed) had read the article before the edit; the rerun passed.
 
 **Rollback:** revert `ShowSteps.php`.
 

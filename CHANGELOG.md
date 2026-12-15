@@ -14,6 +14,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Improvements
 
+- **The Payments help article matches today's screens.** It now shows Record payment on the invoice, paying several invoices at once, the Payments page, and customer credit, instead of an older draft-and-confirm flow.
 - **A guide article on sales forecasts.** Help now explains where to see and set forecasts (Sales › Reporting › Sales by product) and how the suggested figure is worked out, so Deka AI can point you there when you ask about projecting sales.
 
 ### Fixes

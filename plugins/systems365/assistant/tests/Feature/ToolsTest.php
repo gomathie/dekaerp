@@ -84,7 +84,8 @@ it('reads the whole body of an article the guide keeps as HTML, not only its sum
     $answer = (string) (new ReadArticle(new ToolContext($clerk, $company->id, false)))
         ->handle(new Request(['id' => 'invoice-customers-payments']));
 
-    expect($answer)->toContain('Heading: Payment Creation')
+    expect($answer)->toContain('Heading: Record a payment from the invoice')
+        ->toContain('Record payment')
         ->not->toContain('<h2')
         ->not->toContain('href=')
         ->and(mb_strlen($answer))->toBeGreaterThan(mb_strlen((string) $found['article']['summary']) + 500);
