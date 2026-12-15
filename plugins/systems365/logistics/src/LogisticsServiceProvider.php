@@ -81,6 +81,8 @@ class LogisticsServiceProvider extends PackageServiceProvider
                 // Customer notifications and the tracking page (WP-16).
                 '2026_12_15_000002_create_logistics_tracking_links_table',
                 '2026_12_15_000003_add_customer_notifications_to_logistics_company_settings_table',
+                // Actual km from the GPS platform (Fleet plan T6, D18).
+                '2026_12_15_000010_add_actual_distance_km_to_logistics_trips_table',
                 // WP-14 (D17) and §6b O1: the expired-document dispatch check,
                 // and fleet contract periods posted as expenses. The second
                 // needs Fleet's logistics_documents table (Fleet migrates first:
@@ -162,6 +164,19 @@ class LogisticsServiceProvider extends PackageServiceProvider
             ->where('vehicle_id', $vehicle->getKey())
             ->where('company_id', $vehicle->company_id)
             ->whereIn('state', [TripState::PLANNED, TripState::ASSIGNED, TripState::DISPATCHED, TripState::IN_PROGRESS])
+            ->whereRaw('COALESCE(actual_start_at, planned_start_at) < ?', [$until])
+            ->whereRaw('(COALESCE(actual_end_at, planned_end_at) IS NULL OR COALESCE(actual_end_at, planned_end_at) > ?)', [$from])
+            ->exists());
+
+        // Fleet plan VB12: GPS movement covered by a trip is not a warning,
+        // finished trips included (the busy check above leaves those out,
+        // since they no longer stop a booking). Same company and Logistics
+        // checks, for the same reasons.
+        VehicleAvailability::usedWhen('trip', fn (Vehicle $vehicle, CarbonInterface $from, CarbonInterface $until): bool => LogisticsAccess::enabledFor((int) $vehicle->company_id) && Trip::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('company_id', $vehicle->company_id)
+            ->where('state', '!=', TripState::CANCELLED)
             ->whereRaw('COALESCE(actual_start_at, planned_start_at) < ?', [$until])
             ->whereRaw('(COALESCE(actual_end_at, planned_end_at) IS NULL OR COALESCE(actual_end_at, planned_end_at) > ?)', [$from])
             ->exists());

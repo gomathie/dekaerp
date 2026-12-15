@@ -38,6 +38,18 @@ return [
         'telematics-node-helper'            => 'لـ PILOT فقط. اترك القيمة 1 ما لم يستخدم حسابك عقدة أخرى.',
         'telematics-username'               => 'اسم المستخدم',
         'telematics-password'               => 'كلمة المرور',
+        'telematics-api-version'            => 'إصدار واجهة PILOT',
+        'telematics-api-version-helper'     => 'تستخدم حسابات PILOT الإصدار v2 حتى الآن. اختر v3 فقط إذا منحك PILOT صلاحية v3.',
+        'telematics-pilot-link'             => 'رابط PILOT',
+        'telematics-pilot-link-helper'      => 'العنوان الذي تفتحه لتسجيل الدخول إلى PILOT، مثل https://pilot-gps.africa. تُقبل خوادم PILOT فقط.',
+        'telematics-account'                => 'الحساب',
+        'telematics-token'                  => 'رمز الوصول',
+        'telematics-token-helper'           => 'أنشئ في Wialon رمزًا بصلاحية العرض والتتبع المباشر فقط، ويفضل لمستخدم منفصل. لا تعطِ رمزًا بصلاحية كاملة أبدًا.',
+        'telematics-plate-field'            => 'حقل اللوحة',
+        'telematics-plate-field-helper'     => 'اسم حقل ملف Wialon الذي يحمل رقم اللوحة. اتركه فارغًا لاستخدام registration_plate.',
+        'telematics-allow-http'             => 'السماح باتصال HTTP غير المشفر',
+        'telematics-allow-http-helper'      => 'تحذير: بدون HTTPS يُرسل اسم الحساب ورمز الدخول دون تشفير. فعّله فقط إذا لم تستجب المنصة عبر HTTPS.',
+        'telematics-last-run'               => 'آخر مزامنة GPS',
     ],
 
     'actions' => [
@@ -58,15 +70,24 @@ return [
         ],
 
         'telematics-sync' => [
-            'label'        => 'مزامنة مركبات PILOT',
-            'heading'      => 'استيراد المركبات من PILOT؟',
-            'description'  => 'تُنشأ المركبات الموجودة في PILOT أو تُحدَّث في أسطول هذه الشركة. لا تُمس المركبات غير الموجودة في PILOT.',
-            'notification' => 'أُنشئ :created، حُدّث :updated، تُخطي :skipped.',
-            'error'        => 'فشلت مزامنة PILOT',
+            'label'        => 'مزامنة الآن',
+            'heading'      => 'استيراد المركبات والمواقع من منصة GPS؟',
+            'description'  => 'تُنشأ المركبات الموجودة في المنصة أو تُحدَّث في أسطول هذه الشركة، وتُحفظ آخر مواقعها. المركبة التي جاءت من المنصة ولم تعد فيها تُعطَّل ولا تُحذف أبدًا. لا تُمس المركبات المدخلة يدويًا.',
+            'notification' => 'أُنشئ :created، حُدّث :updated، تُخطي :skipped، غير مدرجة :missing (تُركت كما هي)، حُفظ :positions موقعًا.',
+            'error'        => 'فشلت مزامنة GPS',
         ],
     ],
 
     'notifications' => [
-        'saved' => 'تم حفظ الإعدادات',
+        'saved'              => 'تم حفظ الإعدادات',
+        'connection-failed'  => 'لم يُحفظ: لم ينجح اختبار اتصال GPS',
+        'connection-refused' => 'رفضت المنصة تسجيل الدخول. تحقق من الحساب وكلمة المرور.',
+    ],
+
+    'last-run' => [
+        'never'   => 'لم تتم المزامنة بعد',
+        'running' => 'جارية منذ :time',
+        'done'    => 'اكتملت :time',
+        'failed'  => 'فشلت :time: :message',
     ],
 ];

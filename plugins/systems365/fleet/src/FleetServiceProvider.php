@@ -5,6 +5,7 @@ namespace Systems365\Fleet;
 use Filament\Panel;
 use Illuminate\Console\Scheduling\Schedule;
 use Systems365\Fleet\Console\Commands\BookingFollowUp;
+use Systems365\Fleet\Console\Commands\TelematicsSync;
 use Systems365\Fleet\Filament\OverviewCard;
 use Systems365\Fleet\Support\FleetAccess;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
@@ -56,6 +57,9 @@ class FleetServiceProvider extends PackageServiceProvider
                 '2026_12_14_000004_add_late_return_notified_at_to_logistics_vehicle_bookings_table',
                 // Pick-up and return photos (Fleet plan B5).
                 '2026_12_14_000005_add_photos_to_logistics_vehicle_bookings_table',
+                // GPS sync runs and position history (plan 03 T1/T5, VB12).
+                '2026_12_15_000001_create_fleet_telematics_runs_table',
+                '2026_12_15_000002_create_fleet_vehicle_positions_table',
                 // Vehicle and driver documents, driver history, fuel and
                 // service log (Logistics plan WP-14, WP-15, O1-O4).
                 '2026_12_15_000101_create_logistics_documents_table',
@@ -64,6 +68,7 @@ class FleetServiceProvider extends PackageServiceProvider
                 '2026_12_15_000104_add_document_alert_days_to_fleet_company_settings_table',
             ])
             ->hasCommand(BookingFollowUp::class)
+            ->hasCommand(TelematicsSync::class)
             ->runsMigrations()
             ->hasDependencies([
                 'employees',
@@ -94,6 +99,18 @@ class FleetServiceProvider extends PackageServiceProvider
         // within a quarter of an hour of its deadline.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('fleet:booking-follow-up')
+                ->everyFifteenMinutes()
+                ->withoutOverlapping()
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+
+            // Plan 03 T5 (TQ6, D21): the vehicle list once a day, positions
+            // every 15 minutes; each queues one job per company.
+            $schedule->command('fleet:telematics-sync')
+                ->dailyAt('02:30')
+                ->withoutOverlapping()
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+
+            $schedule->command('fleet:telematics-sync --positions')
                 ->everyFifteenMinutes()
                 ->withoutOverlapping()
                 ->when(fn (): bool => Package::isPluginInstalled(static::$name));

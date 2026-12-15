@@ -19,6 +19,7 @@ use Systems365\Logistics\Enums\StopType;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Exceptions\InvalidTripTransition;
 use Systems365\Logistics\Exceptions\TripNotDispatchable;
+use Systems365\Logistics\Jobs\FillTripDistance;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Stop;
@@ -120,11 +121,17 @@ class DispatchService
      */
     public function complete(Trip $trip): Trip
     {
-        return $this->move($trip, TripState::COMPLETED, 'complete', requireCrew: false, stamp: 'actual_end_at', after: function (Trip $trip): void {
+        $trip = $this->move($trip, TripState::COMPLETED, 'complete', requireCrew: false, stamp: 'actual_end_at', after: function (Trip $trip): void {
             if ($trip->vehicle) {
                 app(AssignmentLog::class)->endTrip($trip->vehicle, (int) $trip->getKey(), $trip->actual_end_at ?? now());
             }
         });
+
+        // Fleet plan T6 (D18): the GPS platform's km for the trip, fetched
+        // in the background once the completion is committed.
+        FillTripDistance::dispatch((int) $trip->getKey())->afterCommit();
+
+        return $trip;
     }
 
     /**

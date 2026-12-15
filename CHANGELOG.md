@@ -46,6 +46,18 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Logistics: create a return shipment from a delivered or failed shipment.
   It takes the route back and stays linked to the original.
 - Logistics: shipments now have an incoterm, printed on the waybill.
+- Fleet: connect your vehicles' GPS from PILOT (old or new version),
+  Wialon or ProTrack365. DEKA checks the connection before it saves your
+  settings.
+- Fleet: "Sync now" brings in your vehicles from any connected GPS
+  platform. Vehicles that disappear from the platform are counted
+  and left as they are, and new ones are not bookable until you tick them.
+- Fleet: vehicle positions are read every 15 minutes, and Needs attention
+  tells booking managers when a vehicle moved without a booking or trip.
+- Logistics: a completed trip gets the distance driven from your GPS
+  platform when no odometer readings were entered, and the fleet report
+  counts it.
+
 
 # CHANGELOG — v1.22.3 — 2026-12-15
 

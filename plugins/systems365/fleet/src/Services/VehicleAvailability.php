@@ -85,6 +85,59 @@ class VehicleAvailability
         return null;
     }
 
+    /**
+     * Other plugins' record of a vehicle being used, finished work included
+     * (Logistics: any trip that was not cancelled). busyWhen() answers "may it
+     * be booked", which leaves finished trips out; VB12 asks "was its use
+     * accounted for", and a completed trip accounts for the drive.
+     *
+     * @var array<string, Closure(Vehicle, CarbonInterface, CarbonInterface): bool>
+     */
+    protected static array $usedChecks = [];
+
+    /**
+     * @param  Closure(Vehicle, CarbonInterface, CarbonInterface): bool  $check
+     */
+    public static function usedWhen(string $key, Closure $check): void
+    {
+        static::$usedChecks[$key] = $check;
+    }
+
+    /**
+     * Whether a booking or another plugin's work (a trip) covers any part of
+     * [from, until) for this vehicle (VB12: GPS movement with no booking or
+     * trip is a warning). A booking counts while it is approved or out for
+     * its planned period, and while it was actually picked up. Read past the
+     * scopes, held to the vehicle's own company: the positions job has no
+     * user and no active company.
+     */
+    public function isAccountedFor(Vehicle $vehicle, CarbonInterface $from, CarbonInterface $until): bool
+    {
+        $booked = VehicleBooking::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('company_id', $vehicle->company_id)
+            ->where(fn ($query) => $query
+                ->where(fn ($planned) => $planned->holdingBetween($from, $until))
+                ->orWhere(fn ($used) => $used
+                    ->whereNotNull('checked_out_at')
+                    ->where('checked_out_at', '<', $until)
+                    ->where(fn ($back) => $back->whereNull('checked_in_at')->orWhere('checked_in_at', '>', $from))))
+            ->exists();
+
+        if ($booked) {
+            return true;
+        }
+
+        foreach ([...array_values(static::$busyChecks), ...array_values(static::$usedChecks)] as $check) {
+            if ($check($vehicle, $from, $until)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function isOffTheRoad(Vehicle $vehicle, ?CarbonInterface $at = null): bool
     {
         return $this->periodAt($vehicle, $at ?? now()) !== null;

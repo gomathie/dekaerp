@@ -95,9 +95,22 @@ class CompanySetting extends Model
      */
     public function hasTelematics(): bool
     {
-        return $this->telematics_provider !== null
-            && filled($this->telematics_server)
-            && filled($this->telematics_username);
+        $provider = $this->telematics_provider;
+
+        // A platform not offered (iTrackCare, TQ3) counts as not set up, so
+        // no sync job or connection test ever reaches it.
+        if (! $provider instanceof TelematicsProvider || ! $provider->isOffered()) {
+            return false;
+        }
+
+        // Wialon signs in with an access token alone (kept in the password
+        // field); the others with an account name. Wialon, ProTrack365 and
+        // iTrackCare have a fixed address, so no server is typed for them.
+        $signsIn = $provider === TelematicsProvider::WIALON
+            ? filled($this->telematics_password)
+            : filled($this->telematics_username);
+
+        return $signsIn && ($provider->fixedHost() !== null || filled($this->telematics_server));
     }
 
     /**

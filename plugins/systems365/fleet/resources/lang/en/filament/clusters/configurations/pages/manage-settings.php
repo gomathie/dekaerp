@@ -38,6 +38,18 @@ return [
         'telematics-node-helper'            => 'PILOT only. Leave at 1 unless your account uses another node.',
         'telematics-username'               => 'Username',
         'telematics-password'               => 'Password',
+        'telematics-api-version'            => 'PILOT API version',
+        'telematics-api-version-helper'     => 'v2 is what PILOT accounts have used so far. Choose v3 only when PILOT has given you v3 access.',
+        'telematics-pilot-link'             => 'PILOT link',
+        'telematics-pilot-link-helper'      => 'The address you open to sign in to PILOT, for example https://pilot-gps.africa. Only PILOT’s own servers are accepted.',
+        'telematics-account'                => 'Account',
+        'telematics-token'                  => 'Access token',
+        'telematics-token-helper'           => 'Create a token in Wialon with view and online tracking rights only, ideally for a separate user. Never give a token with full access.',
+        'telematics-plate-field'            => 'Plate field',
+        'telematics-plate-field-helper'     => 'The name of the Wialon profile field that holds the registration plate. Leave empty for registration_plate.',
+        'telematics-allow-http'             => 'Allow plain HTTP',
+        'telematics-allow-http-helper'      => 'Warning: without HTTPS your account name and sign-in code travel unencrypted. Switch this on only if the platform does not answer over HTTPS.',
+        'telematics-last-run'               => 'Last GPS sync',
     ],
 
     'actions' => [
@@ -58,15 +70,24 @@ return [
         ],
 
         'telematics-sync' => [
-            'label'        => 'Sync PILOT vehicles',
-            'heading'      => 'Bring in vehicles from PILOT?',
-            'description'  => 'Vehicles found in PILOT are created or updated in this company\'s fleet. Vehicles that are not in PILOT are not touched.',
-            'notification' => ':created created, :updated updated, :skipped skipped.',
-            'error'        => 'PILOT sync failed',
+            'label'        => 'Sync now',
+            'heading'      => 'Bring in vehicles and positions from the GPS platform?',
+            'description'  => 'Vehicles found on the platform are created or updated in this company’s fleet, and their last positions are stored. A vehicle that came from the platform and is no longer there is made inactive, never deleted. Vehicles entered by hand are not touched.',
+            'notification' => ':created created, :updated updated, :skipped skipped, :missing no longer listed (left as they are), :positions positions stored.',
+            'error'        => 'GPS sync failed',
         ],
     ],
 
     'notifications' => [
-        'saved' => 'Settings saved',
+        'saved'              => 'Settings saved',
+        'connection-failed'  => 'Not saved: the GPS connection did not pass its test',
+        'connection-refused' => 'The platform refused the sign-in. Check the account and password.',
+    ],
+
+    'last-run' => [
+        'never'   => 'Not synced yet',
+        'running' => 'Running since :time',
+        'done'    => 'Done :time',
+        'failed'  => 'Failed :time: :message',
     ],
 ];

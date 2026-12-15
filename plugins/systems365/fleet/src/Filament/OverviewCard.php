@@ -7,7 +7,9 @@ use Illuminate\Support\Carbon;
 use Systems365\Fleet\Enums\BookingState;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\DocumentResource;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleBookingResource;
+use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource;
 use Systems365\Fleet\Services\DocumentChecker;
+use Systems365\Fleet\Services\TelematicsPositions;
 use Systems365\Fleet\Services\VehicleBookingService;
 use Systems365\Fleet\Support\FleetAccess;
 use Systems365\Security\Models\User;
@@ -16,7 +18,8 @@ use Systems365\Support\Services\CompanyContext;
 
 /**
  * The Fleet card on the Overview and its Needs attention items (plan 03
- * B6): requests waiting, vehicles out now, late returns.
+ * B6): requests waiting, vehicles out now, late returns, and (VB12)
+ * vehicles GPS saw moving with no booking or trip.
  *
  * Only for someone who reviews or manages bookings in the current company
  * (`VehicleBookingService::mayReview()`, membership and the Fleet switch
@@ -80,8 +83,9 @@ class OverviewCard
 
         $waiting = static::waiting();
         $late = static::late();
+        $moved = app(TelematicsPositions::class)->vehiclesWithoutCover((int) app(CompanyContext::class)->currentId());
 
-        return [
+        $items = [
             ...$items,
             [
                 'label' => trans_choice(self::LANG.'.attention-waiting', $waiting, ['count' => $waiting]),
@@ -96,6 +100,21 @@ class OverviewCard
                 'tone'  => 'danger',
             ],
         ];
+
+        // VB12 (decided 2026-12-15): GPS shows a vehicle moving while no
+        // booking or trip covered it. A warning only, never a block, and only
+        // for booking reviewers of this company (visible() above). Listed
+        // only when there is one: most companies have no GPS at all.
+        if ($moved > 0) {
+            $items[] = [
+                'label' => trans_choice(self::LANG.'.attention-moved', $moved, ['count' => $moved]),
+                'count' => $moved,
+                'url'   => VehicleResource::getUrl('index'),
+                'tone'  => 'warning',
+            ];
+        }
+
+        return $items;
     }
 
     /**

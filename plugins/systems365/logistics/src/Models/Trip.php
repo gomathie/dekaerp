@@ -72,6 +72,9 @@ class Trip extends Model
         'actual_end_at'    => 'datetime',
         'odometer_start'   => 'decimal:1',
         'odometer_end'     => 'decimal:1',
+        // Fleet plan T6 (D18): from the GPS platform, written only by
+        // FillTripDistance; not fillable, so a form or API cannot set it.
+        'actual_distance_km' => 'decimal:1',
     ];
 
     public string $recordTitleAttribute = 'name';

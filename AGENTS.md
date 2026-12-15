@@ -1760,6 +1760,54 @@ log named):
     show them to staff or count across companies. Tests: logistics
     `Reports/FleetUtilisationTest` "counts a picked-up booking day ...",
     fleet `VehicleBookingScreensTest` "shows requests waiting ...".
+  - *Widened 2026-12-15 (plan 03 T1-T6, VB12; owner decisions of
+    2026-12-10 and 2026-12-15):* GPS platforms go only through
+    `Fleet\Contracts\TelematicsDriver`, chosen by
+    `TelematicsDrivers::for()` (PILOT v2 or v3 by
+    `telematics_options.api_version`, missing = v2; Wialon Hosting;
+    ProTrack365). iTrackCare's connector exists but is not offered
+    (`TelematicsProvider::isOffered()`) until its HTTPS certificate is
+    fixed; turn it on there only. Every address comes from
+    `TelematicsAddress::baseUrl()`: fixed hosts for Wialon and the ProTrack
+    family, HTTPS only, plain HTTP only for the ProTrack family and only
+    with the company's own `allow_http` switch; PILOT v3 only on PILOT's
+    own servers (pilot-gps.africa, pilot-gps.com and their blade/ksa/
+    global/boooch subdomains); PILOT v2 refuses private, reserved,
+    loopback and userinfo addresses, and on save also one that resolves
+    privately (`CompanyMailer::isPublicHost()`). Never build a GPS URL
+    anywhere else. A changed GPS setup is saved only after its connection
+    test passes; a failed test saves nothing.
+  - The fleet sync (`TelematicsFleetSync::syncFleet()`) is the only writer
+    of GPS fields on vehicles: match the platform's agent id, then device
+    id, then plate, always within the company; GPS owns only name,
+    device/agent ids, plate and last position; a vehicle the platform no
+    longer lists is only counted (`missing`), never deactivated or
+    deleted (decided at merge, 2026-12-15: a partial reply would take
+    working vehicles off dispatch, and nothing could turn them back on); new vehicles start not bookable (VB11). Each run
+    is a `fleet_telematics_runs` row with counts and a safe error reason.
+  - Sign-in tokens live only in the cache, encrypted, renewed under a lock
+    and only when the stale token is still the cached one; ProTrack's is
+    shared per account. `TelematicsException` messages are translated
+    reasons only: never a password, token, URL or platform text in an
+    error, a log line or Sentry. Who sets GPS up or presses Sync now is
+    `TelematicsFleetSync::mayManage()` (membership, Fleet granted,
+    `page_fleet_manage_settings` in that company); the page re-checks it.
+  - Positions (`fleet_vehicle_positions`) are written only by
+    `TelematicsPositions` (every 15 minutes, `fleet:telematics-sync
+    --positions`) and pruned after 90 days by the daily run. VB12 is a
+    warning only, never a block: a position that moved 0.5 km or more with
+    no booking or trip covering it is flagged, judged only through
+    `VehicleAvailability::isAccountedFor()` (Logistics adds trips with
+    `usedWhen('trip')`; Fleet never reads trips). Shown in Fleet's Needs
+    attention only to booking reviewers of the current company.
+  - A trip's GPS km (`logistics_trips.actual_distance_km`, not fillable) is
+    written only by `Logistics\Jobs\FillTripDistance`, queued after
+    `DispatchService::complete()`, once, by a conditional update after the
+    read-only check. In `FleetKpis` odometer readings win; the GPS km
+    counts only for a trip without readings.
+  - Tests: fleet `TelematicsDriversTest`, `TelematicsSyncTest`,
+    `TelematicsSettingsTest`, `FleetModuleTest`; logistics
+    `Dispatch/TripGpsDistanceTest`.
 
 • Vehicle papers, fuel and service log, 2026-12-15 (Logistics plan WP-14,
   WP-15, §6b O1-O5, O14; placement user rule "a vehicle record belongs to
