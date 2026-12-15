@@ -1,5 +1,32 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-15, Forecast all products in one click
+
+**Why:** user: "for simplicity sake. sales forecast should be able to be
+turned on once for all products so all can be projected". Setting a
+forecast took one dialog per product.
+
+**How:** Sales by product gets a "Forecast all products" header action
+(`SalesByProduct::forecastAllProducts()`): choose a month, and every product
+sold in the last three full months gets its suggested figure.
+`suggestedForecasts(null)` now means "every product", so the bulk action uses
+the same suggestion rule. Each figure is saved through `saveForecast()` (company
+re-read, month check), all in one transaction. A figure already saved for that
+month is kept. A product without recent sales, or whose net sales are zero,
+gets nothing. Translations in all seven languages.
+
+**Decision:** a one-click action, not a per-company switch. A switch would need
+a new settings table and would only repeat the Suggested column.
+
+**Benefit:** the whole catalogue is projected in one step; typed figures stay.
+
+**Trade-off / risk:** it runs once per click and month; next month needs another
+click. Products never sold get no forecast.
+
+**Verification actually run:** sales `Dashboard/SalesByProductTest` 8 passed (61 assertions), database `aureuserp_testing_forecast`; Pint and `php -l` on the touched files.
+
+**Rollback:** revert `SalesByProduct.php`, its test and the seven language entries.
+
 ## 2026-12-15, Payments guide article rewritten for today's flow (v1.22.2)
 
 **Why:** once Deka AI could read the whole Payments article (v1.22.1), it

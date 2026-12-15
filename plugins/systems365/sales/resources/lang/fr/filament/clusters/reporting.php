@@ -72,6 +72,12 @@ return [
             'saved'      => 'Prévision enregistrée',
             'invalid'    => 'Choisissez ce mois-ci ou l’un des six suivants, et une quantité positive ou nulle.',
             'suggestion' => 'Suggestion : :quantity (moyenne des trois derniers mois complets, arrondie au supérieur). Gardez-la ou saisissez la vôtre.',
+            'all'        => [
+                'action'      => 'Prévoir tous les produits',
+                'description' => 'Chaque produit vendu au cours des trois derniers mois complets reçoit sa prévision suggérée pour le mois choisi. Les prévisions déjà saisies pour ce mois sont conservées.',
+                'done'        => 'Prévision enregistrée pour :count produits',
+                'kept'        => 'Conservé :count prévisions déjà saisies pour ce mois.',
+            ],
         ],
         'filters' => [
             'from'  => 'Du',

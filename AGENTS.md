@@ -3577,6 +3577,12 @@ log named):
   rows (`SalesByProduct::suggestedForecasts()`); the dialog starts at the
   saved figure, else the suggestion. `saveForecast()` re-reads the product
   through its company scope. Test: sales `SalesByProductTest`.
+  *Widened 2026-12-15 (user: "turned on once for all products so all can
+  be projected"):* "Forecast all products" (`forecastAllProducts()`)
+  saves the suggestion for every product sold in the last three full months,
+  through `saveForecast()`, and never overwrites a figure already saved for
+  that month. No per-company switch: a switch would only copy the Suggested
+  column. Test: "forecasts every recently sold product at once ...".
 • Reconciliation balance check, 2026-11-25 (plan #9 R-4, hotfix v1.17.2):
   statement balance is the latest statement's `balance_end_real` (import:
   typed closing balance, else the balance column on the statement's last

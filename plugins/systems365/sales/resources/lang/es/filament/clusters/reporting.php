@@ -72,6 +72,12 @@ return [
             'saved'      => 'Previsión guardada',
             'invalid'    => 'Elija este mes o uno de los seis siguientes, y una cantidad de cero o más.',
             'suggestion' => 'Sugerida: :quantity (promedio de los últimos tres meses completos, redondeado hacia arriba). Manténgala o escriba la suya.',
+            'all'        => [
+                'action'      => 'Prever todos los productos',
+                'description' => 'Cada producto vendido en los últimos tres meses completos recibe su previsión sugerida para el mes elegido. Las previsiones ya fijadas para ese mes se conservan.',
+                'done'        => 'Previsión fijada para :count productos',
+                'kept'        => 'Se conservaron :count previsiones ya fijadas para ese mes.',
+            ],
         ],
         'filters' => [
             'from'  => 'Desde',

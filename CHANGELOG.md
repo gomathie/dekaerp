@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.22.3 — 2026-12-15
+
+### Improvements
+
+- **Forecast all products in one click.** On Sales by product, Forecast all products gives every product sold in the last three months its suggested figure for the month you choose. Figures you already set for that month are kept.
+
 # CHANGELOG — v1.22.2 — 2026-12-15
 
 ### Improvements

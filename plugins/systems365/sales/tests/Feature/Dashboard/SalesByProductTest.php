@@ -314,6 +314,74 @@ it('refuses a forecast for another company\'s product', function (): void {
 });
 
 /**
+ * User, 2026-12-15 ("for simplicity's sake ... turned on once for all
+ * products so all can be projected"): Forecast all products gives every
+ * product sold in the last three full months its suggested figure in one
+ * click, keeps a figure already set for that month and projects nothing for
+ * a product without recent sales. It saves through saveForecast(), whose
+ * company re-read the test above pins.
+ */
+it('forecasts every recently sold product at once and keeps figures already set', function (): void {
+    $company = Company::factory()->create();
+    $user = CompanyHelper::actingAsCompanyUser($company, ['page_sale_sales_by_product']);
+
+    $partner = SaleHelper::partner();
+    $currencyId = SaleHelper::currency()->getKey();
+    $lastMonth = now()->startOfMonth()->subMonth()->addDays(4);
+
+    $sell = function ($product, float $quantity) use ($company, $partner, $currencyId, $user, $lastMonth): void {
+        $moveId = DB::table('accounts_account_moves')->insertGetId([
+            'company_id'          => $company->getKey(),
+            'partner_id'          => $partner->getKey(),
+            'name'                => 'INV/ALL/'.$product->getKey(),
+            'move_type'           => 'out_invoice',
+            'state'               => 'posted',
+            'date'                => $lastMonth->toDateString(),
+            'invoice_date'        => $lastMonth->toDateString(),
+            'amount_total'        => $quantity * 10,
+            'amount_total_signed' => $quantity * 10,
+            'creator_id'          => $user->getKey(),
+            'created_at'          => now(),
+            'updated_at'          => now(),
+        ]);
+
+        DB::table('accounts_account_move_lines')->insert([
+            'move_id'        => $moveId,
+            'company_id'     => $company->getKey(),
+            'currency_id'    => $currencyId,
+            'product_id'     => $product->getKey(),
+            'display_type'   => 'product',
+            'quantity'       => $quantity,
+            'price_subtotal' => $quantity * 10,
+            'price_total'    => $quantity * 10,
+            'created_at'     => now(),
+            'updated_at'     => now(),
+        ]);
+    };
+
+    $tracker = SaleHelper::product(['company_id' => $company->getKey(), 'name' => 'Tracker']);
+    $sensor = SaleHelper::product(['company_id' => $company->getKey(), 'name' => 'Sensor']);
+    $unsold = SaleHelper::product(['company_id' => $company->getKey(), 'name' => 'Unsold']);
+    $sell($tracker, 15);
+    $sell($sensor, 7);
+
+    $nextMonth = now()->startOfMonth()->addMonth()->toDateString();
+    SalesByProduct::saveForecast($sensor->getKey(), $nextMonth, 99);
+
+    FilamentHelper::bootAdminPanel();
+    Livewire::test(SalesByProduct::class)
+        ->callAction('forecastAll', ['month' => $nextMonth])
+        ->assertHasNoActionErrors();
+
+    $figures = ProductForecast::query()->whereDate('month', $nextMonth)->pluck('quantity', 'product_id');
+
+    expect($figures[$tracker->getKey()])->toBe(5.0)
+        ->and($figures[$sensor->getKey()])->toBe(99.0)
+        ->and($figures->has($unsold->getKey()))->toBeFalse()
+        ->and(SalesByProduct::forecastAllProducts($nextMonth))->toBe(['set' => 0, 'kept' => 2]);
+});
+
+/**
  * Gross margin (I1 reports, 2026-12-02): a row's cost is what its deliveries
  * were booked at (valuation layers, perpetual companies), else the product's
  * cost price; margin is sales less cost, and a row without a cost has none.
