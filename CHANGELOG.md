@@ -36,6 +36,16 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Logistics: new Vehicle costs report: fuel, services, contracts,
   subcontracting and other costs per vehicle against revenue, with cost per
   km and CO2.
+- Logistics: your customers can be told by email or SMS when a shipment is
+  on its way, out for delivery, delivered or could not be delivered, with
+  the expected delivery time. Switch it on under Logistics settings. SMS
+  uses your company's own SMS provider.
+- Logistics: each message carries a private tracking link, and you can
+  share one from the shipment with "Share tracking link". The page shows
+  the shipment's progress and nothing internal.
+- Logistics: create a return shipment from a delivered or failed shipment.
+  It takes the route back and stays linked to the original.
+- Logistics: shipments now have an incoterm, printed on the waybill.
 
 # CHANGELOG — v1.22.3 — 2026-12-15
 

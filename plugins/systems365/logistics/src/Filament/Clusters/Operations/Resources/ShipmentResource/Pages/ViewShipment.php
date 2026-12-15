@@ -14,6 +14,7 @@ use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\CancelAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\ConfirmAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\CreateInvoiceAction;
+use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\CreateReturnAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\DeliverAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\FailDeliveryAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\HoldAction;
@@ -22,7 +23,9 @@ use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\ReleaseAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\RevokeStopLinkAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\SendStopLinkAction;
+use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\ShareTrackingLinkAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Widgets\ShipmentMarginWidget;
+use Systems365\Logistics\Models\Shipment;
 use Systems365\Support\Traits\HasRecordNavigationTabs;
 
 class ViewShipment extends ViewRecord
@@ -57,6 +60,8 @@ class ViewShipment extends ViewRecord
             FailDeliveryAction::make(),
             SendStopLinkAction::make(),
             RevokeStopLinkAction::make(),
+            ShareTrackingLinkAction::make(),
+            CreateReturnAction::make(),
             PrintWaybillAction::make(),
             CreateInvoiceAction::make(),
             ChatterAction::make()
@@ -79,6 +84,11 @@ class ViewShipment extends ViewRecord
                     TextEntry::make('customer.name')->label(__(static::$lang.'.form.fields.customer')),
                     TextEntry::make('customer_reference')->label(__(static::$lang.'.form.fields.customer-reference'))->placeholder('—'),
                     TextEntry::make('serviceType.name')->label(__(static::$lang.'.form.fields.service-type'))->placeholder('—'),
+                    // WP-24: the original of a return shipment, by number only.
+                    TextEntry::make('returnOf.name')
+                        ->label(__(static::$lang.'.infolist.return-of'))
+                        ->url(fn (Shipment $record): ?string => $record->returnOf ? ShipmentResource::getUrl('view', ['record' => $record->returnOf]) : null)
+                        ->visible(fn (Shipment $record): bool => (bool) $record->return_of_id),
                 ]),
 
             Section::make(__(static::$lang.'.infolist.route'))
@@ -87,6 +97,10 @@ class ViewShipment extends ViewRecord
                     TextEntry::make('origin_label')->label(__(static::$lang.'.form.fields.origin'))->placeholder('—'),
                     TextEntry::make('destination_label')->label(__(static::$lang.'.form.fields.destination'))->placeholder('—'),
                     TextEntry::make('transport_mode')->label(__(static::$lang.'.form.fields.transport-mode'))->badge(),
+                    TextEntry::make('incoterm.code')
+                        ->label(__(static::$lang.'.form.fields.incoterm'))
+                        ->formatStateUsing(fn (Shipment $record): string => trim($record->incoterm?->code.' '.$record->incoterm?->name))
+                        ->placeholder('—'),
                     TextEntry::make('planned_pickup_at')->label(__(static::$lang.'.form.fields.planned-pickup-at'))->dateTime()->placeholder('—'),
                     TextEntry::make('actual_pickup_at')->label(__(static::$lang.'.infolist.actual-pickup-at'))->dateTime()->placeholder('—'),
                     TextEntry::make('expected_delivery_at')->label(__(static::$lang.'.form.fields.expected-delivery-at'))->dateTime()->placeholder('—'),

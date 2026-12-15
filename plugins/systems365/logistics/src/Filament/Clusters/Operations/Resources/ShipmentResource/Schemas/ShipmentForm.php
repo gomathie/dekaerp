@@ -14,6 +14,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Systems365\Account\Models\Incoterm;
 use Systems365\Logistics\Enums\LineType;
 use Systems365\Logistics\Enums\ShipmentPriority;
 use Systems365\Logistics\Enums\StopType;
@@ -80,6 +81,14 @@ class ShipmentForm
                             ->default(TransportMode::ROAD)
                             ->required()
                             ->native(false),
+                        // WP-24 (§6b O12): delivery terms for cross-border jobs,
+                        // from accounts' shared incoterms list.
+                        Select::make('incoterm_id')
+                            ->label(__(ShipmentResource::$lang.'.form.fields.incoterm'))
+                            ->options(fn (): array => Incoterm::query()->orderBy('code')->get()
+                                ->mapWithKeys(fn (Incoterm $incoterm): array => [$incoterm->id => trim($incoterm->code.' '.$incoterm->name)])
+                                ->all())
+                            ->searchable(),
                         Select::make('priority')
                             ->label(__(ShipmentResource::$lang.'.form.fields.priority'))
                             ->options(ShipmentPriority::class)

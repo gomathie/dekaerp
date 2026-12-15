@@ -76,6 +76,11 @@ class LogisticsServiceProvider extends PackageServiceProvider
                 '2026_12_10_000002_hand_vehicles_to_fleet',
                 // Working hours and the off-the-road dispatch check (WP-25).
                 '2026_12_11_000001_add_fleet_kpi_settings_to_logistics_company_settings_table',
+                // Return shipments and incoterms (WP-24).
+                '2026_12_15_000001_add_return_and_incoterm_to_logistics_shipments_table',
+                // Customer notifications and the tracking page (WP-16).
+                '2026_12_15_000002_create_logistics_tracking_links_table',
+                '2026_12_15_000003_add_customer_notifications_to_logistics_company_settings_table',
                 // WP-14 (D17) and §6b O1: the expired-document dispatch check,
                 // and fleet contract periods posted as expenses. The second
                 // needs Fleet's logistics_documents table (Fleet migrates first:
@@ -183,7 +188,28 @@ class LogisticsServiceProvider extends PackageServiceProvider
         }
 
         $this->registerStopLinkRateLimiter();
+        $this->registerTrackingRateLimiter();
         PartnerContributions::register();
+    }
+
+    /**
+     * Throttle for the public tracking page (WP-16). Anyone can call it, so
+     * both limits apply: per token (hashed into the key, never the plaintext
+     * credential in the cache store) and per IP, against walking the token
+     * space from one address.
+     */
+    protected function registerTrackingRateLimiter(): void
+    {
+        RateLimiter::for('logistics-tracking', function (Request $request): array {
+            $token = (string) $request->input('token');
+
+            return [
+                Limit::perMinute((int) config('logistics.tracking.per_token_per_minute', 30))
+                    ->by('logistics-tracking:token:'.hash('sha256', $token)),
+                Limit::perMinute((int) config('logistics.tracking.per_ip_per_minute', 60))
+                    ->by('logistics-tracking:ip:'.$request->ip()),
+            ];
+        });
     }
 
     /**

@@ -30,6 +30,7 @@ return [
             'sale-order-helper'               => 'Copies the currency and customer reference from a sales order of this customer.',
             'service-type'                    => 'Service type',
             'transport-mode'                  => 'Transport mode',
+            'incoterm'                        => 'Incoterm',
             'priority'                        => 'Priority',
             'currency'                        => 'Currency',
             'origin'                          => 'Origin',
@@ -103,6 +104,7 @@ return [
         'actual-delivery-at' => 'Actual delivery',
         'total-weight'       => 'Total weight',
         'total-volume'       => 'Total volume',
+        'return-of'          => 'Return of',
     ],
 
     'timeline' => [
@@ -144,6 +146,14 @@ return [
             'description'  => 'A cancelled shipment cannot be reopened. Its charges stay for reference.',
             'reason'       => 'Reason',
             'notification' => 'Shipment cancelled',
+        ],
+
+        'create-return' => [
+            'label'        => 'Create return',
+            'heading'      => 'Create a return shipment?',
+            'description'  => 'A draft shipment is made on the reversed route, with the same cargo, linked to this one. This shipment keeps its state.',
+            'notification' => 'Return shipment :shipment created',
+            'event'        => 'Return of shipment :shipment',
         ],
     ],
 ];

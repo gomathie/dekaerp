@@ -29,4 +29,7 @@ return [
 
     'trip-vehicle-off-the-road' => 'Vehicle :vehicle is off the road and cannot be dispatched. Put it back in service first.',
     'trip-expired-document'     => 'This trip cannot leave: :document Renew it, or ask an administrator to switch document checks to warn.',
+    'return-not-allowed'        => 'Only a delivered shipment, or one that could not be delivered, can be returned. Shipment :shipment is “:state”.',
+    'return-exists'             => 'Shipment :shipment already has a return shipment, :return. Cancel it first to make another.',
+    'return-of-return'          => 'Shipment :shipment is itself a return. To send the goods out again, create a new shipment.',
 ];

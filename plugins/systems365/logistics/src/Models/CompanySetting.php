@@ -53,6 +53,9 @@ class CompanySetting extends Model
         'working_hours_per_day'     => 10,
         // WP-14 (D17): expired papers warn unless the company blocks.
         'document_check'            => 'warn',
+        // WP-16: customers hear nothing until the company turns this on.
+        'notify_customer_email'     => false,
+        'notify_customer_sms'       => false,
     ];
 
     protected $fillable = [
@@ -75,6 +78,8 @@ class CompanySetting extends Model
         'document_check',
         'working_days_per_week',
         'working_hours_per_day',
+        'notify_customer_email',
+        'notify_customer_sms',
         'default_service_type_id',
         'invoice_journal_id',
         'bill_journal_id',
@@ -99,6 +104,8 @@ class CompanySetting extends Model
         'document_check'            => DocumentCheck::class,
         'working_days_per_week'     => 'integer',
         'working_hours_per_day'     => 'decimal:2',
+        'notify_customer_email'     => 'boolean',
+        'notify_customer_sms'       => 'boolean',
     ];
 
     // GPS tracking (telematics_*) moved to Fleet's own settings in F0; the

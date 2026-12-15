@@ -219,6 +219,21 @@ class ManageCompanySettings extends Page
                             ->required(),
                     ]),
 
+                // WP-16: what the company's customers are told about their
+                // shipments. SMS goes only through the company's own provider
+                // (D16), never DEKA's.
+                Section::make(__(static::$lang.'.notifications-section.section'))
+                    ->description(__(static::$lang.'.notifications-section.description'))
+                    ->compact()
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('notify_customer_email')
+                            ->label(__(static::$lang.'.notifications-section.email')),
+                        Toggle::make('notify_customer_sms')
+                            ->label(__(static::$lang.'.notifications-section.sms'))
+                            ->helperText(__(static::$lang.'.notifications-section.sms-help')),
+                    ]),
+
                 Section::make(__(static::$lang.'.sections.accounting'))
                     ->compact()
                     ->columns(2)
@@ -341,6 +356,8 @@ class ManageCompanySettings extends Page
             'document_check',
             'working_days_per_week',
             'working_hours_per_day',
+            'notify_customer_email',
+            'notify_customer_sms',
             'overdue_grace_minutes',
             'free_waiting_minutes',
             'invoice_journal_id',
@@ -378,6 +395,8 @@ class ManageCompanySettings extends Page
             'overdue_grace_minutes'     => 30,
             'free_waiting_minutes'      => 60,
             'expense_approval_required' => true,
+            'notify_customer_email'     => false,
+            'notify_customer_sms'       => false,
         ];
 
         if (! $setting?->exists) {

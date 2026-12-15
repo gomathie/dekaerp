@@ -400,7 +400,7 @@ you claim a package, finish it, or get blocked.
 | WP-12 | Translations ar/es/fr/pt_BR | each finished package | anything | done (`translations:check`: 4/4 pass; TTL regression 1/1 pass) | Codex 2026-09-30, db `aureuserp_testing_wp12` |
 | WP-14 | Vehicle and driver documents (§6a), with §6b O1 contracts and O4 driver history | — | WP-15..WP-21 | review 2026-12-15 (built in Fleet and Logistics; handoff in §7) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
 | WP-15 | Fuel and vehicle log (§6a), with §6b O2 services, O3 odometer, O14 CO2 and O5 vehicle cost report | — | WP-14, WP-16 | review 2026-12-15 (built; consumption L/100 km not yet; handoff in §7) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
-| WP-16 | Customer notifications and tracking page (§6a) | — | WP-14, WP-15 | todo | |
+| WP-16 | Customer notifications and tracking page (§6a) | — | WP-14, WP-15 | review 2026-12-15 (built; handoff in §7) | Claude (agent), db `aureuserp_testing_lgnotify` |
 | WP-17 | Inventory delivery link (§6a) | — | WP-14..WP-16 | todo | |
 | WP-18 | Stop order, distance and ETA (§6a) | WP-17 for multi-order trips | WP-19 | todo | |
 | WP-19 | Rate cards (§6a) | — | WP-18 | todo | |
@@ -408,7 +408,7 @@ you claim a package, finish it, or get blocked.
 | WP-21 | Import from ERPNext and spreadsheets (§6a) | WP-14 | anything | todo | |
 | WP-22 | Trailers and trip manifest (§6a) | — | anything | todo | |
 | WP-23 | Carrier integration contract (§6a) | — | — | deferred | |
-| WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | todo | |
+| WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | review 2026-12-15 (built; handoff in §7) | Claude (agent), db `aureuserp_testing_lgnotify` |
 | WP-25 | Fleet utilisation KPIs (§6c) | — | WP-15, WP-18 (shares odometer/distance) | review 2026-12-11 (built; handoff in §7) | |
 | WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon | — | — | **moved to [03-fleet-plan.md](03-fleet-plan.md) (2026-12-05)** | |
 | WP-27 | Vehicle bookings | — | — | **moved to [03-fleet-plan.md](03-fleet-plan.md) (2026-12-05)** | |
@@ -3785,3 +3785,100 @@ hook. No existing data is changed by any migration.
   `FleetModuleTest`, and the structure snapshot (`fleet.json` needs
   re-recording from the full suite for the three new resources). Run
   these before merging.
+
+### WP-16 and WP-24 - Customer notifications, tracking page, returns and incoterms - 2026-12-15 - Claude (agent)
+
+**Why.** §6a G3 and §6b O9 (customers told nothing; D16 per-company email
+and SMS), O11 (no return shipments) and O12 (no incoterm on a shipment).
+
+**How.**
+- Notifications: `Services/CustomerNotifications`, called only from
+  `ShipmentWorkflow::transition()` (the one place a state changes, so the
+  panel, dispatch, stop link and API all notify alike). States told:
+  In transit ("on its way"; dispatching a trip changes only the trip, so the
+  shipment reaching In transit is the customer's "dispatched"), Out for
+  delivery, Delivered, Failed delivery, with the expected delivery on the
+  first two. Sent in `DB::afterCommit`; the send re-reads the shipment
+  scope-free and skips if the state has moved on in the same transaction.
+  Recipients: customer and delivery contact through
+  `Partner::recipientsForCompany()` with the shipment's company (a foreign
+  contact refuses the whole notice, reported, nobody told). Email through
+  `CompanyMailer::deliver()` (`Mail/ShipmentNoticeMail`, every value
+  escaped); SMS only when `CompanySms::provider()` finds the company's own
+  active provider, as Fleet's `booking_sms` does, never MSG91. Every failure
+  is reported with the shipment id and exception class only, and never
+  reaches the workflow.
+- Switches: `logistics_company_settings.notify_customer_email` and
+  `notify_customer_sms`, both off by default (migration
+  `2026_12_15_000003`), on Logistics settings in a new "Customer
+  notifications" section.
+- Tracking page: `Services/TrackingLinks` (the only writer; token of 64
+  characters, only its sha256 stored, expiry `logistics.tracking.days`, 30),
+  `Models/TrackingLink` (company from the shipment, `InheritsParentCompany`),
+  table `logistics_tracking_links` (`2026_12_15_000002`). The address is
+  `/logistics/track#<token>`: the landing page reads the fragment and POSTs
+  it in the body, so the token is never in a request path (§0b) and never in
+  a Referer. Routes outside the `web` group (no session, no visitor sign-in),
+  `throttle:logistics-tracking` (per token hash, 30/min, and per IP,
+  60/min), `noindex`, `no-referrer`, `no-store`, `DENY` framing, one 404 for
+  every refusal (malformed, unknown, expired, revoked, deleted shipment,
+  Logistics off). Rendered under `CompanyContext::runFor()` with the
+  shipment's company from `TrackingLinks::publicView()` only: company name,
+  number, customer reference, state, expected delivery, delivered time, and
+  public milestones (label and time). Never instructions, notes, charges or
+  confidential fields. An opening is counted by a query update (no user,
+  the read-only guard must not turn a visit into an error, as invoice share
+  links). "Share tracking link" on the shipment page: whoever may update
+  the shipment, re-checked in `share()`.
+- Returns: `ShipmentWorkflow::createReturn()` (button "Create return" on a
+  delivered or failed shipment). Locks the original, refuses any other
+  state, a return of a return, or while an open (not cancelled, not deleted)
+  return exists, each with a pinned message (`Exceptions/CannotCreateReturn`).
+  The return swaps pickup and delivery (contacts and labels), copies the
+  lines and recomputes totals with `ShipmentTotals`, keeps customer,
+  currency, incoterm and the handling flags, and records a Created event.
+  The original's state is left alone. `return_of_id` is set by forceFill
+  only, never fillable. Migration `2026_12_15_000001`.
+- Incoterm: `logistics_shipments.incoterm_id` (nullable, `accounts_incoterms`,
+  null on delete), on the form, the infolist and the waybill's first meta row
+  (shown only when set). **Sales orders carry no incoterm in this codebase**
+  (only purchase orders and account moves do), so `ShipmentFromOrder` is
+  unchanged; O12's "Sales already carries incoterms" does not hold.
+- All three migrations are in `hasMigrations`. Translations in all seven
+  locales (`tracking.php` new; exceptions, waybill, shipment and settings
+  extended); typographic apostrophes, `php -l` clean.
+
+**Benefit.** Customers hear about their delivery at the four moments that
+matter, from the company's own mail server and SMS provider, with a link
+they can open without an account; a delivered or failed shipment can be
+brought back in one step; cross-border jobs record their incoterm.
+
+**Trade-off / risk.**
+- Each notice issues a new 30-day link; links are never pruned yet (a
+  small row each).
+- A shipment whose delivery contact belongs to another company sends no
+  notice at all (reported to Sentry without names). Fail closed by design.
+- A company with SMS on but no own provider gets email only, silently,
+  apart from the settings help text saying so.
+- The waybill shows the incoterm code and name; no customs fields.
+- Support `Structure/ResourceStructureSnapshotTest`: the shipment form
+  gained `incoterm_id`, so `fixtures/logistics.json` must be re-recorded
+  from the full Support suite (not run here; project rule: never
+  hand-edit, never from a filtered run).
+
+**Verification actually run** (database `aureuserp_testing_lgnotify`,
+Sail image, one container at a time):
+- `Shipments/ReturnShipmentTest`: 7 passed (25 assertions).
+- `Notifications/CustomerNotificationTest`, `Tracking/TrackingPageTest`,
+  `Foundation/CompanyScopingInvariantsTest` (now 14 company models),
+  `Foundation/ScreensTest`, `Shipments/ShipmentWorkflowTest`,
+  `Shipments/ShipmentResourceTest`, `Documents/WaybillTest`, support
+  `Plugins/MigrationRegistrationTest`: 55 passed (227 assertions).
+- `php -l` on all 62 changed or new PHP files; Pint on the same set
+  (formatting only, applied while the second run was in progress).
+- Not run: the full LogisticsFeature suite, the structure snapshot.
+
+**Rollback.** Roll back the three migrations (each `down()` drops only
+what it added), remove the routes block in `routes/web.php`, the
+`transition()` call and `createReturn()` in `ShipmentWorkflow`, and the two
+actions on `ViewShipment`.

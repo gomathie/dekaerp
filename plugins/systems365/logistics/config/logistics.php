@@ -36,4 +36,21 @@ return [
         'per_token_per_minute' => (int) env('LOGISTICS_STOP_LINK_TOKEN_RATE', 12),
         'per_ip_per_minute'    => (int) env('LOGISTICS_STOP_LINK_IP_RATE', 120),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Customer tracking page (WP-16)
+    |--------------------------------------------------------------------------
+    |
+    | The public tracking page is read-only, but anyone can call it, so it is
+    | throttled per token and per IP like the stop link. days is how long a
+    | tracking link sent to a customer keeps working.
+    |
+    */
+
+    'tracking' => [
+        'days'                 => (int) env('LOGISTICS_TRACKING_LINK_DAYS', 30),
+        'per_token_per_minute' => (int) env('LOGISTICS_TRACKING_TOKEN_RATE', 30),
+        'per_ip_per_minute'    => (int) env('LOGISTICS_TRACKING_IP_RATE', 60),
+    ],
 ];

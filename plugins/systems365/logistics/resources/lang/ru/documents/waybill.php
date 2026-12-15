@@ -13,6 +13,8 @@ return [
         'waybill-number'       => 'Номер накладной',
         'shipment-number'      => 'Номер отправки',
         'customer-reference'   => 'Ссылка клиента',
+        'incoterm'             => 'Инкотермс',
+        'return-of'            => 'Возврат отправления',
         'customer'             => 'Клиент',
         'sender'               => 'Отправитель',
         'recipient'            => 'Получатель',

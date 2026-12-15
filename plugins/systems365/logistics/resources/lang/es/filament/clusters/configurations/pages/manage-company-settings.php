@@ -99,4 +99,12 @@ return [
         'working-days-per-week' => 'Días laborables por semana',
         'working-hours-per-day' => 'Horas laborables por día',
     ],
+
+    'notifications-section' => [
+        'section'     => 'Avisos a clientes',
+        'description' => 'Avise a los clientes por correo o SMS cuando un envío está en camino, en reparto, entregado o no se pudo entregar. Cada mensaje incluye un enlace de seguimiento.',
+        'email'       => 'Enviar correo a los clientes',
+        'sms'         => 'Enviar SMS a los clientes',
+        'sms-help'    => 'Solo se envía mediante el proveedor de SMS propio de esta empresa, configurado por el soporte de DEKA en Correo y SMS de la empresa. Sin proveedor no se envía ningún SMS.',
+    ],
 ];

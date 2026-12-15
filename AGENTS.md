@@ -1823,6 +1823,41 @@ log named):
   - Tests: fleet `VehicleDocumentsTest`, `VehicleLogTest`; logistics
     `Documents/DocumentCheckTest`, `Reports/VehicleCostsTest`.
 
+• Logistics customer notices, 2026-12-15 (plan 07 WP-16, D16, O9): every
+  rule is in `Logistics\Services\CustomerNotifications`, called only from
+  `ShipmentWorkflow::transition()`. Notices go after commit
+  (`DB::afterCommit`), only for the latest state, and a failure is reported
+  (shipment id and exception class only) and never undoes or stops the
+  shipment. Per-company switches `notify_customer_email` /
+  `notify_customer_sms` live in `logistics_company_settings`, off by
+  default; never the fallback store. Recipients only through
+  `Partner::recipientsForCompany()` with the shipment's company; a foreign
+  contact means nobody is told. Email only through `CompanyMailer::deliver()`;
+  SMS only when the company has its own active provider
+  (`CompanySms::provider()`), never DEKA's MSG91. "Dispatched" is the
+  shipment reaching In transit. Test: logistics
+  `Notifications/CustomerNotificationTest`.
+• Logistics tracking page, 2026-12-15 (WP-16): links only through
+  `Logistics\Services\TrackingLinks` (hash stored, token shown once, 30-day
+  expiry). The token travels in the URL fragment and the POST body, never
+  a path (§0b). The routes stay outside the `web` group (no session), keep
+  `throttle:logistics-tracking` (per token hash and per IP), `noindex`,
+  `no-referrer`, one 404 for every refusal, and render under
+  `CompanyContext::runFor()` with the shipment's company. The page shows
+  only `TrackingLinks::publicView()`: never instructions, notes, charges or
+  confidential fields. Sharing needs update on that shipment, re-checked in
+  `share()`. Test: logistics `Tracking/TrackingPageTest`.
+• Logistics returns, 2026-12-15 (WP-24, O11): a return is made only by
+  `ShipmentWorkflow::createReturn()`, from a delivered or failed shipment,
+  on the reversed route, linked by `return_of_id` (not fillable). Refused
+  from any other state, for a return of a return, and while an open
+  return exists. The original's state is left alone. Test: logistics
+  `Shipments/ReturnShipmentTest`.
+• Incoterm on a shipment, 2026-12-15 (WP-24, O12): `incoterm_id` on
+  `logistics_shipments`, shown on the waybill. Sales orders carry no
+  incoterm in this codebase (only purchase orders and accounts moves), so
+  `ShipmentFromOrder` copies nothing; do not invent one there.
+
 • Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
   - *Renamed 2026-12-11 (user):* people see it as **Deka AI**, in the top

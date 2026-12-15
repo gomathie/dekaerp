@@ -29,4 +29,7 @@ return [
 
     'trip-vehicle-off-the-road' => 'Gari :vehicle liko nje ya kazi na haliwezi kutumwa. Lirudishe kazini kwanza.',
     'trip-expired-document'     => 'Safari hii haiwezi kuondoka: :document Lifanye upya, au mwombe msimamizi abadilishe ukaguzi wa nyaraka kuwa onyo.',
+    'return-not-allowed'        => 'Ni usafirishaji uliofikishwa, au ule ulioshindwa kufikishwa, pekee unaoweza kurejeshwa. Usafirishaji :shipment uko “:state”.',
+    'return-exists'             => 'Usafirishaji :shipment tayari una usafirishaji wa kurejesha, :return. Ughairi kwanza ili kuunda mwingine.',
+    'return-of-return'          => 'Usafirishaji :shipment wenyewe ni urejeshaji. Ili kutuma bidhaa tena, unda usafirishaji mpya.',
 ];

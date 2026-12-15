@@ -99,4 +99,12 @@ return [
         'working-days-per-week' => 'Working days per week',
         'working-hours-per-day' => 'Working hours per day',
     ],
+
+    'notifications-section' => [
+        'section'     => 'Customer notifications',
+        'description' => 'Tell customers by email or SMS when a shipment is on its way, out for delivery, delivered or could not be delivered. Each message carries a tracking link.',
+        'email'       => 'Email customers',
+        'sms'         => 'Text customers (SMS)',
+        'sms-help'    => 'Sent only through this company’s own SMS provider, set by DEKA support under Email and SMS on the company. Without one, no SMS is sent.',
+    ],
 ];

@@ -30,6 +30,7 @@ return [
             'sale-order-helper'               => 'Copia la moneda y la referencia del cliente desde un pedido de venta de este cliente.',
             'service-type'                    => 'Tipo de servicio',
             'transport-mode'                  => 'Modo de transporte',
+            'incoterm'                        => 'Incoterm',
             'priority'                        => 'Prioridad',
             'currency'                        => 'Moneda',
             'origin'                          => 'Origen',
@@ -103,6 +104,7 @@ return [
         'actual-delivery-at' => 'Entrega real',
         'total-weight'       => 'Peso total',
         'total-volume'       => 'Volumen total',
+        'return-of'          => 'Devolución de',
     ],
 
     'timeline' => [
@@ -144,6 +146,14 @@ return [
             'description'  => 'Un envío cancelado no se puede reabrir. Sus cargos se conservan como referencia.',
             'reason'       => 'Motivo',
             'notification' => 'Envío cancelado',
+        ],
+
+        'create-return' => [
+            'label'        => 'Crear devolución',
+            'heading'      => '¿Crear un envío de devolución?',
+            'description'  => 'Se crea un envío en borrador con la ruta invertida y la misma carga, vinculado a este. Este envío conserva su estado.',
+            'notification' => 'Envío de devolución :shipment creado',
+            'event'        => 'Devolución del envío :shipment',
         ],
     ],
 ];

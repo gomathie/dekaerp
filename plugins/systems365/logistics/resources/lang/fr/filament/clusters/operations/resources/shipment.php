@@ -30,6 +30,7 @@ return [
             'sale-order-helper'               => 'Copie la devise et la référence client depuis une commande client de ce client.',
             'service-type'                    => 'Type de service',
             'transport-mode'                  => 'Mode de transport',
+            'incoterm'                        => 'Incoterm',
             'priority'                        => 'Priorité',
             'currency'                        => 'Devise',
             'origin'                          => 'Origine',
@@ -103,6 +104,7 @@ return [
         'actual-delivery-at' => 'Livraison réelle',
         'total-weight'       => 'Poids total',
         'total-volume'       => 'Volume total',
+        'return-of'          => 'Retour de',
     ],
 
     'timeline' => [
@@ -144,6 +146,14 @@ return [
             'description'  => 'Une expédition annulée ne peut pas être rouverte. Ses frais sont conservés à titre de référence.',
             'reason'       => 'Motif',
             'notification' => 'Expédition annulée',
+        ],
+
+        'create-return' => [
+            'label'        => 'Créer un retour',
+            'heading'      => 'Créer une expédition de retour ?',
+            'description'  => 'Une expédition brouillon est créée sur l’itinéraire inversé, avec la même marchandise, liée à celle-ci. Cette expédition garde son statut.',
+            'notification' => 'Expédition de retour :shipment créée',
+            'event'        => 'Retour de l’expédition :shipment',
         ],
     ],
 ];

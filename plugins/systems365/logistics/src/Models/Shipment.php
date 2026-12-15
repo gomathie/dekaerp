@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
+use Systems365\Account\Models\Incoterm;
 use Systems365\Account\Models\Move;
 use Systems365\Chatter\Traits\HasChatter;
 use Systems365\Chatter\Traits\HasLogActivity;
@@ -93,6 +94,9 @@ class Shipment extends Model
         'currency_id',
         'dispatcher_id',
         'consignor_partner_id',
+        // return_of_id is deliberately not fillable: only
+        // ShipmentWorkflow::createReturn() links a return to its original.
+        'incoterm_id',
         'company_id',
         'creator_id',
     ];
@@ -183,6 +187,31 @@ class Shipment extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creator_id');
+    }
+
+    /**
+     * WP-24: the shipment whose goods this return brings back.
+     */
+    public function returnOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'return_of_id');
+    }
+
+    /**
+     * WP-24: return shipments made from this one.
+     */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(self::class, 'return_of_id');
+    }
+
+    /**
+     * WP-24 (§6b O12): delivery terms of a cross-border job, from accounts'
+     * shared incoterms list.
+     */
+    public function incoterm(): BelongsTo
+    {
+        return $this->belongsTo(Incoterm::class);
     }
 
     public function lines(): HasMany
