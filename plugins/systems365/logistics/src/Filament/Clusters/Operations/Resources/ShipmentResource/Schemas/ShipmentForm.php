@@ -3,6 +3,7 @@
 namespace Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -224,7 +225,20 @@ class ShipmentForm
                                     ->columnSpan(2),
                                 Select::make('package_type_id')
                                     ->label(__(ShipmentResource::$lang.'.form.fields.line-package-type'))
-                                    ->options(fn (): array => PackageType::query()->active()->orderBy('sort')->pluck('name', 'id')->all()),
+                                    ->options(fn (): array => PackageType::query()->active()->orderBy('sort')->pluck('name', 'id')->all())
+                                    // WP-20: a parcel template fills the line's
+                                    // size, weight and volume; all stay editable.
+                                    ->live()
+                                    ->afterStateUpdated(function (Get $get, Set $set, $state): void {
+                                        $packageType = $state ? PackageType::query()->find($state) : null;
+
+                                        foreach ($packageType?->lineDefaults((float) ($get('quantity') ?: 1)) ?? [] as $field => $value) {
+                                            $set($field, $value);
+                                        }
+                                    }),
+                                Hidden::make('length_cm'),
+                                Hidden::make('width_cm'),
+                                Hidden::make('height_cm'),
                                 TextInput::make('quantity')
                                     ->label(__(ShipmentResource::$lang.'.form.fields.line-quantity'))
                                     ->numeric()
@@ -235,7 +249,12 @@ class ShipmentForm
                                     ->label(__(ShipmentResource::$lang.'.form.fields.line-weight'))
                                     ->numeric()
                                     ->minValue(0)
-                                    ->suffix('kg'),
+                                    ->suffix('kg')
+                                    ->live(onBlur: true)
+                                    // O8: warn, never refuse (PackageType::isExceededBy).
+                                    ->hint(fn (Get $get): ?string => static::overMaximumHint($get))
+                                    ->hintIcon(fn (Get $get): ?string => static::overMaximumHint($get) ? 'heroicon-m-exclamation-triangle' : null)
+                                    ->hintColor('warning'),
                                 TextInput::make('volume_m3')
                                     ->label(__(ShipmentResource::$lang.'.form.fields.line-volume'))
                                     ->numeric()
@@ -299,5 +318,18 @@ class ShipmentForm
                     ->columns(2),
             ]),
         ]);
+    }
+
+    /**
+     * The O8 warning for a cargo line, or null when it is within its
+     * package type's maximum (WP-20).
+     */
+    public static function overMaximumHint(Get $get): ?string
+    {
+        $packageType = $get('package_type_id') ? PackageType::query()->find($get('package_type_id')) : null;
+
+        return $packageType?->isExceededBy($get('weight_kg'), $get('quantity'))
+            ? __('logistics::parcels.over-maximum', ['max' => (float) $packageType->max_weight_kg])
+            : null;
     }
 }

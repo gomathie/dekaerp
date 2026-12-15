@@ -19,6 +19,7 @@ use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\FailDeliveryAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\HoldAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\PickupAction;
+use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\PrintPackingListAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\PrintWaybillAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\ReleaseAction;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\RevokeStopLinkAction;
@@ -63,6 +64,7 @@ class ViewShipment extends ViewRecord
             ShareTrackingLinkAction::make(),
             CreateReturnAction::make(),
             PrintWaybillAction::make(),
+            PrintPackingListAction::make(),
             CreateInvoiceAction::make(),
             ChatterAction::make()
                 ->resource(static::$resource)

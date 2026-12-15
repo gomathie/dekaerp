@@ -403,9 +403,9 @@ you claim a package, finish it, or get blocked.
 | WP-16 | Customer notifications and tracking page (§6a) | — | WP-14, WP-15 | review 2026-12-15 (built; handoff in §7) | Claude (agent), db `aureuserp_testing_lgnotify` |
 | WP-17 | Inventory delivery link (§6a) | — | WP-14..WP-16 | review 2026-12-15 (built; handoff in §7) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
 | WP-18 | Stop order, distance and ETA (§6a) | WP-17 for multi-order trips | WP-19 | review 2026-12-15 (built; handoff in §7) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
-| WP-19 | Rate cards (§6a) | — | WP-18 | todo | |
-| WP-20 | Parcel templates and packing list (§6a) | — | anything | todo | |
-| WP-21 | Import from ERPNext and spreadsheets (§6a) | WP-14 | anything | todo | |
+| WP-19 | Rate cards (§6a) | — | WP-18 | built, awaiting review (see handoff "WP-19/20/21") | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
+| WP-20 | Parcel templates and packing list (§6a) | — | anything | built, awaiting review (see handoff "WP-19/20/21") | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
+| WP-21 | Import from ERPNext and spreadsheets (§6a) | WP-14 | anything | built without documents (WP-14 not built; extension point left), awaiting review | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
 | WP-22 | Trailers and trip manifest (§6a) | — | anything | review 2026-12-15 (built; handoff in §7) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
 | WP-23 | Carrier integration contract (§6a) | — | — | deferred | |
 | WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | review 2026-12-15 (built; handoff in §7) | Claude (agent), db `aureuserp_testing_lgnotify` |
@@ -4002,3 +4002,146 @@ and index/foreign key) and revert the files; no existing data is changed.
   test, and check that the diff only adds `trailer_id` and
   `loading_dock` to the trip form, the matching trip infolist entries, and
   `is_trailer` to the vehicle type form and table.
+
+### WP-19, WP-20, WP-21 - rate cards, parcel templates, imports - 2026-12-15 - Claude (agent)
+
+Slice "lg-rates-parcels-import", built in worktree `.claude/worktrees/lg-rates`
+from develop 75144db81, test database `aureuserp_testing_lgrates`. Nothing
+is committed. WP-14 (documents) is not built; WP-21 leaves an extension point
+for it instead.
+
+**WP-19 Rate cards (G6, D19, O6)**
+
+- Why: charges were typed by hand on every shipment (G6). D19: per company,
+  service type × zone × band, validity dates, no customer-specific cards.
+  O6 adds the free-over threshold and destination conditions as zones.
+- How: tables `logistics_rate_zones` (country, state, postal-code prefixes),
+  `logistics_rate_cards` (basis weight/volume/flat, service type or any,
+  service product, currency, validity, free-over amount, active) and
+  `logistics_rate_lines` (zone or everywhere, band [min, max), fixed price +
+  unit price); migration `2026_12_15_000302_create_logistics_rate_tables`.
+  Models `RateZone`, `RateCard`, `RateLine` (`InheritsParentCompany` from the
+  card), enum `RateBasis`, policies on `ConfigurationPolicy`
+  (`*_logistics_rate::card`, `*_logistics_rate::zone`), two configuration
+  resources (Rate cards, Rate zones). `Services\RateCalculator` is the one
+  rule: `quote()` reads past the scopes filtered by the shipment's company,
+  keeps cards valid on the pickup date (else today), prefers a card for the
+  shipment's service type over an "any" card, refuses a card in another
+  currency (no conversion), sums weight or volume from the lines, picks the
+  narrowest matching zone (postal prefix, state, country, then everywhere)
+  and sets the price to 0 when the declared value reaches the free-over
+  amount. `priceShipment()` repeats the module switch and the shipment's
+  `update` policy, then adds an ordinary `ShipmentCharge` (still editable).
+  "Price from rate card" on the Charges tab calls it; a refusal is a warning
+  with the reason (`NoRateFound`, `logistics::rates.errors.*`).
+- Benefit: consistent prices from one table, free delivery over a value,
+  destination pricing, without touching Sales.
+- Trade-off / risk: Sales quotation pricing is unchanged (D1, products
+  `PriceResolver`, PL-D2); rate cards are never read by Sales. No currency
+  conversion: a company billing in two currencies keeps one card per
+  currency. A zone used by a price cannot be deleted (restrict FK; Delete is
+  hidden), so retire it by editing the card. Free-over compares with
+  declared value, which is empty on many shipments (then never free).
+
+**WP-20 Parcel templates and packing list (G7, O8)**
+
+- How: `logistics_package_types` gains `length_cm`, `width_cm`,
+  `height_cm`, `weight_kg`, `max_weight_kg` (migration
+  `2026_12_15_000301`, all nullable). `PackageType::lineDefaults()` fills a
+  new cargo line when the package type is chosen; `isExceededBy()` /
+  `ShipmentLine::exceedsPackageMaximum()` are the one "too heavy per
+  package" rule, shown as a warning hint on the line and a marked row on the
+  packing list. It warns, never refuses (O8). `PrintPackingListAction`
+  beside the waybill on the shipment page: same checks as the waybill
+  (module on, `view` on the shipment), waybill layout, confidential
+  shipments hide line descriptions.
+- Trade-off: an old package type without dimensions fills nothing, as
+  before.
+
+**WP-21 Import from ERPNext, Odoo and spreadsheets (G8, D20, D13)**
+
+- How: `Support\Services\SpreadsheetImport` is the shared base, following
+  `Partner\Services\ContactImporter`: one column definition drives the
+  downloadable template, the headings and the validation; ERPNext and Odoo
+  are heading aliases onto the same definition; max 2,000 rows; the formula
+  guard is one list (`FORMULA_TRIGGERS`, which `ContactImporter` now reuses;
+  `+` stays allowed for phone numbers). `SpreadsheetImportAction` and
+  `SpreadsheetImportTemplate` give the list pages one Import button with
+  source, file and CSV/Excel templates. Importers: Fleet
+  `Services\Imports\DriverImport`, `VehicleImport` (Fleet never references
+  Logistics), Logistics `Services\Imports\OpeningShipmentImport`. Each
+  `authorize()` repeats create permission, module switch and
+  `CompanyContext::mayWriteTo()` before the file is read. Duplicates:
+  `FleetImporter::registrationTaken()` / `licenceTaken()` (now also used by
+  the equipment path). Opening shipments need `create_opening` (D13), accept
+  only still-running states (finished or cancelled rows refused by name),
+  match customers by exact name or reference in the company or shared
+  (ambiguous refused), skip a customer reference already imported for that
+  customer, create no charges, and record a system "created" event.
+  `SpreadsheetImport::extend()` lets another package add columns and a
+  step after each row: that is where WP-14 documents plug in.
+- Trade-off / risk: ERPNext and Odoo headings are from knowledge of their
+  standard exports (ERPNext v15, Odoo 17) and were **not checked against
+  real export files**; check them with the first client file before relying
+  on them. Imported vehicles start bookable, like hand-entered ones (VB11);
+  only the GPS sync creates non-bookable vehicles.
+
+Translations: en, fr, es, pt_BR, ar, ru, sw for every new string (support
+`spreadsheet-import`, fleet `imports`, logistics `rates`, `parcels`,
+`imports`, `enums/rate-basis`, package-type fields). The non-English files
+were generated from a reviewed table by a script that escapes `'`; every
+file passed `php -l`.
+
+Files outside Logistics touched: support (`SpreadsheetImport`,
+`SpreadsheetImportAction`, `SpreadsheetImportTemplate`, lang), fleet
+(`FleetImporter`, two importers, `ListDrivers`, `ListVehicles`, lang, test),
+partners (`ContactImporter` reuses the trigger list), support structure
+fixture `logistics.json` (re-recorded, see Verification).
+
+Rollback: drop the two migrations (rate tables; the five package-type
+columns) and remove their `hasMigrations` entries; remove the Import header
+actions from `ListDrivers`, `ListVehicles`, `ListShipments`, the packing
+list and price actions. `ContactImporter` keeps working with its old literal
+list if the constant is reverted.
+
+Verification:
+- Database `aureuserp_testing_lgrates`, Sail image, one run at a time. The
+  machine was shared with 5-8 other agents' test containers, so plugin
+  bootstrap alone took about 2 hours per run.
+- `php -l`: every changed or new PHP file (94, all locale files included),
+  no errors. Pint on all changed PHP files: fixed import order and spacing
+  in six files, no other changes.
+- Run 1: logistics `Rates/`, `Parcels/`, `Imports/`,
+  `Foundation/CompanyScopingInvariantsTest`: 26 passed, 1 failed (82
+  assertions). The failure was this slice's own test reading Shield's
+  resource permissions with the wrong array shape (`array_keys` instead of
+  the `key` column, as fleet `FleetModuleTest` does); fixed.
+- Run 2: logistics `Rates/` again, fleet `FleetFileImportTest`,
+  `FleetImporterTest`, `FleetModuleTest`, partners
+  `Workflows/ContactImportTest`, support `Plugins/MigrationRegistrationTest`,
+  logistics `Documents/WaybillTest`, `Foundation/ScreensTest`,
+  `Foundation/PolicyTest`, `Shipments/ShipmentResourceTest`, then support
+  `Structure/ResourceStructureSnapshotTest`. 72 tests finished: 71 passed,
+  1 failed. By position (arguments run in order) the failure is fleet
+  `FleetModuleTest` "works without logistics installed", which asserts
+  Logistics is **not** installed and cannot pass in a run that installed it
+  for the Rates tests first; it is an artefact of mixing suites, not this
+  change. Not re-run alone (a separate run costs another ~2 hours of
+  bootstrap here): **re-run `FleetFeature` on its own to confirm.** The
+  process then died with "Maximum execution time of 300 seconds exceeded"
+  while the snapshot test installed its 16 plugins, so the run printed no
+  summary or assertion count, and **the structure snapshot was not
+  checked**.
+- **Not done: `support/tests/Feature/Structure/fixtures/logistics.json`.**
+  It will now differ (two new resources, package-type fields, cargo-line
+  hidden fields and hint). It was deleted for re-recording and restored
+  unchanged when the run died. Re-record it from the full support suite
+  (delete the file, run the snapshot test, review the diff) before merging.
+- Not run: the full LogisticsFeature, FleetFeature, PartnerFeature and
+  SupportFeature suites.
+- Security checked: every importer and `priceShipment()` repeats permission,
+  module switch and company membership server-side (Gate::before skips
+  policies); cross-company reads are explicit by the record's company;
+  uploads limited by type and size and read with data only; formula cells
+  refused; no file content, names or numbers logged; packing list escapes
+  all text (Blade `{{ }}`).

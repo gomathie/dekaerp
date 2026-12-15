@@ -2,12 +2,14 @@
 
 namespace Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\RelationManagers;
 
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -19,7 +21,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Systems365\Account\Enums\TypeTaxUse;
+use Systems365\Logistics\Exceptions\NoRateFound;
 use Systems365\Logistics\Models\Shipment;
+use Systems365\Logistics\Services\RateCalculator;
 use Systems365\Logistics\Support\LogisticsAccess;
 use Systems365\Product\Models\Product;
 
@@ -135,6 +139,33 @@ class ChargesRelationManager extends RelationManager
                     ->visibleFrom('md'),
             ])
             ->headerActions([
+                // WP-19: adds the rate card price as an ordinary charge, which
+                // stays editable. RateCalculator repeats the update and
+                // module checks; this only hides the button.
+                Action::make('priceFromRateCard')
+                    ->label(__('logistics::rates.charge.action'))
+                    ->icon('heroicon-o-calculator')
+                    ->color('gray')
+                    ->visible(fn (): bool => Auth::user()?->can('update', $this->getOwnerRecord()) ?? false)
+                    ->action(function (): void {
+                        try {
+                            $charge = app(RateCalculator::class)->priceShipment($this->getOwnerRecord());
+                        } catch (NoRateFound $exception) {
+                            Notification::make()
+                                ->title(__('logistics::rates.charge.not-priced'))
+                                ->body($exception->getMessage())
+                                ->warning()
+                                ->send();
+
+                            return;
+                        }
+
+                        Notification::make()
+                            ->title(__('logistics::rates.charge.priced'))
+                            ->body($charge->description)
+                            ->success()
+                            ->send();
+                    }),
                 CreateAction::make()
                     ->before(function (): void {
                         /** @var Shipment $shipment */

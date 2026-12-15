@@ -10,6 +10,7 @@ use Systems365\Partner\Enums\AccountType;
 use Systems365\Partner\Models\Partner;
 use Systems365\Support\Models\Country;
 use Systems365\Support\Models\State;
+use Systems365\Support\Services\SpreadsheetImport;
 
 class ContactImporter
 {
@@ -44,8 +45,12 @@ class ContactImporter
      * cached value and is never calculated. The risk this guards is the next
      * step - a value like `=cmd|...` stored here, exported to CSV later, and
      * opened in Excel by a colleague.
+     *
+     * One list for every import (2026-12-15, Logistics WP-21): the spreadsheet
+     * imports of drivers, vehicles and opening shipments read the same rule
+     * from Support, so a trigger added there reaches contacts too.
      */
-    public const FORMULA_TRIGGERS = ['=', '@', "\t", "\r", "\n"];
+    public const FORMULA_TRIGGERS = SpreadsheetImport::FORMULA_TRIGGERS;
 
     /**
      * The spreadsheet columns, in the order the template writes them.

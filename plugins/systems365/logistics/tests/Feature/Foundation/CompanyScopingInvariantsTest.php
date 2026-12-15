@@ -21,8 +21,9 @@ beforeEach(function () {
 it('finds the models of this plugin that opt into company scoping', function () use ($plugin) {
     // 13 since F0: Vehicle, Driver and VehicleType moved to Fleet, which has
     // its own invariants test. 14 since WP-16: TrackingLink (the public
-    // tracking page's link, company of its shipment).
-    expect(CompanyScopeHelper::companyModels($plugin))->toHaveCount(14);
+    // tracking page's link, company of its shipment); 17 since WP-19:
+    // RateCard, RateLine and RateZone.
+    expect(CompanyScopeHelper::companyModels($plugin))->toHaveCount(17);
 });
 
 it('stamps the active company on every model that is not declared shared', function () use ($plugin, $shared) {

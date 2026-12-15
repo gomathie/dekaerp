@@ -11,9 +11,11 @@ use Illuminate\Support\Facades\Auth;
 use Systems365\Logistics\Exceptions\DeliveryLinkRefused;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource;
 use Systems365\Logistics\Models\Shipment;
+use Systems365\Logistics\Services\Imports\OpeningShipmentImport;
 use Systems365\Logistics\Services\ShipmentFromDelivery;
 use Systems365\Logistics\Support\InventoryLink;
 use Systems365\Logistics\Support\LogisticsAccess;
+use Systems365\Support\Filament\SpreadsheetImportAction;
 use Systems365\Support\Services\CompanyContext;
 
 class ListShipments extends ListRecords
@@ -23,6 +25,15 @@ class ListShipments extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            // WP-21 / D13: jobs running at cutover, into the current company.
+            // OpeningShipmentImport repeats every check; this only hides it.
+            SpreadsheetImportAction::make(
+                'importOpeningShipments',
+                OpeningShipmentImport::class,
+                'deka-opening-shipments-template',
+                fn (): bool                  => auth()->user()?->can('createOpening', Shipment::class) ?? false,
+                fn (): OpeningShipmentImport => new OpeningShipmentImport(app(CompanyContext::class)->currentId()),
+            ),
             CreateAction::make()
                 ->icon('heroicon-o-plus-circle'),
 

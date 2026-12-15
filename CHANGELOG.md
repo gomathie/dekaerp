@@ -68,6 +68,19 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Fleet and Logistics: mark a vehicle type as a trailer, hitch a trailer to a
   trip so its capacity counts, and print a trip manifest listing every
   shipment, package, weight and stop.
+- Logistics: rate cards. Set prices per service type, destination zone and
+  weight, volume or flat band, with validity dates and a "free over" value.
+  On a shipment's charges, "Price from rate card" adds the charge, which you
+  can still change.
+- Logistics: package types now hold a default size, weight and maximum
+  weight. Choosing one fills the cargo line, and a line heavier than the
+  package allows is flagged.
+- Logistics: print a packing list from a shipment, beside the waybill.
+- Fleet: import drivers and vehicles from a spreadsheet (DEKA template,
+  ERPNext or Odoo export, CSV or Excel). Rows with a problem are skipped and
+  listed.
+- Logistics: move open jobs from another system by importing them as
+  opening shipments from a spreadsheet.
 
 # CHANGELOG — v1.22.3 — 2026-12-15
 

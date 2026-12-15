@@ -1944,6 +1944,55 @@ log named):
   money-document layout, and prints a confidential shipment's cover
   description only. Test: logistics `Dispatch/TrailerTest`.
 
+• Logistics rate cards, 2026-12-15 (plan 07 WP-19, G6, D19, O6): a charge
+  is priced from a rate card only by `Logistics\Services\RateCalculator`
+  (`quote()` / `priceShipment()`), the one rule. It reads cards, lines and
+  zones past the scopes filtered by the **shipment's** company, never the
+  session's, and only cards in the shipment's currency (no conversion; a
+  card in another currency is refused with `no-card-in-currency`). Service
+  type match beats a card for any service type; the narrowest zone wins
+  (postal prefix, then state, then country, then a zone-less line). Free
+  over is compared with the shipment's declared value. The charge it adds
+  is an ordinary editable `ShipmentCharge`; `priceShipment()` repeats the
+  module switch and the shipment's `update` policy. Rate cards price
+  Logistics charges only: Sales pricing stays with products' `PriceResolver`
+  (PL-D2); do not read rate cards from Sales, and do not add
+  customer-specific cards (D19). A zone used by a price is not deletable
+  (restrict foreign key; Delete hidden). Tests: logistics
+  `Rates/RateCardTest`.
+• Parcel templates, 2026-12-15 (WP-20, G7, O8): a package type's default
+  size and weight fill a new cargo line; a line heavier per package than
+  the type's maximum weight is **flagged, never refused**
+  (`PackageType::isExceededBy()`, `ShipmentLine::exceedsPackageMaximum()`,
+  the one rule for the form hint and the packing list). The packing list PDF
+  (`PrintPackingListAction`) asks the same as the waybill: module on and
+  `view` on the shipment; a confidential shipment hides line descriptions.
+  Tests: logistics `Parcels/ParcelTemplateTest`.
+• Spreadsheet imports, 2026-12-15 (WP-21, G8, D20): every file import of
+  drivers, vehicles and open shipments goes through
+  `Support\Services\SpreadsheetImport` (one column definition drives the
+  template, the headings and the validation; ERPNext and Odoo are only
+  heading aliases onto it). Its formula guard is the one list
+  (`FORMULA_TRIGGERS`, `ContactImporter` now points at it); `+` is
+  deliberately allowed (phone numbers). Each importer's `authorize()` repeats
+  create permission, module switch and `CompanyContext::mayWriteTo()` before
+  reading the file, and refuses with `AuthorizationException`. Duplicate
+  vehicles and drivers are decided only by `FleetImporter::registrationTaken()`
+  / `licenceTaken()` (scope-free, the company's own rows). Imported vehicles
+  start bookable, like hand-entered ones (VB11). Other packages add columns
+  through `SpreadsheetImport::extend()` (left for WP-14 documents); never
+  copy an importer. Tests: fleet `FleetFileImportTest`, logistics
+  `Imports/OpeningShipmentImportTest`, partners `Workflows/ContactImportTest`.
+• Opening shipments from a file, 2026-12-15 (WP-21, D13): only someone with
+  `create_opening_logistics_shipment` (policy `createOpening`) imports them;
+  only still-running states are accepted (finished or cancelled rows are
+  refused by name), customers are matched by exact name or reference in the
+  company (or shared), an ambiguous name is refused, and a row whose
+  customer reference already exists as that customer's opening shipment is
+  skipped, so a re-upload adds nothing. No charges are created and the
+  history records a system "created" event saying it was opened at cutover.
+  Test: logistics `Imports/OpeningShipmentImportTest`.
+
 • Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
   - *Renamed 2026-12-11 (user):* people see it as **Deka AI**, in the top
