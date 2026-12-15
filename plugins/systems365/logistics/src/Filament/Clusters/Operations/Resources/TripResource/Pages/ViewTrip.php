@@ -64,7 +64,8 @@ class ViewTrip extends ViewRecord
                 };
 
                 // Capacity is advisory (D5), and so is a vehicle off the road
-                // unless the company blocks it (K3): the trip has already
+                // unless the company blocks it (K3), and so are expiring or
+                // expired vehicle and driver papers (WP-14, D17): the trip has already
                 // moved, and the warning is shown afterwards.
                 $warnings = $service->warnings($record->refresh());
 

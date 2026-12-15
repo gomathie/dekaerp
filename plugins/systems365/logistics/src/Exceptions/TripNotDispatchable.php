@@ -54,6 +54,18 @@ class TripNotDispatchable extends RuntimeException
         ]));
     }
 
+    /**
+     * An expired vehicle or driver document while the company blocks on
+     * them (WP-14, D17). The message is the Fleet checker's own sentence,
+     * so dispatch and the documents list name the paper the same way.
+     */
+    public static function expiredDocument(string $message): self
+    {
+        return new self(__('logistics::exceptions.trip-expired-document', [
+            'document' => $message,
+        ]));
+    }
+
     public static function shipmentNotConfirmed(string $shipment): self
     {
         return new self(__('logistics::exceptions.trip-shipment-not-confirmed', [

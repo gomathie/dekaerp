@@ -398,8 +398,8 @@ you claim a package, finish it, or get blocked.
 | WP-10 | Dashboard widgets | WP-4, WP-5 | WP-9, WP-11 | done (125/506 pass, whole suite green) | Claude 2026-09-24, db `aureuserp_testing_wp10` |
 | WP-11 | Reports | WP-4, WP-5, WP-7, WP-8b | WP-10 | done (176/676 pass, whole suite green) | Claude 2026-09-25, db `aureuserp_testing_wp11` |
 | WP-12 | Translations ar/es/fr/pt_BR | each finished package | anything | done (`translations:check`: 4/4 pass; TTL regression 1/1 pass) | Codex 2026-09-30, db `aureuserp_testing_wp12` |
-| WP-14 | Vehicle and driver documents (§6a) | — | WP-15..WP-21 | spec written (2026-11-11, detail under §6a; no code) | |
-| WP-15 | Fuel and vehicle log (§6a) | — | WP-14, WP-16 | todo | |
+| WP-14 | Vehicle and driver documents (§6a), with §6b O1 contracts and O4 driver history | — | WP-15..WP-21 | review 2026-12-15 (built in Fleet and Logistics; handoff in §7) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
+| WP-15 | Fuel and vehicle log (§6a), with §6b O2 services, O3 odometer, O14 CO2 and O5 vehicle cost report | — | WP-14, WP-16 | review 2026-12-15 (built; consumption L/100 km not yet; handoff in §7) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
 | WP-16 | Customer notifications and tracking page (§6a) | — | WP-14, WP-15 | todo | |
 | WP-17 | Inventory delivery link (§6a) | — | WP-14..WP-16 | todo | |
 | WP-18 | Stop order, distance and ETA (§6a) | WP-17 for multi-order trips | WP-19 | todo | |
@@ -3689,3 +3689,99 @@ Verification (run 2026-12-11 by the reviewing agent, before shipping v1.21.5):
   `PluginEntitlementTest`: 102 passed (459 assertions), `aureuserp_testing_wp2g`.
 - Support `Structure/ResourceStructureSnapshotTest` against the committed
   `fleet.json` and `logistics.json` fixtures, `aureuserp_testing_wp2i`.
+
+### WP-14 + WP-15 (with §6b O1-O5, O14) - Vehicle papers, driver history, fuel and service log, vehicle costs - 2026-12-15 - Claude (agent, slice lg-docs-fuel)
+
+**Why.** WP-14 (documents, D17 warn/block, O1 contracts, O4 driver
+history) and WP-15 (fuel, O2 services, O3 odometer, O14 CO2), plus the O5
+total-cost-of-ownership report, built together because they share the
+vehicle cost path.
+
+**Placement decision (coordinator rule: a vehicle or driver record belongs
+to Fleet if it makes sense without Logistics; Fleet never names a Logistics
+class).**
+- Fleet: `logistics_documents` (Document), `logistics_vehicle_assignments`
+  (VehicleAssignment), `logistics_fuel_entries` (FuelEntry),
+  `logistics_service_entries` (ServiceEntry); enums DocumentType,
+  ContractPeriod, FuelType (CO2 factor); services DocumentChecker,
+  AssignmentLog, OdometerHistory, VehicleLogService; FleetFiles (uploads);
+  event VehicleCostRecorded; resources Documents, Fuel log, Services log;
+  Drivers relation manager on the vehicle; odometer and current driver on
+  the vehicle page; ExpiringDocumentsWidget; Overview attention items;
+  `fleet_company_settings.document_alert_days` (30).
+- Logistics: `logistics_company_settings.document_check` (warn), the
+  DispatchService hook (warnings + block), trip start/complete opening and
+  closing the driver row, listener BookVehicleCostAsExpense (fuel/service →
+  draft Expense), ContractPoster + `logistics:post-due-contracts` (daily
+  02:30), the `trip` odometer source, `Trip::fuelEntries()`/`co2Kg()` and
+  the trip page's fuel/CO2 section and odometer warning, the VehicleCosts
+  report, `logistics_expenses.document_id` + `contract_period_start`.
+
+**How (deviations from the WP-14 detail, each deliberate).**
+- Two nullable foreign keys (`vehicle_id`, `driver_id`, with a PostgreSQL
+  check that exactly one is set) instead of a morph pair: no class name
+  stored, real foreign keys, and no new entry for the rebrand migration.
+- Permissions are Fleet's (`<affix>_fleet_document`, `_fleet_fuel::entry`,
+  `_fleet_service::entry`); the contract amount needs
+  `view_financials_fleet_document` (not the Logistics shipment one, which a
+  Fleet-only company cannot hold). No separate widget permission: the
+  widget is a header widget of the Documents list, so `view_any_fleet_document`
+  plus Fleet on.
+- `document_alert_days` lives on `fleet_company_settings`, not
+  `logistics_company_settings`: the window is about Fleet's papers, and a
+  Fleet-only company has no Logistics row. `document_check` stays on
+  Logistics (it is about dispatch).
+- The block check lives in `DispatchService::assertDispatchable()` calling
+  `DocumentChecker::expired()`, not a `DocumentChecker::assertForDispatch(Trip)`:
+  Fleet cannot take a Logistics `Trip`.
+- Fuel entries have no trip picker: the listener links the vehicle's trip
+  on the road at `filled_at` (same company). Entries are create and delete
+  only; one booked as an expense cannot be deleted.
+- Licence: the licence document writes `license_expires_at`, so
+  `Driver::isLicenseExpired()` and `assertMayDrive()` (VB5) read it with no
+  change. With no licence paper the typed date is kept.
+- Trip odometer readings are warned about on the trip page, not refused
+  (refusing would block closing a trip); fuel and service readings are
+  refused.
+- Contracts go under the OTHER category and are recognised in the report by
+  `document_id`. Consumption (L/100 km) is not built yet.
+
+**Benefit.** Expired insurance or licences are visible and, per company,
+stop a dispatch; fuel, repairs and leases reach the books through the one
+WP-8 approval path; a vehicle's history (driver, odometer, costs, CO2) is in
+one place; owners get cost per km per vehicle.
+
+**Trade-off / risk.**
+- Expense creation runs as whoever records the fuel, without a Logistics
+  expense permission (the cost was authorised by Fleet's create
+  permission); the expense is a draft and still needs an approver.
+- Monthly contracts starting on the 31st drift to the 28th after February
+  (no-overflow arithmetic, period to period).
+- The report sums amounts without currency conversion (as shipment
+  profitability) and counts a shipment carried by two vehicles for both.
+- Support `ResourceStructureSnapshotTest` fixture `fleet.json` will show
+  three new resources and must be re-recorded from the full suite (not
+  done here: a filtered run records the wrong set).
+
+**Rollback.** Drop the four Fleet tables/column and the two Logistics
+columns through the migrations' `down()`; remove the listener, command and
+schedule lines from `LogisticsServiceProvider`; revert the DispatchService
+hook. No existing data is changed by any migration.
+
+**Verification actually run** (database `aureuserp_testing_lgdocs`):
+
+- fleet `VehicleDocumentsTest` (13), `VehicleLogTest` (5),
+  `CompanyScopingInvariantsTest` (4); logistics
+  `Documents/DocumentCheckTest` (9), `Reports/VehicleCostsTest` (10):
+  **41 passed, 118 assertions**, one run, 10,262 s (shared machine).
+- `php -l` clean on every new or changed PHP file, the 7 locale files of
+  each new or changed lang file included; Pint applied to non-lang files.
+- All six new migrations checked by hand to be named in their plugin's
+  `hasMigrations` list.
+- **Not run** (each bootstrap took about 3 hours on the shared machine):
+  support `Plugins/MigrationRegistrationTest`, logistics
+  `Dispatch/DispatchServiceTest`, `Dispatch/OffTheRoadDispatchTest`,
+  `Reports/ReportsTest`, `Reports/FleetUtilisationTest`, fleet
+  `FleetModuleTest`, and the structure snapshot (`fleet.json` needs
+  re-recording from the full suite for the three new resources). Run
+  these before merging.

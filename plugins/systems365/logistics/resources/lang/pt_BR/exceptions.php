@@ -28,4 +28,5 @@ return [
     'missing-expense-account'   => 'Esta empresa não tem uma conta de despesa padrão definida. Escolha uma em Logística > Configuração > Configurações.',
 
     'trip-vehicle-off-the-road' => 'O veículo :vehicle está parado e não pode ser despachado. Coloque-o de volta em serviço primeiro.',
+    'trip-expired-document'     => 'Esta viagem não pode sair: :document Renove-o ou peça a um administrador para mudar a verificação de documentos para aviso.',
 ];

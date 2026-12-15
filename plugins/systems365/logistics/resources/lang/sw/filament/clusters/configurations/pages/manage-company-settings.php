@@ -94,6 +94,8 @@ return [
         'description'           => 'Jinsi utumaji unavyoshughulikia gari lililo nje ya kazi, na muda wa kazi ambao takwimu za magari hupimwa dhidi yake.',
         'off-road-check'        => 'Gari nje ya kazi',
         'off-road-check-help'   => 'Onyo huruhusu safari kuondoka; kukataa huizuia hadi gari lirudi kazini.',
+        'document-check'        => 'Nyaraka za gari au dereva zilizoisha muda',
+        'document-check-help'   => 'Onyo linaruhusu safari kuondoka; kukataa kunaizuia hadi hati ifanywe upya. Nyaraka zinazokaribia kuisha huonya kila wakati.',
         'working-days-per-week' => 'Siku za kazi kwa wiki',
         'working-hours-per-day' => 'Saa za kazi kwa siku',
     ],

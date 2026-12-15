@@ -94,6 +94,8 @@ return [
         'description'           => 'How dispatch treats a vehicle that is off the road, and the working time the fleet figures measure against.',
         'off-road-check'        => 'Vehicle off the road',
         'off-road-check-help'   => 'A warning lets the trip leave; refusing stops it until the vehicle is back in service.',
+        'document-check'        => 'Expired vehicle or driver papers',
+        'document-check-help'   => 'A warning lets the trip leave; refusing stops it until the paper is renewed. Expiring papers always warn.',
         'working-days-per-week' => 'Working days per week',
         'working-hours-per-day' => 'Working hours per day',
     ],

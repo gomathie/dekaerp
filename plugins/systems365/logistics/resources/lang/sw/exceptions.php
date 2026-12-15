@@ -28,4 +28,5 @@ return [
     'missing-expense-account'   => 'Kampuni hii haina akaunti chaguo-msingi ya gharama. Chagua moja chini ya Lojistiki > Mipangilio > Mipangilio.',
 
     'trip-vehicle-off-the-road' => 'Gari :vehicle liko nje ya kazi na haliwezi kutumwa. Lirudishe kazini kwanza.',
+    'trip-expired-document'     => 'Safari hii haiwezi kuondoka: :document Lifanye upya, au mwombe msimamizi abadilishe ukaguzi wa nyaraka kuwa onyo.',
 ];

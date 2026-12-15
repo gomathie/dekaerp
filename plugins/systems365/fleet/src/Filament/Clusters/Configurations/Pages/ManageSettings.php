@@ -139,6 +139,23 @@ class ManageSettings extends Page
                             ->inline(false),
                     ]),
 
+                // Documents (Logistics plan WP-14): the expiring window of
+                // DocumentChecker. Its own section, apart from GPS.
+                Section::make(__('fleet::records.settings.section'))
+                    ->icon('heroicon-o-document-check')
+                    ->compact()
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('document_alert_days')
+                            ->label(__('fleet::records.settings.alert-days'))
+                            ->helperText(__('fleet::records.settings.alert-days-helper'))
+                            ->integer()
+                            ->required()
+                            ->minValue(1)
+                            ->maxValue(365)
+                            ->default(30),
+                    ]),
+
                 Section::make(__(static::$lang.'.sections.integrations'))
                     ->description(__(static::$lang.'.sections.integrations-description'))
                     ->icon('heroicon-o-signal')
@@ -340,6 +357,7 @@ class ManageSettings extends Page
             'booking_max_hours',
             'booking_no_show_minutes',
             'booking_sms',
+            'document_alert_days',
         ];
     }
 
@@ -363,10 +381,10 @@ class ManageSettings extends Page
         $setting = $this->setting();
 
         if (! $setting?->exists) {
-            return ['booking_no_show_minutes' => 60, 'booking_sms' => false];
+            return ['booking_no_show_minutes' => 60, 'booking_sms' => false, 'document_alert_days' => 30];
         }
 
-        return collect($setting->only(['telematics_provider', 'telematics_server', 'telematics_options', 'booking_auto_approve_hours', 'booking_max_hours', 'booking_no_show_minutes', 'booking_sms']))
+        return collect($setting->only(['telematics_provider', 'telematics_server', 'telematics_options', 'booking_auto_approve_hours', 'booking_max_hours', 'booking_no_show_minutes', 'booking_sms', 'document_alert_days']))
             ->map(fn ($value) => $value instanceof BackedEnum ? $value->value : $value)
             ->all();
     }

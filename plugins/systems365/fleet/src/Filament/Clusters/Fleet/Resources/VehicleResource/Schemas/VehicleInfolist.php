@@ -8,6 +8,8 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Systems365\Fleet\Models\Vehicle;
+use Systems365\Fleet\Services\AssignmentLog;
+use Systems365\Fleet\Services\OdometerHistory;
 use Systems365\Fleet\Services\VehicleAvailability;
 use Systems365\PluginManager\Package;
 
@@ -62,6 +64,31 @@ class VehicleInfolist
                                 ->placeholder(__(static::$lang.'.downtime.still-off')),
                             TextEntry::make('reason')->label(__(static::$lang.'.downtime.reason'))->badge(),
                             TextEntry::make('notes')->label(__(static::$lang.'.downtime.notes'))->placeholder('—'),
+                        ]),
+                ]),
+            // O3 and O4 (Logistics plan §6b): one odometer timeline and the
+            // person on the road now, both read through their one service.
+            Section::make(__('fleet::records.odometer.title'))
+                ->schema([
+                    TextEntry::make('current_driver')
+                        ->label(__('fleet::records.assignments.current'))
+                        ->state(fn (Vehicle $record): ?string => app(AssignmentLog::class)->openFor($record)?->driver?->name)
+                        ->placeholder(__('fleet::records.assignments.nobody')),
+                    RepeatableEntry::make('odometer_history')
+                        ->hiddenLabel()
+                        ->state(fn (Vehicle $record): array => app(OdometerHistory::class)->timeline($record, null, 15)
+                            ->map(fn (array $reading): array => [
+                                'at'     => $reading['at']->toDayDateTimeString(),
+                                'km'     => number_format($reading['km'], 1).' km',
+                                'source' => __('fleet::records.odometer.sources.'.$reading['source']),
+                            ])
+                            ->all())
+                        ->placeholder(__('fleet::records.odometer.empty'))
+                        ->columns(3)
+                        ->schema([
+                            TextEntry::make('at')->label(__('fleet::records.odometer.at')),
+                            TextEntry::make('km')->label(__('fleet::records.fields.odometer')),
+                            TextEntry::make('source')->label(__('fleet::records.odometer.source'))->badge(),
                         ]),
                 ]),
             Section::make(__(static::$lang.'.infolist.sections.capacity'))

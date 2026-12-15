@@ -28,4 +28,5 @@ return [
     'missing-expense-account'   => 'This company has no default expense account set. Choose one under Logistics > Configuration > Settings.',
 
     'trip-vehicle-off-the-road' => 'Vehicle :vehicle is off the road and cannot be dispatched. Put it back in service first.',
+    'trip-expired-document'     => 'This trip cannot leave: :document Renew it, or ask an administrator to switch document checks to warn.',
 ];

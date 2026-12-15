@@ -5,8 +5,11 @@ namespace Systems365\Fleet\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Systems365\Fleet\Enums\BookingState;
+use Systems365\Fleet\Filament\Clusters\Fleet\Resources\DocumentResource;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleBookingResource;
+use Systems365\Fleet\Services\DocumentChecker;
 use Systems365\Fleet\Services\VehicleBookingService;
+use Systems365\Fleet\Support\FleetAccess;
 use Systems365\Security\Models\User;
 use Systems365\Support\Filament\DashboardTrend;
 use Systems365\Support\Services\CompanyContext;
@@ -69,14 +72,17 @@ class OverviewCard
      */
     public static function attention(): array
     {
+        $items = static::documentAttention();
+
         if (! static::visible()) {
-            return [];
+            return $items;
         }
 
         $waiting = static::waiting();
         $late = static::late();
 
         return [
+            ...$items,
             [
                 'label' => trans_choice(self::LANG.'.attention-waiting', $waiting, ['count' => $waiting]),
                 'count' => $waiting,
@@ -88,6 +94,47 @@ class OverviewCard
                 'count' => $late,
                 'url'   => VehicleBookingResource::getUrl('index', ['tab' => 'all']),
                 'tone'  => 'danger',
+            ],
+        ];
+    }
+
+    /**
+     * Expired and expiring vehicle and driver papers (Logistics plan WP-14),
+     * for whoever may list documents in the current company with Fleet on:
+     * the same rule as the documents list the items open.
+     */
+    public static function documentsVisible(): bool
+    {
+        $companyId = app(CompanyContext::class)->currentId();
+
+        return $companyId !== null
+            && FleetAccess::enabledFor((int) $companyId)
+            && (bool) auth()->user()?->can('view_any_fleet_document');
+    }
+
+    /**
+     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     */
+    protected static function documentAttention(): array
+    {
+        if (! static::documentsVisible()) {
+            return [];
+        }
+
+        $summary = app(DocumentChecker::class)->summary((int) app(CompanyContext::class)->currentId());
+
+        return [
+            [
+                'label' => trans_choice('fleet::records.overview.expired', $summary['expired'], ['count' => $summary['expired']]),
+                'count' => $summary['expired'],
+                'url'   => DocumentResource::getUrl('index', ['filters' => ['attention' => ['value' => '1']]]),
+                'tone'  => 'danger',
+            ],
+            [
+                'label' => trans_choice('fleet::records.overview.expiring', $summary['expiring'], ['count' => $summary['expiring']]),
+                'count' => $summary['expiring'],
+                'url'   => DocumentResource::getUrl('index', ['filters' => ['attention' => ['value' => '0']]]),
+                'tone'  => 'warning',
             ],
         ];
     }

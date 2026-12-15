@@ -28,4 +28,5 @@ return [
     'missing-expense-account'   => 'Cette société n’a pas de compte de dépenses par défaut défini. Choisissez-en un dans Logistique > Configuration > Paramètres.',
 
     'trip-vehicle-off-the-road' => 'Le véhicule :vehicle est immobilisé et ne peut pas partir. Remettez-le d’abord en service.',
+    'trip-expired-document'     => 'Ce voyage ne peut pas partir : :document Renouvelez-le, ou demandez à un administrateur de passer le contrôle des documents en avertissement.',
 ];

@@ -7,8 +7,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Systems365\Fleet\Services\AssignmentLog;
+use Systems365\Fleet\Services\DocumentChecker;
 use Systems365\Fleet\Services\VehicleAvailability;
 use Systems365\Logistics\Enums\CapacityCheck;
+use Systems365\Logistics\Enums\DocumentCheck;
 use Systems365\Logistics\Enums\OffRoadCheck;
 use Systems365\Logistics\Enums\ShipmentState;
 use Systems365\Logistics\Enums\StopState;
@@ -97,14 +100,31 @@ class DispatchService
         return $this->move($trip, TripState::DISPATCHED, 'dispatch', requireCrew: true);
     }
 
+    /**
+     * Starting a trip also puts its driver on the vehicle in Fleet's
+     * assignment history (O4), in the same transaction: the history must not
+     * say someone else drove while the trip was on the road.
+     */
     public function start(Trip $trip): Trip
     {
-        return $this->move($trip, TripState::IN_PROGRESS, 'dispatch', requireCrew: true, stamp: 'actual_start_at');
+        return $this->move($trip, TripState::IN_PROGRESS, 'dispatch', requireCrew: true, stamp: 'actual_start_at', after: function (Trip $trip): void {
+            if ($trip->vehicle && $trip->driver) {
+                app(AssignmentLog::class)->startTrip($trip->vehicle, $trip->driver, (int) $trip->getKey(), $trip->actual_start_at ?? now());
+            }
+        });
     }
 
+    /**
+     * Completing a trip closes the assignment row the trip opened, and only
+     * that one: a driver assigned by hand stays on the vehicle (O4).
+     */
     public function complete(Trip $trip): Trip
     {
-        return $this->move($trip, TripState::COMPLETED, 'complete', requireCrew: false, stamp: 'actual_end_at');
+        return $this->move($trip, TripState::COMPLETED, 'complete', requireCrew: false, stamp: 'actual_end_at', after: function (Trip $trip): void {
+            if ($trip->vehicle) {
+                app(AssignmentLog::class)->endTrip($trip->vehicle, (int) $trip->getKey(), $trip->actual_end_at ?? now());
+            }
+        });
     }
 
     /**
@@ -149,14 +169,33 @@ class DispatchService
     }
 
     /**
-     * Everything dispatch warns about without refusing: capacity (D5) and a
-     * vehicle off the road while the company only warns about it (K3).
+     * Everything dispatch warns about without refusing: capacity (D5), a
+     * vehicle off the road while the company only warns about it (K3), and
+     * vehicle or driver papers expiring or expired (WP-14, D17).
      *
      * @return array<int, string>
      */
     public function warnings(Trip $trip): array
     {
-        return [...$this->capacityWarnings($trip), ...$this->offTheRoadWarnings($trip)];
+        return [...$this->capacityWarnings($trip), ...$this->offTheRoadWarnings($trip), ...$this->documentWarnings($trip)];
+    }
+
+    /**
+     * Expiring papers always warn. Expired ones warn only while the company
+     * warns (the default); when it blocks, assertDispatchable() refuses
+     * instead, and a warning as well would read as "you may" (WP-14, D17).
+     *
+     * @return array<int, string>
+     */
+    public function documentWarnings(Trip $trip): array
+    {
+        $block = $this->documentCheck($trip) === DocumentCheck::BLOCK;
+
+        return collect(app(DocumentChecker::class)->issues($trip->vehicle, $trip->driver, $this->departure($trip)))
+            ->reject(fn (array $issue): bool => $block && $issue['state'] === DocumentChecker::EXPIRED)
+            ->pluck('message')
+            ->values()
+            ->all();
     }
 
     /**
@@ -222,6 +261,23 @@ class DispatchService
             && app(VehicleAvailability::class)->isOffTheRoad($vehicle, now())) {
             throw TripNotDispatchable::vehicleOffTheRoad($vehicle);
         }
+
+        // Expired insurance, roadworthiness, permit, licence or medical:
+        // refused only when the company chose to block (D17). Warn is the
+        // default because a missing upload should not strand a delivery the
+        // papers for which are in the cab. Checked now, when the trip leaves.
+        if ($this->documentCheck($trip) === DocumentCheck::BLOCK) {
+            $expired = app(DocumentChecker::class)->expired($vehicle, $driver, now());
+
+            if ($expired !== []) {
+                throw TripNotDispatchable::expiredDocument($expired[0]['message']);
+            }
+        }
+    }
+
+    protected function documentCheck(Trip $trip): DocumentCheck
+    {
+        return CompanySetting::forCompany((int) $trip->company_id)->document_check ?? DocumentCheck::WARN;
     }
 
     protected function offRoadCheck(Trip $trip): OffRoadCheck
@@ -242,7 +298,10 @@ class DispatchService
             : now();
     }
 
-    protected function move(Trip $trip, TripState $to, string $ability, bool $requireCrew, ?string $stamp = null): Trip
+    /**
+     * @param  (callable(Trip): void)|null  $after  runs inside the transaction, after the state is saved
+     */
+    protected function move(Trip $trip, TripState $to, string $ability, bool $requireCrew, ?string $stamp = null, ?callable $after = null): Trip
     {
         LogisticsAccess::ensureEnabled((int) $trip->company_id);
 
@@ -252,8 +311,12 @@ class DispatchService
             $this->assertDispatchable($trip);
         }
 
-        return DB::transaction(function () use ($trip, $to, $stamp): Trip {
+        return DB::transaction(function () use ($trip, $to, $stamp, $after): Trip {
             $this->transition($trip, $to, $stamp);
+
+            if ($after) {
+                $after($trip);
+            }
 
             return $trip;
         });

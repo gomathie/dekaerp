@@ -28,4 +28,5 @@ return [
     'missing-expense-account'   => 'Esta empresa no tiene configurada una cuenta de gastos predeterminada. Elija una en Logística > Configuración > Configuración.',
 
     'trip-vehicle-off-the-road' => 'El vehículo :vehicle está fuera de servicio y no se puede despachar. Primero vuelva a ponerlo en servicio.',
+    'trip-expired-document'     => 'Este viaje no puede salir: :document Renuévelo o pida a un administrador que cambie el control de documentos a aviso.',
 ];

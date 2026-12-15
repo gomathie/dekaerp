@@ -120,6 +120,35 @@ class Vehicle extends Model
         return $this->hasMany(VehicleBooking::class);
     }
 
+    /**
+     * Papers: insurance, roadworthiness, permits, contracts (WP-14, O1).
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    /**
+     * Who drove it when (O4). Written by AssignmentLog only.
+     */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(VehicleAssignment::class);
+    }
+
+    /**
+     * Fuel and service log (WP-15, O2). Written by VehicleLogService only.
+     */
+    public function fuelEntries(): HasMany
+    {
+        return $this->hasMany(FuelEntry::class);
+    }
+
+    public function serviceEntries(): HasMany
+    {
+        return $this->hasMany(ServiceEntry::class);
+    }
+
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

@@ -34,6 +34,9 @@ class CompanySetting extends Model
         'is_enabled'              => false,
         'booking_no_show_minutes' => 60,
         'booking_sms'             => false,
+        // WP-14: without it a company with no saved row reads null and no
+        // document would ever show as expiring.
+        'document_alert_days'     => 30,
     ];
 
     protected $fillable = [
@@ -51,6 +54,7 @@ class CompanySetting extends Model
         'booking_max_hours',
         'booking_no_show_minutes',
         'booking_sms',
+        'document_alert_days',
     ];
 
     protected $casts = [
@@ -63,6 +67,7 @@ class CompanySetting extends Model
         'booking_auto_approve_hours' => 'integer',
         'booking_max_hours'          => 'integer',
         'booking_no_show_minutes'    => 'integer',
+        'document_alert_days'        => 'integer',
     ];
 
     // Null-safe, unlike Laravel's encrypted cast, which throws on null.

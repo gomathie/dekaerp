@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Journal;
 use Systems365\Logistics\Enums\CapacityCheck;
+use Systems365\Logistics\Enums\DocumentCheck;
 use Systems365\Logistics\Enums\OffRoadCheck;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
@@ -50,6 +51,8 @@ class CompanySetting extends Model
         'off_road_check'            => 'warn',
         'working_days_per_week'     => 6,
         'working_hours_per_day'     => 10,
+        // WP-14 (D17): expired papers warn unless the company blocks.
+        'document_check'            => 'warn',
     ];
 
     protected $fillable = [
@@ -69,6 +72,7 @@ class CompanySetting extends Model
         'capture_recipient_id',
         'capacity_check',
         'off_road_check',
+        'document_check',
         'working_days_per_week',
         'working_hours_per_day',
         'default_service_type_id',
@@ -92,6 +96,7 @@ class CompanySetting extends Model
         'capture_recipient_id'      => 'boolean',
         'capacity_check'            => CapacityCheck::class,
         'off_road_check'            => OffRoadCheck::class,
+        'document_check'            => DocumentCheck::class,
         'working_days_per_week'     => 'integer',
         'working_hours_per_day'     => 'decimal:2',
     ];

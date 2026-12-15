@@ -56,6 +56,12 @@ class FleetServiceProvider extends PackageServiceProvider
                 '2026_12_14_000004_add_late_return_notified_at_to_logistics_vehicle_bookings_table',
                 // Pick-up and return photos (Fleet plan B5).
                 '2026_12_14_000005_add_photos_to_logistics_vehicle_bookings_table',
+                // Vehicle and driver documents, driver history, fuel and
+                // service log (Logistics plan WP-14, WP-15, O1-O4).
+                '2026_12_15_000101_create_logistics_documents_table',
+                '2026_12_15_000102_create_logistics_vehicle_assignments_table',
+                '2026_12_15_000103_create_logistics_vehicle_log_tables',
+                '2026_12_15_000104_add_document_alert_days_to_fleet_company_settings_table',
             ])
             ->hasCommand(BookingFollowUp::class)
             ->runsMigrations()
@@ -116,7 +122,9 @@ class FleetServiceProvider extends PackageServiceProvider
                 fn (): string => __('fleet::filament/overview-card.label'),
                 [],
                 fn (): array => [],
-                fn (): bool  => OverviewCard::visible(),
+                // Booking reviewers, or anyone who may list documents (WP-14
+                // expiry items); each item set checks its own rule.
+                fn (): bool => OverviewCard::visible() || OverviewCard::documentsVisible(),
                 sort: 75,
                 attention: fn (): array => OverviewCard::attention(),
             );

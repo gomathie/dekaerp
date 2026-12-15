@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Systems365\Chatter\Traits\HasChatter;
 use Systems365\Chatter\Traits\HasLogActivity;
 use Systems365\Fleet\Models\Driver;
+use Systems365\Fleet\Models\FuelEntry;
 use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Database\Factories\TripFactory;
 use Systems365\Logistics\Enums\TripState;
@@ -124,6 +125,30 @@ class Trip extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    /**
+     * Fuel bought while this trip was on the road (WP-15). The link is set
+     * by BookVehicleCostAsExpense, never from a form.
+     */
+    public function fuelEntries(): HasMany
+    {
+        return $this->hasMany(FuelEntry::class);
+    }
+
+    /**
+     * CO2 of the fuel bought on this trip, in kg (O14): litres times the
+     * fuel type's factor, the one rule in FuelEntry::co2Kg(). Read past the
+     * scopes and held to the trip's company, so the figure does not depend
+     * on who looks.
+     */
+    public function co2Kg(): float
+    {
+        return round(FuelEntry::withoutGlobalScopes()
+            ->where('trip_id', $this->getKey())
+            ->where('company_id', $this->company_id)
+            ->get()
+            ->sum(fn (FuelEntry $entry): float => $entry->co2Kg()), 1);
     }
 
     public function company(): BelongsTo

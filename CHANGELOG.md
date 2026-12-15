@@ -10,6 +10,33 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Features
+
+- Fleet: keep each vehicle's and driver's papers (insurance, roadworthiness,
+  permits, licences, medical certificates) with their expiry dates and a
+  scan. The Documents list and a card show what has expired or expires soon,
+  and the Overview lists them under Needs attention.
+- Fleet: choose how many days before expiry a paper counts as "expiring
+  soon" (Fleet settings, 30 days by default).
+- Fleet: a driving licence entered as a document now updates the driver's
+  licence date by itself.
+- Fleet: record leases, rentals and insurance paid every month or year on a
+  vehicle. With Logistics, each period is added as an expense to approve.
+- Fleet: see who drove each vehicle and when, assign a driver now or plan
+  one for later. Starting a trip records its driver automatically.
+- Fleet: new Fuel log and Services log, with receipts. With Logistics, each
+  entry becomes an expense to approve, and fuel bought during a trip is
+  linked to that trip.
+- Fleet: every vehicle page shows its odometer history from trips, fuel,
+  services and bookings, and a reading lower than the last one is refused.
+- Logistics: dispatch warns about expired or soon-to-expire vehicle and
+  driver papers. A company can choose to refuse the dispatch instead
+  (Logistics settings).
+- Logistics: a trip shows the fuel bought on it and its CO2.
+- Logistics: new Vehicle costs report: fuel, services, contracts,
+  subcontracting and other costs per vehicle against revenue, with cost per
+  km and CO2.
+
 # CHANGELOG — v1.22.3 — 2026-12-15
 
 ### Improvements

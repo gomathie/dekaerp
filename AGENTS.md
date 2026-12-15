@@ -1761,6 +1761,68 @@ log named):
     `Reports/FleetUtilisationTest` "counts a picked-up booking day ...",
     fleet `VehicleBookingScreensTest` "shows requests waiting ...".
 
+• Vehicle papers, fuel and service log, 2026-12-15 (Logistics plan WP-14,
+  WP-15, §6b O1-O5, O14; placement user rule "a vehicle record belongs to
+  Fleet if it makes sense without Logistics"):
+  - Documents (`logistics_documents`), the driver history
+    (`logistics_vehicle_assignments`), fuel and service entries, the
+    odometer timeline and the CO2 factor live in `Systems365\Fleet`. Fleet
+    never names Logistics: it dispatches `Fleet\Events\VehicleCostRecorded`
+    inside the recording transaction, and Logistics' listener
+    `BookVehicleCostAsExpense` books a DRAFT expense (FUEL or REPAIRS, the
+    company's own active category first, else shared; none is refused, never
+    guessed). A company without Logistics keeps the entry and gets no expense.
+  - A document names exactly one vehicle or one driver (two foreign keys,
+    not a morph; a database check enforces one). Its company is the
+    parent's, read past the scopes; a mismatch is refused. A vehicle type on
+    a driver and the reverse are refused (`document-type-mismatch`).
+  - Expired or expiring is decided only by `Fleet\Services\DocumentChecker`
+    (one paper per type: no expiry wins, else the latest expiry). A missing
+    document is never treated as expired. The alert window is
+    `fleet_company_settings.document_alert_days` (Fleet's, not Logistics':
+    a Fleet-only company has no Logistics row).
+  - Dispatch: `logistics_company_settings.document_check` warn (default) or
+    block, never off. Expiring papers always warn; expired ones warn in warn
+    mode and are refused in block mode (`TripNotDispatchable::expiredDocument`),
+    checked in `DispatchService::assertDispatchable()` against the trip's
+    company. Do not add an "off", and do not block on a missing document.
+  - The licence document keeps `logistics_drivers.license_expires_at` in
+    step (query update from `Document::saved/deleted`), so
+    `Driver::isLicenseExpired()` and `assertMayDrive()` (VB5) read the paper
+    without change. With no licence paper left the typed date is kept.
+  - Contract amounts (`recurring_amount`, `period`) need
+    `view_financials_fleet_document`, checked in the model on save, not only
+    hidden on the form. `ContractPoster` (daily `logistics:post-due-contracts`)
+    posts each due period once: unique `(document_id, contract_period_start)`
+    on `logistics_expenses`, a conflict read as already posted;
+    `next_post_at` moves in the same transaction as the expense, so a failed
+    period is retried; `document_id`/`contract_period_start` are set with
+    forceFill and are not fillable. A read-only company is skipped and
+    logged by id, never forced. Do not replace the key with check-then-insert.
+  - One open driver per vehicle (partial unique index plus
+    `AssignmentLog::assign()` refusal `assignment-open`); a planned driver
+    never becomes the open one on its own. Starting a trip opens its driver's
+    row and completing closes only the row that trip opened
+    (`DispatchService::start/complete`, in the trip's transaction).
+  - Fuel and service entries are written only by
+    `Fleet\Services\VehicleLogService` (module, create permission and
+    membership repeated); an odometer reading below the vehicle's highest
+    reading up to that moment is refused (`OdometerHistory::assertNotBelow`,
+    trips included through Logistics' `trip` source). A trip's own start
+    reading is warned about on the trip page, not refused. Receipts and
+    scans are stored only by `FleetFiles::store()` (content-checked type,
+    random name, company prefix) and saved only as paths `isPath()` accepts.
+    `expense_id`/`trip_id` on an entry are not fillable; an entry booked as
+    an expense cannot be deleted (`cost-has-expense`).
+  - The vehicle cost report (`page_logistics_vehicle_costs`, plus
+    `view_financials_logistics_shipment`) counts approved and billed
+    expenses only, contracts by `document_id`, km only from `FleetKpis`, CO2
+    only from `FuelEntry::co2Kg()`; no currency conversion. Do not read
+    Fleet's entries for money there: they arrive as expenses, and reading
+    both counts them twice.
+  - Tests: fleet `VehicleDocumentsTest`, `VehicleLogTest`; logistics
+    `Documents/DocumentCheckTest`, `Reports/VehicleCostsTest`.
+
 • Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
   - *Renamed 2026-12-11 (user):* people see it as **Deka AI**, in the top

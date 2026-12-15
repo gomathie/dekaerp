@@ -20,6 +20,7 @@ use Systems365\Account\Enums\JournalType;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Journal;
 use Systems365\Logistics\Enums\CapacityCheck;
+use Systems365\Logistics\Enums\DocumentCheck;
 use Systems365\Logistics\Enums\OffRoadCheck;
 use Systems365\Logistics\Filament\Clusters\Configurations;
 use Systems365\Logistics\Models\CompanySetting;
@@ -195,6 +196,13 @@ class ManageCompanySettings extends Page
                             ->options(OffRoadCheck::class)
                             ->required()
                             ->native(false),
+                        // WP-14 (D17): expired vehicle or driver papers.
+                        Select::make('document_check')
+                            ->label(__(static::$lang.'.fleet.document-check'))
+                            ->helperText(__(static::$lang.'.fleet.document-check-help'))
+                            ->options(DocumentCheck::class)
+                            ->required()
+                            ->native(false),
                         TextInput::make('working_days_per_week')
                             ->label(__(static::$lang.'.fleet.working-days-per-week'))
                             ->numeric()
@@ -330,6 +338,7 @@ class ManageCompanySettings extends Page
             'default_service_type_id',
             'capacity_check',
             'off_road_check',
+            'document_check',
             'working_days_per_week',
             'working_hours_per_day',
             'overdue_grace_minutes',
@@ -363,6 +372,7 @@ class ManageCompanySettings extends Page
             'stop_link_ttl_hours'       => 24,
             'capacity_check'            => CapacityCheck::WARN->value,
             'off_road_check'            => OffRoadCheck::WARN->value,
+            'document_check'            => DocumentCheck::WARN->value,
             'working_days_per_week'     => 6,
             'working_hours_per_day'     => 10,
             'overdue_grace_minutes'     => 30,
