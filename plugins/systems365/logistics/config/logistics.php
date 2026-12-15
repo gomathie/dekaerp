@@ -53,4 +53,20 @@ return [
         'per_token_per_minute' => (int) env('LOGISTICS_TRACKING_TOKEN_RATE', 30),
         'per_ip_per_minute'    => (int) env('LOGISTICS_TRACKING_IP_RATE', 60),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Routing (WP-18, D18)
+    |--------------------------------------------------------------------------
+    |
+    | The platform's OSRM server, used by companies that chose OSRM without
+    | giving an address of their own. HTTPS only, on a public address. The
+    | public demo server (router.project-osrm.org) forbids production use and
+    | is refused outside local and testing. Empty: companies type distances.
+    |
+    */
+
+    'routing' => [
+        'osrm_url' => env('LOGISTICS_OSRM_URL', ''),
+    ],
 ];

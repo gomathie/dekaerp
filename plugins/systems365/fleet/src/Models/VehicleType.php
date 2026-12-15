@@ -23,11 +23,22 @@ class VehicleType extends Model
 
     protected $table = 'logistics_vehicle_types';
 
+    /**
+     * Mirrors the column default, so a type made in memory is not a trailer.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_trailer' => false,
+    ];
+
     protected $fillable = [
         'name',
         'code',
         'capacity_kg',
         'capacity_m3',
+        // Logistics WP-22: a trailer rides behind a vehicle on a trip.
+        'is_trailer',
         'is_active',
         'sort',
         'company_id',
@@ -37,6 +48,7 @@ class VehicleType extends Model
     protected $casts = [
         'capacity_kg' => 'decimal:3',
         'capacity_m3' => 'decimal:3',
+        'is_trailer'  => 'boolean',
         'is_active'   => 'boolean',
         'sort'        => 'integer',
     ];

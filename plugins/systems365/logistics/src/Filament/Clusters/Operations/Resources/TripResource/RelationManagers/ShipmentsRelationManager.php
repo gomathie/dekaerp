@@ -2,6 +2,7 @@
 
 namespace Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\RelationManagers;
 
+use Filament\Actions\Action;
 use Filament\Actions\AttachAction;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
@@ -12,9 +13,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Systems365\Logistics\Enums\ShipmentState;
+use Systems365\Logistics\Enums\TripState;
+use Systems365\Logistics\Exceptions\DeliveryLinkRefused;
+use Systems365\Logistics\Exceptions\InvalidShipmentTransition;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Trip;
 use Systems365\Logistics\Services\DispatchService;
+use Systems365\Logistics\Services\TripFromDeliveries;
+use Systems365\Logistics\Support\InventoryLink;
 
 class ShipmentsRelationManager extends RelationManager
 {
@@ -32,6 +38,12 @@ class ShipmentsRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('customer:id,name'))
             ->columns([
+                // WP-17 (O7): the order the shipments go onto the vehicle.
+                TextColumn::make('loading_sequence')
+                    ->label(__('logistics::inventory-link.columns.loading-order'))
+                    ->state(fn (Shipment $record): ?int => $record->pivot?->loading_sequence)
+                    ->placeholder('—'),
+
                 TextColumn::make('name')
                     ->label(__(static::$lang.'.relations.shipments.columns.number'))
                     ->searchable(),
@@ -81,6 +93,39 @@ class ShipmentsRelationManager extends RelationManager
                         Notification::make()
                             ->success()
                             ->title(__(static::$lang.'.relations.shipments.actions.attach.notification'))
+                            ->body($warnings === [] ? null : implode(' ', $warnings))
+                            ->send();
+                    }),
+
+                // WP-17 (G4, O7): several Inventory deliveries at once, each
+                // becoming a confirmed shipment in the order picked.
+                Action::make('addDeliveries')
+                    ->label(__('logistics::inventory-link.actions.add-deliveries.label'))
+                    ->icon('heroicon-o-truck')
+                    ->visible(fn (): bool => (Auth::user()?->can('update', $this->getOwnerRecord()) ?? false)
+                        && in_array($this->getOwnerRecord()->state, [TripState::PLANNED, TripState::ASSIGNED], true)
+                        && InventoryLink::availableFor((int) $this->getOwnerRecord()->company_id))
+                    ->schema(fn (): array => [
+                        Select::make('operation_ids')
+                            ->label(__('logistics::inventory-link.fields.deliveries'))
+                            ->helperText(__('logistics::inventory-link.fields.deliveries-help'))
+                            ->options(fn (): array => InventoryLink::deliveryOptions([(int) $this->getOwnerRecord()->company_id]))
+                            ->multiple()
+                            ->searchable()
+                            ->required(),
+                    ])
+                    ->action(function (array $data): void {
+                        try {
+                            $warnings = app(TripFromDeliveries::class)->addToTrip($this->getOwnerRecord(), $data['operation_ids']);
+                        } catch (DeliveryLinkRefused|InvalidShipmentTransition $e) {
+                            Notification::make()->warning()->title(__('logistics::inventory-link.refused'))->body($e->getMessage())->send();
+
+                            return;
+                        }
+
+                        Notification::make()
+                            ->success()
+                            ->title(__('logistics::inventory-link.actions.add-deliveries.notification'))
                             ->body($warnings === [] ? null : implode(' ', $warnings))
                             ->send();
                     }),

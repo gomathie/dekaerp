@@ -35,8 +35,9 @@ class Stop extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'sequence' => 1,
-        'state'    => 'pending',
+        'sequence'  => 1,
+        'state'     => 'pending',
+        'is_locked' => false,
     ];
 
     protected $fillable = [
@@ -68,6 +69,9 @@ class Stop extends Model
         'actual_departure_at'  => 'datetime',
         'latitude'             => 'decimal:7',
         'longitude'            => 'decimal:7',
+        // WP-18: changed only through RoutePlanner, so not fillable.
+        'is_locked'            => 'boolean',
+        'distance_km'          => 'decimal:2',
     ];
 
     /**

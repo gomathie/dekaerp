@@ -1906,6 +1906,44 @@ log named):
   incoterm in this codebase (only purchase orders and accounts moves), so
   `ShipmentFromOrder` copies nothing; do not invent one there.
 
+• Inventory deliveries in Logistics, 2026-12-15 (plan 07 WP-17, G4, O7): a
+  shipment is made from an Inventory delivery only by
+  `Logistics\Services\ShipmentFromDelivery`, a trip from several only by
+  `TripFromDeliveries`. Both read the delivery past the scopes by key, then
+  repeat Logistics on, Inventory granted (`InventoryLink::availableFor()`),
+  create permission, membership (`CompanyContext::mayWriteTo()`) and the
+  Inventory `view` policy; any miss answers "not found". Only an outgoing
+  delivery that is ready or done. One shipment per delivery
+  (`logistics_shipments.inventory_operation_id` unique, no foreign key:
+  Inventory is optional). "Delivered" goes back only as a note on the
+  delivery (`ShipmentDelivered` event, `RecordDeliveryOnOperation`), never
+  as an Inventory state or stock change, and a failed note never refuses
+  the delivery. Do not reuse the pick-batch tables as the trip. The loading
+  order is the pivot `loading_sequence`, set only by `DispatchService::assign()`.
+  Test: logistics `Inventory/DeliveryLinkTest`.
+• Route planning, 2026-12-15 (plan 07 WP-18, G5, D18): stops are reordered,
+  locked and measured only through `Logistics\Services\RoutePlanner`, which
+  locks the trip row, refuses a locked or visited stop and a delivery
+  before its own pickup, and works only on a planned to in-progress trip.
+  The trip's distance is `planned_distance_km` (planned, never actual: the
+  GPS/odometer distance is a separate column). Map services sit behind
+  `Logistics\Routing\RoutingProvider`; the choice is `routing_provider` +
+  `routing_options` in `logistics_company_settings` (never the fallback
+  store), only an HTTPS public address, no user or password, and not the
+  public OSRM demo server outside local/testing. The address is checked
+  again before every request (`RoutingSettings::assertUsableUrl()`), and
+  redirects are not followed. Do not name a column after a vendor, and do
+  not let the browser pass a URL. Tests: logistics `Routing/RoutePlannerTest`,
+  `Routing/RoutingScreensTest`.
+• Trailers, 2026-12-15 (plan 07 WP-22, G9): a trailer is a Fleet vehicle
+  whose type has `is_trailer`; Fleet never names Logistics. A trip's
+  `trailer_id` adds its capacity to the vehicle's for the capacity warning.
+  Dispatch refuses a trailer as the vehicle, and a trailer that is not an
+  active trailer of the trip's company (`DispatchService::assertTrailerFits()`).
+  The trip manifest PDF is its own view (`logistics::pdf.manifest`), not the
+  money-document layout, and prints a confidential shipment's cover
+  description only. Test: logistics `Dispatch/TrailerTest`.
+
 • Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
   - *Renamed 2026-12-11 (user):* people see it as **Deka AI**, in the top

@@ -86,6 +86,8 @@ class Shipment extends Model
         'total_weight_kg',
         'total_volume_m3',
         'sale_order_id',
+        // WP-17: the Inventory delivery this shipment was made from.
+        'inventory_operation_id',
         'customer_id',
         'pickup_address_id',
         'delivery_address_id',

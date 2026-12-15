@@ -24,7 +24,9 @@ class TripInfolist
                     TextEntry::make('state')->label(__(static::$lang.'.table.columns.state'))->badge(),
                     TextEntry::make('company.name')->label(__(static::$lang.'.form.fields.company')),
                     TextEntry::make('vehicle.registration_no')->label(__(static::$lang.'.form.fields.vehicle'))->placeholder('—'),
+                    TextEntry::make('trailer.registration_no')->label(__('logistics::trailers.fields.trailer'))->placeholder('—'),
                     TextEntry::make('driver.name')->label(__(static::$lang.'.form.fields.driver'))->placeholder('—'),
+                    TextEntry::make('loading_dock')->label(__('logistics::trailers.fields.loading-dock'))->placeholder('—'),
                     TextEntry::make('dispatcher.name')->label(__(static::$lang.'.form.fields.dispatcher'))->placeholder('—'),
                 ]),
 
@@ -37,6 +39,10 @@ class TripInfolist
                     TextEntry::make('actual_end_at')->label(__(static::$lang.'.infolist.actual-end-at'))->dateTime()->placeholder('—'),
                     TextEntry::make('odometer_start')->label(__(static::$lang.'.form.fields.odometer-start'))->numeric()->placeholder('—'),
                     TextEntry::make('odometer_end')->label(__(static::$lang.'.form.fields.odometer-end'))->numeric()->placeholder('—'),
+                    // WP-18: the plan; the distance driven comes from GPS (D18).
+                    TextEntry::make('planned_distance_km')->label(__('logistics::routing.fields.planned-distance'))->numeric(2)->suffix(' km')->placeholder('—'),
+                    TextEntry::make('planned_duration_minutes')->label(__('logistics::routing.fields.planned-duration'))->numeric()->suffix(' min')->placeholder('—'),
+                    TextEntry::make('routing_source')->label(__('logistics::routing.fields.routing-source'))->badge()->placeholder('—'),
                     // O3: a trip reading is warned about, not refused: the
                     // driver reads it off the dashboard after the fact, and
                     // refusing would block closing the trip. Fuel and service

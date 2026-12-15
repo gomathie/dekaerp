@@ -7,8 +7,10 @@ return [
 
     'form' => [
         'fields' => [
-            'capacity-kg' => 'Uwezo (uzito)',
-            'capacity-m3' => 'Uwezo (ujazo)',
+            'capacity-kg'     => 'Uwezo (uzito)',
+            'capacity-m3'     => 'Uwezo (ujazo)',
+            'is-trailer'      => 'Tela',
+            'is-trailer-help' => 'Tela haina injini. Huunganishwa na safari kama uwezo wa ziada.',
         ],
     ],
 
@@ -16,6 +18,7 @@ return [
         'columns' => [
             'capacity-kg' => 'Uwezo (kg)',
             'capacity-m3' => 'Uwezo (m³)',
+            'is-trailer'  => 'Tela',
         ],
     ],
 ];

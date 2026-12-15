@@ -66,6 +66,8 @@ class FleetServiceProvider extends PackageServiceProvider
                 '2026_12_15_000102_create_logistics_vehicle_assignments_table',
                 '2026_12_15_000103_create_logistics_vehicle_log_tables',
                 '2026_12_15_000104_add_document_alert_days_to_fleet_company_settings_table',
+                // Trailers (Logistics WP-22, G9).
+                '2026_12_15_000201_add_is_trailer_to_logistics_vehicle_types_table',
             ])
             ->hasCommand(BookingFollowUp::class)
             ->hasCommand(TelematicsSync::class)

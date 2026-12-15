@@ -401,12 +401,12 @@ you claim a package, finish it, or get blocked.
 | WP-14 | Vehicle and driver documents (§6a), with §6b O1 contracts and O4 driver history | — | WP-15..WP-21 | review 2026-12-15 (built in Fleet and Logistics; handoff in §7) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
 | WP-15 | Fuel and vehicle log (§6a), with §6b O2 services, O3 odometer, O14 CO2 and O5 vehicle cost report | — | WP-14, WP-16 | review 2026-12-15 (built; consumption L/100 km not yet; handoff in §7) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
 | WP-16 | Customer notifications and tracking page (§6a) | — | WP-14, WP-15 | review 2026-12-15 (built; handoff in §7) | Claude (agent), db `aureuserp_testing_lgnotify` |
-| WP-17 | Inventory delivery link (§6a) | — | WP-14..WP-16 | todo | |
-| WP-18 | Stop order, distance and ETA (§6a) | WP-17 for multi-order trips | WP-19 | todo | |
+| WP-17 | Inventory delivery link (§6a) | — | WP-14..WP-16 | review 2026-12-15 (built; handoff in §7) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
+| WP-18 | Stop order, distance and ETA (§6a) | WP-17 for multi-order trips | WP-19 | review 2026-12-15 (built; handoff in §7) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
 | WP-19 | Rate cards (§6a) | — | WP-18 | todo | |
 | WP-20 | Parcel templates and packing list (§6a) | — | anything | todo | |
 | WP-21 | Import from ERPNext and spreadsheets (§6a) | WP-14 | anything | todo | |
-| WP-22 | Trailers and trip manifest (§6a) | — | anything | todo | |
+| WP-22 | Trailers and trip manifest (§6a) | — | anything | review 2026-12-15 (built; handoff in §7) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
 | WP-23 | Carrier integration contract (§6a) | — | — | deferred | |
 | WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | review 2026-12-15 (built; handoff in §7) | Claude (agent), db `aureuserp_testing_lgnotify` |
 | WP-25 | Fleet utilisation KPIs (§6c) | — | WP-15, WP-18 (shares odometer/distance) | review 2026-12-11 (built; handoff in §7) | |
@@ -3882,3 +3882,123 @@ Sail image, one container at a time):
 what it added), remove the routes block in `routes/web.php`, the
 `transition()` call and `createReturn()` in `ShipmentWorkflow`, and the two
 actions on `ViewShipment`.
+
+### WP-17, WP-18, WP-22 - Inventory deliveries, route planning, trailers and manifest - 2026-12-15 - Claude (agent, slice lg-inventory-routes)
+
+**Why.** §6a G4/O7 (trips from stock deliveries, loading dock and order),
+G5/D18 (stop order, planned distance and arrival times without a paid map
+service), G9 (trailers and a trip manifest). Logistics could only make
+shipments from sales orders, had one vehicle per trip, no stop order beyond
+creation order and no planned distance.
+
+**How.**
+- WP-17: `Services/ShipmentFromDelivery` (one shipment per Inventory
+  delivery, draft, lines from the delivery's moves) and
+  `Services/TripFromDeliveries` (one trip from several deliveries, or "Add
+  deliveries" to a planned trip). `Support/InventoryLink` is the one
+  availability rule (table present and Inventory granted to that company).
+  The delivery is read past the scopes by key, as `ShipmentFromOrder`
+  does, and every service repeats: Logistics on, Inventory granted, create
+  permission, membership (`CompanyContext::mayWriteTo()`) and the Inventory
+  `view` policy; any miss is "not found". Only outgoing deliveries that are
+  ready or done. `logistics_shipments.inventory_operation_id` is unique with
+  no foreign key (Inventory is optional), so a double press makes one
+  shipment. Loading order is the pivot `loading_sequence`, set by
+  `DispatchService::assign()`; `trips.loading_dock` is free text. Delivered
+  is written back as a note on the delivery only: `ShipmentWorkflow` fires
+  `Events/ShipmentDelivered`, `Listeners/RecordDeliveryOnOperation` adds a
+  chatter comment in its own savepoint and reports, never rethrows. Screens:
+  "From a delivery" on the shipments list, "Trip from deliveries" on the
+  dispatch board, "Add deliveries" on the trip's Shipments tab.
+- WP-18: `Services/RoutePlanner` (move up/down, lock, leg distance and
+  position, plan, suggest order). It locks the trip row, refuses a locked
+  or visited stop, a delivery before its own pickup, and any trip that is
+  not planned/assigned/dispatched/in progress. Providers behind
+  `Routing/RoutingProvider`: `ManualRoutingProvider` (always) and
+  `OsrmRoutingProvider` (route legs and a duration table). Choice in
+  `logistics_company_settings.routing_provider` + `routing_options`
+  (`base_url` only, no secrets), or the platform's `LOGISTICS_OSRM_URL`.
+  `Routing/RoutingSettings::assertUsableUrl()` refuses non-HTTPS, user or
+  password in the address, a private/loopback/link-local host (support's
+  `CompanyMailer::isPublicHost()`), and the public OSRM demo server outside
+  local/testing; it runs on save and again before every request, with
+  redirects off and 5 s/15 s timeouts. Suggested order is nearest-next by
+  travel time, keeping locked and visited stops in place and pickups first.
+  Trip columns `planned_distance_km`, `planned_duration_minutes`,
+  `routing_source`; stop columns `is_locked`, `distance_km`. Screen: a Stops
+  tab on the trip (`StopsRelationManager`) and a Route planning section on
+  Logistics settings.
+- WP-22: Fleet `logistics_vehicle_types.is_trailer` (Fleet migration, form
+  toggle, table column; Fleet references nothing in Logistics).
+  `trips.trailer_id` (nullable, null on delete). `DispatchService`: trailer
+  capacity added to the vehicle's for the capacity warning (empty capacity
+  on either = not measured, no warning); `assertTrailerFits()` refuses a
+  trailer as the vehicle and a trailer that is not an active trailer of the
+  trip's company. Trip form excludes trailers from Vehicle and lists the
+  company's active trailers under Trailer. `TripResource/Actions/PrintManifestAction`
+  + `resources/views/pdf/manifest.blade.php`: shipments in loading order
+  with packages, weight, volume and lines (a confidential shipment prints
+  only its cover description), stops in route order with leg distance and
+  ETA, signature boxes. Needs `view` on the trip and `viewAny` shipments.
+
+**Benefit.** Stock deliveries become shipments and trips in one step without
+retyping; dispatchers order, lock and measure stops; companies with their
+own OSRM get planned distances and ETAs; trailers count toward capacity; the
+driver gets a manifest.
+
+**Trade-off / risk.**
+- Plan said `Trip.total_distance_km`; named `planned_distance_km` because
+  the fleet-gps slice adds the actual (GPS/odometer) distance in parallel.
+  Keep the two separate.
+- Plan said "reorder on the dispatch board"; the board lists shipments, so
+  stop order lives on the trip's Stops tab instead.
+- Route suggestion is a greedy rule, not an optimiser; fine for a day's
+  few dozen stops (OSRM table capped at 100 points).
+- `inventory_operation_id` has no foreign key: a deleted Inventory
+  operation leaves the shipment with a dangling id (the note listener and
+  pickers then find nothing).
+- The support structure fixtures `fleet.json` and `logistics.json` change
+  (trip form/infolist, vehicle type form/table); see Verification.
+
+**Migrations (all in `hasMigrations`).** Fleet
+`2026_12_15_000201_add_is_trailer_to_logistics_vehicle_types_table`;
+Logistics `2026_12_15_000201_add_inventory_link_to_logistics_tables`,
+`2026_12_15_000202_add_routing_to_logistics_tables`,
+`2026_12_15_000203_add_trailer_to_logistics_trips_table`. Additive columns
+only, defaults false/'manual'/null; no data written.
+
+**Rollback.** Roll back the four migrations (each drops only its columns
+and index/foreign key) and revert the files; no existing data is changed.
+
+**Verification (database `aureuserp_testing_lgroutes`, Sail image).**
+
+- `php -l` on every changed PHP file: clean. Pint on every changed PHP
+  file: clean (it fixed only imports in `TrailerTest.php`).
+- Translation keys: every new or changed locale file has the same keys as
+  English in fr, es, pt_BR, ar, ru and sw (key-by-key script).
+  `translations:check` itself hit PHP's 300 s limit on the loaded machine
+  and printed no report.
+- New tests: logistics `Dispatch/TrailerTest`, `Routing/RoutePlannerTest`,
+  `Routing/RoutingScreensTest` and `Inventory/DeliveryLinkTest`, run
+  together: **39 passed (111 assertions)**.
+- Regression, one run: logistics `Feature/Dispatch` (DispatchService,
+  OffTheRoadDispatch, Trailer, TripBookingClash), `Documents/WaybillTest`,
+  `Sales`, `Foundation/ScreensTest`, `Foundation/FleetHandoverTest`, then
+  fleet `FleetModuleTest`, support `MigrationRegistrationTest` and
+  `ResourceStructureSnapshotTest`. The first 61 tests passed, one failed
+  and five more passed; then `ResourceStructureSnapshotTest` died on the
+  `set_time_limit(300)` from `AdminPanelProvider`, because its
+  `beforeEach` installs 16 plugins on a heavily loaded machine. The
+  failure was fleet "works without logistics installed". That test checks
+  that Logistics is not installed, so it cannot pass after a Logistics
+  test in the same process. It is about test order, not this change.
+- Confirmed separately: fleet `FleetModuleTest` alone **9 passed (42
+  assertions)**. `FleetHandoverTest`, `FleetModuleTest` and
+  `MigrationRegistrationTest` together: **15 passed, 1 failed (65
+  assertions)**. The one failure is the same test-order case.
+- **Not verified here:** `ResourceStructureSnapshotTest`. The `fleet.json`
+  and `logistics.json` fixtures are left as committed. The reviewer must
+  re-record them on a less loaded machine: delete the two files, run the
+  test, and check that the diff only adds `trailer_id` and
+  `loading_dock` to the trip form, the matching trip infolist entries, and
+  `is_trailer` to the vehicle type form and table.

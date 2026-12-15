@@ -9,6 +9,7 @@ use Systems365\Account\Models\Journal;
 use Systems365\Logistics\Enums\CapacityCheck;
 use Systems365\Logistics\Enums\DocumentCheck;
 use Systems365\Logistics\Enums\OffRoadCheck;
+use Systems365\Logistics\Enums\RoutingSource;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Scopes\CompanyScope;
@@ -56,6 +57,8 @@ class CompanySetting extends Model
         // WP-16: customers hear nothing until the company turns this on.
         'notify_customer_email'     => false,
         'notify_customer_sms'       => false,
+        // WP-18 (D18).
+        'routing_provider'          => 'manual',
     ];
 
     protected $fillable = [
@@ -80,6 +83,8 @@ class CompanySetting extends Model
         'working_hours_per_day',
         'notify_customer_email',
         'notify_customer_sms',
+        'routing_provider',
+        'routing_options',
         'default_service_type_id',
         'invoice_journal_id',
         'bill_journal_id',
@@ -106,6 +111,8 @@ class CompanySetting extends Model
         'working_hours_per_day'     => 'decimal:2',
         'notify_customer_email'     => 'boolean',
         'notify_customer_sms'       => 'boolean',
+        'routing_provider'          => RoutingSource::class,
+        'routing_options'           => 'array',
     ];
 
     // GPS tracking (telematics_*) moved to Fleet's own settings in F0; the

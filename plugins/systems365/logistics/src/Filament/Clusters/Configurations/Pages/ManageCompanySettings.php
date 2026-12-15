@@ -16,15 +16,19 @@ use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\ValidationException;
 use Systems365\Account\Enums\JournalType;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Journal;
 use Systems365\Logistics\Enums\CapacityCheck;
 use Systems365\Logistics\Enums\DocumentCheck;
 use Systems365\Logistics\Enums\OffRoadCheck;
+use Systems365\Logistics\Enums\RoutingSource;
+use Systems365\Logistics\Exceptions\RoutingRefused;
 use Systems365\Logistics\Filament\Clusters\Configurations;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Logistics\Models\ServiceType;
+use Systems365\Logistics\Routing\RoutingSettings;
 use Systems365\Logistics\Services\CompanyProvisioner;
 use Systems365\Logistics\Services\StopLinkService;
 use Systems365\PluginManager\Support\PluginEntitlement;
@@ -234,6 +238,30 @@ class ManageCompanySettings extends Page
                             ->helperText(__(static::$lang.'.notifications-section.sms-help')),
                     ]),
 
+                // WP-18 (D18): where planned distance and ETAs come from.
+                Section::make(__('logistics::routing.settings.section'))
+                    ->description(__('logistics::routing.settings.description'))
+                    ->compact()
+                    ->columns(2)
+                    ->schema([
+                        Select::make('routing_provider')
+                            ->label(__('logistics::routing.settings.provider'))
+                            ->options(RoutingSource::class)
+                            ->required()
+                            ->live()
+                            ->native(false),
+                        TextInput::make('routing_options.base_url')
+                            ->label(__('logistics::routing.settings.osrm-url'))
+                            ->helperText(__('logistics::routing.settings.osrm-url-help'))
+                            ->placeholder(fn (): ?string => filled(config('logistics.routing.osrm_url'))
+                                ? __('logistics::routing.settings.platform-server')
+                                : 'https://')
+                            ->url()
+                            ->maxLength(255)
+                            ->visible(fn ($get): bool => $get('routing_provider') === RoutingSource::OSRM->value
+                                || $get('routing_provider') === RoutingSource::OSRM),
+                    ]),
+
                 Section::make(__(static::$lang.'.sections.accounting'))
                     ->compact()
                     ->columns(2)
@@ -284,6 +312,8 @@ class ManageCompanySettings extends Page
 
         $data = $this->form->getState();
 
+        $data['routing_options'] = $this->routingOptions($data);
+
         $setting = CompanySetting::forCompany($company->id);
 
         $setting->fill(collect($data)->only(static::editableFields())->all());
@@ -293,6 +323,43 @@ class ManageCompanySettings extends Page
             ->success()
             ->title(__(static::$lang.'.notifications.saved'))
             ->send();
+    }
+
+    /**
+     * The OSRM address is checked before it is stored (SSRF): HTTPS, a
+     * public host, never the public demo server in production. Choosing OSRM
+     * with no address of its own needs the platform's server.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{base_url: ?string}
+     */
+    protected function routingOptions(array $data): array
+    {
+        $url = trim((string) ($data['routing_options']['base_url'] ?? ''));
+        $provider = $data['routing_provider'] ?? null;
+        $provider = $provider instanceof RoutingSource ? $provider : RoutingSource::tryFrom((string) $provider);
+
+        if ($provider !== RoutingSource::OSRM) {
+            return ['base_url' => null];
+        }
+
+        if ($url === '') {
+            if (blank(config('logistics.routing.osrm_url'))) {
+                throw ValidationException::withMessages([
+                    'data.routing_options.base_url' => __('logistics::routing.refusals.osrm-needs-url'),
+                ]);
+            }
+
+            return ['base_url' => null];
+        }
+
+        try {
+            RoutingSettings::assertUsableUrl($url);
+        } catch (RoutingRefused $e) {
+            throw ValidationException::withMessages(['data.routing_options.base_url' => $e->getMessage()]);
+        }
+
+        return ['base_url' => rtrim($url, '/')];
     }
 
     protected function getHeaderActions(): array
@@ -358,6 +425,8 @@ class ManageCompanySettings extends Page
             'working_hours_per_day',
             'notify_customer_email',
             'notify_customer_sms',
+            'routing_provider',
+            'routing_options',
             'overdue_grace_minutes',
             'free_waiting_minutes',
             'invoice_journal_id',
@@ -392,6 +461,8 @@ class ManageCompanySettings extends Page
             'document_check'            => DocumentCheck::WARN->value,
             'working_days_per_week'     => 6,
             'working_hours_per_day'     => 10,
+            'routing_provider'          => RoutingSource::MANUAL->value,
+            'routing_options'           => ['base_url' => null],
             'overdue_grace_minutes'     => 30,
             'free_waiting_minutes'      => 60,
             'expense_approval_required' => true,

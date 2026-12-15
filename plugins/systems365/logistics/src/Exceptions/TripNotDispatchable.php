@@ -20,6 +20,24 @@ class TripNotDispatchable extends RuntimeException
         return new self(__('logistics::exceptions.trip-no-vehicle'));
     }
 
+    /**
+     * WP-22: a trailer has no engine; it rides behind the trip's vehicle.
+     */
+    public static function vehicleIsTrailer(Vehicle $vehicle): self
+    {
+        return new self(__('logistics::trailers.refusals.vehicle-is-trailer', [
+            'vehicle' => $vehicle->registration_no ?? $vehicle->name ?? '#'.$vehicle->getKey(),
+        ]));
+    }
+
+    /**
+     * WP-22: the trailer is missing, another company's, or not a trailer.
+     */
+    public static function notATrailer(): self
+    {
+        return new self(__('logistics::trailers.refusals.not-a-trailer'));
+    }
+
     public static function noDriver(): self
     {
         return new self(__('logistics::exceptions.trip-no-driver'));

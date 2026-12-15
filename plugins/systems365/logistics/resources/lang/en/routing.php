@@ -1,0 +1,96 @@
+<?php
+
+return [
+    'relation' => [
+        'title'   => 'Stops',
+        'columns' => [
+            'sequence' => 'Order',
+            'type'     => 'Type',
+            'shipment' => 'Shipment',
+            'place'    => 'Place',
+            'distance' => 'Distance (km)',
+            'eta'      => 'Expected arrival',
+            'locked'   => 'Locked',
+            'state'    => 'State',
+        ],
+    ],
+
+    'actions' => [
+        'planRoute' => [
+            'label'        => 'Plan distances',
+            'heading'      => 'Plan distances and arrival times',
+            'description'  => 'Asks the routing server for the distance and driving time between the stops in their current order.',
+            'notification' => 'Distances and arrival times planned.',
+        ],
+        'optimiseRoute' => [
+            'label'        => 'Suggest stop order',
+            'heading'      => 'Suggest a shorter stop order',
+            'description'  => 'Reorders the stops that are not locked or visited, keeping every pick-up before its delivery, then plans distances.',
+            'notification' => 'Stops reordered and planned.',
+        ],
+        'moveUp' => [
+            'label'        => 'Move up',
+            'notification' => 'Stop moved up.',
+        ],
+        'moveDown' => [
+            'label'        => 'Move down',
+            'notification' => 'Stop moved down.',
+        ],
+        'lock' => [
+            'label'        => 'Lock',
+            'notification' => 'Stop locked in place.',
+        ],
+        'unlock' => [
+            'label'        => 'Unlock',
+            'notification' => 'Stop unlocked.',
+        ],
+        'editLeg' => [
+            'label'         => 'Distance and position',
+            'distance'      => 'Distance from the previous stop (km)',
+            'distance-help' => 'Entered by hand. The trip\'s planned distance is the sum of its stops.',
+            'latitude'      => 'Latitude',
+            'longitude'     => 'Longitude',
+            'notification'  => 'Stop saved.',
+        ],
+    ],
+
+    'refused' => 'This could not be done',
+
+    'fields' => [
+        'planned-distance' => 'Planned distance (km)',
+        'planned-duration' => 'Planned driving time (minutes)',
+        'routing-source'   => 'Planned by',
+    ],
+
+    'settings' => [
+        'section'         => 'Route planning',
+        'description'     => 'Stops can always be ordered and measured by hand. A routing server adds planned distances, arrival times and a suggested stop order.',
+        'provider'        => 'Route planning',
+        'osrm-url'        => 'Routing server address',
+        'osrm-url-help'   => 'An HTTPS address of your own OSRM server. Leave empty to use the platform\'s server, if one is set.',
+        'platform-server' => 'The platform\'s routing server is used.',
+    ],
+
+    'refusals' => [
+        'no-neighbour'            => 'There is no stop to swap with in that direction.',
+        'stop-locked'             => 'A locked stop cannot be moved. Unlock it first.',
+        'stop-visited'            => 'A stop that was already visited cannot be moved.',
+        'delivery-before-pickup'  => 'A delivery cannot come before the pick-up of the same shipment.',
+        'negative-distance'       => 'A distance cannot be negative.',
+        'bad-coordinates'         => 'Enter both latitude and longitude, within their valid ranges.',
+        'manual-cannot-plan'      => 'This company plans routes by hand. Choose a routing server in the Logistics settings first.',
+        'too-few-stops'           => 'A trip needs at least two stops to plan a route.',
+        'missing-coordinates'     => 'These stops have no position yet: :stops.',
+        'locked-order-impossible' => 'The locked stops leave no order that keeps every pick-up before its delivery.',
+        'not-on-trip'             => 'That stop is not on a trip.',
+        'trip-closed'             => 'The route of a finished or cancelled trip cannot change.',
+        'provider-unreachable'    => 'The routing server could not be reached. Try again later.',
+        'provider-failed'         => 'The routing server could not plan this route.',
+        'too-many-stops'          => 'The routing server plans at most :max stops at a time.',
+        'url-not-https'           => 'The routing server address must start with https://.',
+        'url-has-credentials'     => 'The routing server address cannot contain a user name or password.',
+        'url-demo-server'         => 'The public OSRM demo server is not for production use. Use your own server.',
+        'url-not-public'          => 'The routing server address must be a public internet address.',
+        'osrm-needs-url'          => 'Enter the routing server address.',
+    ],
+];

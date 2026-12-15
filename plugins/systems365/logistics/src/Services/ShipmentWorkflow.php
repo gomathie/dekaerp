@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Gate;
 use Systems365\Logistics\Enums\ShipmentEventSource;
 use Systems365\Logistics\Enums\ShipmentEventType;
 use Systems365\Logistics\Enums\ShipmentState;
+use Systems365\Logistics\Events\ShipmentDelivered;
 use Systems365\Logistics\Exceptions\CannotCreateReturn;
 use Systems365\Logistics\Exceptions\InvalidShipmentTransition;
 use Systems365\Logistics\Models\Shipment;
@@ -77,6 +78,11 @@ class ShipmentWorkflow
             // and a failed message never undoes the state change. Here, not in
             // a caller, so every path (panel, dispatch, stop link) notifies.
             app(CustomerNotifications::class)->queue($shipment, $to);
+            // WP-17: other plugins hear about a delivery instead of Logistics
+            // writing into them (the Inventory delivery gets a note).
+            if ($to === ShipmentState::DELIVERED) {
+                ShipmentDelivered::dispatch($shipment);
+            }
 
             return $shipment;
         });

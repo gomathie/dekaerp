@@ -18,10 +18,12 @@ use Systems365\Fleet\Services\VehicleAvailability;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\Logistics\Console\Commands\PostDueContracts;
 use Systems365\Logistics\Enums\TripState;
+use Systems365\Logistics\Events\ShipmentDelivered;
 use Systems365\Logistics\Filament\Pages\Dashboard as LogisticsDashboard;
 use Systems365\Logistics\Filament\PartnerContributions;
 use Systems365\Logistics\Listeners\BookVehicleCostAsExpense;
 use Systems365\Logistics\Listeners\CreateShipmentFromOrder;
+use Systems365\Logistics\Listeners\RecordDeliveryOnOperation;
 use Systems365\Logistics\Models\Expense;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Trip;
@@ -89,6 +91,12 @@ class LogisticsServiceProvider extends PackageServiceProvider
                 // it is a dependency).
                 '2026_12_15_000201_add_document_check_to_logistics_company_settings_table',
                 '2026_12_15_000202_add_contract_period_to_logistics_expenses_table',
+                // Shipments and trips from Inventory deliveries (WP-17).
+                '2026_12_15_000201_add_inventory_link_to_logistics_tables',
+                // Stop order, planned distance and the routing provider (WP-18).
+                '2026_12_15_000202_add_routing_to_logistics_tables',
+                // Trailers on trips (WP-22).
+                '2026_12_15_000203_add_trailer_to_logistics_trips_table',
             ])
             ->runsMigrations()
             ->hasCommand(PostDueContracts::class)
@@ -312,5 +320,9 @@ class LogisticsServiceProvider extends PackageServiceProvider
         // it as a draft expense. Fleet must not name Logistics (F0), so the
         // bridge is here. The listener asks the company's switch itself.
         Event::listen(VehicleCostRecorded::class, BookVehicleCostAsExpense::class);
+        // WP-17: a delivered shipment notes it on its Inventory delivery.
+        // Registered unconditionally for the same reasons; the listener asks
+        // InventoryLink whether that company has Inventory before reading.
+        Event::listen(ShipmentDelivered::class, RecordDeliveryOnOperation::class);
     }
 }

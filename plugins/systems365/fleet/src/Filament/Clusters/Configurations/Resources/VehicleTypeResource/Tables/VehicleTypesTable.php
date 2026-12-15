@@ -6,6 +6,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Systems365\Fleet\Filament\Clusters\Configurations\Resources\VehicleTypeResource;
@@ -30,6 +31,10 @@ class VehicleTypesTable
                     ->placeholder('—')
                     ->visibleFrom('md')
                     ->sortable(),
+                IconColumn::make('is_trailer')
+                    ->label(__(VehicleTypeResource::$lang.'.table.columns.is-trailer'))
+                    ->boolean()
+                    ->visibleFrom('md'),
                 VehicleTypeResource::companyColumn(),
                 VehicleTypeResource::activeColumn(),
             ])

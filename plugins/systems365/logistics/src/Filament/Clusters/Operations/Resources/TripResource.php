@@ -14,6 +14,7 @@ use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\Pag
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\Pages\ListTrips;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\Pages\ViewTrip;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\RelationManagers\ShipmentsRelationManager;
+use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\RelationManagers\StopsRelationManager;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\Schemas\TripForm;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\Schemas\TripInfolist;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\Tables\TripsTable;
@@ -74,6 +75,8 @@ class TripResource extends Resource
     {
         return [
             ShipmentsRelationManager::class,
+            // WP-18: the route, its order, locks and distances.
+            StopsRelationManager::class,
         ];
     }
 

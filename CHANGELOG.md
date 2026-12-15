@@ -57,7 +57,17 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Logistics: a completed trip gets the distance driven from your GPS
   platform when no odometer readings were entered, and the fleet report
   counts it.
-
+- Logistics: create a shipment straight from a stock delivery, or a whole trip
+  from several deliveries at once, with a loading dock and the order the
+  goods go on the truck. When the shipment is delivered, the stock delivery
+  gets a note saying so.
+- Logistics: put a trip's stops in the order you want, lock the ones that
+  must not move, and type the distance between stops. Companies with their
+  own routing server can have distances, arrival times and a shorter stop
+  order worked out for them.
+- Fleet and Logistics: mark a vehicle type as a trailer, hitch a trailer to a
+  trip so its capacity counts, and print a trip manifest listing every
+  shipment, package, weight and stop.
 
 # CHANGELOG — v1.22.3 — 2026-12-15
 
