@@ -20,8 +20,9 @@ beforeEach(function () {
 
 it('finds the models of this plugin that opt into company scoping', function () use ($plugin) {
     // 13 since F0: Vehicle, Driver and VehicleType moved to Fleet, which has
-    // its own invariants test.
-    expect(CompanyScopeHelper::companyModels($plugin))->toHaveCount(13);
+    // its own invariants test. 18 since plan 13: trip loads, stop lines,
+    // vehicle locations, van-sale links and offline submissions.
+    expect(CompanyScopeHelper::companyModels($plugin))->toHaveCount(18);
 });
 
 it('stamps the active company on every model that is not declared shared', function () use ($plugin, $shared) {

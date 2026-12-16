@@ -36,6 +36,7 @@ use Systems365\Support\SupportServiceProvider;
 use Systems365\TableViews\TableViewsServiceProvider;
 use Systems365\TimeOff\TimeOffServiceProvider;
 use Systems365\Timesheet\TimesheetServiceProvider;
+use Systems365\WaterFactory\WaterFactoryServiceProvider;
 use Systems365\Website\WebsiteServiceProvider;
 
 return [
@@ -74,6 +75,7 @@ return [
     TimeOffServiceProvider::class,
     FullCalendarServiceProvider::class,
     TimesheetServiceProvider::class,
+    WaterFactoryServiceProvider::class,
     // Still named "website" but now only the customer/vendor portal: the CMS
     // and blog were removed on 2026-10-22. It owns the `customer` guard's
     // Partner model and the portal's login and password-reset pages, so the

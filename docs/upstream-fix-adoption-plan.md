@@ -667,8 +667,9 @@ cherry-pick `fa033899f` alone.
 ### UF-010 - Sales Order Price Lists
 
 **Decision:** Optional feature, high business value, separate initiative  
-**Local state:** Product PriceList CRUD and company isolation exist; Sales order
-integration does not  
+**Local state:** Product PriceList CRUD and company isolation exist. Sales
+order, invoice, quotation, contact assignment, API and guide are built on
+`feature/water-factory` (plan 11 PL-1..PL-8, uncommitted).  
 **Decided 2026-12-01 (user):** plan, then build. A design document first
 (production data inventory, per-company rules, confirmed orders never
 repriced, currency behaviour, rehearsed migrations), approved by the user
@@ -1686,7 +1687,8 @@ parallel isolation.
 > *not applicable* (this fork was never exposed; `ChatterEscapingTest` pins the
 > decision), UF-018/020/021/022/023 are fixed, UF-019/024 were already handled.
 > **No P0 or P1 is open.** Still live (UF-003 fixed locally 2026-12-01):
-> UF-009 (needs an install-flow decision), UF-010 (partial), plus UF-001 and
+> UF-009 (needs an install-flow decision), UF-010 (built on
+> `feature/water-factory`, unreleased), plus UF-001 and
 > UF-007 awaiting a remote CI run and browser execution respectively. The
 > restored-because-of-a-P0 rationale above is kept as the historical reason the
 > document survived deletion, not as a current risk statement.

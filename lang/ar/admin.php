@@ -12,6 +12,7 @@ return [
         'inventory'     => 'المخزون',
         'logistics'     => 'اللوجستيات',
         'fleet'         => 'الأسطول',
+        'water-factory' => 'مصنع المياه',
         'maintenance'   => 'الصيانة',
         'manufacturing' => 'التصنيع',
         'project'       => 'المشاريع',

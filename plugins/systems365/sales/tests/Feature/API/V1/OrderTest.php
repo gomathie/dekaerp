@@ -276,3 +276,68 @@ it('force deletes an order for authorized users', function () {
 
     $this->assertDatabaseMissing('sales_orders', ['id' => $order->id]);
 });
+
+it('fills a missing line price from the customer\'s price list', function () {
+    actingAsSalesOrderApiUser(['create_sale_order']);
+
+    $payload = salesOrderPayload(lineCount: 1);
+    unset($payload['lines'][0]['price_unit']);
+
+    $productId = $payload['lines'][0]['product_id'];
+    \Systems365\Product\Models\Product::withoutGlobalScopes()->whereKey($productId)->update(['price' => 100]);
+
+    $list = \Systems365\Product\Models\PriceList::factory()->create([
+        'company_id'  => $payload['company_id'],
+        'currency_id' => $payload['currency_id'],
+        'kind'        => \Systems365\Product\Enums\PriceListKind::PER_ITEM,
+        'is_active'   => true,
+    ]);
+    \Systems365\Product\Models\CustomerPriceList::create([
+        'partner_id'    => $payload['partner_id'],
+        'price_list_id' => $list->id,
+    ]);
+    \Systems365\Product\Models\PriceListItem::create([
+        'price_list_id' => $list->id,
+        'product_id'    => $productId,
+        'min_quantity'  => 0,
+        'fixed_price'   => 80,
+    ]);
+
+    $response = $this->postJson(salesOrderRoute('store'), $payload)->assertCreated();
+    $order = Order::query()->withoutGlobalScopes()->findOrFail($response->json('data.id'));
+
+    expect((float) $order->lines()->where('product_id', $productId)->value('price_unit'))->toBe(80.0)
+        ->and($order->price_list_id)->toBe($list->id)
+        ->and($response->json('data.price_list_id'))->toBe($list->id);
+});
+
+it('keeps a price that was sent', function () {
+    actingAsSalesOrderApiUser(['create_sale_order']);
+
+    $payload = salesOrderPayload(lineCount: 1);
+    $payload['lines'][0]['price_unit'] = 55;
+    $productId = $payload['lines'][0]['product_id'];
+    \Systems365\Product\Models\Product::withoutGlobalScopes()->whereKey($productId)->update(['price' => 100]);
+
+    $list = \Systems365\Product\Models\PriceList::factory()->create([
+        'company_id'  => $payload['company_id'],
+        'currency_id' => $payload['currency_id'],
+        'kind'        => \Systems365\Product\Enums\PriceListKind::PER_ITEM,
+        'is_active'   => true,
+    ]);
+    \Systems365\Product\Models\CustomerPriceList::create([
+        'partner_id'    => $payload['partner_id'],
+        'price_list_id' => $list->id,
+    ]);
+    \Systems365\Product\Models\PriceListItem::create([
+        'price_list_id' => $list->id,
+        'product_id'    => $productId,
+        'min_quantity'  => 0,
+        'fixed_price'   => 80,
+    ]);
+
+    $response = $this->postJson(salesOrderRoute('store'), $payload)->assertCreated();
+    $order = Order::query()->withoutGlobalScopes()->findOrFail($response->json('data.id'));
+
+    expect((float) $order->lines()->where('product_id', $productId)->value('price_unit'))->toBe(55.0);
+});

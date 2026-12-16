@@ -12,6 +12,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Improvements
 
+- **Customer price lists.** Pick a customer and the invoice or quotation line opens at that customer's price. You can still type another price. Lists are under Sales or Invoices Configuration, and can be given to a customer on the contact.
+- **Water factory workspace.** A company can switch the factory on, record a shift into a held lot, release the lot after QC, load a trip, close collections, and see factory reports. Driver pages remind you that sending again does not record a second sale.
 - **Deka AI answers even without AI.** When no AI service is available, Deka AI now shows the steps from the guide section that covers your question, or a ready answer written by the DEKA team, instead of only a list of articles. Answers you mark Helpful may be read by the DEKA team to write better answers for everyone.
 
 # CHANGELOG — v1.21.13 — 2026-12-14

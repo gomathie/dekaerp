@@ -152,7 +152,33 @@ class CreateInvoice extends CreateRecord
 
     protected function getHeaderActions(): array
     {
-        return [$this->saleCurrencyHeaderAction()];
+        return [
+            $this->applyPriceListHeaderAction(),
+            $this->saleCurrencyHeaderAction(),
+        ];
+    }
+
+    protected function applyPriceListHeaderAction(): Action
+    {
+        return Action::make('applyPriceList')
+            ->label(__('products::filament/resources/price-list.apply'))
+            ->visible(fn (): bool => filled($this->data['partner_id'] ?? null)
+                && (($this->data['move_type'] ?? null) === MoveType::OUT_INVOICE->value
+                    || ($this->data['move_type'] ?? null) === MoveType::OUT_INVOICE))
+            ->action(function (): void {
+                $this->data['products'] = InvoiceResource::applyListPrices(
+                    $this->data['products'] ?? [],
+                    $this->data['company_id'] ?? current_company_id(),
+                    $this->data['currency_id'] ?? null,
+                    $this->data['partner_id'] ?? null,
+                    $this->data['move_type'] ?? MoveType::OUT_INVOICE,
+                );
+
+                Notification::make()
+                    ->success()
+                    ->title(__('products::filament/resources/price-list.applied'))
+                    ->send();
+            });
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array
@@ -179,6 +205,8 @@ class CreateInvoice extends CreateRecord
 
     protected function afterCreate(): void
     {
+        InvoiceResource::stampPriceList($this->getRecord());
+
         AccountFacade::computeAccountMove($this->getRecord());
 
         $this->noteConfirmedSaleRate($this->getRecord(), 'accounts::filament/resources/invoice/pages/create-invoice.sale-currency.chatter');

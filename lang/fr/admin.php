@@ -12,6 +12,7 @@ return [
         'inventory'     => 'Inventaire',
         'logistics'     => 'Logistique',
         'fleet'         => 'Flotte',
+        'water-factory' => 'Usine d\'eau',
         'maintenance'   => 'Maintenance',
         'manufacturing' => 'Fabrication',
         'project'       => 'Projet',

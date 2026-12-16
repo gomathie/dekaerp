@@ -1549,6 +1549,17 @@ log named):
   list's company and refuse another company's product or contact. Do not
   put the customer's list on the contact row (PL-D6). Tests: products
   `Workflows/PriceResolverTest`, `Workflows/PriceListCompanyTest`.
+  *Widened 2026-12-14 (plan 11 PL-3..PL-8):* screens live on the products
+  `PriceListResource` (menu hidden) and Sales/Invoices Configuration
+  subclasses (menu shown). Assignment is `PartnerContributions` on the
+  contact form. A draft customer or currency change does not rewrite
+  existing line prices (PL-D7); Apply is the only reprice. Stamp
+  `price_list_id` after save with `DocumentPriceList::remember()`; never
+  fillable from a request (PL-D8). API `price_unit` is optional; a sent
+  price, including 0, is kept. Price lists API is read-only. Tests:
+  products `Filament/PriceListResourceTest`, `API/V1/PriceListTest`;
+  accounts `Workflows/InvoicePriceListTest`; sales
+  `Workflows/QuotationPriceListTest`.
 
 • Filament 5.12 follow-ups, 2026-12-12 (UF-042, hotfix v1.21.7;
   `docs/upstream-fix-adoption-plan.md`): no Livewire `dehydrate` hook may
@@ -2753,8 +2764,38 @@ log named):
   writer of `inventories_lots.quality_state`. Held and rejected lots are
   skipped by reservation even when named, and cannot leave internal stock.
   A rejected lot may leave only as scrap or a count write-off. Existing
-  lots stay `none`. `quality_state` is not fillable. Test: inventories
-  `Workflows/LotQualityTest`.
+  lots stay `none`. `quality_state` is not fillable. A held lot may return
+  to the production location while none of it has left, so a submitted
+  shift can be reversed. Test: inventories `Workflows/LotQualityTest`.
+
+• Water factory shift, 2026-12-14 (plan 13 WF-4/WF-5): submit goes through
+  `ShiftService` and `OrderWorkflow::complete()`. The same `submission_key`
+  returns the stored shift. Reverse is refused when `LotQuality::hasLeftStock()`.
+  Batch release calls `LotQuality`; checklist rows live in
+  `water_factory_qc_results`. Tests: water-factory `ShiftProductionTest`,
+  `BatchReleaseTest`.
+
+• Water factory roles and switch, 2026-12-14 (plan 13 WF-1; owner: do
+  remaining plan items in code): `water-factory` is on
+  `plugin-manager.switched_on_per_company`. Factory templates
+  (Production operator, QC approver, Storekeeper, Dispatcher, Cashier,
+  Factory manager) live in `RoleTemplateProvisioner`. Release and MoMo
+  verify stay off the operator and the dispatcher. Tests: security
+  `SaaSAdministration/RoleTemplateTest`; plugin-manager
+  `InstallInBackgroundTest`; water-factory `PilotChecklistTest`.
+
+• Water factory loading and closeout, 2026-12-14 (plan 13 WF-7..WF-12):
+  stop lines are written only by `StopLoading`. A held lot cannot be
+  loaded. POD quantities must add up to the loaded quantity; the
+  delivery completes for the delivered quantity and Inventory leaves
+  the backorder. Pending Mobile Money stays a draft and cannot be
+  posted; only `DriverCollections::verifyMomo()` verifies it, with
+  `verify_mobile_money_accounts_payment`. A shortage is the driver's,
+  never the customer's. Van stock mapping lives in Logistics so Fleet
+  files stay untouched. Offline writes replay on `(company_id, client_id)`
+  and never mark MoMo verified. Tests: logistics `Loading/StopLoadingTest`,
+  `Offline/OfflineCaptureTest`, `VanSale/VanSaleTest`; accounts
+  `Workflows/DriverCollectionsTest`; water-factory `CloseoutTest`.
 
 • Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
   `QuickPayment::withBankCharges()`. Only money received, only a payment

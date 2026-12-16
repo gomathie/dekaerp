@@ -68,6 +68,8 @@ class LogisticsServiceProvider extends PackageServiceProvider
                 '2026_12_10_000002_hand_vehicles_to_fleet',
                 // Working hours and the off-the-road dispatch check (WP-25).
                 '2026_12_11_000001_add_fleet_kpi_settings_to_logistics_company_settings_table',
+                // Stop lines, van stock and offline capture (plan 13 WF-7/9/12).
+                '2026_12_14_000001_create_logistics_loading_tables',
             ])
             ->runsMigrations()
             ->hasRoutes(['web'])

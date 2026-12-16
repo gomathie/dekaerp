@@ -36,6 +36,10 @@ return [
                 'title' => 'Aucun taux de change',
                 'body'  => 'Il n’existe aucun taux de change entre :from et :to : les prix n’ont pas été convertis. Ajoutez un taux dans Configuration → Devises, ou saisissez les prix à la main.',
             ],
+            'customer-changed' => [
+                'title' => 'Les prix n’ont pas été modifiés',
+                'body'  => 'Cette facture a déjà des lignes. Leurs prix restent tels quels. Utilisez Appliquer la liste de prix si le nouveau client doit utiliser sa liste.',
+            ],
         ],
 
         'tabs' => [
@@ -218,6 +222,7 @@ return [
                     'payment-term'     => 'Condition de paiement',
                     'journal'          => 'Journal',
                     'currency'         => 'Devise',
+                    'price-list'       => 'Liste de prix',
                 ],
             ],
         ],

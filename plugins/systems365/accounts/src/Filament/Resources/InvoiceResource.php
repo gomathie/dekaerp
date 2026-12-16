@@ -44,7 +44,9 @@ use Systems365\Product\Enums\ProductType;
 use Systems365\Product\Filament\Resources\ProductResource as BaseProductResource;
 use Systems365\Product\Models\Category as ProductCategory;
 use Systems365\Product\Models\Product as BaseProduct;
+use Systems365\Product\Services\PriceResolver;
 use Systems365\Product\Settings\ProductSettings;
+use Systems365\Product\Support\DocumentPriceList;
 use Systems365\Support\Filament\Forms\Components\Repeater;
 use Systems365\Support\Filament\Forms\Components\Repeater\TableCellGroup;
 use Systems365\Support\Filament\Forms\Components\Repeater\TableColumn;
@@ -209,7 +211,7 @@ class InvoiceResource extends Resource
                         ->preload()
                         // Products and services with their sales price, plus the
                         // typed text as a free line (plan 10, piece 7).
-                        ->getSearchResultsUsing(fn (string $search, Get $get): array => static::itemSearchResults($search, $get('../../company_id'), $get('../../currency_id'), 'price'))
+                        ->getSearchResultsUsing(fn (string $search, Get $get): array => static::itemSearchResults($search, $get('../../company_id'), $get('../../currency_id'), 'price', $get('../../partner_id')))
                         ->live()
                         ->dehydrated()
                         // A line without a product stays one (R-5): picking a product
@@ -350,6 +352,8 @@ class InvoiceResource extends Resource
                     ->readOnly()
                     ->reactive()
                     ->dehydrated(),
+                Hidden::make('resolved_price')
+                    ->dehydrated(false),
                 Hidden::make('product_uom_qty')
                     ->default(0)
                     ->dehydrated(),
@@ -384,29 +388,29 @@ class InvoiceResource extends Resource
 
         $product = Product::find($get('product_id'));
 
+        // A missing product (deleted, or another company's) must not throw:
+        // resolveLinePrice is typed ?Product, and reading uom_id on null fataled the form.
+        if (! $product) {
+            return;
+        }
+
         $set('uom_id', $product->uom_id);
 
-        $priceUnit = static::calculateUnitPrice($product->uom_id, $product);
+        // PriceResolver already converts the product price and applies the
+        // customer's list. Converting again would double the rate.
+        $resolved = static::resolveLinePrice($get, $product, $product->uom_id, (float) ($get('quantity') ?? 1));
 
-        if ($get('../../currency_id')) {
+        if ($resolved->rateMissing) {
             $currency = Currency::find($get('../../currency_id'));
-
             $company = Company::find($get('../../company_id')) ?? current_company();
 
-            // No rate means no conversion and a warning, never a silent 1:1
-            // (a GHS price used to land unchanged on a USD invoice).
-            if ($company->currency->canConvertTo($currency, $company)) {
-                $priceUnit = $company->currency->convert(
-                    $priceUnit,
-                    $currency,
-                    $company
-                );
-            } else {
+            if ($currency && $company?->currency) {
                 static::notifyMissingRate($company->currency, $currency);
             }
         }
 
-        $set('price_unit', round($priceUnit, 2));
+        $set('price_unit', round($resolved->price, 2));
+        $set('resolved_price', round($resolved->price, 2));
 
         $set('taxes', Tax::forProduct($product, TypeTaxUse::SALE, $get('../../company_id')));
 
@@ -433,6 +437,20 @@ class InvoiceResource extends Resource
 
         $set('product_uom_qty', round($uomQuantity, 2));
 
+        // Volume tiers follow quantity only while the clerk has not typed
+        // another price (PL-D3: a typed price wins).
+        if (filled($get('resolved_price')) && abs((float) $get('price_unit') - (float) $get('resolved_price')) < 0.0001) {
+            $product = Product::find($get('product_id'));
+
+            if (! $product) {
+                return;
+            }
+
+            $resolved = static::resolveLinePrice($get, $product, $get('uom_id'), (float) ($get('quantity') ?? 1));
+            $set('price_unit', round($resolved->price, 2));
+            $set('resolved_price', round($resolved->price, 2));
+        }
+
         self::calculateLineTotals($set, $get);
     }
 
@@ -448,9 +466,14 @@ class InvoiceResource extends Resource
 
         $product = Product::find($get('product_id'));
 
-        $priceUnit = static::calculateUnitPrice($get('uom_id'), $product);
+        if (! $product) {
+            return;
+        }
 
-        $set('price_unit', round($priceUnit, 2));
+        $resolved = static::resolveLinePrice($get, $product, $get('uom_id'), (float) ($get('quantity') ?? 1));
+
+        $set('price_unit', round($resolved->price, 2));
+        $set('resolved_price', round($resolved->price, 2));
 
         self::calculateLineTotals($set, $get);
     }
@@ -476,17 +499,73 @@ class InvoiceResource extends Resource
         return $fromUom->computeQuantity((float) ($quantity ?? 0), $referenceUom, false);
     }
 
-    private static function calculateUnitPrice($uomId, $product)
+    /**
+     * Plan 11 PL-D2: the invoice line's starting price comes only from
+     * PriceResolver. A private product-price lookup here would ignore
+     * wholesale lists.
+     */
+    private static function resolveLinePrice(Get $get, Product $product, mixed $uomId, float $quantity): \Systems365\Product\Services\ResolvedPrice
     {
-        $price = $product->price ?? $product->cost;
+        $companyId = (int) ($get('../../company_id') ?: current_company_id());
+        $currencyId = (int) ($get('../../currency_id') ?: Company::query()->whereKey($companyId)->value('currency_id'));
+        $customerId = $get('../../partner_id') ? (int) $get('../../partner_id') : null;
 
-        if (! $uomId || ! $product->uom) {
-            return $price;
+        return app(PriceResolver::class)->resolve(
+            $product,
+            $quantity,
+            $uomId ? (int) $uomId : null,
+            $companyId,
+            $currencyId,
+            $customerId,
+        );
+    }
+
+    /**
+     * PL-D7: reprice product lines on a draft only when the clerk asks.
+     *
+     * @param  array<int|string, array<string, mixed>>  $products
+     * @return array<int|string, array<string, mixed>>
+     */
+    public static function applyListPrices(array $products, mixed $companyId, mixed $currencyId, mixed $partnerId, mixed $moveType): array
+    {
+        $currency = $currencyId ? Currency::find($currencyId) : null;
+        $company = $companyId ? Company::find($companyId) : current_company();
+
+        if (! $currency || ! $company) {
+            return $products;
         }
 
-        $uomQty = UOM::find($uomId)->computeQuantity(1, $product->uom, false);
+        foreach ($products as $key => $line) {
+            if (! empty($line['without_product']) || blank($line['product_id'] ?? null)) {
+                continue;
+            }
 
-        return (float) ($price * $uomQty);
+            $product = Product::find($line['product_id']);
+
+            if (! $product) {
+                continue;
+            }
+
+            $resolved = app(PriceResolver::class)->resolve(
+                $product,
+                (float) ($line['quantity'] ?? 1),
+                filled($line['uom_id'] ?? null) ? (int) $line['uom_id'] : $product->uom_id,
+                (int) $company->id,
+                (int) $currency->id,
+                $partnerId ? (int) $partnerId : null,
+            );
+
+            $line['price_unit'] = round($resolved->price, 2);
+            $line['resolved_price'] = $line['price_unit'];
+            $products[$key] = array_merge($line, static::lineTotals($line, $product, $currency, $company, $moveType));
+        }
+
+        return $products;
+    }
+
+    public static function stampPriceList(Model $record): void
+    {
+        DocumentPriceList::remember($record);
     }
 
     private static function calculateLineTotals(Set $set, Get $get): void

@@ -191,7 +191,8 @@ it('opens the capture page for a valid token with no login', function () {
         ->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertHeader('X-Frame-Options', 'DENY')
         ->assertSee($stop->shipment->name)
-        ->assertSee('recipient_name', false);
+        ->assertSee('recipient_name', false)
+        ->assertSee(__('logistics::stop-link.form.replay-notice'));
 });
 
 it('gives the same 404 for an unknown, expired, used or revoked token', function () {

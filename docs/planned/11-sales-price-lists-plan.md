@@ -1,13 +1,13 @@
 # Sales price lists (UF-010)
 
-Status: **approved 2026-12-11 (user), not started.** Answers: PL-Q1 (b)
+Status: **built 2026-12-14, uncommitted** on `feature/water-factory`. Answers: PL-Q1 (b)
 invoices, quotations and sales orders, invoices first; PL-Q2 (a) a list in
 another currency is not used, the product price applies and the line says
 why; PL-Q4 (a) Company Admin and Sales Manager edit, everyone who sees
 products views; PL-Q3, PL-Q5 to PL-Q10 as recommended ("Accept all").
-Building waits for UF-042 (security update), which the user put after
-invoice parity plan IZ-8. History: UF-010 decided 2026-12-01 "plan, then build";
-2026-12-11 "write the design document now".
+*Superseded 2026-12-14:* UF-042 has shipped. PL-3 through PL-8 are built on
+`feature/water-factory` so wholesale prices fill in. History: UF-010 decided
+2026-12-01 "plan, then build"; 2026-12-11 "write the design document now".
 
 Drafted 2026-12-11. Source finding: UF-010 in
 `docs/upstream-fix-adoption-plan.md`. Upstream reference: AureusERP
@@ -394,12 +394,12 @@ Each package runs its own suite on its own database
 | PL-0 | Approve decisions; view-only look at Zoho price lists (HiTrace) | S | waiting for the user |
 | PL-1 | Migrations, models, rollback, rehearsal on a production-shaped copy | M | built 2026-12-13, uncommitted; rollback rehearsed |
 | PL-2 | `PriceResolver` and its tests | M | built 2026-12-13, uncommitted |
-| PL-3 | Price lists screens, permissions, Sales Manager extra, translations | M | not started |
-| PL-4 | Customer assignment table and contact-form contribution | S | not started |
-| PL-5 | Customer invoice form and item search (also New direct sale) | M | not started |
-| PL-6 | Quotation and sales order form; remove the vendor-price branch | M | not started |
-| PL-7 | API: optional `price_unit`, `price_list_id`, read endpoint, Scribe | M | not started |
-| PL-8 | Guide article, change log, CHANGELOG "Unreleased", protected decisions | S | not started |
+| PL-3 | Price lists screens, permissions, Sales Manager extra, translations | M | built 2026-12-14, uncommitted |
+| PL-4 | Customer assignment table and contact-form contribution | S | built 2026-12-14, uncommitted |
+| PL-5 | Customer invoice form and item search (also New direct sale) | M | built 2026-12-14, uncommitted |
+| PL-6 | Quotation and sales order form; remove the vendor-price branch | M | built 2026-12-14, uncommitted |
+| PL-7 | API: optional `price_unit`, `price_list_id`, read endpoint, Scribe | M | built 2026-12-14, uncommitted |
+| PL-8 | Guide article, change log, CHANGELOG "Unreleased", protected decisions | S | built 2026-12-14, uncommitted |
 
 Order: PL-1 → PL-2 → PL-3 and PL-4 → PL-5 → PL-6 → PL-7 → PL-8. PL-5 comes
 before PL-6 because invoices are where clients price most.
@@ -434,6 +434,40 @@ Differences from the text above, and why:
 Rollback rehearsed on `aureuserp_testing_wp12` (down removed the table and
 columns and restored NOT NULL; up restored them). Next: PL-3 after the view-only look at HiTrace's Zoho
 price lists (PL-0, needs the user).
+
+## Handoff, 2026-12-14/15 (PL-3 to PL-8)
+
+Built on `feature/water-factory` because the owner asked for every remaining
+plan item that can be coded, including wholesale fill-in for the water
+factory. Uncommitted. Test database for later mini-runs:
+`aureuserp_testing_wf`. PL-0 still waits for the user.
+
+- PL-3: products `PriceListResource` stays off the menu. Sales and Invoices
+  Configuration subclasses show it. Sales Manager extras:
+  `create_product_price::list`, `update_product_price::list`. Existing
+  Sales Manager roles get them once from security migration
+  `2026_12_14_000001`. Seven locales.
+- PL-4: `PartnerContributions` puts Price list on the contact form.
+  Assignment stays in `products_partner_price_lists` (PL-D6). Fail closed
+  without list view and contact update.
+- PL-5/PL-6: invoice and quotation use `PriceResolver` /
+  `DocumentPriceList`. Customer or currency change on a draft does not
+  rewrite existing lines (PL-D7). Apply is the only reprice. Posted
+  invoice and confirmed order hide Apply. `Invoicer` copies the order
+  list and line prices. Vendor-price branch removed.
+- PL-7: API `price_unit` optional. Sent price including 0 kept.
+  `price_list_id` stamped after save, not fillable. Read-only
+  `GET .../products/price-lists` and `.../{id}`. Scribe `03.yaml`.
+- PL-8: guide article `admin-price-lists` in `guide-admin.json`.
+  CHANGELOG Unreleased bullets. UF-010 local state updated.
+
+Verification: none of the new price-list test files have been run yet.
+Written: products `PriceListResourceTest`, `PriceListTest`; accounts
+`InvoicePriceListTest` and extra `InvoiceTest` cases; sales
+`QuotationPriceListTest` and extra `OrderTest` cases.
+
+Rollback: revert the 2026-12-14 `price_list_id` migrations and the
+screens; PL-1/PL-2 tables remain.
 
 ## Questions for the user
 

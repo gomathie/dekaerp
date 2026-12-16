@@ -234,7 +234,7 @@ class StopLinkService
     {
         $stop = Stop::withoutGlobalScopes()
             ->whereKey($link->stop_id)
-            ->with(['shipment:id,name,company_id,state,customer_reference'])
+            ->with(['shipment:id,name,company_id,state,customer_reference,is_confidential', 'lines.product', 'lines.lot'])
             ->first();
 
         if (! $stop || in_array($stop->state, [StopState::DEPARTED, StopState::SKIPPED], true)) {
@@ -274,6 +274,8 @@ class StopLinkService
             accuracyM: $podData->accuracyM,
             recipientIdReference: $podData->recipientIdReference,
             driverId: $this->driverIdFor($stop),
+            lines: $podData->lines,
+            clientSubmissionId: $podData->clientSubmissionId,
         );
 
         return $this->asIssuer($link, fn (): Shipment => DB::transaction(function () use ($link, $stop, $podData): Shipment {

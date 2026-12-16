@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Systems365\Inventory\Enums\LocationType;
 use Systems365\Inventory\Enums\LotQualityState;
+use Systems365\Inventory\Enums\MoveState;
 use Systems365\Inventory\Models\Location;
 use Systems365\Inventory\Models\Lot;
 use Systems365\Inventory\Models\LotQualityDecision;
@@ -93,7 +94,16 @@ class LotQuality
             return;
         }
 
+        $destination = $line->destinationLocation
+            ?? Location::withoutGlobalScopes()->find($line->destination_location_id);
+
         $lot = $line->lot ?? Lot::withoutGlobalScopes()->find($line->lot_id);
+
+        // A submitted shift reverse returns unused bags to Production.
+        // Without this, the held lot could never be corrected after submit.
+        if ($destination?->type === LocationType::PRODUCTION && $lot && ! $this->hasLeftStock($lot)) {
+            return;
+        }
 
         $this->assertMayLeave($lot, $scrap);
     }
@@ -180,7 +190,7 @@ class LotQuality
             ]);
         }
 
-        if (! $this->hasStockOnHand($lot)) {
+        if (! $this->hasStockOnHand($lot) || $this->hasLeftStock($lot)) {
             throw ValidationException::withMessages([
                 'lot' => __('inventories::lot-quality.errors.nothing-on-hand'),
             ]);
@@ -251,6 +261,26 @@ class LotQuality
                 $query->where('type', LocationType::INTERNAL)->where('is_scrap', false);
             })
             ->where('quantity', '>', 0)
+            ->exists();
+    }
+
+    /**
+     * True when any of this lot has already left internal stock. A partial
+     * delivery would otherwise let a release be reversed while customers
+     * already hold the rest.
+     */
+    public function hasLeftStock(Lot $lot): bool
+    {
+        return MoveLine::withoutGlobalScopes()
+            ->where('lot_id', $lot->id)
+            ->where('state', MoveState::DONE)
+            ->whereHas('sourceLocation', function ($query) {
+                $query->where('type', LocationType::INTERNAL)->where('is_scrap', false);
+            })
+            ->whereHas('destinationLocation', function ($query) {
+                $query->where('type', '!=', LocationType::INTERNAL)
+                    ->orWhere('is_scrap', true);
+            })
             ->exists();
     }
 

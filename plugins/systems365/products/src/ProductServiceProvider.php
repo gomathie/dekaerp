@@ -11,6 +11,7 @@ use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Product\Console\Commands\ProductsCompanyBackfill;
 use Systems365\Product\Models\Category;
 use Systems365\Product\Models\Product;
+use Systems365\Product\Filament\PartnerContributions;
 use Systems365\Product\Observers\CompanyObserver;
 use Systems365\Product\Observers\UOMObserver;
 use Systems365\Support\Models\Company;
@@ -79,6 +80,8 @@ class ProductServiceProvider extends PackageServiceProvider
         Company::observe(CompanyObserver::class);
 
         UOM::observe(UOMObserver::class);
+
+        PartnerContributions::register();
     }
 
     public function packageRegistered(): void

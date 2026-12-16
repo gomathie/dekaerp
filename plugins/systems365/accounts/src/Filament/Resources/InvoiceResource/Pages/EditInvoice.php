@@ -2,6 +2,7 @@
 
 namespace Systems365\Account\Filament\Resources\InvoiceResource\Pages;
 
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -51,6 +52,30 @@ class EditInvoice extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('applyPriceList')
+                ->label(__('products::filament/resources/price-list.apply'))
+                ->visible(fn (): bool => $this->getRecord()->state === MoveState::DRAFT)
+                ->action(function (): void {
+                    $record = $this->getRecord();
+
+                    // Posted invoices keep their prices (PL-D7).
+                    if ($record->state !== MoveState::DRAFT) {
+                        return;
+                    }
+
+                    $this->data['products'] = InvoiceResource::applyListPrices(
+                        $this->data['products'] ?? [],
+                        $record->company_id,
+                        $this->data['currency_id'] ?? $record->currency_id,
+                        $this->data['partner_id'] ?? $record->partner_id,
+                        $record->move_type,
+                    );
+
+                    Notification::make()
+                        ->success()
+                        ->title(__('products::filament/resources/price-list.applied'))
+                        ->send();
+                }),
             ChatterAction::make()
                 ->resource($this->getResource())
                 ->activityPlans($this->getRecord()->activityPlans()),
@@ -85,6 +110,8 @@ class EditInvoice extends EditRecord
 
     protected function afterSave(): void
     {
+        InvoiceResource::stampPriceList($this->getRecord());
+
         AccountFacade::computeAccountMove($this->getRecord());
 
         $this->refreshRecordState();

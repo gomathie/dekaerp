@@ -36,6 +36,10 @@ return [
                 'title' => 'Sin tipo de cambio',
                 'body'  => 'No hay tipo de cambio entre :from y :to, por lo que los precios no se convirtieron. Añada un tipo en Configuración → Monedas o introduzca los precios a mano.',
             ],
+            'customer-changed' => [
+                'title' => 'Los precios no se cambiaron',
+                'body'  => 'Esta factura ya tiene líneas. Sus precios se mantienen. Use Aplicar lista de precios si el nuevo cliente debe usar su lista.',
+            ],
         ],
 
         'tabs' => [
@@ -218,6 +222,7 @@ return [
                     'payment-term'     => 'Condición de pago',
                     'journal'          => 'Diario',
                     'currency'         => 'Moneda',
+                    'price-list'       => 'Lista de precios',
                 ],
             ],
         ],

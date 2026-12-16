@@ -42,7 +42,7 @@ return [
             InvoiceResource::class         => [...$basic, ...$delete, ...$reorder],
             JournalResource::class         => [...$basic, ...$delete, ...$reorder],
             PartnerResource::class         => [...$basic, ...$delete, ...$restore, ...$forceDelete],
-            PaymentResource::class         => [...$basic, ...$delete],
+            PaymentResource::class         => [...$basic, ...$delete, 'verify_mobile_money'],
             PaymentTermResource::class     => [...$basic, ...$delete, ...$reorder],
             ProductCategoryResource::class => [...$basic, ...$delete],
             ProductResource::class         => [...$basic, ...$delete, ...$restore, ...$forceDelete, ...$reorder],

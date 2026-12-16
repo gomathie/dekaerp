@@ -50,6 +50,7 @@ class OrderResource extends JsonResource
             'note'                => $this->note,
             'access_token'        => $this->access_token,
             'partner_id'          => $this->partner_id,
+            'price_list_id'       => $this->price_list_id,
             'partner_invoice_id'  => $this->partner_invoice_id,
             'partner_shipping_id' => $this->partner_shipping_id,
             'user_id'             => $this->user_id,

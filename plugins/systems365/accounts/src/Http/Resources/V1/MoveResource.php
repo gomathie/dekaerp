@@ -34,6 +34,7 @@ class MoveResource extends JsonResource
             'secure_sequence_number'                 => $this->secure_sequence_number,
             'invoice_payment_term_id'                => $this->invoice_payment_term_id,
             'partner_id'                             => $this->partner_id,
+            'price_list_id'                          => $this->price_list_id,
             'commercial_partner_id'                  => $this->commercial_partner_id,
             'partner_shipping_id'                    => $this->partner_shipping_id,
             'partner_bank_id'                        => $this->partner_bank_id,

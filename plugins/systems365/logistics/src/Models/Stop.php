@@ -107,6 +107,11 @@ class Stop extends Model
         return $this->hasMany(DeliveryProof::class);
     }
 
+    public function lines(): HasMany
+    {
+        return $this->hasMany(StopLine::class);
+    }
+
     public function links(): HasMany
     {
         return $this->hasMany(StopLink::class);

@@ -1,0 +1,213 @@
+<?php
+
+use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+use Systems365\Inventory\Models\Product;
+use Systems365\PluginManager\Support\PluginAccess;
+use Systems365\Support\Models\UOM;
+use Systems365\WaterFactory\Exceptions\WaterFactoryNotEnabledException;
+use Systems365\WaterFactory\Filament\Clusters\Configurations\Pages\ManageSettings;
+use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages\BatchRelease;
+use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages\Setup;
+use Systems365\WaterFactory\Services\SettingsService;
+use Systems365\WaterFactory\Services\CompanyProvisioner;
+use Systems365\WaterFactory\Services\StarterCatalog;
+use Systems365\WaterFactory\Support\WaterFactoryAccess;
+
+require_once __DIR__.'/../Helpers/WaterFactoryHelper.php';
+
+/**
+ * Water factory workspace skeleton (plan 13 WF-1).
+ *
+ * The grant and the company switch are both required. Enabling one
+ * company leaves another company off. Setup is idempotent, and a user of
+ * one company cannot write another company's starter products.
+ */
+beforeEach(function (): void {
+    WaterFactoryHelper::install();
+});
+
+it('generates the water factory permission names its screens ask for', function (): void {
+    // Tests grant permissions by name, so they would pass even if Shield
+    // generated other names; production would then be unopenable.
+    FilamentHelper::bootAdminPanel();
+
+    $pages = collect(FilamentShield::getPages())
+        ->flatMap(fn (array $page): array => array_keys($page['permissions']))
+        ->all();
+
+    expect($pages)->toContain('page_water_factory_manage_settings')
+        ->and($pages)->toContain('page_water_factory_setup')
+        ->and($pages)->toContain('page_water_factory_batch_release')
+        ->and($pages)->toContain('page_water_factory_loading')
+        ->and($pages)->toContain('page_water_factory_closeout_page')
+        ->and($pages)->toContain('page_water_factory_factory_reports');
+
+    $resources = collect(FilamentShield::getResources())
+        ->flatMap(fn (array $resource): array => array_column($resource['permissions'] ?? [], 'key'))
+        ->all();
+
+    expect($resources)->toContain('submit_water_factory_shift')
+        ->and($resources)->toContain('reverse_water_factory_shift')
+        ->and($resources)->toContain('close_water_factory_closeout');
+});
+
+it('needs both the company grant and its own switch', function (): void {
+    $company = WaterFactoryHelper::company();
+
+    expect(WaterFactoryAccess::enabledFor($company->id))->toBeFalse();
+
+    WaterFactoryHelper::enable($company);
+    WaterFactoryAccess::flush();
+
+    expect(WaterFactoryAccess::enabledFor($company->id))->toBeTrue();
+
+    // A switch without the grant gives nothing: the plan decides first.
+    $pluginId = DB::table('plugins')->where('name', 'water-factory')->value('id');
+    DB::table('company_plugin')->where('company_id', $company->id)->where('plugin_id', $pluginId)->delete();
+    PluginAccess::flush();
+    WaterFactoryAccess::flush();
+
+    expect(WaterFactoryAccess::enabledFor($company->id))->toBeFalse();
+});
+
+it('leaves another company off when one company switches the workspace on', function (): void {
+    $mine = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+    $theirs = WaterFactoryHelper::company();
+
+    expect(WaterFactoryAccess::enabledFor($mine->id))->toBeTrue()
+        ->and(WaterFactoryAccess::enabledFor($theirs->id))->toBeFalse();
+});
+
+it('refuses to switch the workspace on while Logistics is still off', function (): void {
+    $company = WaterFactoryHelper::company();
+
+    expect(fn () => app(CompanyProvisioner::class)->enable($company))
+        ->toThrow(ValidationException::class, __('water-factory::exceptions.needs-logistics'));
+
+    expect(WaterFactoryAccess::enabledFor($company->id))->toBeFalse();
+});
+
+it('opens settings only with the grant and the page permission, even while the workspace is off', function (): void {
+    $company = WaterFactoryHelper::company();
+
+    FilamentHelper::actingAsCompanyUser($company, []);
+
+    expect(ManageSettings::canAccess())->toBeFalse();
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_manage_settings']);
+
+    expect(ManageSettings::canAccess())->toBeTrue()
+        ->and(Setup::canAccess())->toBeFalse();
+});
+
+it('opens setup only after the company switches the workspace on', function (): void {
+    $company = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_setup']);
+    WaterFactoryAccess::flush();
+
+    expect(Setup::canAccess())->toBeTrue();
+
+    WaterFactoryHelper::disable($company);
+    WaterFactoryAccess::flush();
+
+    expect(Setup::canAccess())->toBeFalse();
+});
+
+it('creates the starter products once and keeps the sachet on hold lots', function (): void {
+    $company = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_setup']);
+
+    $first = app(StarterCatalog::class)->ensure($company);
+    $second = app(StarterCatalog::class)->ensure($company);
+
+    $names = Product::withoutGlobalScopes()
+        ->where('company_id', $company->id)
+        ->whereIn('name', [
+            StarterCatalog::SACHET,
+            StarterCatalog::FILM,
+            StarterCatalog::PACKING,
+            StarterCatalog::LABEL,
+        ])
+        ->pluck('name')
+        ->sort()
+        ->values();
+
+    expect($first)->toHaveCount(4)
+        ->and($second)->toHaveCount(4)
+        ->and($names)->toHaveCount(4);
+
+    $sachet = Product::withoutGlobalScopes()
+        ->where('company_id', $company->id)
+        ->where('name', StarterCatalog::SACHET)
+        ->first();
+
+    $bag = UOM::query()->where('name', StarterCatalog::BAG_UOM)->first();
+
+    expect($sachet?->requires_release)->toBeTrue()
+        ->and($sachet?->tracking?->value)->toBe('lot')
+        ->and($bag)->not->toBeNull()
+        ->and(abs((float) $bag->factor - (1 / 30)))->toBeLessThan(0.0000001);
+});
+
+it('refuses starter products for another company', function (): void {
+    $mine = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+    $theirs = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+
+    FilamentHelper::actingAsCompanyUser($mine, ['page_water_factory_setup']);
+
+    expect(fn () => app(StarterCatalog::class)->ensure($theirs))
+        ->toThrow(ValidationException::class, __('water-factory::exceptions.other-company'));
+
+    expect(Product::withoutGlobalScopes()->where('company_id', $theirs->id)->where('name', StarterCatalog::SACHET)->exists())
+        ->toBeFalse();
+});
+
+it('refuses starter products while the workspace is off', function (): void {
+    $company = WaterFactoryHelper::company();
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_setup']);
+
+    expect(fn () => app(StarterCatalog::class)->ensure($company))
+        ->toThrow(WaterFactoryNotEnabledException::class);
+
+    expect(Product::withoutGlobalScopes()->where('company_id', $company->id)->where('name', StarterCatalog::SACHET)->exists())
+        ->toBeFalse();
+});
+
+it('saves lot prefix, shift names and the QC list on the company row', function (): void {
+    $company = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_manage_settings']);
+
+    $setting = app(SettingsService::class)->save($company, [
+        'lot_prefix'      => 'bsw',
+        'shift_names'     => ['morning', 'night'],
+        'checklist_items' => ['seal-test', 'tds'],
+    ]);
+
+    expect($setting->lot_prefix)->toBe('BSW')
+        ->and($setting->shiftNames())->toBe(['morning', 'night'])
+        ->and($setting->checklistItems())->toBe(['seal-test', 'tds']);
+});
+
+it('runs setup from the page without creating a second copy', function (): void {
+    $company = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_setup']);
+
+    Livewire::test(Setup::class)
+        ->assertOk()
+        ->callAction('create');
+
+    Livewire::test(Setup::class)
+        ->assertOk()
+        ->callAction('create');
+
+    expect(Product::withoutGlobalScopes()->where('company_id', $company->id)->where('name', StarterCatalog::SACHET)->count())
+        ->toBe(1);
+});

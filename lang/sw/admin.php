@@ -12,6 +12,7 @@ return [
         'inventory'     => 'Hisa',
         'logistics'     => 'Lojistiki',
         'fleet'         => 'Magari',
+        'water-factory' => 'Kiwanda cha maji',
         'maintenance'   => 'Matengenezo',
         'manufacturing' => 'Uzalishaji',
         'project'       => 'Miradi',

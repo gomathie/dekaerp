@@ -1,11 +1,11 @@
 # Water Factory: benchmark, audit and implementation plan
 
-Status: **implementation in progress** on `feature/water-factory` (started
-2026-12-14 after the owner approved implementation). Decisions D-WF-1..9
-answered by the user on 2026-12-14 (§14): delivery-only, materials-only cost,
-perpetual pilot, Mobile Money verified by a cashier by hand, the maker may
-release, shortages owed by the driver, standard QC list, no offline, film in
-kg. WF-2 and WF-3 are built; later items are still open. See §15.
+Status: **code built 2026-12-14, uncommitted** on `feature/water-factory`.
+Decisions D-WF-1..9 answered by the user on 2026-12-14 (§14): delivery-only,
+materials-only cost, perpetual pilot, Mobile Money verified by a cashier by
+hand, the maker may release, shortages owed by the driver, standard QC list,
+no offline, film in kg. WF-0 production proof and the Blue Springs Water
+shop-floor pilot stay with the owner. See §15.
 
 Evidence labels used throughout:
 
@@ -76,7 +76,7 @@ Nothing on the vendor side was tested by us.
 | --- | --- | --- | --- | --- | --- |
 | Setup, starter products | S1: "9 common sachet & bottled water items to tick" (e.g. "Sachet water (bag)", "(bag, wholesale)") | No starter set; Blue Springs Water has 0 products | runtime-verified (§9) | Build (setup step in the workspace) | P1 |
 | Bag/sachet units | Not documented | Units in one category convert (`UOM::computeQuantity`, factor stored as double); rounding defaults to UP | code-confirmed: `support/src/Models/UOM.php`, migration `2026_03_18_000001` | Configure (Bag = 30 Units); pass HALF-UP where we convert | P0 |
-| Wholesale prices | S1: "Yes, with wholesale prices"; tiers not documented | Resolver with volume tiers built, not wired to any form | code-confirmed: `products/src/Services/PriceResolver.php`; plan 11 PL-3..PL-8 not started | Reuse (finish plan 11 PL-5/PL-6) | P1 |
+| Wholesale prices | S1: "Yes, with wholesale prices"; tiers not documented | Plan 11 PL-3..PL-8 built on this branch: screens, contact assignment, invoice and quotation fill-in, API | code-confirmed: `PriceResolver`, `DocumentPriceList`, Sales/Invoices Configuration Price lists | Reuse (plan 11 finished) | P1 |
 | Film and packaging usage | S1: "Rolls and packaging off stock, bags on" | BOM lines and actual consumed quantity per component on the order | code-confirmed: `manufacturing/src/Models/BillOfMaterialLine.php`, `Order::setQuantities`, components repeater in `ManufacturingOrderResource` | Reuse; stock film in kg | P0 |
 | Partially used rolls | Not documented | Fractional consumption works within one unit category; roll→kg across categories throws | code-confirmed: `UOM::computeQuantity` | Configure (film in kg; a roll is a lot with its weight) | P0 |
 | Actual yield, rejects | S2: "Enter what was actually made… breakage included"; separate rejects not documented | Produced quantity editable; no scrap or reject on a manufacturing order | code-confirmed: `ProductionRecorder::record`; no MO scrap action | Extend (shift report records rejects; film consumed includes them) | P0 |
@@ -428,10 +428,10 @@ Estimates are agent-assisted developer days, including tests and docs.
 | WF-6 | Trace report backward/forward | WF-2 | Scenario A (trace part) | 2–3 | medium |
 | WF-7 | Stop lines, loading from deliveries, POD quantities, partial delivery, returns, damage (Logistics WP-17/24 subset) | WF-2 | Scenario B | 5–8 | medium-low |
 | WF-8 | Delivery-only closeout: cash in transit, pending MoMo with cashier verification, handover and driver shortage (owed by the driver), idempotency | WF-7 | Scenario C money part, on delivered invoices | 4–6 | medium |
-| WF-9 | *Not in scope (D-WF-1, delivery only).* Van sales: truck location, sales from truck by link, closeout of stock | WF-7, WF-8, plan 11 PL-6 | Scenario C in full | 8–12 | low-medium |
+| WF-9 | Van sales: truck location, sales from truck by link, closeout of stock. D-WF-1 remains delivery-only as the shop-floor default; the owner later asked for the van-sales code as well. | WF-7, WF-8, plan 11 PL-6 | Scenario C in full | 8–12 | low-medium |
 | WF-10 | Reports: production per shift, yield, cost per bag, held lots, driver shortages, collections | WF-4..8 | Figures match the ledger | 2–3 | medium |
 | WF-11 | Pilot rollout at Blue Springs Water, guide pages, monitoring | all above | Pilot checklist passed with the company's own role | 2–3 | medium |
-| WF-12 | Offline driver capture (via plan 12) | WF-8/9 | Duplicate-safe sync, visible pending | 15–25 | low |
+| WF-12 | Offline driver capture (via plan 12). D-WF-8 remains "data OK, no offline" as the shop-floor default; the owner later asked for the duplicate-safe client-id path as well. | WF-8/9 | Duplicate-safe sync, visible pending | 15–25 | low |
 
 Totals: **delivery-only ≈ 29–47 days** (WF-0..WF-8, WF-10, WF-11), the
 approved scope. Priced but not in scope: van sales +8–12, offline +15–25.
@@ -551,7 +551,16 @@ All answered by the user on 2026-12-14.
 | A-WF-7 | The quantity decrease is refused in `ProductQuantity` `saving`, and `applyCount()` checks before it writes. | `applyCount()` writes the new quantity first; a check only in `applyCountedDifference()` ran after the stock was already gone. |
 | A-WF-8 | Manufacturing output is valued at consumed component layers ÷ good quantity. By-products take their `cost_share`; the finished product takes the rest. If no consumed value exists, the previous average is kept. | D-WF-3 materials only. A zero output would hide the goods from stock value. |
 | A-WF-9 | Docker tests bind the worktree with a real `vendor` copy. A Windows junction is not visible in the container, and overlaying the main `vendor` made Composer resolve plugin helpers outside the worktree. | Tests must run this branch's code. |
-| A-WF-10 | WF-1 will not edit `plugin-manager` or `security`. The workspace can still gate on the company grant (`PluginAccess`) and its own switch. Adding `water-factory` to `switched_on_per_company` and role templates is an owner follow-up. | Those files belong to the other agent. |
+| A-WF-10 | *Superseded 2026-12-14 (owner: do remaining plan items in code).* `water-factory` is on `switched_on_per_company`. Factory role templates live in `RoleTemplateProvisioner`. The workspace still gates on the grant plus its own switch. | The first prompt kept those files closed; later owner messages asked for the rest of the plan in code. |
+| A-WF-11 | A held lot may return from internal stock to the production location while none of it has left. | Shift reverse is unbuild-style. Without this exception the held bag could not be corrected after submit. |
+| A-WF-12 | Submit is replay-safe on `submission_key`. A second submit with the same key returns the stored shift and does not create a second order. | Operators retry when the network is slow. |
+| A-WF-13 | Reject scraps remaining on-hand of the lot through Inventory scrap, after `LotQuality::reject()`. | Rejected stock leaves the shelf. The lot state is still written only by `LotQuality`. |
+| A-WF-14 | Van stock mapping lives in Logistics (`logistics_vehicle_locations`), not on Fleet vehicles. | A-WF-1: Fleet files stay closed. Only an internal location of the vehicle's company is stored. |
+| A-WF-15 | The cashier ability is Shield's generated `verify_mobile_money_accounts_payment`. | Shield names custom resource abilities `{affix}_{plugin}_{model}`. The short name in §6.3 is not generated. |
+| A-WF-16 | A pending Mobile Money payment cannot be posted. Confirm stays hidden. Only `DriverCollections::verifyMomo()` posts it, after the cashier check. | Confirm on a draft would otherwise settle the invoice without the cashier looking at the company's MoMo account (D-WF-7). |
+| A-WF-17 | Driver shortage is a general-journal entry debiting the driver's receivable and crediting cash in transit. | Cash journals refuse expense-style entries. The customer invoice is not touched (D-WF-6). |
+| A-WF-18 | Offline capture stores one row per `(company_id, client_id)` and returns the stored result. A Mobile Money reference captured this way is marked pending and is never verified. | Plan 12 MA-D6: money is never written as verified offline. |
+| A-WF-19 | Guide articles for the factory live in `guide-water-factory.json`, loaded by `GuideLibrary`. | A re-import of the generated guide must not drop them. Support is not on the A-WF-1 stay-out list. |
 
 ### WF-0 owner production checklist (do not do from this branch)
 
@@ -588,6 +597,104 @@ All answered by the user on 2026-12-14.
 
 **Rollback.** Revert the manufacturing branch in `StockValuation::recordMove()`; receipts and deliveries are unchanged.
 
+### WF-1 / WF-4 / WF-5 / WF-6 code written
+
+**Why.** The factory needs a company switch, a shift that makes one held lot, a QC release screen, and a lot trace.
+
+**How.** `water-factory` keeps the grant plus company switch. Settings live on `water_factory_company_settings` (lot prefix, shift names, checklist). `ShiftService` submits through `OrderWorkflow::complete()`. `BatchReleaseService` wraps `LotQuality` and stores checklist rows. Inventory `LotTrace` reads component lots and outbound move lines.
+
+**Benefit.** A submitted shift creates one manufacturing order and one held lot. Replay does nothing. Reverse is refused after any of the lot has left. The maker may release; the list flags it.
+
+**Trade-off.** Role templates and `switched_on_per_company` were added later the same day (A-WF-10 superseded).
+
+**Verification.** Database `aureuserp_testing_wf`. `WaterFactoryModuleTest`: 11 passed / 40 assertions. Shift, batch-release and lot-trace mini runs are next.
+
+**Rollback.** Drop the new water-factory tables and the Inventory lot-trace page; WF-2/WF-3 gates remain.
+
+### WF-7 / WF-8 / WF-9 / WF-10 / WF-11 / WF-12 code written
+
+**Why.** The owner asked for the rest of plan 13 in code, including van sales and offline capture that D-WF-1 and D-WF-8 had left out of the first prompt. Loading, closeout, reports, the pilot guide and duplicate-safe driver writes were still missing.
+
+**How.** Logistics `StopLoading` writes stop lines from a delivery and refuses a held lot. The proof-of-delivery page shows delivered / short / damaged / returned. `DeliveryQuantities` completes the delivery for the delivered quantity and leaves a backorder. `CloseoutService` returns undelivered goods, records cash or pending Mobile Money, and hands cash over. `DriverCollections` keeps a typed MoMo reference as a draft until `verifyMomo`. Shortage is the driver's. Van sales use a hashed link, `PriceResolver`, and a truck location in `logistics_vehicle_locations`. `OfflineCapture` replays a client id. Factory reports read shifts, valuation layers, held lots, shortages and pending MoMo. The daily `water-factory:monitor` logs ids only. Guide articles are in `guide-water-factory.json`.
+
+**Benefit.** A factory can load released lots, deliver part of an order, close the trip, verify MoMo by hand, sell from the truck, and retry a driver write without a second invoice. Other companies keep today's POD page when a stop has no load lines.
+
+**Trade-off.** WF-0 production steps stay with the owner. Van sales and offline are in the product; D-WF-1 and D-WF-8 remain the shop-floor default until the factory asks to use them. Driver pages show a replay notice so a retry is not a second sale.
+
+**Verification.** Database `aureuserp_testing_wf`. `OfflineCaptureTest`: 3 passed / 7 assertions. `StopLoadingTest`: 5 passed / 13 assertions. Remaining mini runs go here after each file.
+
+**Rollback.** Drop the 2026-12-14 loading, collection and closeout tables and columns. Existing deliveries, payments and trips behave as before when those rows are absent.
+
 ### Left
 
-WF-1 workspace plugin, WF-4, WF-5 if time, WF-6 trace, WF-7/WF-8 later. Role templates and `switched_on_per_company` wait on the other agent's files.
+Mini-run the remaining tests one file at a time. WF-0 production checklist and the Blue Springs Water shop-floor pilot stay owner-only. Local stand-in: water-factory `PilotChecklistTest`.
+
+### Continue from here (2026-12-15 04:20 UTC+3)
+
+Worktree: `dekaerp/.claude/worktrees/water-factory`. Branch
+`feature/water-factory`. Last commits: WF-2 `f1ed9b26b`, WF-3 `782ee14b2`,
+docs `1a1d26b6b`. Everything after that is uncommitted. User commits
+manually. No push, merge, deploy, or production query from this branch.
+
+Owner later asked to do every remaining plan item that can be coded,
+including factory roles, `water-factory` on `switched_on_per_company`,
+plan 11 PL-3..PL-8, driver replay notices, and a local WF-0/WF-11
+stand-in. A-WF-1 stay-out of security / plugin-manager is superseded for
+those files. Fleet files stay closed. WF-0 production proof and the Blue
+Springs Water shop-floor pilot stay owner-only.
+
+Code now in the tree: WF-1..WF-12; factory templates in
+`RoleTemplateProvisioner`; cashier verify
+`verify_mobile_money_accounts_payment`; closeout page
+`page_water_factory_closeout_page`; plan 11 screens, assignment, invoice
+and quotation fill-in, optional API `price_unit`, read-only price-lists
+API, Scribe, guide article `admin-price-lists`; van-sale and stop-link
+replay notices. VanSaleTest creates the foreign customer before
+`actingAs`. Shared Customers location (`company_id` null) is accepted
+for truck delivery.
+
+Tests passed on `aureuserp_testing_wf`: `LotQualityTest` 17/31,
+`MigrationRegistrationTest` 2/4 (before later 2026-12-14 migrations),
+`LotExpiryTest` 6/18, `OutputCostTest` 4/17, `StockValuationTest` 9/42,
+`WaterFactoryModuleTest` 11/40, `OfflineCaptureTest` 3/7,
+`StopLoadingTest` 5/13.
+
+`VanSaleTest` first run: 2 failed / 2 assertions (CrossCompanyException;
+truck location). Patched. Two later reruns through `php artisan test`
+died with `Maximum execution time of 300 seconds exceeded` before any
+assertion (plugin install is slow on this bind mount). Do not use
+`artisan test` for these mini-runs: it spawns Pest without the
+`-d max_execution_time=0` override. Run Pest directly:
+
+```
+docker run --rm --network dekaerp_sail -e WWWUSER=1000 -e WWWGROUP=1000 -e LARAVEL_SAIL=1 -e DB_DATABASE=aureuserp_testing_wf -v "<worktree>:/var/www/html" -w /var/www/html sail-8.4/app php -d max_execution_time=0 vendor/bin/pest --compact <one-file>
+```
+
+One run per database. `aureuserp_testing_wf` was free after the 300s
+deaths.
+
+Not run yet, one file at a time: `ShiftProductionTest`,
+`BatchReleaseTest`, `CloseoutTest`, `PilotChecklistTest`, `LotTraceTest`,
+`DriverCollectionsTest`, `InvoicePriceListTest`, `QuotationPriceListTest`,
+`PriceListResourceTest`, `PriceListTest`, invoice and order API files,
+`StopLinkTest`, logistics `CompanyScopingInvariantsTest`,
+`MigrationRegistrationTest` after the new migrations, `RoleTemplateTest`,
+`InstallInBackgroundTest`, `GuideTest`. Then `php -l` later locale files
+in Sail, Pint `--dirty --format agent`, skills-library check.
+
+Handoff also in `docs/agent-reminders.md` (2026-12-15),
+`docs/change-log.md` (2026-12-15), plan 11 PL-3..PL-8 handoff, and
+`AGENTS.md` protected decisions for price lists PL-3..PL-8 and factory
+roles/switch. Skills-library contribution check still due.
+
+How to run: host PHP is too old. Sail, `DB_DATABASE=aureuserp_testing_wf`,
+`WWWUSER=1000`. Worktree `vendor` is a real copy. `docker compose exec`
+from this worktree may say pgsql is not running; query `dekaerp-pgsql-1`.
+Another agent uses `aureuserp_testing_aiblocks`.
+
+```
+docker run --rm --network dekaerp_sail -e WWWUSER=1000 -e WWWGROUP=1000 -e LARAVEL_SAIL=1 -e DB_DATABASE=aureuserp_testing_wf -v "<worktree>:/var/www/html" -w /var/www/html sail-8.4/app php artisan test --compact <one-file>
+```
+
+Owner-only: WF-0 production checklist above, shop-floor pilot, PL-0 Zoho
+look, commit / push / merge / deploy.

@@ -1,5 +1,33 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-15, Water factory remaining code and customer price list fill-in (plans 13 and 11, unreleased)
+
+- **Why:** owner approved plan 13 D-WF-1..9, then asked for every remaining
+  plan item that can be coded, including factory roles, the company
+  switch, van sales, offline replay, and plan 11 PL-3..PL-8 so wholesale
+  prices fill in. WF-0 production proof stays with the owner.
+- **How:** water-factory plugin on `feature/water-factory`. Lot hold and
+  manufacturing cost already committed (WF-2, WF-3). Later code is
+  uncommitted: shift, QC release, lot trace, loading, closeout, van sale,
+  offline capture, reports, factory templates, `water-factory` on
+  `switched_on_per_company`. Price lists: screens, contact assignment,
+  invoice and quotation resolver, optional API price, read-only API,
+  guide. Driver pages show a replay notice.
+- **Benefit:** a factory company can run the workspace locally. A clerk
+  can give a customer a list and open a line at that price.
+- **Trade-off / risk:** shop-floor default remains delivery-only and no
+  offline until the factory asks. Van sales accept the shared Customers
+  location. Most later tests have not been run.
+- **Verification actually run:** database `aureuserp_testing_wf`. Passed:
+  LotQualityTest 17/31, LotExpiryTest 6/18, OutputCostTest 4/17,
+  StockValuationTest 9/42, WaterFactoryModuleTest 11/40,
+  OfflineCaptureTest 3/7, StopLoadingTest 5/13. VanSaleTest first run
+  2 failed; patched, rerun started 2026-12-15. Other new files not run.
+  Details: plan 13 §15.
+- **Rollback:** switch the workspace off; drop 2026-12-14 factory,
+  loading, collection and price_list_id migrations. Existing lots stay
+  `none` when unused.
+
 ## 2026-12-14, Deka AI answers without AI: guide passages, saved answers, learning (plan 02, unreleased)
 
 - **Why:** user, 2026-12-14: with no AI key, an empty budget or a provider
@@ -70,9 +98,9 @@
 - **Verification actually run:** see below.
 - **Rollback:** revert the three files; no data or schema change.
 
-## 2026-12-13, Customer price lists: schema and price rule (plan 12 PL-1, PL-2, unreleased)
+## 2026-12-13, Customer price lists: schema and price rule (plan 11 PL-1, PL-2, unreleased)
 
-- **Why:** UF-010, plan `docs/planned/12-sales-price-lists-plan.md`,
+- **Why:** UF-010, plan `docs/planned/11-sales-price-lists-plan.md`,
   approved 2026-12-11; built while the user was away ("all decisions on
   you"). Monthly release (PL-Q9). No screen uses it yet.
 - **How:** Products migration `2026_12_13_000001_add_customer_price_lists`;

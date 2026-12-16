@@ -25,11 +25,17 @@ return [
         'signature-help'      => 'Ask the recipient to sign in the box.',
         'signature-clear'     => 'Clear',
         'notes'               => 'Notes',
+        'loaded'              => 'Loaded',
+        'delivered'           => 'Delivered',
+        'short'               => 'Short',
+        'damaged'             => 'Damaged',
+        'returned'            => 'Returned',
         'location'            => 'Attach my location',
         'location-attached'   => 'Location attached.',
         'location-failed'     => 'Location unavailable. You can still submit.',
         'submit'              => 'Confirm delivery',
         'submitting'          => 'Confirming…',
+        'replay-notice'       => 'If the network drops, send again. The same form does not record a second delivery.',
     ],
 
     'done' => [
