@@ -1538,6 +1538,13 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
+  side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
+  scrollbar; every other scrollbar stays hidden (2026-11-15). Styled only in
+  `filament/components/hidden-scrollbars.blade.php`; do not hide the
+  sidebars again or show the others without asking. Test: support
+  `Filament/SidebarScrollbarTest`.
+
 • Settings › Integrations, 2026-12-16 (owner; `docs/change-log.md`):
   DEKA-wide service keys live only in `support_platform_integrations`,
   written and read only through `Support\Services\PlatformIntegrations`

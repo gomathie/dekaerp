@@ -1,5 +1,23 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, Sidebar scrollbars shown again (TRACE365)
+
+**Why:** TRACE365, via the owner, 2026-12-16: "bring back the scroll on
+the sidebar". With every scrollbar hidden (2026-11-15), a long side menu
+gave no sign that more items sat below. **How:** after the global hide
+rules, `resources/views/filament/components/hidden-scrollbars.blade.php`
+draws a thin, muted scrollbar on `.fi-sidebar-nav` and
+`.module-sidebar-nav` only (Firefox `scrollbar-width: thin`, WebKit 6px
+thumb). The sidebar-hiding block in the topbar override is replaced by a
+comment pointing there. Every other scrollbar stays hidden (the 2026-11-15
+decision stands outside the sidebars). **Benefit:** people see the menu
+scrolls. **Trade-off / risk:** CSS only; a Filament class rename would
+drop the rule silently, which the new test catches. **Verification:**
+support `Filament/SidebarScrollbarTest` with `SequencePolicyTest` (full
+admin page render): 9 passed, 78 assertions, database
+`aureuserp_testing_topten`. **Rollback:** remove the sidebar block from
+`hidden-scrollbars.blade.php`.
+
 ## 2026-12-16, Settings › Integrations for DEKA-wide service keys
 
 **Why:** owner, 2026-12-16: "Geoapify should be able to be added in
