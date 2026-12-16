@@ -1870,6 +1870,21 @@ log named):
     both counts them twice.
   - Tests: fleet `VehicleDocumentsTest`, `VehicleLogTest`; logistics
     `Documents/DocumentCheckTest`, `Reports/VehicleCostsTest`.
+  - *Widened 2026-12-16 (user: "build the L/100 km and document
+    import"):* fuel use is only `Fleet\Services\FuelConsumption`: the
+    litres after the first odometer reading up to the last, over the
+    distance between them; fewer than two readings or no distance is
+    null, never a guess. The Fuel log ("since the last fill-up") and
+    Logistics' Vehicle costs report both call it; do not divide litres by
+    FleetKpis km or add a "full tank" rule elsewhere. Papers are imported
+    only by `Fleet\Services\Imports\DocumentImport`, one row per paper,
+    vehicle by registration or driver by licence number in the import's
+    company only (two drivers with one licence: refused, never the
+    first); the Document saving hook decides the rest, a repeated paper is
+    skipped, and contract amounts and scans are not imported. Tests: fleet
+    `FuelConsumptionTest`, `FleetFileImportTest` "imports vehicle and
+    driver papers ...", logistics `Reports/VehicleCostsTest` "shows
+    litres per 100 km ...".
 
 • Logistics customer notices, 2026-12-15 (plan 07 WP-16, D16, O9): every
   rule is in `Logistics\Services\CustomerNotifications`, called only from

@@ -277,6 +277,25 @@ it('adds up approved costs per vehicle, leaves drafts out and works out cost per
         ->assertCanNotSeeTableRecords([$foreign]);
 });
 
+it('shows litres per 100 km from the fill-ups, and not measured with a single reading', function () {
+    $mine = LogisticsHelper::enable(LogisticsHelper::company());
+    $vehicle = costVehicle($mine);
+    $once = Vehicle::factory()->create(['company_id' => $mine->id]);
+
+    foreach ([[$vehicle, '2026-06-02 08:00', 60, 20000], [$vehicle, '2026-06-09 08:00', 45, 20300], [$once, '2026-06-03 08:00', 30, 500]] as [$car, $at, $litres, $odometer]) {
+        FuelEntry::factory()->create(['vehicle_id' => $car->id, 'filled_at' => $at, 'litres' => $litres, 'odometer' => $odometer]);
+    }
+
+    FilamentHelper::actingAsCompanyUser($mine, ['page_logistics_vehicle_costs', 'view_financials_logistics_shipment']);
+
+    $rows = VehicleCosts::compute(CarbonImmutable::parse('2026-06-01'), CarbonImmutable::parse('2026-06-15'));
+
+    // 45 litres over 300 km; the same rule as Fleet's Fuel log.
+    expect($rows[$vehicle->id]['consumption'])->toBe(15.0)
+        ->and($rows[$once->id]['consumption'])->toBeNull()
+        ->and(VehicleCosts::format('consumption', null))->toBe(__('logistics::vehicle-costs.report.not-measured'));
+});
+
 it('keeps the vehicle cost report behind view_financials, not the page permission alone', function () {
     $company = LogisticsHelper::enable(LogisticsHelper::company());
 

@@ -39,6 +39,7 @@ return [
             'km'             => 'Км',
             'cost_per_km'    => 'Расход на км',
             'co2'            => 'CO2',
+            'consumption'    => 'Топливо (л/100 км)',
         ],
         'filters' => [
             'vehicle-type' => 'Тип транспорта',

@@ -99,7 +99,9 @@ class LogisticsServiceProvider extends PackageServiceProvider
                 '2026_12_15_000203_add_trailer_to_logistics_trips_table',
                 // Parcel templates (WP-20) and rate cards (WP-19).
                 '2026_12_15_000301_add_parcel_defaults_to_logistics_package_types_table',
-                '2026_12_15_000302_create_logistics_rate_tables',
+                '2026_12_15_000302_create_logistics_rate_zones_table',
+                '2026_12_15_000303_create_logistics_rate_cards_table',
+                '2026_12_15_000304_create_logistics_rate_lines_table',
             ])
             ->runsMigrations()
             ->hasCommand(PostDueContracts::class)

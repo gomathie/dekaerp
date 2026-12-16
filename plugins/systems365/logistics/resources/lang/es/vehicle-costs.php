@@ -39,6 +39,7 @@ return [
             'km'             => 'Km',
             'cost_per_km'    => 'Costo por km',
             'co2'            => 'CO2',
+            'consumption'    => 'Combustible (L/100 km)',
         ],
         'filters' => [
             'vehicle-type' => 'Tipo de vehículo',

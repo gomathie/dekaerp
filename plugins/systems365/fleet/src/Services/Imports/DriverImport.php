@@ -16,9 +16,8 @@ use Systems365\Support\Services\SpreadsheetImport;
  * Drivers from a spreadsheet (Logistics WP-21, D20): a DEKA template, an
  * ERPNext Driver export or an Odoo contacts export, all into one company.
  *
- * Driver documents (licence scans, medical certificates) are WP-14's: that
- * package adds its columns with DriverImport::extend(), so this class does
- * not change when documents arrive.
+ * Driver papers (licence, medical certificate) have their own import,
+ * DocumentImport, one row per paper.
  *
  * ERPNext and Odoo headings below come from knowledge of ERPNext v15 and
  * Odoo 17 exports, not from files a client sent: check them against the

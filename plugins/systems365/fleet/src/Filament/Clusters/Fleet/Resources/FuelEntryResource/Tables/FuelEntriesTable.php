@@ -8,6 +8,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Systems365\Fleet\Models\FuelEntry;
+use Systems365\Fleet\Services\FuelConsumption;
 use Systems365\Fleet\Support\FleetFiles;
 use Systems365\Support\Filament\Tables\PeriodFilter;
 
@@ -41,6 +42,16 @@ class FuelEntriesTable
                 TextColumn::make('odometer')
                     ->label(__(self::LANG.'.fields.odometer'))
                     ->numeric(decimalPlaces: 1)
+                    ->placeholder('—')
+                    ->alignEnd()
+                    ->visibleFrom('md'),
+                // WP-15: litres per 100 km since the previous reading, the
+                // one rule in FuelConsumption. Exact only for full tanks, so
+                // the tooltip says how it is worked out.
+                TextColumn::make('consumption')
+                    ->label(__(self::LANG.'.fields.consumption'))
+                    ->state(fn (FuelEntry $record): ?string => ($value = app(FuelConsumption::class)->sinceLastFill($record)) !== null ? number_format($value, 1) : null)
+                    ->tooltip(__(self::LANG.'.fields.consumption-help'))
                     ->placeholder('—')
                     ->alignEnd()
                     ->visibleFrom('md'),

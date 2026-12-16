@@ -10,6 +10,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Systems365\Fleet\Models\FuelEntry;
 use Systems365\Fleet\Models\Vehicle;
+use Systems365\Fleet\Services\FuelConsumption;
 use Systems365\Logistics\Enums\ExpenseState;
 use Systems365\Logistics\Models\Expense;
 use Systems365\Logistics\Models\ShipmentCharge;
@@ -34,7 +35,8 @@ use Systems365\Support\Filament\Tables\PeriodFilter;
  *    that started in the period. A shipment carried by two vehicles counts
  *    for both: this is a per-vehicle view, not a ledger;
  *  - km comes from FleetKpis, the one place it is worked out (WP-25), and
- *    CO2 from FuelEntry::co2Kg() (O14).
+ *    CO2 from FuelEntry::co2Kg() (O14), and litres per 100 km from
+ *    Fleet's FuelConsumption, the one rule the Fuel log uses too.
  *
  * No currency conversion, as in shipment profitability: amounts are summed
  * as recorded, and the subheading says so.
@@ -70,7 +72,7 @@ class VehicleCosts extends ReportPage
      */
     public static function figures(): array
     {
-        return ['fuel', 'services', 'contracts', 'subcontracting', 'other', 'total', 'revenue', 'km', 'cost_per_km', 'co2'];
+        return ['fuel', 'services', 'contracts', 'subcontracting', 'other', 'total', 'revenue', 'km', 'cost_per_km', 'co2', 'consumption'];
     }
 
     /**
@@ -153,6 +155,13 @@ class VehicleCosts extends ReportPage
             $rows[$entry->vehicle_id]['co2'] += $entry->co2Kg();
         }
 
+        // Litres per 100 km from the fill-ups' own odometer readings; null
+        // (shown as not measured) with fewer than two readings.
+        foreach (app(FuelConsumption::class)->forPeriod($from, $until) as $vehicleId => $consumption) {
+            $rows[$vehicleId] ??= $blank();
+            $rows[$vehicleId]['consumption'] = $consumption;
+        }
+
         $kpis = app(FleetKpis::class)->forPeriod($from, $until)['vehicles'] ?? [];
 
         foreach ($rows as $vehicleId => $row) {
@@ -197,7 +206,7 @@ class VehicleCosts extends ReportPage
         foreach (static::figures() as $figure) {
             $columns[] = TextColumn::make('tco_'.$figure)
                 ->label(__(static::$lang.'.columns.'.$figure))
-                ->state(fn (Vehicle $record): string => static::format($figure, $this->rows()[$record->getKey()][$figure] ?? ($figure === 'km' || $figure === 'cost_per_km' ? null : 0.0)))
+                ->state(fn (Vehicle $record): string => static::format($figure, $this->rows()[$record->getKey()][$figure] ?? (in_array($figure, ['km', 'cost_per_km', 'consumption'], true) ? null : 0.0)))
                 ->alignEnd()
                 ->weight($figure === 'total' ? 'bold' : null)
                 ->visibleFrom(in_array($figure, ['total', 'revenue', 'cost_per_km'], true) ? null : 'md');
@@ -228,9 +237,10 @@ class VehicleCosts extends ReportPage
         }
 
         return match ($figure) {
-            'km'    => number_format($value, 1),
-            'co2'   => number_format($value, 1).' kg',
-            default => number_format($value, 2),
+            'km'          => number_format($value, 1),
+            'co2'         => number_format($value, 1).' kg',
+            'consumption' => number_format($value, 1),
+            default       => number_format($value, 2),
         };
     }
 }

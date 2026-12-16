@@ -19,8 +19,8 @@ use Systems365\Support\Services\SpreadsheetImport;
  * ERPNext Vehicle export or an Odoo Fleet export, all into one company.
  *
  * Imported vehicles are hand-entered vehicles, so they start bookable (VB11);
- * only the GPS sync creates vehicles that are not. Vehicle documents are
- * WP-14's, added through VehicleImport::extend().
+ * only the GPS sync creates vehicles that are not. Vehicle papers have
+ * their own import, DocumentImport, one row per paper.
  *
  * ERPNext and Odoo headings come from knowledge of ERPNext v15 and Odoo 17,
  * not from a client's file: check them against the first real export.

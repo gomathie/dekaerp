@@ -1,5 +1,64 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, Fleet and Logistics plans completed (v1.22.4)
+
+**Why:** owner: "Complete both fleet and logistic plan in full", "continue
+merging the slices as tests pass", then "build the L/100 km and document
+import" and "ship both in the same hotfix when green". Five slices built by
+agents in separate worktrees (WP-14/15, WP-16/24, Fleet T1-T6 with VB12,
+WP-17/18/22, WP-19/20/21) were merged into develop on 2026-12-15; their
+handoffs, protected decisions and tests are in plans 03 and 07.
+
+**How:**
+- The five slices as merged (commits d8affef46, a922d0a27, c9f211b79,
+  7cdf5b5bf, 149ddae6d). Conflicts resolved by keeping both sides
+  (settings, provider migrations and listeners, DispatchService::complete(),
+  Fleet's Needs attention, translations).
+- Decision at merge: the GPS sync (`TelematicsFleetSync::syncFleet()`)
+  never deactivates a vehicle the platform no longer lists; it counts it
+  as `missing`. A partial reply or a tracker in repair would take working
+  vehicles off dispatch, and nothing would turn them back on. Test inverted
+  in fleet `TelematicsSyncTest`.
+- Fuel use in L/100 km: `Fleet\Services\FuelConsumption`, litres after the
+  first odometer reading up to the last, over the distance between them;
+  null with fewer than two readings or no distance. Fuel log column
+  ("since the last fill-up") and a Vehicle costs report column.
+- Papers from a spreadsheet: `Fleet\Services\Imports\DocumentImport` on
+  the Documents list, one row per paper, vehicle by registration or driver
+  by licence in the import's company; two drivers with one licence are
+  refused; a repeated paper is skipped; the Document saving hook decides
+  the rest; no contract amounts or scans.
+- The rate-card migration was split into one table per file
+  (`2026_12_15_000302`-`000304`), as logistics `InstallTest` requires; it
+  had not shipped, so no deployed database ran the old file.
+- Structure snapshots re-recorded: fleet, logistics, and security (the
+  company form's administrator language field of 2026-12-14 and the new
+  Fleet resources in the role form).
+
+**Benefit:** every Fleet and Logistics work package is in production
+except WP-23 (deferred) and the real-account GPS checks.
+
+**Trade-off / risk:** PILOT v3, Wialon and ProTrack365 position and distance
+formats are read from their documentation until checked on a real account.
+ERPNext and Odoo import headings are unchecked against real exports. Fuel
+use per fill-up is exact only when both fill-ups were full tanks (the
+column says so); over a period it is fair. Routing distances need a
+company's own OSRM address; without one stops are measured by hand.
+
+**Verification actually run:** in Sail.
+- Fleet suite: 123 passed (567 assertions), database `aureuserp_testing_wp14`.
+- Logistics suite plus support `Plugins/MigrationRegistrationTest` and
+  partners `Workflows/ContactImportTest`: 359 passed, 1 failed (InstallTest,
+  three tables in one migration; fixed by the split), database
+  `aureuserp_testing_wp14`.
+- Fuel use and document import: fleet `FuelConsumptionTest`,
+  `FleetFileImportTest`, logistics `Reports/VehicleCostsTest`: 21 passed
+  (87 assertions), database `aureuserp_testing_fueldocs`.
+- FINAL_RUN
+
+**Rollback:** redeploy v1.22.3. The new migrations only add tables and
+nullable columns, so the old code runs on them unchanged.
+
 ## 2026-12-15, Forecast all products in one click
 
 **Why:** user: "for simplicity sake. sales forecast should be able to be

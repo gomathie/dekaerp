@@ -41,6 +41,8 @@ return [
         'station'           => 'Kituo',
         'receipt'           => 'Risiti',
         'co2'               => 'CO2 (kg)',
+        'consumption'       => 'L/100 km',
+        'consumption-help'  => 'Lita zilizowekwa tangu ujazaji wa mwisho wenye usomaji wa odomita, kwa kila km 100. Ni sahihi tangi likijazwa kamili mara zote mbili.',
         'expense'           => 'Imerekodiwa kama gharama',
         'serviced-at'       => 'Tarehe',
         'description'       => 'Kazi iliyofanywa',

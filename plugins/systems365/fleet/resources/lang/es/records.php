@@ -41,6 +41,8 @@ return [
         'station'           => 'Estación',
         'receipt'           => 'Recibo',
         'co2'               => 'CO2 (kg)',
+        'consumption'       => 'L/100 km',
+        'consumption-help'  => 'Litros cargados desde la última carga con lectura del odómetro, por cada 100 km. Exacto cuando ambas cargas fueron de tanque lleno.',
         'expense'           => 'Registrado como gasto',
         'serviced-at'       => 'Fecha',
         'description'       => 'Trabajo realizado',

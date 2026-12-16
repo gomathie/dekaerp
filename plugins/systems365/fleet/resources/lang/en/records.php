@@ -41,6 +41,8 @@ return [
         'station'           => 'Station',
         'receipt'           => 'Receipt',
         'co2'               => 'CO2 (kg)',
+        'consumption'       => 'L/100 km',
+        'consumption-help'  => 'Litres put in since the last fill-up with an odometer reading, per 100 km. Exact when both fill-ups were full tanks.',
         'expense'           => 'Booked as expense',
         'serviced-at'       => 'Date',
         'description'       => 'Work done',

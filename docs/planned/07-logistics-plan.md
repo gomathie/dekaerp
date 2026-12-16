@@ -398,17 +398,17 @@ you claim a package, finish it, or get blocked.
 | WP-10 | Dashboard widgets | WP-4, WP-5 | WP-9, WP-11 | done (125/506 pass, whole suite green) | Claude 2026-09-24, db `aureuserp_testing_wp10` |
 | WP-11 | Reports | WP-4, WP-5, WP-7, WP-8b | WP-10 | done (176/676 pass, whole suite green) | Claude 2026-09-25, db `aureuserp_testing_wp11` |
 | WP-12 | Translations ar/es/fr/pt_BR | each finished package | anything | done (`translations:check`: 4/4 pass; TTL regression 1/1 pass) | Codex 2026-09-30, db `aureuserp_testing_wp12` |
-| WP-14 | Vehicle and driver documents (§6a), with §6b O1 contracts and O4 driver history | — | WP-15..WP-21 | review 2026-12-15 (built in Fleet and Logistics; handoff in §7) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
-| WP-15 | Fuel and vehicle log (§6a), with §6b O2 services, O3 odometer, O14 CO2 and O5 vehicle cost report | — | WP-14, WP-16 | review 2026-12-15 (built; consumption L/100 km not yet; handoff in §7) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
-| WP-16 | Customer notifications and tracking page (§6a) | — | WP-14, WP-15 | review 2026-12-15 (built; handoff in §7) | Claude (agent), db `aureuserp_testing_lgnotify` |
-| WP-17 | Inventory delivery link (§6a) | — | WP-14..WP-16 | review 2026-12-15 (built; handoff in §7) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
-| WP-18 | Stop order, distance and ETA (§6a) | WP-17 for multi-order trips | WP-19 | review 2026-12-15 (built; handoff in §7) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
-| WP-19 | Rate cards (§6a) | — | WP-18 | built, awaiting review (see handoff "WP-19/20/21") | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
-| WP-20 | Parcel templates and packing list (§6a) | — | anything | built, awaiting review (see handoff "WP-19/20/21") | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
-| WP-21 | Import from ERPNext and spreadsheets (§6a) | WP-14 | anything | built without documents (WP-14 not built; extension point left), awaiting review | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
-| WP-22 | Trailers and trip manifest (§6a) | — | anything | review 2026-12-15 (built; handoff in §7) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
+| WP-14 | Vehicle and driver documents (§6a), with §6b O1 contracts and O4 driver history | — | WP-15..WP-21 | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built in Fleet and Logistics; handoff in §7)) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
+| WP-15 | Fuel and vehicle log (§6a), with §6b O2 services, O3 odometer, O14 CO2 and O5 vehicle cost report | — | WP-14, WP-16 | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; consumption L/100 km added 2026-12-16; handoff in §7)) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
+| WP-16 | Customer notifications and tracking page (§6a) | — | WP-14, WP-15 | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent), db `aureuserp_testing_lgnotify` |
+| WP-17 | Inventory delivery link (§6a) | — | WP-14..WP-16 | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
+| WP-18 | Stop order, distance and ETA (§6a) | WP-17 for multi-order trips | WP-19 | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
+| WP-19 | Rate cards (§6a) | — | WP-18 | done 2026-12-16, shipped in v1.22.4 (was: built, awaiting review (see handoff "WP-19/20/21")) | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
+| WP-20 | Parcel templates and packing list (§6a) | — | anything | done 2026-12-16, shipped in v1.22.4 (was: built, awaiting review (see handoff "WP-19/20/21")) | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
+| WP-21 | Import from ERPNext and spreadsheets (§6a) | WP-14 | anything | done 2026-12-16, shipped in v1.22.4 (was: built; document import added 2026-12-16 (`DocumentImport`)) | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
+| WP-22 | Trailers and trip manifest (§6a) | — | anything | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
 | WP-23 | Carrier integration contract (§6a) | — | — | deferred | |
-| WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | review 2026-12-15 (built; handoff in §7) | Claude (agent), db `aureuserp_testing_lgnotify` |
+| WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent), db `aureuserp_testing_lgnotify` |
 | WP-25 | Fleet utilisation KPIs (§6c) | — | WP-15, WP-18 (shares odometer/distance) | review 2026-12-11 (built; handoff in §7) | |
 | WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon | — | — | **moved to [03-fleet-plan.md](03-fleet-plan.md) (2026-12-05)** | |
 | WP-27 | Vehicle bookings | — | — | **moved to [03-fleet-plan.md](03-fleet-plan.md) (2026-12-05)** | |
@@ -3744,7 +3744,8 @@ class).**
   (refusing would block closing a trip); fuel and service readings are
   refused.
 - Contracts go under the OTHER category and are recognised in the report by
-  `document_id`. Consumption (L/100 km) is not built yet.
+  `document_id`. Consumption (L/100 km) is not built yet. *Superseded
+  2026-12-16: built, see handoff "L/100 km and document import".*
 
 **Benefit.** Expired insurance or licences are visible and, per company,
 stop a dispatch; fuel, repairs and leases reach the books through the one
@@ -4019,7 +4020,8 @@ for it instead.
   `logistics_rate_cards` (basis weight/volume/flat, service type or any,
   service product, currency, validity, free-over amount, active) and
   `logistics_rate_lines` (zone or everywhere, band [min, max), fixed price +
-  unit price); migration `2026_12_15_000302_create_logistics_rate_tables`.
+  unit price); migrations `2026_12_15_000302`-`000304` (zones, cards, lines; split
+  2026-12-16 to one table per file, as logistics `InstallTest` requires).
   Models `RateZone`, `RateCard`, `RateLine` (`InheritsParentCompany` from the
   card), enum `RateBasis`, policies on `ConfigurationPolicy`
   (`*_logistics_rate::card`, `*_logistics_rate::zone`), two configuration
@@ -4145,3 +4147,30 @@ Verification:
   uploads limited by type and size and read with data only; formula cells
   refused; no file content, names or numbers logged; packing list escapes
   all text (Blade `{{ }}`).
+
+### L/100 km and document import - 2026-12-16 - Claude
+
+- **Fuel use.** `Fleet\Services\FuelConsumption` is the one rule: litres put
+  in after the first odometer reading up to the last, divided by the distance
+  between them, times 100. Entries without a reading in between count their
+  litres. Fewer than two readings or no distance gives null ("Not measured"),
+  never a guess. Shown on the Fuel log per fill-up ("since the last fill-up",
+  read past the scopes but held to the entry's vehicle and company; exact
+  only for full tanks, which the tooltip says) and as a column on the Vehicle
+  costs report (company-scoped read, like the rest of that report).
+- **Document import.** `Fleet\Services\Imports\DocumentImport`, button on
+  the Documents list. One row per paper (a vehicle has several, so not
+  columns on the vehicle row; `extend()` stays for other uses). Vehicle by
+  registration, driver by licence number, both in the import's company
+  only, deleted ones excluded; two drivers with the same licence are
+  refused. A paper with the same subject, type, number and expiry is
+  skipped. The Document saving hook decides type fit, expiry before issue
+  and company. Contract amounts (need `view_financials_fleet_document`) and
+  scans are not imported. DEKA template only: no ERPNext or Odoo mapping is
+  claimed.
+- Authorisation repeated in the importer: create permission on Document,
+  Fleet on for the company, `CompanyContext::mayWriteTo()`.
+- Tests: fleet `FuelConsumptionTest` (2), `FleetFileImportTest` (3 new),
+  logistics `Reports/VehicleCostsTest` (1 new). 21 passed (87 assertions),
+  database `aureuserp_testing_fueldocs`.
+

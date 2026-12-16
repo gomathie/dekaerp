@@ -39,6 +39,7 @@ return [
             'km'             => 'Km',
             'cost_per_km'    => 'Gharama kwa km',
             'co2'            => 'CO2',
+            'consumption'    => 'Mafuta (L/100 km)',
         ],
         'filters' => [
             'vehicle-type' => 'Aina ya gari',

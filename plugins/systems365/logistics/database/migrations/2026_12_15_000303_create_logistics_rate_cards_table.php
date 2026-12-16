@@ -18,18 +18,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('logistics_rate_zones', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            // O6 destination conditions. All empty = everywhere.
-            $table->foreignId('country_id')->nullable()->constrained('countries')->nullOnDelete();
-            $table->foreignId('state_id')->nullable()->constrained('states')->nullOnDelete();
-            $table->string('zip_prefixes', 500)->nullable();
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->foreignId('creator_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
-        });
-
         Schema::create('logistics_rate_cards', function (Blueprint $table) {
             $table->id();
             $table->string('name');
@@ -48,27 +36,10 @@ return new class extends Migration
 
             $table->index(['company_id', 'is_active']);
         });
-
-        Schema::create('logistics_rate_lines', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('rate_card_id')->constrained('logistics_rate_cards')->cascadeOnDelete();
-            // Restrict: deleting a zone must not turn its prices into prices
-            // for everywhere (a line with no zone matches every destination).
-            $table->foreignId('rate_zone_id')->nullable()->constrained('logistics_rate_zones')->restrictOnDelete();
-            $table->decimal('min_measure', 12, 3)->default(0);
-            $table->decimal('max_measure', 12, 3)->nullable();
-            $table->decimal('fixed_price', 15, 4)->default(0);
-            $table->decimal('unit_price', 15, 4)->default(0);
-            $table->unsignedInteger('sort')->default(0);
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->timestamps();
-        });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('logistics_rate_lines');
         Schema::dropIfExists('logistics_rate_cards');
-        Schema::dropIfExists('logistics_rate_zones');
     }
 };

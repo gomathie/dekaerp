@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.22.4 — 2026-12-16
+
 ### Features
 
 - Fleet: keep each vehicle's and driver's papers (insurance, roadworthiness,
@@ -81,6 +83,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   listed.
 - Logistics: move open jobs from another system by importing them as
   opening shipments from a spreadsheet.
+- Fleet: the Fuel log shows each fill-up's fuel use in litres per 100 km
+  since the last fill-up with an odometer reading.
+- Logistics: the Vehicle costs report shows each vehicle's fuel use in
+  litres per 100 km for the period.
+- Fleet: import vehicle and driver papers (insurance, roadworthiness,
+  permits, licences, medical certificates) from a spreadsheet, one row per
+  paper. Papers already recorded are skipped.
 
 # CHANGELOG — v1.22.3 — 2026-12-15
 

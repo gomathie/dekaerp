@@ -39,6 +39,7 @@ return [
             'km'             => 'كم',
             'cost_per_km'    => 'التكلفة لكل كم',
             'co2'            => 'CO2',
+            'consumption'    => 'الوقود (لتر/100 كم)',
         ],
         'filters' => [
             'vehicle-type' => 'نوع المركبة',

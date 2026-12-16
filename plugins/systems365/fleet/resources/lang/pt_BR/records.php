@@ -41,6 +41,8 @@ return [
         'station'           => 'Posto',
         'receipt'           => 'Recibo',
         'co2'               => 'CO2 (kg)',
+        'consumption'       => 'L/100 km',
+        'consumption-help'  => 'Litros abastecidos desde o último abastecimento com leitura do hodômetro, a cada 100 km. Exato quando os dois abastecimentos foram de tanque cheio.',
         'expense'           => 'Lançado como despesa',
         'serviced-at'       => 'Data',
         'description'       => 'Serviço realizado',

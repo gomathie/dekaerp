@@ -41,6 +41,8 @@ return [
         'station'           => 'Station',
         'receipt'           => 'Reçu',
         'co2'               => 'CO2 (kg)',
+        'consumption'       => 'L/100 km',
+        'consumption-help'  => 'Litres mis depuis le dernier plein avec relevé du compteur, pour 100 km. Exact quand les deux pleins étaient complets.',
         'expense'           => 'Enregistré en dépense',
         'serviced-at'       => 'Date',
         'description'       => 'Travaux effectués',

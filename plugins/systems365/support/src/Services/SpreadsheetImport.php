@@ -51,7 +51,7 @@ abstract class SpreadsheetImport
     public const SOURCE_ODOO = 'odoo';
 
     /**
-     * Extra columns other packages add (for example vehicle documents, WP-14),
+     * Extra columns another package adds to this importer's rows,
      * keyed by importer class, then by extension key.
      *
      * @var array<class-string, array<string, array{columns: array<string, array<string, mixed>>, after: Closure}>>

@@ -48,7 +48,7 @@ in §4 under "Where it lives" (VB10).
 | B4 | Pick-up and return, damage to Maintenance | B3 | done 2026-12-14 (handoff in §6; photos and the licence warning deferred to B5) |
 | B5 | Calendar, no-show and late-return command | B3 | done 2026-12-14: no-show and late-return follow-up, vehicle Bookings tab, email notices, licence check, calendar with drag to reschedule, booking settings, SMS, pick-up and return photos (handoff in §6) |
 | B6 | Fleet figures integration, dashboard tiles, translations | B5 | done 2026-12-14 (handoff in §6) |
-| T1-T6 | GPS providers (§5) | F0 | built 2026-12-15 with VB12 (handoff "T1-T6 GPS providers" in §6); not yet tried against a real PILOT v3, Wialon or ProTrack365 account; iTrackCare built but not offered |
+| T1-T6 | GPS providers (§5) | F0 | done, shipped in v1.22.4 (2026-12-16); built 2026-12-15 with VB12 (handoff "T1-T6 GPS providers" in §6); not yet tried against a real PILOT v3, Wialon or ProTrack365 account; iTrackCare built but not offered |
 
 Every step follows AGENTS.md: own test database (`aureuserp_testing_fleet`),
 migrations listed in `hasMigrations`, why comments, tests named after the
