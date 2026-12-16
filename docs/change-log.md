@@ -66,7 +66,7 @@ those tables.
 **Verification actually run:** assistant `ToolsTest` 18 passed (87
 assertions); sales `Dashboard/SalesDashboardAgreementTest` 4 passed (27);
 purchases `Dashboard/PurchaseDashboardAgreementTest` 4 passed (18);
-database `aureuserp_testing_topten`. Guide article: GUIDE_RUN.
+database `aureuserp_testing_topten`. Guide article: assistant `ToolsTest` and support `Feature/Guide`, 40 passed (206 assertions), database `aureuserp_testing_topten`. Shipped in v1.23.0 (2026-12-16).
 
 **Rollback:** revert the commits; no migration.
 
