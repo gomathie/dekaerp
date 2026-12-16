@@ -54,7 +54,11 @@ company's own OSRM address; without one stops are measured by hand.
 - Fuel use and document import: fleet `FuelConsumptionTest`,
   `FleetFileImportTest`, logistics `Reports/VehicleCostsTest`: 21 passed
   (87 assertions), database `aureuserp_testing_fueldocs`.
-- FINAL_RUN
+- Final run after the split: logistics `Foundation/InstallTest`, `Rates`,
+  support `Plugins/MigrationRegistrationTest` and
+  `ResourceStructureSnapshotTest` (security, fleet and logistics fixtures
+  re-recorded; additions only): 50 passed (272 assertions), database
+  `aureuserp_testing_fueldocs`.
 
 **Rollback:** redeploy v1.22.3. The new migrations only add tables and
 nullable columns, so the old code runs on them unchanged.
