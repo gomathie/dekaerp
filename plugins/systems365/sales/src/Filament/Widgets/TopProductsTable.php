@@ -7,6 +7,8 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Systems365\Sale\Filament\Clusters\Products\Resources\ProductResource;
 use Systems365\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
 use Systems365\Sale\Filament\Widgets\Concerns\HasSaleDashboardFilters;
@@ -64,6 +66,24 @@ class TopProductsTable extends TableWidget
 
     protected function getTableQuery(): Builder
     {
+        return $this->rankingQuery(5);
+    }
+
+    /**
+     * The ranking this table shows, for any period and length, with no
+     * other page filters. Deka AI's top 10 answers read it (assistant
+     * Rankings), so they never keep a ranking rule of their own.
+     */
+    public static function rankedOver(Carbon $start, Carbon $end, int $limit = 10): Collection
+    {
+        $widget = new static;
+        $widget->pageFilters = ['startDate' => $start->toDateString(), 'endDate' => $end->toDateString()];
+
+        return $widget->rankingQuery($limit)->get();
+    }
+
+    protected function rankingQuery(int $limit): Builder
+    {
         // Orders and direct invoices together (productSaleRows). Each part
         // is already company-scoped, so the outer query drops the scopes
         // that would otherwise point at a table the subquery does not have.
@@ -78,7 +98,7 @@ class TopProductsTable extends TableWidget
             ->selectRaw('SUM(sales_lines.revenue) as revenue')
             ->havingRaw('SUM(sales_lines.revenue) > 0')
             ->orderByDesc('revenue')
-            ->limit(5);
+            ->limit($limit);
     }
 
     protected function getTableColumns(): array

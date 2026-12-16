@@ -76,6 +76,19 @@ return [
         'total'           => 'Итого: :amount',
     ],
 
+    'rankings' => [
+        'customers'   => 'Лучшие клиенты',
+        'products'    => 'Лучшие товары',
+        'suppliers'   => 'Основные поставщики',
+        'product'     => 'Товар',
+        'sales'       => 'Продажи',
+        'quantity'    => 'Количество',
+        'orders'      => 'Заказы',
+        'sales-value' => 'Сумма продаж',
+        'spent'       => 'Потрачено',
+        'no-name'     => 'Без названия',
+    ],
+
     'blocks' => [
         'open'      => 'Открыть',
         'open-list' => 'Открыть список',

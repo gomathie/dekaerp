@@ -7,6 +7,8 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Systems365\Account\Enums\MoveType;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\CustomerResource;
 use Systems365\Sale\Filament\Widgets\Concerns\GuardsSaleDashboardWidget;
@@ -66,6 +68,24 @@ class TopCustomersTable extends TableWidget
 
     protected function getTableQuery(): Builder
     {
+        return $this->rankingQuery(5);
+    }
+
+    /**
+     * The ranking this table shows, for any period and length, with no
+     * other page filters. Deka AI's top 10 answers read it (assistant
+     * Rankings), so they never keep a ranking rule of their own.
+     */
+    public static function rankedOver(Carbon $start, Carbon $end, int $limit = 10): Collection
+    {
+        $widget = new static;
+        $widget->pageFilters = ['startDate' => $start->toDateString(), 'endDate' => $end->toDateString()];
+
+        return $widget->rankingQuery($limit)->get();
+    }
+
+    protected function rankingQuery(int $limit): Builder
+    {
         $orders = $this->saleOrders()->toBase();
 
         DashboardCurrency::joinCompany($orders, 'sales_orders');
@@ -103,7 +123,7 @@ class TopCustomersTable extends TableWidget
             ->selectRaw('SUM(sales_rows.revenue) as revenue')
             ->havingRaw('SUM(sales_rows.revenue) > 0')
             ->orderByDesc('revenue')
-            ->limit(5);
+            ->limit($limit);
     }
 
     protected function getTableColumns(): array
