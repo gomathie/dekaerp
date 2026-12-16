@@ -93,7 +93,8 @@ Not a goal: bringing changes made in Zoho back into DEKA.
 | ZS-4 | Expenses | Done 2026-12-07 (unreleased) |
 | ZS-5 | "Not sent" list with Retry; status line on records; daily-limit pause | Done 2026-12-07 (unreleased; status line on customer invoices only) |
 | ZS-6 | HiTrace go-live: Zoho API client, environment values, connect, one live invoice checked on both sides | Needs the user (section 7) |
-| ZS-7 | "Bring in from Zoho": the one-time import fed by the connection instead of an uploaded export file (user, 2026-12-07) | Approved 2026-12-14 (owner: build it); also fetch receipts and attachments read-only (UX U114) |
+| ZS-7 | "Bring in from Zoho": the one-time import fed by the connection instead of an uploaded export file (user, 2026-12-07) | Approved 2026-12-14 (owner: build it); also fetch receipts and attachments read-only (UX U114). *Widened 2026-12-16 into ZS-8, see §7b* |
+| ZS-8 | Pull from Zoho, ongoing, per company and per record type (§7b) | Decided 2026-12-16 (owner); not built |
 
 ## 7. What the user must do once
 
@@ -123,6 +124,38 @@ the same page, for migration only:
 - Needs read scopes added to the sign-in (bills, vendor payments, estimates,
   items), so a company connected before ZS-7 presses Connect again.
 - Super Admin starts it, as today's import.
+
+## 7b. Pull from Zoho, ongoing (ZS-8, decided 2026-12-16)
+
+Owner, 2026-12-16: "I should be able to decide to pull items from zoho books
+and choose to not send deka over to zoho books". Answers given the same day
+to the follow-up questions:
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| ZS-D15 | What can be pulled | Items, contacts, invoices and bills, and payments |
+| ZS-D16 | How a company chooses | Two switches on the Zoho connection page: "Send DEKA to Zoho" and "Pull from Zoho", set by whoever manages the connection (`BooksSync::mayManage()`). Sending off: no new outbox rows; rows already queued stay, unsent |
+| ZS-D17 | No document counted twice | **One master per record type.** For each type (items, contacts, invoices, bills, payments) the company says where it is entered: Zoho or DEKA. DEKA sends only the types it masters and pulls only the types Zoho masters. A record pulled from Zoho is never sent back |
+| ZS-D18 | When | A "Pull from Zoho now" button, and an hourly run while the switch is on; both count against Zoho's daily call limit and share the ZS-5 pause |
+| ZS-D19 | A pulled document changed or voided in Zoho | DEKA follows Zoho with a trail: reset the copy to draft, apply Zoho's version and post again, reason "changed in Zoho" in its history; a void cancels it. In a locked month nothing is changed: the document is listed for an accountant on the comparison page |
+
+What this changes (to build with the owner's agreement already given):
+
+- **Supersedes in part ZS-D1 (one way) and the protected decision "Zoho
+  Books import, one-time initial load"** for companies that switch pull on.
+  The one-time import and its cut-off stay for the first load; ZS-8 pulls
+  only records created or changed in Zoho after the cut-off, through the
+  same importer rules (approved mapping, Zoho rounding, totals checked,
+  link per Zoho id, update through the link and never create again).
+- Pulled money (invoices, bills, payments) is posted through the existing
+  paths (`MoveWorkflow`, `PaymentRegistrar`, `ExpenseEntry`), with the
+  period lock, read-only company guard and company scoping as for any
+  write. A job has no user: it runs under `CompanyContext::runFor()` with
+  the connection's company and is skipped and logged for a read-only
+  company, never forced.
+- A record type mastered in Zoho is shown read-only in DEKA (edit hidden and
+  refused in the service), so nobody types into the copy.
+- Not built yet. Effort estimate: 6-9 days, after ZS-6 go-live.
 
 ## 8. Open questions
 

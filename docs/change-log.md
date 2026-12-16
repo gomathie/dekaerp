@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, owner answers to the open plan questions (plans only)
+
+**Why:** owner: "Ask all pending and open questions now. for zohobooks, I
+should be able to decide to pull items from zoho books and choose to not
+send deka over to zoho books". **Recorded:** plan 04 §7b ZS-D15..D19 (pull
+items, contacts, invoices, bills and payments; two switches; one master per
+record type so nothing is counted twice; hourly plus a button; Zoho edits
+followed with a trail, never in a locked month), with the AGENTS.md Zoho
+protected decision marked superseded in part; plan 02 AQ7 (included, 2
+million tokens a month per company), AQ10 (French and Swahili guide), H6
+(TRACE365 two weeks, then every company); plan 03 TQ2 (PILOT keeps v2; v2
+and v3 both stay). Nothing built yet for these. **Verification:** document
+changes only.
+
 ## 2026-12-16, mobile app plan moves to Flutter (plan only)
 
 **Why:** user decision, "update the mobile app plan. I have decided to use
