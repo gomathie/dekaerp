@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, mobile app plan moves to Flutter (plan only)
+
+**Why:** user decision, "update the mobile app plan. I have decided to use
+flutter". **How:** `docs/planned/12-mobile-app-plan.md` section 2 now names
+Flutter (go_router, Riverpod, drift, mobile_scanner, flutter_secure_storage,
+firebase_messaging, sentry_flutter, Shorebird for patches); MA-D4/D8/D9, M0
+push tokens (FCM), costs, testing and MA-Q1 updated; the Expo choice is kept
+and marked superseded. Shorebird's limits (Dart only; native code, assets
+and the Flutter version need a store build) checked against its
+documentation. **Risk:** Dart is a second language, so the app repository
+needs lint and tests in CI from day one. Nothing is built; the plan stays on
+hold until the user starts the app repository. **Verification:** document
+change only. **Rollback:** revert the two plan files.
+
 ## 2026-12-16, Deka AI top 10 answers and the Fleet bookings guide article (unreleased)
 
 **Why:** owner, 2026-12-14: "top 10 by customer, product or supplier",

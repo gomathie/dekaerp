@@ -1,4 +1,4 @@
-# DEKA mobile app (Expo)
+# DEKA mobile app (Flutter)
 
 Status: **approved 2026-12-12** (user: "accept all as recommended"):
 MA-D1..D9 and MA-Q1..Q5 as answered in section 9. Nothing is built yet;
@@ -6,6 +6,12 @@ M0 (server-side API work in this repository) comes first, **when the user
 starts the app later in its own repository** (user, 2026-12-12: "ill do
 mobile app later in another repo"). Do not start M0 before then.
 Asked by the user the same day: "write the Expo plan in docs/planned".
+
+*Stack changed 2026-12-16 (user: "update the mobile app plan. I have decided
+to use flutter"):* the app is built in **Flutter (Dart)**, not Expo. Every
+other decision (separate repository, one API, offline rules, pilots,
+security) is unchanged. The Expo choice below is kept as the record of the
+2026-12-12 comparison, marked superseded.
 
 ## 1. Why a native app, and why only for some jobs
 
@@ -28,19 +34,55 @@ reports and configuration stay in the web panel.
 
 ## 2. Stack
 
-**Expo (React Native, TypeScript), Expo Router, EAS Build and EAS Update.**
+**Flutter (Dart, stable channel), go_router, Riverpod for state, built and
+released with Codemagic or GitHub Actions; Shorebird for over-the-air
+patches.** (User decision, 2026-12-16.)
+
+Packages (check each one's current version and licence when the repository
+is created; prefer packages from flutter.dev or a verified publisher):
+
+| Need | Package |
+| --- | --- |
+| Barcode scanning | `mobile_scanner` |
+| Token storage | `flutter_secure_storage` (Android Keystore, iOS Keychain) |
+| Offline queue and cached lists | `drift` (SQLite) |
+| Push notifications | `firebase_messaging` (FCM on Android, APNs through FCM on iOS) |
+| Photos, signature, GPS | `image_picker`, `signature`, `geolocator` |
+| HTTP | `dio`, with one interceptor that adds the token and `X-Company-Id` |
+| Errors | `sentry_flutter` |
+| Languages | `flutter_localizations` + ARB files (`intl`) |
+
+What Shorebird can and cannot do (from its documentation, 2026-12-16): a
+patch replaces only the app's compiled Dart code. Native code (Kotlin,
+Swift, a plugin's native half), assets (images, fonts) and the Flutter
+version need a store release. So a hotfix to a screen or a rule is a patch;
+adding a plugin with native code, a new permission or a new icon is a
+store build. Shorebird is a paid service above its free tier: check current
+pricing before buying.
+
+Why Flutter (user's choice; the agent's notes on what it changes):
+
+- Smoother on the cheap Android phones warehouse staff and drivers use, and
+  one rendering engine, so screens look the same on every phone.
+- Scanning (`mobile_scanner`) and offline SQLite (`drift`) are mature.
+- Costs to manage: Dart is a second language next to PHP, so the app
+  repository needs its own lint (`flutter analyze`, `very_good_analysis` or
+  `flutter_lints`) and tests in CI from the first commit, because agents
+  write it; over-the-air fixes need Shorebird (paid above the free tier)
+  instead of Expo's built-in EAS Update.
 
 Compared on 2026-12-12 (user asked about FlutterFlow, Flutter, Expo, native
-Kotlin and native Swift):
+Kotlin and native Swift). *Superseded 2026-12-16 (user chose Flutter):* the
+Expo row below was the choice then.
 
 | Option | Verdict |
 | --- | --- |
-| **Expo** | **Chosen.** One TypeScript codebase for Android and iOS. EAS Update pushes JavaScript fixes to installed apps without a store review, which fits the hotfix release train. Agents write TypeScript reliably. Libraries cover what is needed: `expo-camera` (barcodes), `expo-secure-store`, `expo-notifications`, `expo-sqlite`, `expo-image-picker`, `expo-location` |
-| Flutter | Close second. Smoother on very low-end Android. Costs: Dart, which agents write less reliably, and no built-in over-the-air updates (Shorebird is a paid extra). Revisit only if field tests on clients' phones show Expo is too slow |
+| **Flutter** | **Chosen 2026-12-16 (user).** See above. Was "close second" on 2026-12-12 |
+| Expo | Was chosen 2026-12-12: one TypeScript codebase, EAS Update built in. Not used: the user chose Flutter |
 | FlutterFlow | Rejected. A visual builder: the app lives in its editor, not in a repository agents can work on, and exported code is hard to maintain. Fine for a demo mock-up only |
-| Native Kotlin + Swift | Rejected for now. Two codebases and two languages: every screen, rule and fix is written twice, and every fix waits for two store reviews. The performance gain does not matter for lists, forms and scanning. If one feature ever needs native code (Bluetooth receipt printer, telematics device), write that single module in Kotlin/Swift as an Expo native module |
-| NativePHP shell (what `barcode` does today) | Keep for now, do not extend. It wraps the hosted web page, so it inherits the web's weak points (no offline, web scanner). The Expo warehouse screens replace it in M2 |
-| NativePHP with Laravel on the phone (asked 2026-12-12) | Rejected. It runs a second Laravel app on the device with its own SQLite: DEKA's server code (company scoping, policies, stock and accounting rules) cannot run there safely, so the phone app would still have to call the same API, with a PHP runtime added to every install. Screens are Blade/Livewire in a web view, so scanning and long lists feel like the web on cheap Android phones. Younger ecosystem with fewer libraries, and some native features (its scanner) are paid add-ons. PHP knowledge is the only gain, and agents write the app either way |
+| Native Kotlin + Swift | Rejected for now. Two codebases and two languages: every screen, rule and fix is written twice, and every fix waits for two store reviews. If one feature ever needs native code (Bluetooth receipt printer, telematics device), write that single module in Kotlin/Swift as a Flutter plugin inside the app repository |
+| NativePHP shell (what `barcode` does today) | Keep for now, do not extend. It wraps the hosted web page, so it inherits the web's weak points (no offline, web scanner). The Flutter warehouse screens replace it in M2 |
+| NativePHP with Laravel on the phone (asked 2026-12-12) | Rejected. It runs a second Laravel app on the device with its own SQLite: DEKA's server code (company scoping, policies, stock and accounting rules) cannot run there safely, so the phone app would still have to call the same API, with a PHP runtime added to every install |
 
 ## 3. Decisions (approved 2026-12-12)
 
@@ -58,8 +100,8 @@ Kotlin and native Swift):
   from `CompanyContext::allowedIds()`, the same rule as the web switcher.
 - **MA-D4 Sign-in.** Username or email plus password, through the existing
   login endpoint, which returns a token with `read` and `write` abilities.
-  The token lives only in `expo-secure-store`, never in AsyncStorage or
-  logs. Production tokens last 24 hours (`SANCTUM_TOKEN_EXPIRATION=1440`):
+  The token lives only in `flutter_secure_storage`, never in
+  SharedPreferences, the SQLite cache or logs. Production tokens last 24 hours (`SANCTUM_TOKEN_EXPIRATION=1440`):
   the app asks for the password again when the token expires. Phone unlock
   (biometrics) may unlock the stored token, never store the password. A
   refresh-token scheme is a later, separate decision.
@@ -76,9 +118,10 @@ Kotlin and native Swift):
   App texts are the app's own files; record data comes translated from the
   API as it already is.
 - **MA-D8 Versions.** Android first (most clients' staff), iOS in the same
-  build from M3. Minimum Android 8. EAS Update channel per release; a store
-  build only when native code or permissions change.
-- **MA-D9 Errors and privacy.** Sentry for React Native, its own project.
+  build from M3. Minimum Android 8. Shorebird patch per hotfix; a store
+  build when native code, assets, permissions or the Flutter version
+  change (Shorebird cannot patch those).
+- **MA-D9 Errors and privacy.** `sentry_flutter`, its own Sentry project.
   No customer names, amounts, tokens or photos in events, the same rule as
   the server. Delivery photos and signatures upload to the record's company
   storage through the API, never to a third party.
@@ -97,7 +140,7 @@ TRACE365 are the obvious pilots (warehouse, and logistics for TRACE365).
   bare quantity write; barcode lookup by product, lot and package.
 - Idempotency for the new write endpoints (header `Idempotency-Key`, one
   stored result per key and company). Same pattern as platform payments.
-- Push: a `user_devices` table (user, company, platform, Expo push token,
+- Push: a `user_devices` table (user, company, platform, FCM device token,
   last seen), registered and removed through the API. A notification goes
   only to the record company's members, the same rule as chatter mentions
   (`ChatterNotificationService::mayBeToldAbout()`).
@@ -155,17 +198,21 @@ rules apply), customer lookup for sales staff, Fleet vehicle checks.
 
 - Google Play developer account: one-time USD 25. Apple Developer Program:
   USD 99 a year (from M3).
-- Expo EAS: the free tier covers M0-M1. The production plan (about USD 99
-  a month in 2026; check current pricing before buying) is needed once
-  builds and updates are frequent.
+- Builds: Codemagic or GitHub Actions (iOS builds need macOS runners;
+  both have free minutes, check current limits). Shorebird: free tier
+  first, a paid plan once patches reach every installed app (check current
+  pricing before buying).
+- Firebase project for push (FCM is free); an APNs key from the Apple
+  account for iOS.
 - Store listings need a privacy policy page; the landing page repository
   can host it.
 
 ## 7. Testing
 
 - Server: Pest feature tests for every new endpoint (section 4, M0).
-- App: unit tests for the offline queue and idempotency keys; component
-  tests for sign-in and scanning screens; a short manual script per
+- App: `flutter test` unit tests for the offline queue and idempotency
+  keys; widget tests for sign-in and scanning screens; `flutter analyze`
+  with no warnings in CI; a short manual script per
   milestone, run on a cheap Android phone of the kind pilot staff use.
 - Each milestone records what could look better or be easier in
   `docs/ux-findings.md`, as for every test session.
@@ -186,7 +233,8 @@ rules apply), customer lookup for sales staff, Fleet vehicle checks.
 User: "accept all as recommended".
 
 - **MA-Q1** Expo and a separate `gomathie/deka-mobile` repository:
-  **approved** (MA-D1, section 2).
+  **approved** (MA-D1, section 2). *Superseded in part 2026-12-16 (user):*
+  Flutter instead of Expo; the separate repository stands.
 - **MA-Q2** First pilot: **HiTrace warehouse, M2 before M3**, because its
   API gap is smaller. TRACE365 drivers follow with M3.
 - **MA-Q3** App name in the stores: **"DEKA"**, the product name people
