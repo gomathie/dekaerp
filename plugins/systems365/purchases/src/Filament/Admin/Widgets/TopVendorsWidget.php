@@ -8,6 +8,8 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Systems365\Purchase\Filament\Admin\Clusters\Orders\Resources\VendorResource;
 use Systems365\Purchase\Filament\Admin\Widgets\Concerns\GuardsPurchaseDashboardWidget;
 use Systems365\Purchase\Filament\Admin\Widgets\Concerns\HasPurchaseDashboardFilters;
@@ -50,6 +52,24 @@ class TopVendorsWidget extends BaseWidget
 
     protected function getTableQuery(): Builder
     {
+        return $this->rankingQuery(5);
+    }
+
+    /**
+     * The ranking this table shows, for any period and length, with no
+     * other page filters. Deka AI's top 10 answers read it (assistant
+     * Rankings), so they never keep a ranking rule of their own.
+     */
+    public static function rankedOver(Carbon $start, Carbon $end, int $limit = 10): Collection
+    {
+        $widget = new static;
+        $widget->pageFilters = ['start_date' => $start->toDateString(), 'end_date' => $end->toDateString()];
+
+        return $widget->rankingQuery($limit)->get();
+    }
+
+    protected function rankingQuery(int $limit): Builder
+    {
         // Spend only: a quote or a cancelled order is not money spent (DB-2).
         $query = $this->confirmedPurchaseOrders()
             ->leftJoin('partners_partners', 'partners_partners.id', '=', 'purchases_orders.partner_id');
@@ -66,7 +86,7 @@ class TopVendorsWidget extends BaseWidget
             ->selectRaw("SUM({$amount}) as total_spent")
             ->havingRaw("SUM({$amount}) > 0")
             ->orderByDesc('total_spent')
-            ->limit(5);
+            ->limit($limit);
     }
 
     protected function getTableColumns(): array

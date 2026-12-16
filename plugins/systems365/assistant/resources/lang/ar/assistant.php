@@ -76,6 +76,19 @@ return [
         'total'           => 'الإجمالي: :amount',
     ],
 
+    'rankings' => [
+        'customers'   => 'أفضل العملاء',
+        'products'    => 'أفضل المنتجات',
+        'suppliers'   => 'أهم الموردين',
+        'product'     => 'المنتج',
+        'sales'       => 'المبيعات',
+        'quantity'    => 'الكمية',
+        'orders'      => 'الطلبات',
+        'sales-value' => 'قيمة المبيعات',
+        'spent'       => 'المصروف',
+        'no-name'     => 'بدون اسم',
+    ],
+
     'blocks' => [
         'open'      => 'فتح',
         'open-list' => 'فتح القائمة',

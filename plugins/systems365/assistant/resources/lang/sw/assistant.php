@@ -76,6 +76,19 @@ return [
         'total'           => 'Jumla: :amount',
     ],
 
+    'rankings' => [
+        'customers'   => 'Wateja bora',
+        'products'    => 'Bidhaa bora',
+        'suppliers'   => 'Wasambazaji wakuu',
+        'product'     => 'Bidhaa',
+        'sales'       => 'Mauzo',
+        'quantity'    => 'Kiasi',
+        'orders'      => 'Oda',
+        'sales-value' => 'Thamani ya mauzo',
+        'spent'       => 'Kilichotumika',
+        'no-name'     => 'Hakuna jina',
+    ],
+
     'blocks' => [
         'open'      => 'Fungua',
         'open-list' => 'Fungua orodha',

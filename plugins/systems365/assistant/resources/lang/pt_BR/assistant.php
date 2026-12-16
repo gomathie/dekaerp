@@ -76,6 +76,19 @@ return [
         'total'           => 'Total: :amount',
     ],
 
+    'rankings' => [
+        'customers'   => 'Melhores clientes',
+        'products'    => 'Produtos mais vendidos',
+        'suppliers'   => 'Principais fornecedores',
+        'product'     => 'Produto',
+        'sales'       => 'Vendas',
+        'quantity'    => 'Quantidade',
+        'orders'      => 'Pedidos',
+        'sales-value' => 'Valor de vendas',
+        'spent'       => 'Gasto',
+        'no-name'     => 'Sem nome',
+    ],
+
     'blocks' => [
         'open'      => 'Abrir',
         'open-list' => 'Abrir a lista',

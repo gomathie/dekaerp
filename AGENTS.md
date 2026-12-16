@@ -2080,6 +2080,18 @@ log named):
   - Role templates get `page_assistant_ask_deka` through
     `RoleTemplateProvisioner::EXTRA_PERMISSIONS`; existing roles get it once,
     on the plugin's first install, never on every sync.
+  - *Widened 2026-12-16 (owner: "top 10 by customer, product or
+    supplier"):* top 10 answers come only from the dashboard tables'
+    `rankedOver()` (sales `TopCustomersTable`, `TopProductsTable`,
+    purchases `TopVendorsWidget`), listed in `Assistant\Support\Rankings`
+    with the screen's own visibility (dashboard page and widget), re-checked
+    in `TopTen::handle()`. Names go to the table block only; the model gets
+    ranks and amounts. Do not let the model pass dates, a query or a
+    column, and do not compute a ranking in Rankings. Tests: assistant
+    `ToolsTest` "shows the top customers to the person and sends the model
+    only ranks and amounts, never a name", sales
+    `SalesDashboardAgreementTest` and purchases
+    `PurchaseDashboardAgreementTest` "ranks the same ...".
   - Tests: assistant `AccessTest`, `AskingTest`, `ToolsTest`.
 
 • Zoho Books sync, 2026-12-07 (plan `docs/planned/04-zoho-books-sync-plan.md`,
@@ -2095,6 +2107,17 @@ log named):
   manages the connection (`BooksSync::mayManage()`), and only they see
   Zoho's refusal reason on a record. Mark a row only at the version it was
   read (`version`), never by time. Test: sales `BooksSync/BooksSyncTest`.
+  *Superseded in part 2026-12-16 (owner: "I should be able to decide to
+  pull items from zoho books and choose to not send deka over to zoho
+  books"; plan 04 §7b, ZS-D15..D19, not built):* each company gets two
+  switches, send and pull, and picks per record type (items, contacts,
+  invoices, bills, payments) whether Zoho or DEKA is where it is entered.
+  DEKA sends only what it masters and pulls only what Zoho masters, so a
+  document is never counted twice; a pulled record is never sent back. A
+  pulled document changed in Zoho is reset, updated and re-posted with a
+  "changed in Zoho" trail, never in a locked month. The one-time import
+  and its cut-off stay for the first load; the pull reads only what Zoho
+  created or changed after it.
 
 • Modern document numbers, 2026-12-07 (owner: "INV-260411 where the 26 is
   the year", every company at the next release; `docs/change-log.md`):

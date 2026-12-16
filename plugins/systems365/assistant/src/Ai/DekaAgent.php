@@ -16,6 +16,7 @@ use Systems365\Assistant\Ai\Tools\PurchasesToReceive;
 use Systems365\Assistant\Ai\Tools\ReadArticle;
 use Systems365\Assistant\Ai\Tools\SearchGuide;
 use Systems365\Assistant\Ai\Tools\ShowSteps;
+use Systems365\Assistant\Ai\Tools\TopTen;
 use Systems365\Assistant\Ai\Tools\WhatsNew;
 use Systems365\Support\Services\ApiReference;
 
@@ -51,7 +52,7 @@ class DekaAgent implements Agent, Conversational, HasTools
             : 'The page the person is on is not known.';
 
         $data = $this->context->dataTools && ! $this->guideToolsOnly
-            ? 'You may use the figure tools for questions about this company\'s own invoices, deliveries and purchase orders, and draw_chart for a trend over time. Report the figures exactly as the tool gives them, with the date. Tables and charts the tools show already list the details: do not repeat them, and never name a customer or supplier yourself.'
+            ? 'You may use the figure tools for questions about this company\'s own invoices, deliveries and purchase orders, draw_chart for a trend over time, and TopTen for the best customers, products or suppliers of a period. Report the figures exactly as the tool gives them, with the date. Tables and charts the tools show already list the details: do not repeat them, and never name a customer or supplier yourself.'
             : 'You cannot see this company\'s own figures. If asked for them, say that an administrator can allow it on the Deka AI settings page.';
 
         return <<<TEXT
@@ -112,7 +113,7 @@ TEXT;
         // Phase A3 (AQ4): only after the company agreed to send its figures,
         // and each tool only for someone who may see those figures.
         if ($this->context->dataTools) {
-            foreach ([OverdueInvoices::class, LateTransfers::class, PurchasesToReceive::class, DrawChart::class] as $tool) {
+            foreach ([OverdueInvoices::class, LateTransfers::class, PurchasesToReceive::class, DrawChart::class, TopTen::class] as $tool) {
                 if ($tool::available()) {
                     $tools[] = new $tool($this->context);
                 }
