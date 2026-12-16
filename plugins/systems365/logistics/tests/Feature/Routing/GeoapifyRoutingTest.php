@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Systems365\Fleet\Models\Driver;
 use Systems365\Fleet\Models\Vehicle;
@@ -17,6 +18,7 @@ use Systems365\Logistics\Exceptions\RoutingRefused;
 use Systems365\Logistics\Filament\Clusters\Configurations\Pages\ManageCompanySettings;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\Pages\ViewTrip;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\RelationManagers\StopsRelationManager;
+use Systems365\Logistics\Filament\IntegrationContributions;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Logistics\Models\Stop;
 use Systems365\Logistics\Models\Trip;
@@ -25,6 +27,8 @@ use Systems365\Logistics\Routing\RoutingSettings;
 use Systems365\Logistics\Services\DispatchService;
 use Systems365\Logistics\Services\RoutePlanner;
 use Systems365\Logistics\Services\ShipmentWorkflow;
+use Systems365\Security\Models\User;
+use Systems365\Support\Filament\Clusters\Settings\Pages\Integrations;
 
 require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 
@@ -289,4 +293,57 @@ it('credits Geoapify and OpenStreetMap on the Stops tab only while Geoapify plan
         ->assertSeeHtml('href="https://www.geoapify.com/"')
         ->assertSeeHtml('href="https://www.openstreetmap.org/copyright"')
         ->assertSee('Powered by');
+});
+
+it('saves DEKA\'s Geoapify key on Integrations only after a test call passes, and prefers it over the environment', function () {
+    config(['logistics.routing.geoapify_key' => 'environmentkey0123456789']);
+    test()->actingAs(User::query()->where('email', 'admin@example.com')->firstOrFail());
+
+    Http::preventStrayRequests();
+    Http::fake(['api.geoapify.com/v1/routing*' => Http::response(geoapifyLegs(1))]);
+
+    expect(RoutingSettings::platformGeoapifySource())->toBe('environment');
+
+    IntegrationContributions::saveKey('savedkey0123456789abcdef');
+
+    Http::assertSentCount(1);
+
+    $raw = (string) DB::table('support_platform_integrations')->where('name', 'geoapify')->value('secrets');
+
+    expect($raw)->not->toContain('savedkey0123456789abcdef')
+        ->and(RoutingSettings::platformGeoapifySource())->toBe('saved')
+        ->and(RoutingSettings::platformGeoapifyKey())->toBe('savedkey0123456789abcdef');
+
+    CompanySetting::forCompany($this->company->id)->forceFill([
+        'routing_provider' => RoutingSource::GEOAPIFY,
+        'routing_options'  => ['api_key' => null, 'mode' => 'drive'],
+    ])->save();
+
+    expect(RoutingSettings::geoapifyKey($this->company->id))->toBe('savedkey0123456789abcdef');
+
+    $this->get(Integrations::getUrl())
+        ->assertOk()
+        ->assertSee(__('logistics::routing.integration.title'))
+        ->assertDontSee('savedkey0123456789abcdef');
+});
+
+it('saves no DEKA Geoapify key when the test call fails, and refuses anyone but a Super Admin', function () {
+    test()->actingAs(User::query()->where('email', 'admin@example.com')->firstOrFail());
+
+    Http::preventStrayRequests();
+    Http::fake(['api.geoapify.com/*' => Http::response(['message' => 'Invalid apiKey'], 401)]);
+
+    expect(fn () => IntegrationContributions::saveKey('badkey0123456789abcdef'))
+        ->toThrow(ValidationException::class);
+
+    expect(DB::table('support_platform_integrations')->where('name', 'geoapify')->exists())->toBeFalse();
+
+    FilamentHelper::actingAsCompanyUser($this->company, ['update_logistics_trip']);
+
+    Http::fake();
+
+    expect(fn () => IntegrationContributions::saveKey('savedkey0123456789abcdef'))
+        ->toThrow(ValidationException::class, __('support::filament/clusters/integrations.errors.not-allowed'));
+
+    Http::assertNothingSent();
 });

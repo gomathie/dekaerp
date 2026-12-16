@@ -111,4 +111,24 @@ return [
         'geoapify-test-failed'    => 'تعذّر التحقق من المفتاح لدى Geoapify، لذلك لم يُحفظ شيء. :reason',
         'geoapify-key-refused'    => 'رفض Geoapify مفتاح API. تحقق من المفتاح ومن خطة Geoapify.',
     ],
+
+    'integration' => [
+        'title'              => 'Geoapify (تخطيط المسارات)',
+        'description'        => 'مفتاح Geoapify الخاص بـ DEKA، تستخدمه كل شركة تخطط المسارات عبر Geoapify وليس لديها مفتاح خاص.',
+        'status'             => 'المفتاح',
+        'status-saved'       => 'محفوظ هنا',
+        'status-environment' => 'من بيئة الخادم',
+        'status-none'        => 'غير محدد',
+        'tested-at'          => 'آخر تحقق',
+        'key'                => 'مفتاح Geoapify API',
+        'key-help'           => 'يُتحقق من المفتاح باستدعاء واحد إلى Geoapify قبل حفظه. يُحفظ مشفرًا ولا يُعرض مرة أخرى.',
+        'saved'              => 'تم التحقق من مفتاح Geoapify وحفظه',
+        'removed'            => 'تمت إزالة مفتاح Geoapify',
+
+        'actions' => [
+            'set'                => 'تعيين المفتاح',
+            'remove'             => 'إزالة المفتاح',
+            'remove-description' => 'الشركات التي ليس لديها مفتاح خاص ستستخدم مفتاح بيئة الخادم، أو التخطيط اليدوي إن لم يوجد.',
+        ],
+    ],
 ];

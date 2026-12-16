@@ -1,5 +1,26 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, Geoapify on Settings › Integrations
+
+**Why:** owner, 2026-12-16 ("Geoapify should be able to be added in
+superadmin side in integrations"; after the cost was shown: "keep it").
+**How:** Logistics adds a section through `IntegrationSchemaRegistry`
+(`Logistics\Filament\IntegrationContributions`): status (saved, from the
+environment, or none), last checked, Set key, Remove key. `saveKey()` is the
+one path: Super Admin, key format, one test Routing call, then
+`PlatformIntegrations::save('geoapify', ...)`. `RoutingSettings::geoapifyKey()`
+reads the company's own key, then `platformGeoapifyKey()` (saved key, else
+LOGISTICS_GEOAPIFY_KEY); the company settings hint and the company save use
+the same. **Benefit:** DEKA's key is set and replaced without a deploy and
+never sits in Laravel Cloud's environment screen. **Trade-off / risk:** as
+for Integrations (readable with APP_KEY and the database). The environment
+key keeps working, so nothing changes until a key is saved.
+**Verification:** logistics `GeoapifyRoutingTest` "saves DEKA's Geoapify key
+on Integrations only after a test call passes ..." and "saves no DEKA
+Geoapify key when the test call fails ..." (results in the release entry).
+**Rollback:** remove the class and its registration; keys fall back to the
+environment.
+
 ## 2026-12-16, Settings › Integrations for DEKA-wide service keys
 
 **Why:** owner, 2026-12-16: "Geoapify should be able to be added in

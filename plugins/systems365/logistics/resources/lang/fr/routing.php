@@ -111,4 +111,24 @@ return [
         'geoapify-test-failed'    => 'La clé n\'a pas pu être vérifiée auprès de Geoapify : rien n\'a été enregistré. :reason',
         'geoapify-key-refused'    => 'Geoapify a refusé la clé API. Vérifiez la clé et votre abonnement Geoapify.',
     ],
+
+    'integration' => [
+        'title'              => 'Geoapify (planification d\'itinéraires)',
+        'description'        => 'La clé Geoapify de DEKA, utilisée par toutes les entreprises qui planifient avec Geoapify sans clé propre.',
+        'status'             => 'Clé',
+        'status-saved'       => 'Enregistrée ici',
+        'status-environment' => 'Depuis l\'environnement du serveur',
+        'status-none'        => 'Non définie',
+        'tested-at'          => 'Dernière vérification',
+        'key'                => 'Clé API Geoapify',
+        'key-help'           => 'La clé est vérifiée par un appel à Geoapify avant l\'enregistrement. Elle est chiffrée et ne s\'affiche plus jamais.',
+        'saved'              => 'Clé Geoapify vérifiée et enregistrée',
+        'removed'            => 'Clé Geoapify supprimée',
+
+        'actions' => [
+            'set'                => 'Définir la clé',
+            'remove'             => 'Supprimer la clé',
+            'remove-description' => 'Les entreprises sans clé propre utiliseront la clé de l\'environnement du serveur, ou la planification manuelle s\'il n\'y en a pas.',
+        ],
+    ],
 ];

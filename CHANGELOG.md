@@ -21,7 +21,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 - Deka AI answers "who are my top customers this year?", "best selling products last month" or "top suppliers": it shows the top 10 with their totals, for this month, last month, this quarter, this year, last year or the last 12 months. Names are shown to you only; they are never sent to the AI service. Needs the company's permission to share figures, and the Sales or Purchases dashboard.
 - Help has a new Fleet section: how to book, pick up and return a company vehicle, and the booking settings for fleet managers. Deka AI uses it to answer booking questions.
-- Logistics: plan routes with Geoapify, a hosted map service, using only an API key (no map server of your own needed). Choose it under Logistics › Settings › Route planning, paste the key and the vehicle type; the key is checked before it is saved and is never shown again. Plan distances and Suggest stop order then work as with a routing server.
+- Logistics: plan routes with Geoapify, a hosted map service, using only an API key (no map server of your own needed). Choose it under Logistics › Settings › Route planning, paste the key and the vehicle type; the key is checked before it is saved and is never shown again. Plan distances and Suggest stop order then work as with a routing server. A Super Admin can set DEKA's own Geoapify key on Settings → Integrations for companies without a key of their own.
 
 # CHANGELOG — v1.22.4 — 2026-12-16
 

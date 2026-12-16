@@ -111,4 +111,24 @@ return [
         'geoapify-test-failed'    => 'Ufunguo haukuweza kukaguliwa na Geoapify, kwa hiyo hakuna kilichohifadhiwa. :reason',
         'geoapify-key-refused'    => 'Geoapify imekataa ufunguo wa API. Kagua ufunguo na mpango wako wa Geoapify.',
     ],
+
+    'integration' => [
+        'title'              => 'Geoapify (kupanga njia)',
+        'description'        => 'Ufunguo wa Geoapify wa DEKA, unaotumiwa na kila kampuni inayopanga njia kwa Geoapify bila ufunguo wake.',
+        'status'             => 'Ufunguo',
+        'status-saved'       => 'Umehifadhiwa hapa',
+        'status-environment' => 'Kutoka mazingira ya seva',
+        'status-none'        => 'Haujawekwa',
+        'tested-at'          => 'Ilikaguliwa mwisho',
+        'key'                => 'Ufunguo wa API wa Geoapify',
+        'key-help'           => 'Ufunguo hukaguliwa kwa ombi moja kwa Geoapify kabla ya kuhifadhiwa. Huhifadhiwa kwa usimbaji fiche na hauonyeshwi tena.',
+        'saved'              => 'Ufunguo wa Geoapify umekaguliwa na kuhifadhiwa',
+        'removed'            => 'Ufunguo wa Geoapify umeondolewa',
+
+        'actions' => [
+            'set'                => 'Weka ufunguo',
+            'remove'             => 'Ondoa ufunguo',
+            'remove-description' => 'Kampuni zisizo na ufunguo wake zitatumia ufunguo wa mazingira ya seva, au kupanga kwa mkono ikiwa haupo.',
+        ],
+    ],
 ];

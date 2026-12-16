@@ -111,4 +111,24 @@ return [
         'geoapify-test-failed'    => 'Não foi possível verificar a chave com o Geoapify, então nada foi salvo. :reason',
         'geoapify-key-refused'    => 'O Geoapify recusou a chave de API. Verifique a chave e seu plano Geoapify.',
     ],
+
+    'integration' => [
+        'title'              => 'Geoapify (planejamento de rotas)',
+        'description'        => 'A chave Geoapify da DEKA, usada por todas as empresas que planejam rotas com Geoapify sem chave própria.',
+        'status'             => 'Chave',
+        'status-saved'       => 'Salva aqui',
+        'status-environment' => 'Do ambiente do servidor',
+        'status-none'        => 'Não definida',
+        'tested-at'          => 'Última verificação',
+        'key'                => 'Chave de API Geoapify',
+        'key-help'           => 'A chave é verificada com uma chamada à Geoapify antes de ser salva. Ela é guardada criptografada e nunca mais é exibida.',
+        'saved'              => 'Chave Geoapify verificada e salva',
+        'removed'            => 'Chave Geoapify removida',
+
+        'actions' => [
+            'set'                => 'Definir chave',
+            'remove'             => 'Remover chave',
+            'remove-description' => 'Empresas sem chave própria usarão a chave do ambiente do servidor, ou o planejamento manual se não houver nenhuma.',
+        ],
+    ],
 ];

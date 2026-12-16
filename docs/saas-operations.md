@@ -52,6 +52,16 @@ your id. Never a Super Admin, Multi-Company Admin or yourself as the target.
 - Test accounts turn read-only when `test_ends_at` passes; add days or switch to
   commercial from the company.
 
+## Integrations
+
+- **Settings → Integrations** (Super Admin only) holds the keys DEKA uses
+  for every company. Geoapify (route planning): **Set key** checks the key
+  with one call to Geoapify and saves it only if that passes; it is stored
+  encrypted and never shown again. A company's own key (Logistics settings)
+  wins; without either, the server's `LOGISTICS_GEOAPIFY_KEY` is used.
+- A company's own email server and SMS provider are set on the company
+  page (**Email and SMS**), also Super Admin only.
+
 ## Checks to run
 
 | Command | When | What it tells you |

@@ -19,6 +19,7 @@ use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\Logistics\Console\Commands\PostDueContracts;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Events\ShipmentDelivered;
+use Systems365\Logistics\Filament\IntegrationContributions;
 use Systems365\Logistics\Filament\Pages\Dashboard as LogisticsDashboard;
 use Systems365\Logistics\Filament\PartnerContributions;
 use Systems365\Logistics\Listeners\BookVehicleCostAsExpense;
@@ -218,6 +219,7 @@ class LogisticsServiceProvider extends PackageServiceProvider
         $this->registerStopLinkRateLimiter();
         $this->registerTrackingRateLimiter();
         PartnerContributions::register();
+        IntegrationContributions::register();
     }
 
     /**

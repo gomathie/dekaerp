@@ -268,7 +268,7 @@ class ManageCompanySettings extends Page
                             ->helperText(fn (): string => __('logistics::routing.settings.geoapify-key-help'))
                             ->placeholder(fn (): ?string => $this->hasOwnGeoapifyKey()
                                 ? __('logistics::routing.settings.geoapify-key-saved')
-                                : (filled(config('logistics.routing.geoapify_key')) ? __('logistics::routing.settings.geoapify-platform-key') : null))
+                                : (RoutingSettings::platformGeoapifyKey() !== null ? __('logistics::routing.settings.geoapify-platform-key') : null))
                             ->password()
                             ->revealable()
                             ->autocomplete('new-password')
@@ -420,7 +420,7 @@ class ManageCompanySettings extends Page
         }
 
         $ownKey = $typed !== '' ? $typed : $storedKey;
-        $keyToUse = $ownKey ?? (string) config('logistics.routing.geoapify_key', '');
+        $keyToUse = $ownKey ?? (string) RoutingSettings::platformGeoapifyKey();
 
         if ($keyToUse === '') {
             throw ValidationException::withMessages([

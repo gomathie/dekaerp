@@ -8,6 +8,7 @@ use Systems365\Logistics\Enums\RoutingSource;
 use Systems365\Logistics\Exceptions\RoutingRefused;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Support\Services\CompanyMailer;
+use Systems365\Support\Services\PlatformIntegrations;
 
 /**
  * Which routing provider a company uses, and the one rule for a map server
@@ -27,6 +28,11 @@ class RoutingSettings
      * traffic (D18). Refused outside local and testing environments.
      */
     public const DEMO_HOSTS = ['router.project-osrm.org'];
+
+    /**
+     * DEKA's own Geoapify key on Settings › Integrations (owner, 2026-12-16).
+     */
+    public const GEOAPIFY_INTEGRATION = 'geoapify';
 
     public static function sourceFor(int $companyId): RoutingSource
     {
@@ -59,9 +65,34 @@ class RoutingSettings
     {
         $own = static::decryptKey(CompanySetting::forCompany($companyId)->routing_options['api_key'] ?? null);
 
-        $key = $own ?? (string) config('logistics.routing.geoapify_key', '');
+        return $own ?? static::platformGeoapifyKey();
+    }
+
+    /**
+     * DEKA's own key: the one a Super Admin saved on Settings › Integrations,
+     * else LOGISTICS_GEOAPIFY_KEY. The saved key wins so it can be replaced
+     * without a deploy; the environment stays as a fallback until it is
+     * moved over.
+     */
+    public static function platformGeoapifyKey(): ?string
+    {
+        $key = PlatformIntegrations::secret(static::GEOAPIFY_INTEGRATION, 'api_key')
+            ?? (string) config('logistics.routing.geoapify_key', '');
 
         return $key === '' ? null : $key;
+    }
+
+    /**
+     * Where DEKA's key comes from, for the Integrations page: saved,
+     * environment, or null for none.
+     */
+    public static function platformGeoapifySource(): ?string
+    {
+        if (PlatformIntegrations::secret(static::GEOAPIFY_INTEGRATION, 'api_key') !== null) {
+            return 'saved';
+        }
+
+        return filled(config('logistics.routing.geoapify_key')) ? 'environment' : null;
     }
 
     public static function geoapifyMode(int $companyId): string

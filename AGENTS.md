@@ -1966,8 +1966,12 @@ log named):
   `Logistics\Routing\GeoapifyRoutingProvider`), fixed host
   `https://api.geoapify.com`, redirects off. Its key lives only in
   `routing_options.api_key`, encrypted with `Crypt::encryptString()`, read
-  only through `RoutingSettings::geoapifyKey()` (own key, else
-  `logistics.routing.geoapify_key` from LOGISTICS_GEOAPIFY_KEY); never sent
+  only through `RoutingSettings::geoapifyKey()` (own key, else DEKA's key
+  from `RoutingSettings::platformGeoapifyKey()`: the one saved on Settings ›
+  Integrations, else `logistics.routing.geoapify_key` from
+  LOGISTICS_GEOAPIFY_KEY; the saved key wins, owner 2026-12-16; DEKA's key
+  is saved only through `IntegrationContributions::saveKey()`, Super Admin,
+  after a passing test call); never sent
   to the browser (the form field starts empty, empty keeps the saved key),
   and saved only after one test Routing call passes. The key travels in the
   query string, so every failure becomes a translated `RoutingRefused`

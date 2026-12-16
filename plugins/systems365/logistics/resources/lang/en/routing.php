@@ -111,4 +111,24 @@ return [
         'geoapify-test-failed'    => 'The key could not be checked with Geoapify, so nothing was saved. :reason',
         'geoapify-key-refused'    => 'Geoapify refused the API key. Check the key and your Geoapify plan.',
     ],
+
+    'integration' => [
+        'title'              => 'Geoapify (route planning)',
+        'description'        => 'DEKA\'s own Geoapify key, used by every company that plans routes with Geoapify and has no key of its own.',
+        'status'             => 'Key',
+        'status-saved'       => 'Saved here',
+        'status-environment' => 'From the server environment',
+        'status-none'        => 'Not set',
+        'tested-at'          => 'Last checked',
+        'key'                => 'Geoapify API key',
+        'key-help'           => 'The key is checked with one call to Geoapify before it is saved. It is stored encrypted and never shown again.',
+        'saved'              => 'Geoapify key checked and saved',
+        'removed'            => 'Geoapify key removed',
+
+        'actions' => [
+            'set'                => 'Set key',
+            'remove'             => 'Remove key',
+            'remove-description' => 'Companies without their own key fall back to the server environment key, or to hand planning if there is none.',
+        ],
+    ],
 ];
