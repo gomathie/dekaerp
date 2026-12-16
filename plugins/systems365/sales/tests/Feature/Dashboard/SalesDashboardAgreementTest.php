@@ -168,7 +168,6 @@ it('hides the month figures above the sales orders list when money figures are o
     expect((new ListOrders)->getHeaderWidgets())->toBe([]);
 });
 
-
 /**
  * Deka AI's top 10 answers (owner, 2026-12-14) read the dashboard tables'
  * own ranking through rankedOver(); this pins that it is the same ranking,

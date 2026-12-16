@@ -562,3 +562,15 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U144 | New invoice opens with an empty invoice date | Start it on today | S | Open (check against the date rule first) |
 | U145 | Invitation email is always in English ("Dec 18, 2026"), even for a French-speaking invitee (owner's phone, 2026-12-14) | Send it in the inviting company's or inviter's language and format the date for that locale | M | Fixed 2026-12-14 (v1.21.17) |
 | U146 | Invitation email: the long signed fallback link wraps over five lines on a phone and dominates the footer | Shorten the visible text ("Open the invitation page") and keep the full link only as the target, or a short invitation code | S | Fixed 2026-12-14 (v1.21.17) |
+
+## Demo readiness check (production, company #10, 2026-12-16, v1.22.4)
+
+Read-only crawl of 160 pages, five Deka AI questions, and one booking
+(request, approve, pick-up, return) on a test vehicle, deleted afterwards.
+
+| # | What | Better | Size | State |
+|---|---|---|---|---|
+| U147 | Vehicle bookings list prints times with seconds ("14:52:00") | Show "16 Dec 2026, 14:52", as the notifications already do | S | Open |
+| U148 | At 1440 px the bookings list pushes Status off the right edge; the purpose text runs into it | Wrap the purpose under the badge or drop it below md, so Status stays visible | S | Open |
+| U149 | A reviewer who books for themselves lands on "To review", which never shows their own request, and the list looks empty | Open on "My bookings" right after creating a booking, or count the person's own pending request on the tab | S | Open |
+| U150 | Deka AI cannot explain how to book and pick up a vehicle: the guide has no Fleet bookings article | Write the guide article (book, approve, pick up, return, damage) | S | Open |

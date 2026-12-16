@@ -141,7 +141,6 @@ it('hides the month figures above the purchase order list when money figures are
     expect((new ListPurchaseOrders)->getHeaderWidgets())->toBe([]);
 });
 
-
 /**
  * Deka AI's top 10 answers (owner, 2026-12-14) read the top vendors table's
  * own ranking through rankedOver(): spend only, so the draft quote and the
