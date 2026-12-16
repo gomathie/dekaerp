@@ -1031,7 +1031,7 @@ without approval.
 | --- | --- | --- |
 | D16 | Customer notification channels | **Answered (user, 2026-11-11), applies app-wide, not only Logistics.** See "D16: per-company email and SMS" below |
 | D17 | An expired vehicle or driver document at dispatch: warn or block? | **Answered (user, 2026-11-11): warn and allow.** Per-company setting `document_check`, default `warn`, switchable to `block`, as `capacity_check` does |
-| D18 | Routing provider for distance and ETA | **Answered (user, 2026-11-11): distance typed by hand, plus a free map service (OSRM), plus the GPS tracking platform.** `RoutingProvider` has three sources. (1) Manual entry is always available. (2) OSRM gives planned distance, ETA and stop order. The public OSRM demo server forbids production use, so it needs a self-hosted or hosted instance, with its URL as a setting. (3) Telematics (PILOT) gives the **actual** distance driven, from odometer or GPS track, for completed trips. Planned and actual distance are stored separately, so fuel and cost per km use actual figures when present. Vendor-agnostic: a provider enum plus an options bag |
+| D18 | Routing provider for distance and ETA | **Answered (user, 2026-11-11): distance typed by hand, plus a free map service (OSRM), plus the GPS tracking platform.** `RoutingProvider` has three sources. (1) Manual entry is always available. (2) OSRM gives planned distance, ETA and stop order. The public OSRM demo server forbids production use, so it needs a self-hosted or hosted instance, with its URL as a setting. (3) Telematics (PILOT) gives the **actual** distance driven, from odometer or GPS track, for completed trips. Planned and actual distance are stored separately, so fuel and cost per km use actual figures when present. Vendor-agnostic: a provider enum plus an options bag. *Option documented 2026-12-16 (owner): Geoapify as a hosted provider, see "Geoapify routing option" at the end of this plan; not built.* |
 | D19 | Rate card scope | **Answered (user, 2026-11-11): standard prices.** Service type × zone × band (weight, volume or flat), per company, with validity dates. No customer-specific cards in the first version |
 | D20 | Import sources | **Answered (user, 2026-11-11): all three.** ERPNext export files, a DEKA template, and Odoo export files. One import service per record type. Each source is a column mapping onto the same definition |
 
@@ -4173,4 +4173,91 @@ Verification:
 - Tests: fleet `FuelConsumptionTest` (2), `FleetFileImportTest` (3 new),
   logistics `Reports/VehicleCostsTest` (1 new). 21 passed (87 assertions),
   database `aureuserp_testing_fueldocs`.
+
+### Geoapify routing option - documented 2026-12-16 - not built
+
+Owner, 2026-12-16: "document this for use https://apidocs.geoapify.com/".
+Today a company can plan routes only with an OSRM server address (WP-18).
+Geoapify is a hosted service on OpenStreetMap data that needs only an API
+key, so a company without its own OSRM server could plan routes. Read from
+Geoapify's Routing, Route Matrix and Route Planner docs and its pricing page
+on 2026-12-16; re-check them before building, prices change.
+
+**How it fits `RoutingProvider` (no change to RoutePlanner):**
+
+| DEKA method | Geoapify API | Call | Read back |
+|---|---|---|---|
+| `legs()` (Plan route) | Routing | `GET https://api.geoapify.com/v1/routing?waypoints=lat,lon\|lat,lon\|...&mode=...&format=json&apiKey=...` (points as `lat,lon`, pipe-separated) | `results[0].legs[i].distance` (metres) and `.time` (seconds), one leg per pair of stops |
+| `durations()` (Optimise route) | Route Matrix | `POST https://api.geoapify.com/v1/routematrix?apiKey=...`, JSON `{"mode": ..., "sources": [{"location": [lon, lat]}], "targets": [...]}` (note **lon, lat** here, the reverse of Routing) | `sources_to_targets[i][j].time` (seconds); `null` when no road route, which DEKA already treats as unknown |
+
+Up to 1,000 source x target pairs per matrix call (about 31 stops each way),
+more than the 100-point cap DEKA already applies for OSRM. Errors come back as
+`statusCode`, `error`, `message`.
+
+**Vehicle mode.** Geoapify takes no weight or size, only a mode:
+`drive`, `light_truck` (3.5 t, 3.2 m), `medium_truck` (7.5 t, 4.1 m), `truck`
+(22 t, 4.1 m), `heavy_truck` (40 t, 4.1 m), `long_truck` (22 t, 34 m long),
+`truck_dangerous_goods`. Proposal: a per-company default mode in the options,
+and later a mode per vehicle type.
+
+**What it costs (credits per day, plan by plan):**
+
+| Plan | Credits per day | Price (USD per month) | Requests per second |
+|---|---|---|---|
+| Free | 3,000 | 0 (commercial use allowed, attribution required) | 5 |
+| API 10 | 10,000 | 59 | 12 |
+| API 25 | 25,000 | 109 | 15 |
+| API 50 | 50,000 | 179 | 20 |
+| API 100 | 100,000 | 299 | 25 |
+| API 250 | 250,000 | 609 | 30 |
+
+Credits per DEKA action:
+- **Plan route** = 1 Routing call = 1 credit.
+- **Optimise route** = 1 matrix call of n x min(n, 10) credits for n stops,
+  plus 1 for the Plan route that follows. 5 stops: 26 credits; 8 stops: 65;
+  20 stops: 201.
+- Example: 50 trips a day planned once each = 50 credits (free plan). The
+  same 50 trips optimised at 8 stops each = about 3,250 credits, just over
+  the free plan; the API 10 plan covers it.
+- Cheaper optimisation to test before building: the Routing API has
+  `optimize_stops=true`, which would order the stops in the same 1-credit
+  call, but its credit cost is not stated on the pages read. If it costs 1
+  credit, `durations()` is not needed for Geoapify at all.
+- The Route Planner API (multi-vehicle optimisation with time windows and
+  capacities, n x min(n, 10) credits) is out of scope: DEKA plans one trip
+  at a time (D18).
+
+**Rules for building it (same guards as OSRM, WP-18):**
+- A new case on `RoutingSource` (`geoapify`), chosen in
+  `logistics_company_settings.routing_provider`; the key in
+  `routing_options`, **encrypted**, never shown again after saving, like
+  the GPS passwords (`fleet_company_settings.telematics_options`). Today
+  `routing_options` holds only a URL and is not encrypted, so the cast must
+  change in the same migration. An optional platform key
+  (`LOGISTICS_GEOAPIFY_KEY` in config, never in code) for companies DEKA pays
+  for.
+- The host is fixed (`https://api.geoapify.com`), so there is no address
+  setting and no SSRF check to repeat; redirects stay off, the 5 s / 15 s
+  timeouts stay.
+- The key travels in the URL query, so it must never reach a log line,
+  Sentry or an error message: catch every HTTP and connection error and
+  rethrow `RoutingUnavailable` with a translated reason only (the
+  `TelematicsException` rule). Test that a failed call's message contains
+  neither the key nor the URL.
+- A connection test on save (one 2-point Routing call), as for GPS: a key
+  that fails saves nothing.
+- Free plan: Geoapify requires a visible "Powered by Geoapify" link near
+  the results. Show it on the trip's Stops tab while the provider is
+  Geoapify (a company on a paid plan may switch it off in the options).
+- **Open before building:** the terms on storing results. DEKA stores each
+  leg's distance and the ETA on the stops; the Places page allows unlimited
+  storage, but the Routing and Matrix pages say nothing. Read
+  geoapify.com/terms-and-conditions first.
+- Stops need coordinates; Geoapify's Geocoding API could fill them from the
+  address (about 1 credit each). Separate decision, not part of this option.
+
+**Effort:** one provider class (two HTTP calls), one enum case, the settings
+form fields, the encrypted cast, translations in seven languages, and tests
+with `Http::fake()` (legs, matrix with a null, refusal, key never in a
+message, connection test). About a day.
 
