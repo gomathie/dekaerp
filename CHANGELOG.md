@@ -10,6 +10,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Improvements
+
+- Help has a new Inventory article: how to set up a new warehouse or depot, choose how goods are received and delivered there, resupply it from your other warehouses and add shelves. Deka AI uses it to answer warehouse questions.
+
 # CHANGELOG — v1.23.0 — 2026-12-16
 
 ### Features

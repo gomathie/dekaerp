@@ -1,5 +1,24 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, Guide article: set up a new warehouse
+
+**Why:** the H4 evaluation's one miss, "How do I set up a new warehouse?"
+(owner: "write the warehouse setup guide article"). The reference page
+"Warehouse Management" covers the form but did not rank for the question.
+**How:** `support/resources/data/guide.json`, Inventory category, new
+article `inventory-set-up-warehouse`: Head office exists already, create
+(name, short name, address), Multi Steps Routes under Settings ›
+Inventory › Warehouses for two- and three-step receipts and deliveries,
+Resupply From, locations, what happens after. Paths and labels checked
+against the warehouse form, its settings page and the step enums.
+**Benefit:** Deka AI and Help answer the question with steps. **Risk:**
+none; text only. **Verification:** assistant `ToolsTest` "finds the
+warehouse article when someone asks how to set up a new warehouse"
+(SearchGuide ranks it in the top 3, ReadArticle returns its steps), with
+the Fleet bookings and whole-body cases: 3 passed, 15 assertions, database
+`aureuserp_testing_topten`.
+**Rollback:** remove the article and the test.
+
 ## 2026-12-16, Deka AI evaluation against the real provider (H4 passed)
 
 **Why:** plan 02 H4 gate before the pilot widens (owner: "evaluate deka ai

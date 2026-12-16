@@ -151,6 +151,23 @@ it('finds the vehicle bookings article when someone asks how to book and pick up
         ->toContain('60 minutes before the booking starts');
 });
 
+it('finds the warehouse article when someone asks how to set up a new warehouse', function (): void {
+    // H4 evaluation against a real provider, 2026-12-16: "How do I set up a
+    // new warehouse?" was the one guide question answered without an article.
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    AssistantHelper::user($company);
+
+    expect(collect(SearchGuide::rank('How do I set up a new warehouse?'))->pluck('id')->take(3)->all())
+        ->toContain('inventory-set-up-warehouse');
+
+    $answer = (string) (new ReadArticle(new ToolContext(auth()->user(), $company->id, false)))
+        ->handle(new Request(['id' => 'inventory-set-up-warehouse']));
+
+    expect($answer)->toContain('Heading: Set up a new warehouse')
+        ->toContain('Inventory → Configurations → Warehouse Management → Warehouses')
+        ->toContain('Multi Steps Routes');
+});
+
 it('offers figures only after the company agreed, and only to someone who may see them', function (): void {
     $company = AssistantHelper::enable(AssistantHelper::company());
     $clerk = AssistantHelper::user($company);
