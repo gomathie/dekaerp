@@ -140,3 +140,23 @@ it('hides the month figures above the purchase order list when money figures are
 
     expect((new ListPurchaseOrders)->getHeaderWidgets())->toBe([]);
 });
+
+
+/**
+ * Deka AI's top 10 answers (owner, 2026-12-14) read the top vendors table's
+ * own ranking through rankedOver(): spend only, so the draft quote and the
+ * cancelled order never rank a supplier.
+ */
+it('ranks the same suppliers for Deka AI as the top vendors table', function (): void {
+    $own = Company::factory()->create();
+    $other = CompanyHelper::asNobody(fn () => Company::factory()->create());
+
+    DashboardFixtureHelper::purchases($own, $other);
+
+    $user = CompanyHelper::actingAsCompanyUser($own, []);
+    $user->forceFill(['resource_permission' => 'global'])->saveQuietly();
+
+    $vendors = TopVendorsWidget::rankedOver(Carbon::parse(DashboardFixtureHelper::START), Carbon::parse(DashboardFixtureHelper::END));
+
+    expect($vendors->mapWithKeys(fn ($row): array => [$row->name => (float) $row->total_spent])->all())->toBe(['Vendor V' => 1000.0, 'Vendor W' => 500.0]);
+});

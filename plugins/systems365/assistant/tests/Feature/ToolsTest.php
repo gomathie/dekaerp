@@ -1,5 +1,7 @@
 <?php
 
+use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Illuminate\Support\Carbon;
 use Laravel\Ai\Tools\Request;
 use Systems365\Assistant\Ai\DekaAgent;
 use Systems365\Assistant\Ai\ToolContext;
@@ -12,16 +14,21 @@ use Systems365\Assistant\Ai\Tools\PurchasesToReceive;
 use Systems365\Assistant\Ai\Tools\ReadArticle;
 use Systems365\Assistant\Ai\Tools\SearchGuide;
 use Systems365\Assistant\Ai\Tools\ShowSteps;
+use Systems365\Assistant\Ai\Tools\TopTen;
 use Systems365\Assistant\Filament\Pages\ManageSettings;
 use Systems365\Assistant\Models\Message;
 use Systems365\Assistant\Support\AnswerLearning;
 use Systems365\Assistant\Support\AnswerRenderer;
 use Systems365\Assistant\Support\AssistantAccess;
+use Systems365\PluginManager\Support\PluginAccess;
+use Systems365\Sale\Filament\Widgets\TopCustomersTable;
 use Systems365\Security\Filament\Resources\CompanyResource;
 use Systems365\Support\Enums\GuideAudience;
+use Systems365\Support\Models\Company;
 use Systems365\Support\Services\GuideLibrary;
 
 require_once __DIR__.'/../Helpers/AssistantHelper.php';
+require_once __DIR__.'/../../../support/tests/Helpers/DashboardFixtureHelper.php';
 
 beforeEach(function (): void {
     AssistantHelper::install();
@@ -327,4 +334,61 @@ it('keeps the steps, without their links, in an answer learned for later', funct
 
     expect(AnswerLearning::answerText($answer))->toBe("Here is how.\n\n1. Open Invoices\n2. Press New")
         ->not->toContain('deka.test');
+});
+
+it('ranks only what the person may see, and refuses any other ranking the model names', function (): void {
+    // Top 10 answers (owner, 2026-12-14): the model picks from Rankings,
+    // built per person from the dashboards they may open.
+    $company = AssistantHelper::enable(AssistantHelper::company(), dataTools: true);
+    $clerk = AssistantHelper::user($company);
+    $this->actingAs($clerk);
+
+    $context = new ToolContext($clerk, $company->id, true);
+
+    expect(TopTen::available())->toBeFalse()
+        ->and(assistantToolNames(new DekaAgent($context)))->not->toContain(TopTen::class);
+
+    $answer = (string) (new TopTen($context))->handle(new Request(['of' => 'customers', 'period' => 'this_year']));
+
+    expect($answer)->toStartWith('That cannot be ranked for this person.')
+        ->and($context->blocks())->toBe([])
+        ->and($context->usedCompanyData())->toBeFalse();
+});
+
+it('shows the top customers to the person and sends the model only ranks and amounts, never a name', function (): void {
+    // Names to the person only (owner, 2026-12-14): the table carries them,
+    // the text returned to the model does not.
+    TestBootstrapHelper::ensurePluginInstalled('sales');
+    PluginAccess::flush();
+    Carbon::setTestNow('2026-03-31 12:00:00');
+
+    $company = AssistantHelper::enable(AssistantHelper::company(), dataTools: true);
+    $other = CompanyHelper::asNobody(fn () => Company::factory()->create());
+
+    DashboardFixtureHelper::sales($company, $other);
+
+    $widget = array_key_first(FilamentShield::getWidgets()[TopCustomersTable::class]['permissions'] ?? []);
+
+    expect($widget)->not->toBeNull();
+
+    $clerk = AssistantHelper::user($company, ['page_assistant_ask_deka', 'page_sale_sales_dashboard', $widget]);
+    $clerk->forceFill(['resource_permission' => 'global'])->saveQuietly();
+
+    $context = new ToolContext($clerk, $company->id, true);
+
+    expect(assistantToolNames(new DekaAgent($context)))->toContain(TopTen::class);
+
+    $answer = (string) (new TopTen($context))->handle(new Request(['of' => 'customers', 'period' => 'this_month']));
+    $table = $context->blocks()[0];
+
+    expect(array_column($table['rows'], 1))->toBe(['Customer X', 'Customer Y'])
+        ->and($answer)->toContain('#1:')
+        ->toContain('#2:')
+        ->not->toContain('Customer X')
+        ->not->toContain('Customer Y')
+        ->not->toContain('Other client customer')
+        ->and($context->usedCompanyData())->toBeTrue();
+
+    // The products table needs its own widget permission.
+    expect((string) (new TopTen($context))->handle(new Request(['of' => 'products'])))->toStartWith('That cannot be ranked for this person.');
 });

@@ -167,3 +167,31 @@ it('hides the month figures above the sales orders list when money figures are o
 
     expect((new ListOrders)->getHeaderWidgets())->toBe([]);
 });
+
+
+/**
+ * Deka AI's top 10 answers (owner, 2026-12-14) read the dashboard tables'
+ * own ranking through rankedOver(); this pins that it is the same ranking,
+ * ten rows long instead of five, so the assistant never keeps a rule of its
+ * own. The other company's customer never appears.
+ */
+it('ranks the same customers and products for Deka AI as the dashboard tables', function (): void {
+    $own = Company::factory()->create();
+    $other = CompanyHelper::asNobody(fn () => Company::factory()->create());
+
+    DashboardFixtureHelper::sales($own, $other);
+
+    $user = CompanyHelper::actingAsCompanyUser($own, []);
+    $user->forceFill(['resource_permission' => 'global'])->saveQuietly();
+
+    [$start, $end] = [Carbon::parse(DashboardFixtureHelper::START), Carbon::parse(DashboardFixtureHelper::END)];
+
+    $customers = TopCustomersTable::rankedOver($start, $end);
+    $products = TopProductsTable::rankedOver($start, $end);
+
+    expect($customers->mapWithKeys(fn ($row): array => [$row->name => (float) $row->revenue])->all())->toBe(['Customer X' => 1300.0, 'Customer Y' => 400.0])
+        ->and($products->mapWithKeys(fn ($row): array => [$row->name => (float) $row->revenue])->all())->toBe(['Goods' => 1300.0, 'Services' => 400.0])
+        ->and(TopCustomersTable::rankedOver($start, $end, 1)->pluck('name')->all())->toBe(['Customer X'])
+        // A period with no sales ranks nobody.
+        ->and(TopCustomersTable::rankedOver($start->copy()->subYear(), $end->copy()->subYear()))->toHaveCount(0);
+});
