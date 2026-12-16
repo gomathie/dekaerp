@@ -10,6 +10,11 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Features
+
+- Deka AI answers "who are my top customers this year?", "best selling products last month" or "top suppliers": it shows the top 10 with their totals, for this month, last month, this quarter, this year, last year or the last 12 months. Names are shown to you only; they are never sent to the AI service. Needs the company's permission to share figures, and the Sales or Purchases dashboard.
+- Help has a new Fleet section: how to book, pick up and return a company vehicle, and the booking settings for fleet managers. Deka AI uses it to answer booking questions.
+
 # CHANGELOG — v1.22.4 — 2026-12-16
 
 ### Features

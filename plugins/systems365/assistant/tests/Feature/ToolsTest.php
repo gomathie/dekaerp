@@ -134,6 +134,23 @@ it('finds the sales forecasts article when someone asks to project their sales',
         ->toContain('Sales → Reporting → Sales by product');
 });
 
+it('finds the vehicle bookings article when someone asks how to book and pick up a vehicle', function (): void {
+    // Production, 2026-12-16 (demo check, U150): "How do I book a company
+    // vehicle and pick it up?" got "the guide does not describe the steps".
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    AssistantHelper::user($company);
+
+    expect(collect(SearchGuide::rank('book a company vehicle and pick it up'))->pluck('id')->take(3)->all())
+        ->toContain('fleet-vehicle-bookings');
+
+    $answer = (string) (new ReadArticle(new ToolContext(auth()->user(), $company->id, false)))
+        ->handle(new Request(['id' => 'fleet-vehicle-bookings']));
+
+    expect($answer)->toContain('Heading: Pick up the vehicle')
+        ->toContain('Fleet → Fleet → Vehicle bookings')
+        ->toContain('60 minutes before the booking starts');
+});
+
 it('offers figures only after the company agreed, and only to someone who may see them', function (): void {
     $company = AssistantHelper::enable(AssistantHelper::company());
     $clerk = AssistantHelper::user($company);

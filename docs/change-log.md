@@ -1,5 +1,47 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, Deka AI top 10 answers and the Fleet bookings guide article (unreleased)
+
+**Why:** owner, 2026-12-14: "top 10 by customer, product or supplier",
+names to the person only and totals without names to the AI, from the
+modules' existing breakdown rules; then "build the top 10 answers after the
+release". The demo-readiness check on production (company #10) found Deka
+AI could not explain vehicle bookings, because the guide had no Fleet
+article (U150); owner: "write the fleet bookings guide article".
+
+**How:**
+- `TopCustomersTable`, `TopProductsTable` (sales) and `TopVendorsWidget`
+  (purchases) build their ranking in `rankingQuery($limit)`; the tables keep
+  five rows, and `rankedOver($start, $end, $limit = 10)` runs the same
+  query for any period with no other page filters (as `revenueOver()` does).
+- assistant `Support\Rankings` lists what may be ranked (customers,
+  products, suppliers), each only for someone who may open that dashboard
+  and that table in the company (`SalesDashboard::canAccess()` /
+  `Purchases::canAccess()` and the widget's `canView()`), and the closed
+  list of periods. Tool `Ai\Tools\TopTen` re-checks the ranking, marks the
+  answer as company data, puts the names in a table block for the person
+  and returns only ranks and amounts to the model. Offered, like the other
+  figure tools, only after the company agreed to share figures (AQ4).
+- `support/resources/data/guide.json`: new "Fleet" category (authored) with
+  "Book, Pick Up and Return a Company Vehicle", written from the screens'
+  own labels and the booking service's rules.
+
+**Benefit:** "top customers this year" gets an answer from the same figures
+as the dashboard; no customer or supplier name leaves DEKA. Booking
+questions get the real steps.
+
+**Trade-off / risk:** the ranking is sales value (orders plus invoices made
+without an order), like the dashboard tables, not invoiced revenue; the tool
+tells the model so. Products and suppliers rank only for people who may see
+those tables.
+
+**Verification actually run:** assistant `ToolsTest` 18 passed (87
+assertions); sales `Dashboard/SalesDashboardAgreementTest` 4 passed (27);
+purchases `Dashboard/PurchaseDashboardAgreementTest` 4 passed (18);
+database `aureuserp_testing_topten`. Guide article: GUIDE_RUN.
+
+**Rollback:** revert the commits; no migration.
+
 ## 2026-12-16, Fleet and Logistics plans completed (v1.22.4)
 
 **Why:** owner: "Complete both fleet and logistic plan in full", "continue

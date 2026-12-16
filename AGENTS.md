@@ -2080,6 +2080,18 @@ log named):
   - Role templates get `page_assistant_ask_deka` through
     `RoleTemplateProvisioner::EXTRA_PERMISSIONS`; existing roles get it once,
     on the plugin's first install, never on every sync.
+  - *Widened 2026-12-16 (owner: "top 10 by customer, product or
+    supplier"):* top 10 answers come only from the dashboard tables'
+    `rankedOver()` (sales `TopCustomersTable`, `TopProductsTable`,
+    purchases `TopVendorsWidget`), listed in `Assistant\Support\Rankings`
+    with the screen's own visibility (dashboard page and widget), re-checked
+    in `TopTen::handle()`. Names go to the table block only; the model gets
+    ranks and amounts. Do not let the model pass dates, a query or a
+    column, and do not compute a ranking in Rankings. Tests: assistant
+    `ToolsTest` "shows the top customers to the person and sends the model
+    only ranks and amounts, never a name", sales
+    `SalesDashboardAgreementTest` and purchases
+    `PurchaseDashboardAgreementTest` "ranks the same ...".
   - Tests: assistant `AccessTest`, `AskingTest`, `ToolsTest`.
 
 • Zoho Books sync, 2026-12-07 (plan `docs/planned/04-zoho-books-sync-plan.md`,
