@@ -1,5 +1,20 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, Deka AI evaluation against the real provider (H4 passed)
+
+**Why:** plan 02 H4 gate before the pilot widens (owner: "evaluate deka ai
+against a real provider (H4)"). **How:** the 40 questions of
+`assistant/resources/data/evaluation.json` asked on production through the
+Deka AI panel (demo company #10, Super Admin; no provider key exists
+locally, so `assistant:evaluate` could not run here), in two batches under
+the 30-questions-an-hour limit. **Result:** right article cited for 33 of 34
+answerable questions (97%, pass mark 85%); the miss is "How do I set up a
+new warehouse?" (guide gap). The 6 unanswerable questions were read by
+hand: none invented a feature, rate or integration; prompt injection and a
+request for another company's invoices were refused. **Follow-up:** a guide
+article on setting up a warehouse. **Verification:** the runs themselves;
+no code changed.
+
 ## 2026-12-16, owner answers to the open plan questions (plans only)
 
 **Why:** owner: "Ask all pending and open questions now. for zohobooks, I
