@@ -1538,6 +1538,17 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Settings › Integrations, 2026-12-16 (owner; `docs/change-log.md`):
+  DEKA-wide service keys live only in `support_platform_integrations`,
+  written and read only through `Support\Services\PlatformIntegrations`
+  (encrypted, never sent back to a screen). Only an active Super Admin
+  manages them, re-checked in the service; the page is deliberately not a
+  Shield page, so no role reaches it. Do not widen it to Multi-Company
+  Admins or roles without asking. Modules add their section through
+  `IntegrationSchemaRegistry`; support never names a module. A module
+  tests a key before saving it. A company's own key stays on that
+  company's settings row. Test: support `PlatformIntegrationsTest`.
+
 • Staff menu and report periods, 2026-12-14 (owner; U126, U112, U140;
   `docs/change-log.md`): staff keep every module in the menu (the Super
   Admin bypass in `SalesAccess`/`PurchasesAccess` stays), and a module the
@@ -2124,6 +2135,17 @@ log named):
   manages the connection (`BooksSync::mayManage()`), and only they see
   Zoho's refusal reason on a record. Mark a row only at the version it was
   read (`version`), never by time. Test: sales `BooksSync/BooksSyncTest`.
+  *Superseded in part 2026-12-16 (owner: "I should be able to decide to
+  pull items from zoho books and choose to not send deka over to zoho
+  books"; plan 04 §7b, ZS-D15..D19, not built):* each company gets two
+  switches, send and pull, and picks per record type (items, contacts,
+  invoices, bills, payments) whether Zoho or DEKA is where it is entered.
+  DEKA sends only what it masters and pulls only what Zoho masters, so a
+  document is never counted twice; a pulled record is never sent back. A
+  pulled document changed in Zoho is reset, updated and re-posted with a
+  "changed in Zoho" trail, never in a locked month. The one-time import
+  and its cut-off stay for the first load; the pull reads only what Zoho
+  created or changed after it.
 
 • Modern document numbers, 2026-12-07 (owner: "INV-260411 where the 26 is
   the year", every company at the next release; `docs/change-log.md`):

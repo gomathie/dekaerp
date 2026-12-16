@@ -1601,6 +1601,41 @@
     "source": "reference",
     "items": [
       {
+        "id": "inventory-set-up-warehouse",
+        "title": "Set Up a New Warehouse",
+        "group": "Configurations",
+        "module": "Inventory",
+        "readTime": "3 min read",
+        "summary": "Create a new warehouse or depot, choose how goods are received and delivered there, let it be resupplied from your other warehouses, and add shelves and zones.",
+        "toc": [
+          {
+            "id": "before-you-start",
+            "text": "Before you start"
+          },
+          {
+            "id": "create",
+            "text": "Set up a new warehouse"
+          },
+          {
+            "id": "steps",
+            "text": "Choose how goods come in and go out"
+          },
+          {
+            "id": "resupply",
+            "text": "Resupply from another warehouse"
+          },
+          {
+            "id": "locations",
+            "text": "Add shelves and zones"
+          },
+          {
+            "id": "after",
+            "text": "After you save"
+          }
+        ],
+        "htmlContent": "<h2 id=\"before-you-start\" class=\"doc-heading doc-heading--h2\">Before you start<a class=\"doc-anchor\" href=\"#before-you-start\" aria-label=\"Link to Before you start\">#</a></h2>\n<ul>\n<li>Every company with Inventory already has one warehouse, <strong>Head office</strong> (short name <strong>HQ</strong>), made for you. If you have only one building, rename it and add its address instead of creating a second one.</li>\n<li>You need the right to create warehouses. If you do not see <strong><span class=\"doc-path\">Inventory &rarr; Configurations &rarr; Warehouse Management &rarr; Warehouses</span></strong>, ask your administrator.</li>\n<li>A warehouse belongs to the company you are working in. Switch company first if you are setting one up for another company.</li>\n</ul>\n<h2 id=\"create\" class=\"doc-heading doc-heading--h2\">Set up a new warehouse<a class=\"doc-anchor\" href=\"#create\" aria-label=\"Link to Set up a new warehouse\">#</a></h2>\n<ol>\n<li><p>Go to <strong><span class=\"doc-path\">Inventory &rarr; Configurations &rarr; Warehouse Management &rarr; Warehouses</span></strong> and press <strong>New Warehouse</strong>.</p></li>\n<li><p>Enter the <strong>Name</strong>, for example <em>Kumasi Depot</em>.</p></li>\n<li><p>Enter a <strong>Short Name</strong> of a few letters, for example <em>KUM</em>. It starts the number of every receipt and delivery from this warehouse, so pick something staff will recognise.</p></li>\n<li><p>Choose the <strong>Address</strong>, or press <strong>New address</strong> to add one. Deliveries and printed documents use it.</p></li>\n<li><p>Press <strong>Create</strong>.</p></li>\n</ol>\n<p>Creating a second warehouse turns on <strong>Locations</strong> for your company, because stock must now say which warehouse it is in.</p>\n<h2 id=\"steps\" class=\"doc-heading doc-heading--h2\">Choose how goods come in and go out<a class=\"doc-anchor\" href=\"#steps\" aria-label=\"Link to Choose how goods come in and go out\">#</a></h2>\n<p>By default goods are received straight into stock and delivered in one step. To use more steps, first turn on <strong>Multi Steps Routes</strong> under <strong><span class=\"doc-path\">Settings &rarr; Inventory &rarr; Warehouses</span></strong>. The warehouse form then shows <strong>Incoming Shipments</strong> and <strong>Outgoing Shipments</strong>:</p>\n<ul>\n<li><strong>Incoming, One step</strong>: receive and store. Best for small stores.</li>\n<li><strong>Incoming, Two steps</strong>: receive at the door, then move to the shelf.</li>\n<li><strong>Incoming, Three steps</strong>: receive, check quality, then store.</li>\n<li><strong>Outgoing, One step</strong>: deliver.</li>\n<li><strong>Outgoing, Two steps</strong>: pick, then deliver.</li>\n<li><strong>Outgoing, Three steps</strong>: pick, pack, then deliver.</li>\n</ul>\n<p>DEKA creates the zones, operation types and routes each choice needs. You can change the choice later on the warehouse's <strong>Edit</strong> page; transfers already started keep their own steps.</p>\n<h2 id=\"resupply\" class=\"doc-heading doc-heading--h2\">Resupply from another warehouse<a class=\"doc-anchor\" href=\"#resupply\" aria-label=\"Link to Resupply from another warehouse\">#</a></h2>\n<p>Once your company has more than one warehouse, <strong>Resupply From</strong> appears on the form. Tick the warehouses that send goods to this one. DEKA then creates the routes so that a shortage here can be filled by a transfer from them.</p>\n<h2 id=\"locations\" class=\"doc-heading doc-heading--h2\">Add shelves and zones<a class=\"doc-anchor\" href=\"#locations\" aria-label=\"Link to Add shelves and zones\">#</a></h2>\n<p>To track stock by shelf or zone, go to <strong><span class=\"doc-path\">Inventory &rarr; Configurations &rarr; Warehouse Management &rarr; Locations</span></strong>, press <strong>New Location</strong>, give it a name such as <em>Shelf A</em> and choose this warehouse's stock location as its <strong>Parent Location</strong>. Leave <strong>Location Type</strong> as <strong>Internal Location</strong> for storage space.</p>\n<h2 id=\"after\" class=\"doc-heading doc-heading--h2\">After you save<a class=\"doc-anchor\" href=\"#after\" aria-label=\"Link to After you save\">#</a></h2>\n<ul>\n<li>Receipts, deliveries and internal transfers for the new warehouse appear under <strong>Inventory &rarr; Operations</strong>, each numbered with its short name.</li>\n<li>To put opening stock in, count it under <strong>Inventory &rarr; Operations &rarr; Adjustments</strong> against this warehouse's stock location.</li>\n<li>A warehouse you no longer use can be deleted; its history is kept. DEKA never creates Head office again for a company that deleted its warehouses.</li>\n</ul>"
+      },
+      {
         "id": "inventories-operations-transfers",
         "title": "Transfers",
         "group": "Operations",

@@ -1,5 +1,6 @@
 # Change Log (Agent-Assisted Work)
 
+<<<<<<< HEAD
 ## 2026-12-16, Logistics: Geoapify routing provider (unreleased)
 
 **Why:** owner, 2026-12-16: "build the geoapify provider after the top 10
@@ -44,6 +45,107 @@ database.
 **Rollback:** set each company's routing back to manual or OSRM and revert
 the files listed in plan 07's handoff "Geoapify routing provider". No
 schema change to undo.
+=======
+## 2026-12-16, Settings › Integrations for DEKA-wide service keys
+
+**Why:** owner, 2026-12-16: "Geoapify should be able to be added in
+superadmin side in integrations". Until now a key that serves every client
+company (Geoapify's, from the Geoapify provider work) could only be set as
+an environment variable, which needs a deploy to change. **How:** support
+table `support_platform_integrations` (one row per service, secrets
+encrypted with APP_KEY in a text column, `tested_at`, `updated_by_id`),
+model `PlatformIntegration` (nothing fillable, `secrets` hidden), service
+`Support\Services\PlatformIntegrations` (`mayManage()`, `secret()`,
+`save()`, `forget()`), page `Settings › Integrations` and slot
+`IntegrationSchemaRegistry` (`sections`), so each module adds its own
+section and support never names a module. Only an active Super Admin:
+checked by the page and again in the service (Gate::before skips policies;
+Livewire calls can be forged). Not a Shield page, so no role reaches it. A
+secret that no longer decrypts reads as none. The module tests a key
+before saving it. **Benefit:** platform keys are set and replaced from the
+screen, without a deploy, and are never shown back. **Trade-off / risk:**
+anyone with APP_KEY and the database can read the keys (same as the
+company mail and SMS secrets); rotate APP_KEY with care. The page shows
+"No integrations are available yet" until the Geoapify section lands with
+the Geoapify branch. **Verification:** support `PlatformIntegrationsTest`
+(page for Super Admin only, stored encrypted and hidden, unreadable key
+reads as none, service refuses others) with `MigrationRegistrationTest` and
+`PageRouteNameTest`: 8 passed, 27 assertions, database
+`aureuserp_testing_topten`. **Rollback:** remove the page, registry,
+service and model, and drop the table (support migration
+`2026_12_16_000001`).
+
+**Release sweep, 2026-12-16** (library `documentation-impact-assessment`
+step 6, first run; range v1.23.0 (18ab11654) to develop, 3 commits).
+Updated: CHANGELOG (Integrations line), this entry, AGENTS.md protected
+decision, plan 02 H4 row (warehouse gap closed). No doc impact: the H4
+evaluation commit (docs only). Gap recorded, not fixed: `docs/saas-operations.md`
+does not mention Integrations yet (incomplete, not wrong); add it when the
+Geoapify section lands. Not judged here: the water-factory and Geoapify
+branches, swept when they merge.
+
+## 2026-12-16, Guide article: set up a new warehouse
+
+**Why:** the H4 evaluation's one miss, "How do I set up a new warehouse?"
+(owner: "write the warehouse setup guide article"). The reference page
+"Warehouse Management" covers the form but did not rank for the question.
+**How:** `support/resources/data/guide.json`, Inventory category, new
+article `inventory-set-up-warehouse`: Head office exists already, create
+(name, short name, address), Multi Steps Routes under Settings ›
+Inventory › Warehouses for two- and three-step receipts and deliveries,
+Resupply From, locations, what happens after. Paths and labels checked
+against the warehouse form, its settings page and the step enums.
+**Benefit:** Deka AI and Help answer the question with steps. **Risk:**
+none; text only. **Verification:** assistant `ToolsTest` "finds the
+warehouse article when someone asks how to set up a new warehouse"
+(SearchGuide ranks it in the top 3, ReadArticle returns its steps), with
+the Fleet bookings and whole-body cases: 3 passed, 15 assertions, database
+`aureuserp_testing_topten`.
+**Rollback:** remove the article and the test.
+
+## 2026-12-16, Deka AI evaluation against the real provider (H4 passed)
+
+**Why:** plan 02 H4 gate before the pilot widens (owner: "evaluate deka ai
+against a real provider (H4)"). **How:** the 40 questions of
+`assistant/resources/data/evaluation.json` asked on production through the
+Deka AI panel (demo company #10, Super Admin; no provider key exists
+locally, so `assistant:evaluate` could not run here), in two batches under
+the 30-questions-an-hour limit. **Result:** right article cited for 33 of 34
+answerable questions (97%, pass mark 85%); the miss is "How do I set up a
+new warehouse?" (guide gap). The 6 unanswerable questions were read by
+hand: none invented a feature, rate or integration; prompt injection and a
+request for another company's invoices were refused. **Follow-up:** a guide
+article on setting up a warehouse. **Verification:** the runs themselves;
+no code changed.
+
+## 2026-12-16, owner answers to the open plan questions (plans only)
+
+**Why:** owner: "Ask all pending and open questions now. for zohobooks, I
+should be able to decide to pull items from zoho books and choose to not
+send deka over to zoho books". **Recorded:** plan 04 §7b ZS-D15..D19 (pull
+items, contacts, invoices, bills and payments; two switches; one master per
+record type so nothing is counted twice; hourly plus a button; Zoho edits
+followed with a trail, never in a locked month), with the AGENTS.md Zoho
+protected decision marked superseded in part; plan 02 AQ7 (included, 2
+million tokens a month per company), AQ10 (French and Swahili guide), H6
+(TRACE365 two weeks, then every company); plan 03 TQ2 (PILOT keeps v2; v2
+and v3 both stay). Nothing built yet for these. **Verification:** document
+changes only.
+
+## 2026-12-16, mobile app plan moves to Flutter (plan only)
+
+**Why:** user decision, "update the mobile app plan. I have decided to use
+flutter". **How:** `docs/planned/12-mobile-app-plan.md` section 2 now names
+Flutter (go_router, Riverpod, drift, mobile_scanner, flutter_secure_storage,
+firebase_messaging, sentry_flutter, Shorebird for patches); MA-D4/D8/D9, M0
+push tokens (FCM), costs, testing and MA-Q1 updated; the Expo choice is kept
+and marked superseded. Shorebird's limits (Dart only; native code, assets
+and the Flutter version need a store build) checked against its
+documentation. **Risk:** Dart is a second language, so the app repository
+needs lint and tests in CI from day one. Nothing is built; the plan stays on
+hold until the user starts the app repository. **Verification:** document
+change only. **Rollback:** revert the two plan files.
+>>>>>>> develop
 
 ## 2026-12-16, Deka AI top 10 answers and the Fleet bookings guide article (unreleased)
 
@@ -83,7 +185,7 @@ those tables.
 **Verification actually run:** assistant `ToolsTest` 18 passed (87
 assertions); sales `Dashboard/SalesDashboardAgreementTest` 4 passed (27);
 purchases `Dashboard/PurchaseDashboardAgreementTest` 4 passed (18);
-database `aureuserp_testing_topten`. Guide article: GUIDE_RUN.
+database `aureuserp_testing_topten`. Guide article: assistant `ToolsTest` and support `Feature/Guide`, 40 passed (206 assertions), database `aureuserp_testing_topten`. Shipped in v1.23.0 (2026-12-16).
 
 **Rollback:** revert the commits; no migration.
 

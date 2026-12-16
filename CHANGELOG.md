@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Improvements
+
+- Super Admins have a new Settings → Integrations page for the keys DEKA uses with outside services on behalf of every company. Keys are stored encrypted and are never shown again after saving.
+- Help has a new Inventory article: how to set up a new warehouse or depot, choose how goods are received and delivered there, resupply it from your other warehouses and add shelves. Deka AI uses it to answer warehouse questions.
+
+# CHANGELOG — v1.23.0 — 2026-12-16
+
 ### Features
 
 - Deka AI answers "who are my top customers this year?", "best selling products last month" or "top suppliers": it shows the top 10 with their totals, for this month, last month, this quarter, this year, last year or the last 12 months. Names are shown to you only; they are never sent to the AI service. Needs the company's permission to share figures, and the Sales or Purchases dashboard.

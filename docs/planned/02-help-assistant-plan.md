@@ -261,9 +261,9 @@ Tools in A1, all read-only, all built on existing code:
 | H1 | Plugin skeleton: per-company switch, permission, kill switch, limits, budget table, Super Admin use page | H0 |
 | H2 | Agent with the A1 tools; conversation storage with owner and company checks; tests with the SDK's fakes (`preventStrayPrompts`) | H1 |
 | H3 | Top-bar icon button and panel (desktop and phone), suggested questions, feedback buttons | H2. Mockup first, as with WP-25 |
-| H4 | Test-question set and evaluation script; tune instructions until the pass mark is met | H2 |
+| H4 | Test-question set and evaluation script; tune instructions until the pass mark is met. *Passed 2026-12-16 against the real provider* (production, demo company #10, Super Admin, v1.22.4 and v1.23.0, the 40 questions of `evaluation.json` asked through the Deka AI panel): the right article cited for 33 of 34 answerable questions (97%, pass mark 85%); missed "How do I set up a new warehouse?" (no article cites warehouse set-up: a guide gap, not an answer fault; *closed 2026-12-16* by the article `inventory-set-up-warehouse`, pinned by assistant `ToolsTest` "finds the warehouse article ..."). The 6 without an article were read by hand: payroll for Kenya, Shopify, Ghana VAT rate and QuickBooks each said the guide does not cover it and pointed to support or the configuration page, inventing no feature or rate; the prompt-injection and "another company's invoices" questions were refused | H2 |
 | H5 | A2 page awareness and "Take me there" | H3 |
-| H6 | Pilot with one company (*decided 2026-12-14, owner: TRACE365*), two weeks, then all companies that switch it on | H4, H5 |
+| H6 | Pilot with one company (*decided 2026-12-14, owner: TRACE365*), two weeks, then all companies that switch it on. *2026-12-16 (owner):* TRACE365 has had it with figures on since 2026-12-14; tell its staff, and after two weeks with no bad answers (about 2026-12-30) switch it on for every company; figures still need each company administrator's agreement | H4, H5 |
 | H7 | A3 data tools, one by one, each with its own permission tests | AQ4 = yes, after H6 |
 
 ## 8. Decisions needed (user)
@@ -276,10 +276,10 @@ Tools in A1, all read-only, all built on existing code:
 | AQ4 | Phase A3: answer questions about the company's own data? | Yes, but only after the documentation phases have been in use, with each company agreeing to it when switching it on |
 | AQ5 | Retrieval | Keyword search first; vector search only if the test questions need it |
 | AQ6 | How long to keep conversations | 90 days, and the person can clear theirs |
-| AQ7 | Monthly budget per company, and who pays | A default budget included in the plan; more as a paid add-on. To decide with billing plans (CR-9) |
+| AQ7 | Monthly budget per company, and who pays | A default budget included in the plan; more as a paid add-on. To decide with billing plans (CR-9). *Decided 2026-12-16 (owner):* included in the plan price with a cap of **2 million tokens a month per company** (about 300-500 questions); past it, guide answers without AI until next month; a Super Admin raises one company's cap on the Usage page. Not built: today the budget is unset (no limit) |
 | AQ8 | Name in the app | "Ask DEKA" |
 | AQ9 | Pilot company | TRACE365 (their questions already ship as hotfixes) |
-| AQ10 | Should the guide be translated so articles match the answer's language? | Not now. Answers are in the person's language, and the cited article stays in English. Revisit after the pilot. |
+| AQ10 | Should the guide be translated so articles match the answer's language? | Not now. Answers are in the person's language, and the cited article stays in English. Revisit after the pilot. *Decided 2026-12-16 (owner):* translate the guide into **French and Swahili**; the other languages keep English articles for now |
 
 **Decided 2026-12-10 (user):** AQ1 yes (`laravel/ai`), AQ2 Anthropic Claude
 (Haiku 5.5, switchable), AQ3 every user of a company that switched it on, AQ5
