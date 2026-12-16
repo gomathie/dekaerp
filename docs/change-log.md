@@ -1,5 +1,43 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, Settings › Integrations for DEKA-wide service keys
+
+**Why:** owner, 2026-12-16: "Geoapify should be able to be added in
+superadmin side in integrations". Until now a key that serves every client
+company (Geoapify's, from the Geoapify provider work) could only be set as
+an environment variable, which needs a deploy to change. **How:** support
+table `support_platform_integrations` (one row per service, secrets
+encrypted with APP_KEY in a text column, `tested_at`, `updated_by_id`),
+model `PlatformIntegration` (nothing fillable, `secrets` hidden), service
+`Support\Services\PlatformIntegrations` (`mayManage()`, `secret()`,
+`save()`, `forget()`), page `Settings › Integrations` and slot
+`IntegrationSchemaRegistry` (`sections`), so each module adds its own
+section and support never names a module. Only an active Super Admin:
+checked by the page and again in the service (Gate::before skips policies;
+Livewire calls can be forged). Not a Shield page, so no role reaches it. A
+secret that no longer decrypts reads as none. The module tests a key
+before saving it. **Benefit:** platform keys are set and replaced from the
+screen, without a deploy, and are never shown back. **Trade-off / risk:**
+anyone with APP_KEY and the database can read the keys (same as the
+company mail and SMS secrets); rotate APP_KEY with care. The page shows
+"No integrations are available yet" until the Geoapify section lands with
+the Geoapify branch. **Verification:** support `PlatformIntegrationsTest`
+(page for Super Admin only, stored encrypted and hidden, unreadable key
+reads as none, service refuses others) with `MigrationRegistrationTest` and
+`PageRouteNameTest`: 8 passed, 27 assertions, database
+`aureuserp_testing_topten`. **Rollback:** remove the page, registry,
+service and model, and drop the table (support migration
+`2026_12_16_000001`).
+
+**Release sweep, 2026-12-16** (library `documentation-impact-assessment`
+step 6, first run; range v1.23.0 (18ab11654) to develop, 3 commits).
+Updated: CHANGELOG (Integrations line), this entry, AGENTS.md protected
+decision, plan 02 H4 row (warehouse gap closed). No doc impact: the H4
+evaluation commit (docs only). Gap recorded, not fixed: `docs/saas-operations.md`
+does not mention Integrations yet (incomplete, not wrong); add it when the
+Geoapify section lands. Not judged here: the water-factory and Geoapify
+branches, swept when they merge.
+
 ## 2026-12-16, Guide article: set up a new warehouse
 
 **Why:** the H4 evaluation's one miss, "How do I set up a new warehouse?"

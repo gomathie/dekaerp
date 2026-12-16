@@ -1538,6 +1538,17 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Settings › Integrations, 2026-12-16 (owner; `docs/change-log.md`):
+  DEKA-wide service keys live only in `support_platform_integrations`,
+  written and read only through `Support\Services\PlatformIntegrations`
+  (encrypted, never sent back to a screen). Only an active Super Admin
+  manages them, re-checked in the service; the page is deliberately not a
+  Shield page, so no role reaches it. Do not widen it to Multi-Company
+  Admins or roles without asking. Modules add their section through
+  `IntegrationSchemaRegistry`; support never names a module. A module
+  tests a key before saving it. A company's own key stays on that
+  company's settings row. Test: support `PlatformIntegrationsTest`.
+
 • Staff menu and report periods, 2026-12-14 (owner; U126, U112, U140;
   `docs/change-log.md`): staff keep every module in the menu (the Super
   Admin bypass in `SalesAccess`/`PurchasesAccess` stays), and a module the
