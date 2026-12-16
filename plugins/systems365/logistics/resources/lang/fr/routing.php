@@ -63,12 +63,26 @@ return [
     ],
 
     'settings' => [
-        'section'         => 'Planification des itinéraires',
-        'description'     => 'Les arrêts peuvent toujours être ordonnés et mesurés à la main. Un serveur d’itinéraires ajoute les distances prévues, les heures d’arrivée et un ordre d’arrêts proposé.',
-        'provider'        => 'Planification des itinéraires',
-        'osrm-url'        => 'Adresse du serveur d’itinéraires',
-        'osrm-url-help'   => 'Adresse HTTPS de votre propre serveur OSRM. Laissez vide pour utiliser le serveur de la plateforme, s’il y en a un.',
-        'platform-server' => 'Le serveur d’itinéraires de la plateforme est utilisé.',
+        'section'               => 'Planification des itinéraires',
+        'description'           => 'Les arrêts peuvent toujours être ordonnés et mesurés à la main. Un serveur d’itinéraires ajoute les distances prévues, les heures d’arrivée et un ordre d’arrêts proposé.',
+        'provider'              => 'Planification des itinéraires',
+        'osrm-url'              => 'Adresse du serveur d’itinéraires',
+        'osrm-url-help'         => 'Adresse HTTPS de votre propre serveur OSRM. Laissez vide pour utiliser le serveur de la plateforme, s’il y en a un.',
+        'platform-server'       => 'Le serveur d’itinéraires de la plateforme est utilisé.',
+        'geoapify-key'          => 'Clé API Geoapify',
+        'geoapify-key-help'     => 'Créez une clé sur geoapify.com. Elle est chiffrée et n\'est plus jamais affichée. Laissez vide pour garder la clé enregistrée.',
+        'geoapify-key-saved'    => 'Une clé est enregistrée. Saisissez-en une nouvelle pour la remplacer.',
+        'geoapify-platform-key' => 'La clé Geoapify de la plateforme est utilisée.',
+        'geoapify-mode'         => 'Type de véhicule pour les itinéraires',
+        'geoapify-modes'        => [
+            'drive'                 => 'Voiture ou fourgon',
+            'light_truck'           => 'Camion léger (3,5 t)',
+            'medium_truck'          => 'Camion moyen (7,5 t)',
+            'truck'                 => 'Camion (22 t)',
+            'heavy_truck'           => 'Poids lourd (40 t)',
+            'long_truck'            => 'Camion long (34 m)',
+            'truck_dangerous_goods' => 'Camion de matières dangereuses',
+        ],
     ],
 
     'refusals' => [
@@ -92,5 +106,9 @@ return [
         'url-demo-server'         => 'Le serveur de démonstration public OSRM n’est pas destiné à la production. Utilisez votre propre serveur.',
         'url-not-public'          => 'L’adresse du serveur d’itinéraires doit être une adresse internet publique.',
         'osrm-needs-url'          => 'Saisissez l’adresse du serveur d’itinéraires.',
+        'geoapify-needs-key'      => 'Saisissez la clé API Geoapify.',
+        'geoapify-key-format'     => 'Une clé API Geoapify ne contient que des lettres, des chiffres, des tirets et des traits de soulignement.',
+        'geoapify-test-failed'    => 'La clé n\'a pas pu être vérifiée auprès de Geoapify : rien n\'a été enregistré. :reason',
+        'geoapify-key-refused'    => 'Geoapify a refusé la clé API. Vérifiez la clé et votre abonnement Geoapify.',
     ],
 ];

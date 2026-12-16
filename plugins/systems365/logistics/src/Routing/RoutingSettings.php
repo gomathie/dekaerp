@@ -2,6 +2,8 @@
 
 namespace Systems365\Logistics\Routing;
 
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use Systems365\Logistics\Enums\RoutingSource;
 use Systems365\Logistics\Exceptions\RoutingRefused;
 use Systems365\Logistics\Models\CompanySetting;
@@ -14,7 +16,9 @@ use Systems365\Support\Services\CompanyMailer;
  * The provider is a name plus an options bag on the company's own settings
  * row (never the default-company fallback store). The OSRM address is the
  * company's own, else the platform's (LOGISTICS_OSRM_URL); with neither, the
- * company is on manual distances.
+ * company is on manual distances. Geoapify works the same way with an API
+ * key (own, else LOGISTICS_GEOAPIFY_KEY); the company's own key is kept
+ * encrypted inside routing_options and never sent back to the browser.
  */
 class RoutingSettings
 {
@@ -32,15 +36,58 @@ class RoutingSettings
             return RoutingSource::OSRM;
         }
 
+        if ($setting->routing_provider === RoutingSource::GEOAPIFY && static::geoapifyKey($companyId) !== null) {
+            return RoutingSource::GEOAPIFY;
+        }
+
         return RoutingSource::MANUAL;
     }
 
     public static function providerFor(int $companyId): RoutingProvider
     {
         return match (static::sourceFor($companyId)) {
-            RoutingSource::OSRM   => new OsrmRoutingProvider((string) static::osrmUrl($companyId)),
-            RoutingSource::MANUAL => new ManualRoutingProvider,
+            RoutingSource::OSRM     => new OsrmRoutingProvider((string) static::osrmUrl($companyId)),
+            RoutingSource::GEOAPIFY => new GeoapifyRoutingProvider((string) static::geoapifyKey($companyId), static::geoapifyMode($companyId)),
+            RoutingSource::MANUAL   => new ManualRoutingProvider,
         };
+    }
+
+    /**
+     * The company's own Geoapify key, else the platform's, else null.
+     */
+    public static function geoapifyKey(int $companyId): ?string
+    {
+        $own = static::decryptKey(CompanySetting::forCompany($companyId)->routing_options['api_key'] ?? null);
+
+        $key = $own ?? (string) config('logistics.routing.geoapify_key', '');
+
+        return $key === '' ? null : $key;
+    }
+
+    public static function geoapifyMode(int $companyId): string
+    {
+        $mode = (string) (CompanySetting::forCompany($companyId)->routing_options['mode'] ?? '');
+
+        return in_array($mode, GeoapifyRoutingProvider::MODES, true) ? $mode : 'drive';
+    }
+
+    /**
+     * A stored key that no longer decrypts (APP_KEY rotated) counts as none,
+     * so the company falls back to hand planning instead of failing a page.
+     */
+    public static function decryptKey(mixed $stored): ?string
+    {
+        if (! is_string($stored) || $stored === '') {
+            return null;
+        }
+
+        try {
+            $key = Crypt::decryptString($stored);
+        } catch (DecryptException) {
+            return null;
+        }
+
+        return $key === '' ? null : $key;
     }
 
     public static function osrmUrl(int $companyId): ?string

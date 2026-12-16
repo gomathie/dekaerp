@@ -13,6 +13,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
 use Systems365\Logistics\Enums\RoutingSource;
 use Systems365\Logistics\Enums\StopType;
 use Systems365\Logistics\Exceptions\RoutingRefused;
@@ -52,6 +53,7 @@ class StopsRelationManager extends RelationManager
                 ->orderBy('id')
                 ->with('shipment:id,name,origin_label,destination_label'))
             ->paginated(false)
+            ->description(fn (): ?HtmlString => $this->geoapifyCredit())
             ->columns([
                 TextColumn::make('sequence')
                     ->label(__(static::$lang.'.relation.columns.sequence')),
@@ -152,13 +154,35 @@ class StopsRelationManager extends RelationManager
             ->modalHeading(__(static::$lang.'.actions.'.$name.'.heading'))
             ->modalDescription(__(static::$lang.'.actions.'.$name.'.description'))
             ->visible(fn (): bool => $this->mayEdit()
-                && RoutingSettings::sourceFor((int) $this->getOwnerRecord()->company_id) === RoutingSource::OSRM)
+                && RoutingSettings::sourceFor((int) $this->getOwnerRecord()->company_id) !== RoutingSource::MANUAL)
             ->action(function () use ($name, $optimise): void {
                 /** @var Trip $trip */
                 $trip = $this->getOwnerRecord();
 
                 $this->run(fn (RoutePlanner $planner) => $planner->plan($trip, $optimise), $name);
             });
+    }
+
+    /**
+     * Geoapify's terms: OpenStreetMap is always credited, and the free plan
+     * needs a visible "Powered by Geoapify" link near the results. Shown
+     * while the company plans with Geoapify, and on a trip planned by it.
+     * Brand names and the OpenStreetMap credit are not translated.
+     */
+    protected function geoapifyCredit(): ?HtmlString
+    {
+        /** @var Trip $trip */
+        $trip = $this->getOwnerRecord();
+
+        if ($trip->routing_source !== RoutingSource::GEOAPIFY
+            && RoutingSettings::sourceFor((int) $trip->company_id) !== RoutingSource::GEOAPIFY) {
+            return null;
+        }
+
+        return new HtmlString(
+            'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer" class="underline">Geoapify</a>'
+            .' &middot; &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" class="underline">OpenStreetMap</a> contributors'
+        );
     }
 
     /**

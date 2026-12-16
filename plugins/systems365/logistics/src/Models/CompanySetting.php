@@ -25,6 +25,12 @@ class CompanySetting extends Model
     protected $table = 'logistics_company_settings';
 
     /**
+     * routing_options can hold the company's Geoapify key (encrypted); keep
+     * it out of any array or JSON form of the row.
+     */
+    protected $hidden = ['routing_options'];
+
+    /**
      * Mirrors the column defaults in the company settings migrations.
      *
      * forCompany() hands back an unsaved instance for a company that has no row

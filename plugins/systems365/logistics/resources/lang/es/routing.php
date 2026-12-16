@@ -63,12 +63,26 @@ return [
     ],
 
     'settings' => [
-        'section'         => 'Planificación de rutas',
-        'description'     => 'Las paradas siempre pueden ordenarse y medirse a mano. Un servidor de rutas añade distancias previstas, horas de llegada y un orden de paradas sugerido.',
-        'provider'        => 'Planificación de rutas',
-        'osrm-url'        => 'Dirección del servidor de rutas',
-        'osrm-url-help'   => 'Dirección HTTPS de su propio servidor OSRM. Déjela vacía para usar el servidor de la plataforma, si lo hay.',
-        'platform-server' => 'Se usa el servidor de rutas de la plataforma.',
+        'section'               => 'Planificación de rutas',
+        'description'           => 'Las paradas siempre pueden ordenarse y medirse a mano. Un servidor de rutas añade distancias previstas, horas de llegada y un orden de paradas sugerido.',
+        'provider'              => 'Planificación de rutas',
+        'osrm-url'              => 'Dirección del servidor de rutas',
+        'osrm-url-help'         => 'Dirección HTTPS de su propio servidor OSRM. Déjela vacía para usar el servidor de la plataforma, si lo hay.',
+        'platform-server'       => 'Se usa el servidor de rutas de la plataforma.',
+        'geoapify-key'          => 'Clave API de Geoapify',
+        'geoapify-key-help'     => 'Cree una clave en geoapify.com. Se guarda cifrada y no se vuelve a mostrar. Déjela vacía para conservar la clave guardada.',
+        'geoapify-key-saved'    => 'Hay una clave guardada. Escriba una nueva para reemplazarla.',
+        'geoapify-platform-key' => 'Se usa la clave de Geoapify de la plataforma.',
+        'geoapify-mode'         => 'Tipo de vehículo para las rutas',
+        'geoapify-modes'        => [
+            'drive'                 => 'Coche o furgoneta',
+            'light_truck'           => 'Camión ligero (3,5 t)',
+            'medium_truck'          => 'Camión mediano (7,5 t)',
+            'truck'                 => 'Camión (22 t)',
+            'heavy_truck'           => 'Camión pesado (40 t)',
+            'long_truck'            => 'Camión largo (34 m)',
+            'truck_dangerous_goods' => 'Camión de mercancías peligrosas',
+        ],
     ],
 
     'refusals' => [
@@ -92,5 +106,9 @@ return [
         'url-demo-server'         => 'El servidor de demostración público de OSRM no es para producción. Use su propio servidor.',
         'url-not-public'          => 'La dirección del servidor de rutas debe ser una dirección pública de internet.',
         'osrm-needs-url'          => 'Introduzca la dirección del servidor de rutas.',
+        'geoapify-needs-key'      => 'Introduzca la clave API de Geoapify.',
+        'geoapify-key-format'     => 'Una clave API de Geoapify solo tiene letras, dígitos, guiones y guiones bajos.',
+        'geoapify-test-failed'    => 'No se pudo comprobar la clave con Geoapify, así que no se guardó nada. :reason',
+        'geoapify-key-refused'    => 'Geoapify rechazó la clave API. Revise la clave y su plan de Geoapify.',
     ],
 ];

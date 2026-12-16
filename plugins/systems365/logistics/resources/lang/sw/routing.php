@@ -63,12 +63,26 @@ return [
     ],
 
     'settings' => [
-        'section'         => 'Upangaji wa njia',
-        'description'     => 'Vituo vinaweza kupangwa na kupimwa kwa mkono kila wakati. Seva ya njia huongeza umbali uliopangwa, muda wa kufika na mpangilio wa vituo unaopendekezwa.',
-        'provider'        => 'Upangaji wa njia',
-        'osrm-url'        => 'Anwani ya seva ya njia',
-        'osrm-url-help'   => 'Anwani ya HTTPS ya seva yako ya OSRM. Iache tupu kutumia seva ya jukwaa, ikiwa ipo.',
-        'platform-server' => 'Seva ya njia ya jukwaa inatumika.',
+        'section'               => 'Upangaji wa njia',
+        'description'           => 'Vituo vinaweza kupangwa na kupimwa kwa mkono kila wakati. Seva ya njia huongeza umbali uliopangwa, muda wa kufika na mpangilio wa vituo unaopendekezwa.',
+        'provider'              => 'Upangaji wa njia',
+        'osrm-url'              => 'Anwani ya seva ya njia',
+        'osrm-url-help'         => 'Anwani ya HTTPS ya seva yako ya OSRM. Iache tupu kutumia seva ya jukwaa, ikiwa ipo.',
+        'platform-server'       => 'Seva ya njia ya jukwaa inatumika.',
+        'geoapify-key'          => 'Ufunguo wa API wa Geoapify',
+        'geoapify-key-help'     => 'Unda ufunguo kwenye geoapify.com. Huhifadhiwa kwa usimbaji fiche na hauonyeshwi tena. Iache tupu kubaki na ufunguo uliohifadhiwa.',
+        'geoapify-key-saved'    => 'Ufunguo umehifadhiwa. Andika mpya kuubadilisha.',
+        'geoapify-platform-key' => 'Ufunguo wa Geoapify wa jukwaa unatumika.',
+        'geoapify-mode'         => 'Aina ya gari kwa njia',
+        'geoapify-modes'        => [
+            'drive'                 => 'Gari dogo au vani',
+            'light_truck'           => 'Lori jepesi (tani 3.5)',
+            'medium_truck'          => 'Lori la kati (tani 7.5)',
+            'truck'                 => 'Lori (tani 22)',
+            'heavy_truck'           => 'Lori zito (tani 40)',
+            'long_truck'            => 'Lori refu (m 34)',
+            'truck_dangerous_goods' => 'Lori la mizigo hatari',
+        ],
     ],
 
     'refusals' => [
@@ -92,5 +106,9 @@ return [
         'url-demo-server'         => 'Seva ya umma ya maonyesho ya OSRM si ya matumizi halisi. Tumia seva yako mwenyewe.',
         'url-not-public'          => 'Anwani ya seva ya njia lazima iwe anwani ya umma ya mtandao.',
         'osrm-needs-url'          => 'Weka anwani ya seva ya njia.',
+        'geoapify-needs-key'      => 'Weka ufunguo wa API wa Geoapify.',
+        'geoapify-key-format'     => 'Ufunguo wa API wa Geoapify una herufi, tarakimu, vistari na mistari ya chini tu.',
+        'geoapify-test-failed'    => 'Ufunguo haukuweza kukaguliwa na Geoapify, kwa hiyo hakuna kilichohifadhiwa. :reason',
+        'geoapify-key-refused'    => 'Geoapify imekataa ufunguo wa API. Kagua ufunguo na mpango wako wa Geoapify.',
     ],
 ];

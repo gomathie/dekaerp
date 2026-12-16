@@ -1,5 +1,50 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, Logistics: Geoapify routing provider (unreleased)
+
+**Why:** owner, 2026-12-16: "build the geoapify provider after the top 10
+answers". Plan 07 "Geoapify routing option" (D18): a hosted map service
+that needs only an API key, for companies that cannot run their own OSRM
+server. Terms checked: storing distance and time on our records is allowed;
+OpenStreetMap attribution is always required, and a "Powered by Geoapify"
+link is required on the Free plan.
+
+**How:** `Logistics\Routing\GeoapifyRoutingProvider` implements the existing
+`RoutingProvider`: the Routing API gives leg distance and time, and the
+Route Matrix gives the drive times that `RoutePlanner`'s existing optimiser
+orders stops with (`optimize_stops` is not called; its credit cost is
+unverified). The host is fixed (`https://api.geoapify.com/v1`), redirects
+are refused, and every HTTP failure becomes a translated `RoutingRefused`
+reason, so the key never reaches a message, a log or Sentry. The key is
+the company's own, typed on Logistics settings and stored encrypted inside
+`routing_options`, or the platform key `LOGISTICS_GEOAPIFY_KEY`. A changed
+key, provider or vehicle is saved only after a test route succeeds. The
+key field always reopens empty and `CompanySetting` hides `routing_options`.
+More than 31 stops (1,000 matrix pairs) is refused before any call. A key
+that no longer decrypts falls back to hand planning. `RoutePlanner` now
+stores the provider actually used as the trip's `routing_source`. The Stops
+tab credits Geoapify and OpenStreetMap whenever Geoapify is in use.
+Translations in all 7 locales.
+
+**Benefit:** route planning without hosting a map server; one key per
+company or one for the platform.
+
+**Trade-off / risk:** the Free plan's 3,000 credits a day are shared by
+every company on the platform key. The 100-point cap on a Routing call is
+kept from OSRM; Geoapify's own waypoint limit was not verified. No
+migration: rows saved before this change are untouched.
+
+**Verification actually run:** `php -l` on every touched PHP and locale
+file (no errors); Pint on the touched files. Logistics `Routing/*` with
+`GeoapifyRoutingTest` (10 tests, `Http::fake`, no real calls) on database
+`aureuserp_testing_geoapify`: see the handoff for the result; my own run
+was stopped (exit 137) when the coordinator started its run on the same
+database.
+
+**Rollback:** set each company's routing back to manual or OSRM and revert
+the files listed in plan 07's handoff "Geoapify routing provider". No
+schema change to undo.
+
 ## 2026-12-16, Deka AI top 10 answers and the Fleet bookings guide article (unreleased)
 
 **Why:** owner, 2026-12-14: "top 10 by customer, product or supplier",
