@@ -41,7 +41,8 @@ use Systems365\Logistics\Models\Trip;
  *    gap between a trip's end and the vehicle's next trip's start
  *    (repositioning with no cargo); return legs inside a trip are invisible,
  *    so the figure is an estimate. A trip without both odometer readings is
- *    "not measured", never 0 km.
+ *    "not measured", never 0 km, unless GPS gave its distance (T6,
+ *    actual_distance_km, used only when the odometer readings are missing).
  *  - productive time: time on trips ÷ the working time of the available
  *    time (company working days and hours, K4). Moving versus standing still
  *    needs telematics, so this is trip time.
@@ -327,6 +328,12 @@ class FleetKpis
         if ($start !== null && $end !== null && (float) $end >= (float) $start) {
             $counts['loaded_km'] += (float) $end - (float) $start;
             $counts['measured_trips']++;
+        } elseif ($trip->actual_distance_km !== null) {
+            // Fleet plan T6 (D18): no odometer readings, but the GPS platform
+            // gave the distance driven. Odometer readings still win: they are
+            // what the driver signed for.
+            $counts['loaded_km'] += (float) $trip->actual_distance_km;
+            $counts['measured_trips']++;
         } else {
             $counts['unmeasured_trips']++;
         }
@@ -464,7 +471,7 @@ class FleetKpis
                 'logistics_shipments.expected_delivery_at',
                 'logistics_shipments.actual_delivery_at',
             ])])
-            ->get(['id', 'vehicle_id', 'state', 'actual_start_at', 'actual_end_at', 'odometer_start', 'odometer_end']);
+            ->get(['id', 'vehicle_id', 'state', 'actual_start_at', 'actual_end_at', 'odometer_start', 'odometer_end', 'actual_distance_km']);
     }
 
     /**

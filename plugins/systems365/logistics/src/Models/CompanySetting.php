@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\Journal;
 use Systems365\Logistics\Enums\CapacityCheck;
+use Systems365\Logistics\Enums\DocumentCheck;
 use Systems365\Logistics\Enums\OffRoadCheck;
+use Systems365\Logistics\Enums\RoutingSource;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Scopes\CompanyScope;
@@ -50,6 +52,13 @@ class CompanySetting extends Model
         'off_road_check'            => 'warn',
         'working_days_per_week'     => 6,
         'working_hours_per_day'     => 10,
+        // WP-14 (D17): expired papers warn unless the company blocks.
+        'document_check'            => 'warn',
+        // WP-16: customers hear nothing until the company turns this on.
+        'notify_customer_email'     => false,
+        'notify_customer_sms'       => false,
+        // WP-18 (D18).
+        'routing_provider'          => 'manual',
     ];
 
     protected $fillable = [
@@ -69,8 +78,13 @@ class CompanySetting extends Model
         'capture_recipient_id',
         'capacity_check',
         'off_road_check',
+        'document_check',
         'working_days_per_week',
         'working_hours_per_day',
+        'notify_customer_email',
+        'notify_customer_sms',
+        'routing_provider',
+        'routing_options',
         'default_service_type_id',
         'invoice_journal_id',
         'bill_journal_id',
@@ -92,8 +106,13 @@ class CompanySetting extends Model
         'capture_recipient_id'      => 'boolean',
         'capacity_check'            => CapacityCheck::class,
         'off_road_check'            => OffRoadCheck::class,
+        'document_check'            => DocumentCheck::class,
         'working_days_per_week'     => 'integer',
         'working_hours_per_day'     => 'decimal:2',
+        'notify_customer_email'     => 'boolean',
+        'notify_customer_sms'       => 'boolean',
+        'routing_provider'          => RoutingSource::class,
+        'routing_options'           => 'array',
     ];
 
     // GPS tracking (telematics_*) moved to Fleet's own settings in F0; the

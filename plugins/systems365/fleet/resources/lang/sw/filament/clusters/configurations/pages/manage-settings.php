@@ -38,6 +38,18 @@ return [
         'telematics-node-helper'            => 'PILOT pekee. Acha 1 isipokuwa akaunti yako inatumia nodi nyingine.',
         'telematics-username'               => 'Jina la mtumiaji',
         'telematics-password'               => 'Nenosiri',
+        'telematics-api-version'            => 'Toleo la API ya PILOT',
+        'telematics-api-version-helper'     => 'Akaunti za PILOT zimetumia v2 hadi sasa. Chagua v3 tu kama PILOT imekupa ruhusa ya v3.',
+        'telematics-pilot-link'             => 'Kiungo cha PILOT',
+        'telematics-pilot-link-helper'      => 'Anwani unayofungua kuingia PILOT, kwa mfano https://pilot-gps.africa. Seva za PILOT pekee zinakubaliwa.',
+        'telematics-account'                => 'Akaunti',
+        'telematics-token'                  => 'Tokeni ya ufikiaji',
+        'telematics-token-helper'           => 'Unda tokeni kwenye Wialon yenye ruhusa ya kutazama na kufuatilia moja kwa moja tu, ikiwezekana kwa mtumiaji tofauti. Usitoe kamwe tokeni yenye ruhusa kamili.',
+        'telematics-plate-field'            => 'Sehemu ya namba ya gari',
+        'telematics-plate-field-helper'     => 'Jina la sehemu ya wasifu wa Wialon yenye namba ya usajili. Acha wazi kwa registration_plate.',
+        'telematics-allow-http'             => 'Ruhusu HTTP isiyosimbwa',
+        'telematics-allow-http-helper'      => 'Tahadhari: bila HTTPS jina la akaunti na msimbo wa kuingia husafiri bila kusimbwa. Washa tu kama jukwaa halijibu kwa HTTPS.',
+        'telematics-last-run'               => 'Usawazishaji wa mwisho wa GPS',
     ],
 
     'actions' => [
@@ -58,15 +70,24 @@ return [
         ],
 
         'telematics-sync' => [
-            'label'        => 'Sawazisha magari ya PILOT',
-            'heading'      => 'Leta magari kutoka PILOT?',
-            'description'  => 'Magari yaliyopatikana PILOT yanaundwa au kusasishwa katika magari ya kampuni hii. Magari yasiyo PILOT hayaguswi.',
-            'notification' => ':created yameundwa, :updated yamesasishwa, :skipped yamerukwa.',
-            'error'        => 'Usawazishaji wa PILOT umeshindwa',
+            'label'        => 'Sawazisha sasa',
+            'heading'      => 'Kuleta magari na maeneo kutoka jukwaa la GPS?',
+            'description'  => 'Magari yaliyo kwenye jukwaa yanaundwa au kusasishwa katika magari ya kampuni hii, na maeneo yao ya mwisho yanahifadhiwa. Gari lililotoka jukwaani na halipo tena linazimwa, halifutwi kamwe. Magari yaliyoingizwa kwa mkono hayaguswi.',
+            'notification' => ':created yameundwa, :updated yamesasishwa, :skipped yamerukwa, :missing hayapo tena kwenye jukwaa (yameachwa kama yalivyo), maeneo :positions yamehifadhiwa.',
+            'error'        => 'Usawazishaji wa GPS umeshindwa',
         ],
     ],
 
     'notifications' => [
-        'saved' => 'Mipangilio imehifadhiwa',
+        'saved'              => 'Mipangilio imehifadhiwa',
+        'connection-failed'  => 'Haijahifadhiwa: muunganisho wa GPS haukupita jaribio',
+        'connection-refused' => 'Jukwaa limekataa kuingia. Hakiki akaunti na nenosiri.',
+    ],
+
+    'last-run' => [
+        'never'   => 'Bado haijasawazishwa',
+        'running' => 'Inaendelea tangu :time',
+        'done'    => 'Imekamilika :time',
+        'failed'  => 'Imeshindwa :time: :message',
     ],
 ];

@@ -12,6 +12,9 @@ use Systems365\Employee\Models\Employee;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\DriverResource;
 use Systems365\Fleet\Models\Driver;
 use Systems365\Fleet\Services\FleetImporter;
+use Systems365\Fleet\Services\Imports\DriverImport;
+use Systems365\Support\Filament\SpreadsheetImportAction;
+use Systems365\Support\Services\CompanyContext;
 
 class ListDrivers extends ListRecords
 {
@@ -45,6 +48,15 @@ class ListDrivers extends ListRecords
                         ->body(__(static::$lang.'.actions.add-drivers-from-employees.notification.body', $result))
                         ->send();
                 }),
+            // WP-21: rows go to the current company; the importer repeats
+            // every check, this only hides the button.
+            SpreadsheetImportAction::make(
+                'importDrivers',
+                DriverImport::class,
+                'deka-drivers-template',
+                fn (): bool         => auth()->user()?->can('create', Driver::class) ?? false,
+                fn (): DriverImport => new DriverImport(app(CompanyContext::class)->currentId()),
+            ),
             CreateAction::make()
                 ->icon('heroicon-o-plus-circle'),
         ];

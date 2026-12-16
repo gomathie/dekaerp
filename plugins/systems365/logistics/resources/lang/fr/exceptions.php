@@ -28,4 +28,8 @@ return [
     'missing-expense-account'   => 'Cette société n’a pas de compte de dépenses par défaut défini. Choisissez-en un dans Logistique > Configuration > Paramètres.',
 
     'trip-vehicle-off-the-road' => 'Le véhicule :vehicle est immobilisé et ne peut pas partir. Remettez-le d’abord en service.',
+    'trip-expired-document'     => 'Ce voyage ne peut pas partir : :document Renouvelez-le, ou demandez à un administrateur de passer le contrôle des documents en avertissement.',
+    'return-not-allowed'        => 'Seule une expédition livrée, ou qui n’a pas pu être livrée, peut faire l’objet d’un retour. L’expédition :shipment est « :state ».',
+    'return-exists'             => 'L’expédition :shipment a déjà une expédition de retour, :return. Annulez-la d’abord pour en créer une autre.',
+    'return-of-return'          => 'L’expédition :shipment est elle-même un retour. Pour renvoyer la marchandise, créez une nouvelle expédition.',
 ];

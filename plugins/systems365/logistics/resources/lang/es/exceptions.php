@@ -28,4 +28,8 @@ return [
     'missing-expense-account'   => 'Esta empresa no tiene configurada una cuenta de gastos predeterminada. Elija una en Logística > Configuración > Configuración.',
 
     'trip-vehicle-off-the-road' => 'El vehículo :vehicle está fuera de servicio y no se puede despachar. Primero vuelva a ponerlo en servicio.',
+    'trip-expired-document'     => 'Este viaje no puede salir: :document Renuévelo o pida a un administrador que cambie el control de documentos a aviso.',
+    'return-not-allowed'        => 'Solo se puede devolver un envío entregado o que no se pudo entregar. El envío :shipment está «:state».',
+    'return-exists'             => 'El envío :shipment ya tiene un envío de devolución, :return. Cancélelo primero para crear otro.',
+    'return-of-return'          => 'El envío :shipment ya es una devolución. Para enviar de nuevo la mercancía, cree un envío nuevo.',
 ];

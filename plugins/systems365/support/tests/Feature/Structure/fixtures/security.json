@@ -133,6 +133,10 @@
                                         "name": "administrator_password"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Select",
+                                        "name": "administrator_language"
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "administrator_name"
                                     },
@@ -1205,7 +1209,43 @@
                                                 "children": [
                                                     {
                                                         "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\DocumentResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
                                                         "name": "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\DriverResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\FuelEntryResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\ServiceEntryResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\VehicleBookingResource"
                                                     }
                                                 ]
                                             },
@@ -1668,6 +1708,24 @@
                                                     {
                                                         "type": "Filament\\Forms\\Components\\CheckboxList",
                                                         "name": "Systems365\\Logistics\\Filament\\Clusters\\Configurations\\Resources\\PackageTypeResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Logistics\\Filament\\Clusters\\Configurations\\Resources\\RateCardResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Logistics\\Filament\\Clusters\\Configurations\\Resources\\RateZoneResource"
                                                     }
                                                 ]
                                             },

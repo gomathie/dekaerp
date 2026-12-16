@@ -3,6 +3,8 @@
 use Systems365\Logistics\Filament\Clusters\Configurations;
 use Systems365\Logistics\Filament\Clusters\Configurations\Resources\ExpenseCategoryResource;
 use Systems365\Logistics\Filament\Clusters\Configurations\Resources\PackageTypeResource;
+use Systems365\Logistics\Filament\Clusters\Configurations\Resources\RateCardResource;
+use Systems365\Logistics\Filament\Clusters\Configurations\Resources\RateZoneResource;
 use Systems365\Logistics\Filament\Clusters\Configurations\Resources\ServiceTypeResource;
 use Systems365\Logistics\Filament\Clusters\Finance;
 use Systems365\Logistics\Filament\Clusters\Finance\Resources\ExpenseResource;
@@ -43,6 +45,9 @@ return [
             ServiceTypeResource::class       => [...$basic, ...$delete, ...$restore, ...$forceDelete, ...$reorder],
             PackageTypeResource::class       => [...$basic, ...$delete, ...$reorder],
             ExpenseCategoryResource::class   => [...$basic, ...$delete, ...$reorder],
+            // WP-19 rate cards and their zones.
+            RateCardResource::class          => [...$basic, ...$delete],
+            RateZoneResource::class          => [...$basic, ...$delete],
         ],
         'exclude' => [],
     ],

@@ -55,6 +55,12 @@
             <td><div class="label">{{ __('logistics::documents/waybill.labels.shipment-number') }}</div><div class="value">{{ $record->name }}</div></td>
             <td><div class="label">{{ __('logistics::documents/waybill.labels.customer') }}</div><div class="value">{{ $record->customer?->name ?? $empty }}</div></td>
             <td><div class="label">{{ __('logistics::documents/waybill.labels.customer-reference') }}</div><div class="value">{{ $record->customer_reference ?: $empty }}</div></td>
+            @if ($record->incoterm)
+                <td><div class="label">{{ __('logistics::documents/waybill.labels.incoterm') }}</div><div class="value">{{ trim($record->incoterm->code.' '.$record->incoterm->name) }}</div></td>
+            @endif
+            @if ($record->returnOf)
+                <td><div class="label">{{ __('logistics::documents/waybill.labels.return-of') }}</div><div class="value">{{ $record->returnOf->name }}</div></td>
+            @endif
         </tr>
     </table>
 

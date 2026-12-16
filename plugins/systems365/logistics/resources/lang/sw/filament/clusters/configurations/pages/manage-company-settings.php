@@ -94,7 +94,17 @@ return [
         'description'           => 'Jinsi utumaji unavyoshughulikia gari lililo nje ya kazi, na muda wa kazi ambao takwimu za magari hupimwa dhidi yake.',
         'off-road-check'        => 'Gari nje ya kazi',
         'off-road-check-help'   => 'Onyo huruhusu safari kuondoka; kukataa huizuia hadi gari lirudi kazini.',
+        'document-check'        => 'Nyaraka za gari au dereva zilizoisha muda',
+        'document-check-help'   => 'Onyo linaruhusu safari kuondoka; kukataa kunaizuia hadi hati ifanywe upya. Nyaraka zinazokaribia kuisha huonya kila wakati.',
         'working-days-per-week' => 'Siku za kazi kwa wiki',
         'working-hours-per-day' => 'Saa za kazi kwa siku',
+    ],
+
+    'notifications-section' => [
+        'section'     => 'Arifa kwa wateja',
+        'description' => 'Wajulishe wateja kwa barua pepe au SMS usafirishaji ukiwa njiani, ukitoka kwa ajili ya kufikishwa, ukifikishwa au usipoweza kufikishwa. Kila ujumbe una kiungo cha kufuatilia.',
+        'email'       => 'Tuma barua pepe kwa wateja',
+        'sms'         => 'Tuma SMS kwa wateja',
+        'sms-help'    => 'Hutumwa tu kupitia mtoa huduma wa SMS wa kampuni hii mwenyewe, aliyewekwa na msaada wa DEKA kwenye Barua pepe na SMS ya kampuni. Bila mtoa huduma, hakuna SMS inayotumwa.',
     ],
 ];

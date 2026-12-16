@@ -48,7 +48,7 @@ in §4 under "Where it lives" (VB10).
 | B4 | Pick-up and return, damage to Maintenance | B3 | done 2026-12-14 (handoff in §6; photos and the licence warning deferred to B5) |
 | B5 | Calendar, no-show and late-return command | B3 | done 2026-12-14: no-show and late-return follow-up, vehicle Bookings tab, email notices, licence check, calendar with drag to reschedule, booking settings, SMS, pick-up and return photos (handoff in §6) |
 | B6 | Fleet figures integration, dashboard tiles, translations | B5 | done 2026-12-14 (handoff in §6) |
-| T1-T6 | GPS providers (§5) | F0 | planned; all TQ questions answered 2026-12-15 (§5) |
+| T1-T6 | GPS providers (§5) | F0 | done, shipped in v1.22.4 (2026-12-16); built 2026-12-15 with VB12 (handoff "T1-T6 GPS providers" in §6); not yet tried against a real PILOT v3, Wialon or ProTrack365 account; iTrackCare built but not offered |
 
 Every step follows AGENTS.md: own test database (`aureuserp_testing_fleet`),
 migrations listed in `hasMigrations`, why comments, tests named after the
@@ -821,3 +821,106 @@ tests and results (command, database, pass count), deviations, risks.
   hotfix"); B1-B6 shipped as hotfix v1.21.14 (Fleet 1.1.0, Logistics
   1.12.0).
 
+
+### T1-T6 GPS providers and VB12 — 2026-12-15
+
+- **Why:** plan 03 §5 (WP-26) and the owner's decisions of 2026-12-10
+  (TQ5-TQ8, "HTTPS, HTTP opt-in") and 2026-12-15 (T2 both PILOT versions,
+  TQ7 order, TQ4 Wialon plate field, TQ3 ProTrack365 without asking the
+  vendor and iTrackCare off, VB12 a warning only).
+- **How (T1):** `Fleet\Contracts\TelematicsDriver` (test connection,
+  vehicles, positions, distance, capabilities), one driver per platform
+  under `Fleet\Services\Telematics\`, chosen only by
+  `TelematicsDrivers::for()`. Today's PILOT v2 request is pinned by a test
+  (`PilotV2Driver`) and `PilotClient` stays as a thin wrapper for old
+  callers. `TelematicsFleetSync::syncFleet()` is the one writer of GPS
+  fields: agent id, then device id, then plate, inside the company; GPS
+  owns name, ids, plate and last position; a vehicle the platform no
+  longer lists is deactivated, never deleted (only vehicles carrying a
+  GPS id; an empty list deactivates nothing); a match on a deleted vehicle
+  is skipped; new vehicles are not bookable (VB11). Each run is a
+  `fleet_telematics_runs` row (counts, status, a translated reason; no
+  secret, URL or platform text).
+- **How (T2):** PILOT v2/v3 select on the GPS form
+  (`telematics_options.api_version`, missing = v2, so every existing
+  company is unchanged), only that version's fields. v3 signs in with a
+  long-lived token (POST `/api/v3/auth/token`), sends `X-Node` when the
+  node is not 0, re-signs once on 401 under a lock, and asks distance in
+  pieces of at most 31 days. v3 accepts only PILOT's own servers over
+  HTTPS (`TelematicsAddress::PILOT_DOMAINS`). A changed GPS setup is saved
+  only after its connection test passes; a failed test saves nothing.
+- **How (T3, T4):** Wialon Hosting (`WialonDriver`, read-only token in the
+  password field, units with counters and profile fields, plate from
+  `registration_plate` or `telematics_options.plate_field`, sign in again
+  once on errors 1/1011, back off on 1003/10). ProTrack365
+  (`ProTrackDriver`: signed sign-in, token shared per account under a
+  lock, devices, track, mileage in pieces of at most 7 days on half
+  hours, back off on 10009). Both on fixed hosts; plain HTTP only for the
+  ProTrack family with the company's own `allow_http` switch and a
+  warning. iTrackCare uses the same connector but is not offered
+  (`TelematicsProvider::isOffered()`) until its certificate is fixed.
+- **How (T5):** `fleet:telematics-sync` daily at 02:30 and
+  `--positions` every 15 minutes queue `SyncTelematics` per company with
+  Fleet on and GPS set up (unique per company and kind; skipped for a
+  read-only company; released 15 minutes on "too frequent"). "Sync now"
+  on the GPS settings page works for every platform. Positions are stored
+  in `fleet_vehicle_positions` (one per vehicle and time) and pruned after
+  90 days by the daily run.
+- **How (T6):** Logistics migration `2026_12_15_000010` adds
+  `logistics_trips.actual_distance_km` (not fillable).
+  `DispatchService::complete()` queues `FillTripDistance` after commit; it
+  reads the trip and vehicle past the scopes by key, asks
+  `TelematicsFleetSync::distance()`, checks `CompanyWrites::assertAllowed()`
+  and writes once by a conditional update. `FleetKpis` counts it only for a
+  trip without odometer readings. Planned distance is not part of this
+  slice (lg-inventory-routes).
+- **How (VB12):** a stored position that moved 0.5 km or more since the
+  previous one is flagged `without_cover` when
+  `VehicleAvailability::isAccountedFor()` finds no booking or trip.
+  Logistics adds trips (finished ones too) through the new
+  `usedWhen('trip')`; Fleet never reads trips. Fleet's Needs attention
+  lists "moved without a booking or trip" for the last 7 days, only to
+  booking reviewers of the current company and only when there is one.
+- **Security checked:** SSRF (fixed hosts; PILOT v3 allow-list; PILOT v2
+  refuses private, reserved, loopback, numeric and userinfo addresses,
+  plus a DNS check on save), HTTPS only except the opt-in, no credentials
+  or tokens in errors, logs or runs (tokens cached encrypted), the
+  settings page and Sync now re-check `TelematicsFleetSync::mayManage()`
+  (membership, Fleet grant, `page_fleet_manage_settings` in that company),
+  every call uses the record's company settings, jobs skip a read-only
+  company.
+- **Benefit:** companies on PILOT v3, Wialon or ProTrack365 can connect;
+  trips get GPS km where no odometer was entered; managers see vehicles
+  used without a booking.
+- **Trade-off / risk (assumptions to check against a real account):**
+  PILOT v3's distance object has no documented field, so the first numeric
+  `distance`/`total`/`km`/`mileage`/`value` is read; Wialon distance is
+  summed from the message track (`messages/load_interval`), not a trips
+  report, so it can differ slightly from Wialon's own report; ProTrack
+  mileage is assumed to be km; PILOT v2 now also deactivates vehicles the
+  platform stopped listing (it used to leave them); a deactivated vehicle
+  is not re-activated by a later sync; a VB12 flag is set when the
+  position is stored, so a booking entered afterwards does not clear it.
+  None of the three new platforms has been tried against a real account.
+- **Translations:** every new text in en, fr, es, pt_BR, ar, ru, sw;
+  `services/pilot-client.php` replaced by `services/telematics.php`.
+- **Verification actually run** (database `aureuserp_testing_fleetgps`,
+  Sail image, focused files only): fleet `TelematicsDriversTest`,
+  `TelematicsSyncTest`, `TelematicsSettingsTest`,
+  `CompanyScopingInvariantsTest` (count 6 to 8): 41 passed (200
+  assertions). Then fleet `TelematicsDriversTest` (after the iTrackCare
+  change), `FleetModuleTest`, `BookableVehicleTest`,
+  `VehicleBookingScreensTest`; logistics `Dispatch/TripGpsDistanceTest`,
+  `Dispatch/TripBookingClashTest`, `Dispatch/DispatchServiceTest`,
+  `Reports/FleetUtilisationTest`, `Foundation/FleetHandoverTest`; support
+  `Plugins/MigrationRegistrationTest`: 76 passed, 1 failed (353
+  assertions); the failure was the pinned two-item Needs attention list in
+  `VehicleBookingScreensTest`, fixed by listing the GPS item only when its
+  count is above 0. Re-run of `VehicleBookingScreensTest` and
+  `TelematicsSyncTest`: 17 passed (107 assertions). Pint run on every changed PHP file; `php -l`
+  on every changed PHP and locale file. Not run: the full Fleet and
+  Logistics suites, and no browser check.
+- **Rollback:** revert the files; roll back fleet migrations
+  `2026_12_15_000001`/`000002` and logistics `2026_12_15_000010` (drop the
+  two tables and the column). Existing PILOT v2 settings keep working
+  because a missing `api_version` means v2.

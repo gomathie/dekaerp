@@ -10,6 +10,87 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.22.4 — 2026-12-16
+
+### Features
+
+- Fleet: keep each vehicle's and driver's papers (insurance, roadworthiness,
+  permits, licences, medical certificates) with their expiry dates and a
+  scan. The Documents list and a card show what has expired or expires soon,
+  and the Overview lists them under Needs attention.
+- Fleet: choose how many days before expiry a paper counts as "expiring
+  soon" (Fleet settings, 30 days by default).
+- Fleet: a driving licence entered as a document now updates the driver's
+  licence date by itself.
+- Fleet: record leases, rentals and insurance paid every month or year on a
+  vehicle. With Logistics, each period is added as an expense to approve.
+- Fleet: see who drove each vehicle and when, assign a driver now or plan
+  one for later. Starting a trip records its driver automatically.
+- Fleet: new Fuel log and Services log, with receipts. With Logistics, each
+  entry becomes an expense to approve, and fuel bought during a trip is
+  linked to that trip.
+- Fleet: every vehicle page shows its odometer history from trips, fuel,
+  services and bookings, and a reading lower than the last one is refused.
+- Logistics: dispatch warns about expired or soon-to-expire vehicle and
+  driver papers. A company can choose to refuse the dispatch instead
+  (Logistics settings).
+- Logistics: a trip shows the fuel bought on it and its CO2.
+- Logistics: new Vehicle costs report: fuel, services, contracts,
+  subcontracting and other costs per vehicle against revenue, with cost per
+  km and CO2.
+- Logistics: your customers can be told by email or SMS when a shipment is
+  on its way, out for delivery, delivered or could not be delivered, with
+  the expected delivery time. Switch it on under Logistics settings. SMS
+  uses your company's own SMS provider.
+- Logistics: each message carries a private tracking link, and you can
+  share one from the shipment with "Share tracking link". The page shows
+  the shipment's progress and nothing internal.
+- Logistics: create a return shipment from a delivered or failed shipment.
+  It takes the route back and stays linked to the original.
+- Logistics: shipments now have an incoterm, printed on the waybill.
+- Fleet: connect your vehicles' GPS from PILOT (old or new version),
+  Wialon or ProTrack365. DEKA checks the connection before it saves your
+  settings.
+- Fleet: "Sync now" brings in your vehicles from any connected GPS
+  platform. Vehicles that disappear from the platform are counted
+  and left as they are, and new ones are not bookable until you tick them.
+- Fleet: vehicle positions are read every 15 minutes, and Needs attention
+  tells booking managers when a vehicle moved without a booking or trip.
+- Logistics: a completed trip gets the distance driven from your GPS
+  platform when no odometer readings were entered, and the fleet report
+  counts it.
+- Logistics: create a shipment straight from a stock delivery, or a whole trip
+  from several deliveries at once, with a loading dock and the order the
+  goods go on the truck. When the shipment is delivered, the stock delivery
+  gets a note saying so.
+- Logistics: put a trip's stops in the order you want, lock the ones that
+  must not move, and type the distance between stops. Companies with their
+  own routing server can have distances, arrival times and a shorter stop
+  order worked out for them.
+- Fleet and Logistics: mark a vehicle type as a trailer, hitch a trailer to a
+  trip so its capacity counts, and print a trip manifest listing every
+  shipment, package, weight and stop.
+- Logistics: rate cards. Set prices per service type, destination zone and
+  weight, volume or flat band, with validity dates and a "free over" value.
+  On a shipment's charges, "Price from rate card" adds the charge, which you
+  can still change.
+- Logistics: package types now hold a default size, weight and maximum
+  weight. Choosing one fills the cargo line, and a line heavier than the
+  package allows is flagged.
+- Logistics: print a packing list from a shipment, beside the waybill.
+- Fleet: import drivers and vehicles from a spreadsheet (DEKA template,
+  ERPNext or Odoo export, CSV or Excel). Rows with a problem are skipped and
+  listed.
+- Logistics: move open jobs from another system by importing them as
+  opening shipments from a spreadsheet.
+- Fleet: the Fuel log shows each fill-up's fuel use in litres per 100 km
+  since the last fill-up with an odometer reading.
+- Logistics: the Vehicle costs report shows each vehicle's fuel use in
+  litres per 100 km for the period.
+- Fleet: import vehicle and driver papers (insurance, roadworthiness,
+  permits, licences, medical certificates) from a spreadsheet, one row per
+  paper. Papers already recorded are skipped.
+
 # CHANGELOG — v1.22.3 — 2026-12-15
 
 ### Improvements

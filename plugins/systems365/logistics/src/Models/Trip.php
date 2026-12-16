@@ -12,8 +12,10 @@ use Illuminate\Support\Facades\Auth;
 use Systems365\Chatter\Traits\HasChatter;
 use Systems365\Chatter\Traits\HasLogActivity;
 use Systems365\Fleet\Models\Driver;
+use Systems365\Fleet\Models\FuelEntry;
 use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Database\Factories\TripFactory;
+use Systems365\Logistics\Enums\RoutingSource;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Support\LogisticsSequences;
 use Systems365\Security\Models\User;
@@ -57,6 +59,10 @@ class Trip extends Model
         'odometer_end',
         'notes',
         'vehicle_id',
+        // WP-22: an optional trailer hitched to the vehicle.
+        'trailer_id',
+        // WP-17 (O7): where the vehicle loads.
+        'loading_dock',
         'driver_id',
         'dispatcher_id',
         'company_id',
@@ -71,6 +77,13 @@ class Trip extends Model
         'actual_end_at'    => 'datetime',
         'odometer_start'   => 'decimal:1',
         'odometer_end'     => 'decimal:1',
+        // Fleet plan T6 (D18): from the GPS platform, written only by
+        // FillTripDistance; not fillable, so a form or API cannot set it.
+        'actual_distance_km' => 'decimal:1',
+        // WP-18: written only by RoutePlanner, so not fillable.
+        'planned_distance_km'      => 'decimal:2',
+        'planned_duration_minutes' => 'integer',
+        'routing_source'           => RoutingSource::class,
     ];
 
     public string $recordTitleAttribute = 'name';
@@ -95,6 +108,15 @@ class Trip extends Model
         return $this->belongsTo(Vehicle::class)->withTrashed();
     }
 
+    /**
+     * WP-22: a Fleet vehicle whose type is a trailer. Adds its capacity to
+     * the vehicle's; DispatchService refuses anything else in this place.
+     */
+    public function trailer(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class, 'trailer_id')->withTrashed();
+    }
+
     public function driver(): BelongsTo
     {
         return $this->belongsTo(Driver::class)->withTrashed();
@@ -108,7 +130,7 @@ class Trip extends Model
     public function shipments(): BelongsToMany
     {
         return $this->belongsToMany(Shipment::class, 'logistics_trip_shipments', 'trip_id', 'shipment_id')
-            ->withPivot('leg_sequence');
+            ->withPivot('leg_sequence', 'loading_sequence');
     }
 
     public function stops(): HasMany
@@ -124,6 +146,30 @@ class Trip extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    /**
+     * Fuel bought while this trip was on the road (WP-15). The link is set
+     * by BookVehicleCostAsExpense, never from a form.
+     */
+    public function fuelEntries(): HasMany
+    {
+        return $this->hasMany(FuelEntry::class);
+    }
+
+    /**
+     * CO2 of the fuel bought on this trip, in kg (O14): litres times the
+     * fuel type's factor, the one rule in FuelEntry::co2Kg(). Read past the
+     * scopes and held to the trip's company, so the figure does not depend
+     * on who looks.
+     */
+    public function co2Kg(): float
+    {
+        return round(FuelEntry::withoutGlobalScopes()
+            ->where('trip_id', $this->getKey())
+            ->where('company_id', $this->company_id)
+            ->get()
+            ->sum(fn (FuelEntry $entry): float => $entry->co2Kg()), 1);
     }
 
     public function company(): BelongsTo

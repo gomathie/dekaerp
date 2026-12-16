@@ -28,4 +28,8 @@ return [
     'missing-expense-account'   => 'Esta empresa não tem uma conta de despesa padrão definida. Escolha uma em Logística > Configuração > Configurações.',
 
     'trip-vehicle-off-the-road' => 'O veículo :vehicle está parado e não pode ser despachado. Coloque-o de volta em serviço primeiro.',
+    'trip-expired-document'     => 'Esta viagem não pode sair: :document Renove-o ou peça a um administrador para mudar a verificação de documentos para aviso.',
+    'return-not-allowed'        => 'Só é possível devolver uma remessa entregue ou que não pôde ser entregue. A remessa :shipment está “:state”.',
+    'return-exists'             => 'A remessa :shipment já tem uma remessa de devolução, :return. Cancele-a primeiro para criar outra.',
+    'return-of-return'          => 'A remessa :shipment já é uma devolução. Para enviar a mercadoria novamente, crie uma nova remessa.',
 ];

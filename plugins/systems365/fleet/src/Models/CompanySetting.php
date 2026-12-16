@@ -34,6 +34,9 @@ class CompanySetting extends Model
         'is_enabled'              => false,
         'booking_no_show_minutes' => 60,
         'booking_sms'             => false,
+        // WP-14: without it a company with no saved row reads null and no
+        // document would ever show as expiring.
+        'document_alert_days'     => 30,
     ];
 
     protected $fillable = [
@@ -51,6 +54,7 @@ class CompanySetting extends Model
         'booking_max_hours',
         'booking_no_show_minutes',
         'booking_sms',
+        'document_alert_days',
     ];
 
     protected $casts = [
@@ -63,6 +67,7 @@ class CompanySetting extends Model
         'booking_auto_approve_hours' => 'integer',
         'booking_max_hours'          => 'integer',
         'booking_no_show_minutes'    => 'integer',
+        'document_alert_days'        => 'integer',
     ];
 
     // Null-safe, unlike Laravel's encrypted cast, which throws on null.
@@ -90,9 +95,22 @@ class CompanySetting extends Model
      */
     public function hasTelematics(): bool
     {
-        return $this->telematics_provider !== null
-            && filled($this->telematics_server)
-            && filled($this->telematics_username);
+        $provider = $this->telematics_provider;
+
+        // A platform not offered (iTrackCare, TQ3) counts as not set up, so
+        // no sync job or connection test ever reaches it.
+        if (! $provider instanceof TelematicsProvider || ! $provider->isOffered()) {
+            return false;
+        }
+
+        // Wialon signs in with an access token alone (kept in the password
+        // field); the others with an account name. Wialon, ProTrack365 and
+        // iTrackCare have a fixed address, so no server is typed for them.
+        $signsIn = $provider === TelematicsProvider::WIALON
+            ? filled($this->telematics_password)
+            : filled($this->telematics_username);
+
+        return $signsIn && ($provider->fixedHost() !== null || filled($this->telematics_server));
     }
 
     /**

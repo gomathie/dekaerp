@@ -13,6 +13,7 @@ use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Pages\Cre
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Pages\EditVehicle;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Pages\ListVehicles;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Pages\ViewVehicle;
+use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\RelationManagers\AssignmentsRelationManager;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\RelationManagers\BookingsRelationManager;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Schemas\VehicleForm;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Schemas\VehicleInfolist;
@@ -80,6 +81,7 @@ class VehicleResource extends Resource
     {
         return [
             BookingsRelationManager::class,
+            AssignmentsRelationManager::class,
         ];
     }
 

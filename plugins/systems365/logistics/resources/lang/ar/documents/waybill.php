@@ -13,6 +13,8 @@ return [
         'waybill-number'       => 'رقم بوليصة الشحن',
         'shipment-number'      => 'رقم الشحنة',
         'customer-reference'   => 'مرجع العميل',
+        'incoterm'             => 'شروط التسليم الدولية (Incoterm)',
+        'return-of'            => 'إرجاع للشحنة',
         'customer'             => 'العميل',
         'sender'               => 'المرسل',
         'recipient'            => 'المستلم',

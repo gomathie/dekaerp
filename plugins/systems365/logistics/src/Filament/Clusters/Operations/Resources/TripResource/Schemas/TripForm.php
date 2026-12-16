@@ -58,6 +58,24 @@ class TripForm
                                 'registration_no',
                                 fn (Builder $query, Get $get) => $query
                                     ->where('is_active', true)
+                                    // WP-22: a trailer is hitched below, never driven.
+                                    ->whereDoesntHave('vehicleType', fn (Builder $type) => $type->where('is_trailer', true))
+                                    ->when($get('company_id'), fn (Builder $q, $company) => $q->where('company_id', $company)),
+                            )
+                            ->searchable()
+                            ->preload(),
+
+                        // WP-22 (G9): this company's active trailers only.
+                        // DispatchService::assertTrailerFits() checks again.
+                        Select::make('trailer_id')
+                            ->label(__('logistics::trailers.fields.trailer'))
+                            ->helperText(__('logistics::trailers.fields.trailer-help'))
+                            ->relationship(
+                                'trailer',
+                                'registration_no',
+                                fn (Builder $query, Get $get) => $query
+                                    ->where('is_active', true)
+                                    ->whereHas('vehicleType', fn (Builder $type) => $type->where('is_trailer', true))
                                     ->when($get('company_id'), fn (Builder $q, $company) => $q->where('company_id', $company)),
                             )
                             ->searchable()
@@ -93,6 +111,11 @@ class TripForm
                             ->label(__(static::$lang.'.form.fields.planned-end-at'))
                             ->native(false)
                             ->afterOrEqual('planned_start_at'),
+
+                        // WP-17 (O7): where the vehicle loads.
+                        TextInput::make('loading_dock')
+                            ->label(__('logistics::trailers.fields.loading-dock'))
+                            ->maxLength(255),
 
                         TextInput::make('odometer_start')
                             ->label(__(static::$lang.'.form.fields.odometer-start'))

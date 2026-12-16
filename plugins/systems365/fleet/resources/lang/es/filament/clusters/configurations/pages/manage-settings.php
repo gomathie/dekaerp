@@ -38,6 +38,18 @@ return [
         'telematics-node-helper'            => 'Solo PILOT. Deje 1 salvo que su cuenta use otro nodo.',
         'telematics-username'               => 'Usuario',
         'telematics-password'               => 'Contraseña',
+        'telematics-api-version'            => 'Versión de la API de PILOT',
+        'telematics-api-version-helper'     => 'Las cuentas de PILOT usan la v2 hasta ahora. Elija la v3 solo si PILOT le dio acceso a la v3.',
+        'telematics-pilot-link'             => 'Enlace de PILOT',
+        'telematics-pilot-link-helper'      => 'La dirección que abre para iniciar sesión en PILOT, por ejemplo https://pilot-gps.africa. Solo se aceptan los servidores de PILOT.',
+        'telematics-account'                => 'Cuenta',
+        'telematics-token'                  => 'Token de acceso',
+        'telematics-token-helper'           => 'Cree en Wialon un token solo con permisos de consulta y seguimiento en línea, mejor para un usuario aparte. Nunca entregue un token con acceso completo.',
+        'telematics-plate-field'            => 'Campo de la matrícula',
+        'telematics-plate-field-helper'     => 'El nombre del campo de perfil de Wialon que guarda la matrícula. Déjelo vacío para registration_plate.',
+        'telematics-allow-http'             => 'Permitir HTTP sin cifrar',
+        'telematics-allow-http-helper'      => 'Atención: sin HTTPS el nombre de la cuenta y el código de acceso viajan sin cifrar. Actívelo solo si la plataforma no responde por HTTPS.',
+        'telematics-last-run'               => 'Última sincronización GPS',
     ],
 
     'actions' => [
@@ -58,15 +70,24 @@ return [
         ],
 
         'telematics-sync' => [
-            'label'        => 'Sincronizar vehículos de PILOT',
-            'heading'      => '¿Importar vehículos desde PILOT?',
-            'description'  => 'Los vehículos encontrados en PILOT se crean o actualizan en la flota de esta empresa. Los que no están en PILOT no se modifican.',
-            'notification' => ':created creados, :updated actualizados, :skipped omitidos.',
-            'error'        => 'La sincronización con PILOT falló',
+            'label'        => 'Sincronizar ahora',
+            'heading'      => '¿Traer vehículos y posiciones desde la plataforma GPS?',
+            'description'  => 'Los vehículos de la plataforma se crean o actualizan en la flota de esta empresa y se guardan sus últimas posiciones. Un vehículo que vino de la plataforma y ya no está se desactiva, nunca se borra. Los vehículos ingresados a mano no se tocan.',
+            'notification' => ':created creados, :updated actualizados, :skipped omitidos, :missing ya no listados (sin cambios), :positions posiciones guardadas.',
+            'error'        => 'La sincronización GPS falló',
         ],
     ],
 
     'notifications' => [
-        'saved' => 'Ajustes guardados',
+        'saved'              => 'Ajustes guardados',
+        'connection-failed'  => 'No guardado: la conexión GPS no pasó la prueba',
+        'connection-refused' => 'La plataforma rechazó el inicio de sesión. Revise la cuenta y la contraseña.',
+    ],
+
+    'last-run' => [
+        'never'   => 'Aún sin sincronizar',
+        'running' => 'En curso desde :time',
+        'done'    => 'Terminada :time',
+        'failed'  => 'Falló :time: :message',
     ],
 ];

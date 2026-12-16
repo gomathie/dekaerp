@@ -87,10 +87,7 @@ class FleetImporter
 
                     if (
                         Vehicle::query()->where('equipment_id', $equipment->id)->exists()
-                        || Vehicle::query()
-                            ->where('company_id', $equipment->company_id)
-                            ->where('registration_no', $registration)
-                            ->exists()
+                        || static::registrationTaken((int) $equipment->company_id, $registration)
                     ) {
                         $skipped++;
 
@@ -110,6 +107,37 @@ class FleetImporter
             });
 
         return compact('created', 'skipped');
+    }
+
+    /**
+     * Is this registration already used in the company? The one rule for
+     * every path that creates vehicles (equipment, spreadsheet import, WP-21).
+     *
+     * Read past the scopes on purpose: the unique key (company_id,
+     * registration_no) counts soft-deleted vehicles too, and a scoped miss
+     * (another company active, a deleted vehicle) let the insert reach the
+     * database and fail there instead of being reported as a skip.
+     */
+    public static function registrationTaken(int $companyId, string $registration): bool
+    {
+        return Vehicle::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->whereRaw('LOWER(registration_no) = ?', [mb_strtolower(trim($registration))])
+            ->exists();
+    }
+
+    /**
+     * Is a driver with this licence number already in the company? Drivers
+     * have no unique key, so this is what stops a second import of the same
+     * file from doubling every driver (WP-21). Deleted drivers do not count.
+     */
+    public static function licenceTaken(int $companyId, string $licenceNumber): bool
+    {
+        return Driver::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('company_id', $companyId)
+            ->whereRaw('LOWER(license_number) = ?', [mb_strtolower(trim($licenceNumber))])
+            ->exists();
     }
 
     protected function registrationFromEquipment(Equipment $equipment): string
