@@ -1555,6 +1555,20 @@ log named):
   `IntegrationSchemaRegistry`; support never names a module. A module
   tests a key before saving it. A company's own key stays on that
   company's settings row. Test: support `PlatformIntegrationsTest`.
+  *Widened 2026-12-16 (owner: "the integrations name, and companies using
+  them"; "integrations pages is simply to track integrations and keep
+  records"):* below the DEKA keys, one read-only section per outside
+  service client companies have connected (email server, SMS, Zoho Books,
+  GPS, route planning), listing the companies using it, failing first.
+  Rows come only from `CompanyIntegrations` (support's email/SMS rows; each
+  module registers its own `CompanyIntegrationRows`): status and time only,
+  never a key, password, token or a platform's own error text. Setup does
+  not move here: a company's email server and SMS provider stay on its
+  company page (Email and SMS), and DEKA's own SMTP stays in the
+  environment (owner, same day). Tests: support `CompanyIntegrationsTest`,
+  logistics `Routing/RoutingScreensTest` "lists the company's route
+  planning and GPS platform ...", sales `BooksSync/BooksSyncTest` "lists
+  the company's Zoho Books connection ...".
 
 • Staff menu and report periods, 2026-12-14 (owner; U126, U112, U140;
   `docs/change-log.md`): staff keep every module in the menu (the Super

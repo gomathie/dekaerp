@@ -19,6 +19,7 @@ use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\Logistics\Console\Commands\PostDueContracts;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Events\ShipmentDelivered;
+use Systems365\Logistics\Filament\CompanyIntegrationRows;
 use Systems365\Logistics\Filament\Pages\Dashboard as LogisticsDashboard;
 use Systems365\Logistics\Filament\PartnerContributions;
 use Systems365\Logistics\Listeners\BookVehicleCostAsExpense;
@@ -142,6 +143,10 @@ class LogisticsServiceProvider extends PackageServiceProvider
         // relation, used by the dispatch board and the fleet widget.
         Vehicle::resolveRelationUsing('trips', fn (Vehicle $vehicle) => $vehicle->hasMany(Trip::class));
         Driver::resolveRelationUsing('trips', fn (Driver $driver) => $driver->hasMany(Trip::class));
+
+        // Settings › Integrations lists this company connection (keyed: a
+        // second boot replaces it).
+        CompanyIntegrationRows::register();
         // The vehicle cost report (O5) reads a vehicle's expenses the same way.
         Vehicle::resolveRelationUsing('expenses', fn (Vehicle $vehicle) => $vehicle->hasMany(Expense::class));
 

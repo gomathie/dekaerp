@@ -1,5 +1,37 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, Integrations lists company connections
+
+**Why:** owner, 2026-12-16: keep a record of the outside services client
+companies use (SMS and email on company pages, and those TRACE365 asked
+about) on the Integrations page, so none is forgotten; then "the
+integrations name, and companies using them". Setup stays where it is: a
+company's email server and SMS provider on its company page, DEKA's SMTP in
+the environment ("integrations pages is simply to track integrations and
+keep records"). **How:** support `Settings\Support\CompanyIntegrations`
+(static registry keyed by source, so a second boot replaces; a failing
+source is reported and skipped; rows of soft-deleted companies dropped;
+`statusFrom()` = failing when the last failure follows the last passed
+test). Support lists `support_company_mail_servers` and
+`support_company_sms_providers`; Sales (`sales_books_connections`), Fleet
+(`fleet_company_settings` + latest `fleet_telematics_runs` row) and
+Logistics (`routing_provider` other than manual) each register a
+`Filament\CompanyIntegrationRows` from `packageBooted()`, guarded by
+`Schema::hasTable` because providers boot where the plugin is not
+installed. The Integrations page renders one collapsible section per
+service (name, company count badge, "Changed in ..."), companies listed
+with provider, status and last check, failing first. **Benefit:** one
+place shows which client uses which outside service and which connection is
+broken. **Trade-off / risk:** read-only; rows carry status and time only
+(no secret, no Zoho error text, no routing address). Route planning has no
+recorded test, so it shows Working with no time. **Verification:** support
+`CompanyIntegrationsTest` with `PlatformIntegrationsTest`: 7 passed, 49
+assertions; logistics `Routing/RoutingScreensTest` and sales
+`BooksSync/BooksSyncTest` filtered to the Integrations cases: 2 passed, 18
+assertions; database `aureuserp_testing_topten`. Lint and Pint clean. **Rollback:** remove the registry, the three
+`CompanyIntegrationRows` classes and their registrations, the
+`company-integrations.php` language files and the page's company sections.
+
 ## 2026-12-16, Sidebar scrollbars shown again (TRACE365)
 
 **Why:** TRACE365, via the owner, 2026-12-16: "bring back the scroll on

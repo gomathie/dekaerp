@@ -6,6 +6,7 @@ use Filament\Panel;
 use Illuminate\Console\Scheduling\Schedule;
 use Systems365\Fleet\Console\Commands\BookingFollowUp;
 use Systems365\Fleet\Console\Commands\TelematicsSync;
+use Systems365\Fleet\Filament\CompanyIntegrationRows;
 use Systems365\Fleet\Filament\OverviewCard;
 use Systems365\Fleet\Support\FleetAccess;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
@@ -121,6 +122,10 @@ class FleetServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        // Settings › Integrations lists this company connection (keyed: a
+        // second boot replaces it).
+        CompanyIntegrationRows::register();
+
         // Plan 03 B6: requests waiting, vehicles out now and late returns on
         // the Overview, for booking reviewers of the current company only
         // (OverviewCard::visible()). Keyed, so a second boot replaces rather

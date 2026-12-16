@@ -32,6 +32,7 @@ use Systems365\Sale\Services\ZohoImport\ZohoExport;
 use Systems365\Sale\Services\ZohoImport\ZohoImporter;
 use Systems365\Security\Models\Role;
 use Systems365\Security\Models\User;
+use Systems365\Support\Filament\Clusters\Settings\Support\CompanyIntegrations;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
 
@@ -539,4 +540,19 @@ it('forgets the sign-in on disconnect and keeps the links, so connecting again c
         ->and(ZohoImportRecord::query()->where('company_id', $this->company->id)->count())->toBe($links);
 
     Http::assertSent(fn (Request $request) => str_ends_with(parse_url($request->url(), PHP_URL_PATH), '/oauth/v2/token/revoke'));
+});
+
+it('lists the company\'s Zoho Books connection on Settings › Integrations, without Zoho\'s own error text', function () {
+    $connection = booksSyncConnect($this->company);
+
+    expect(CompanyIntegrations::rows()->get('books-'.$this->company->id))
+        ->toMatchArray(['provider' => 'Fixture Books', 'status' => CompanyIntegrations::WORKING]);
+
+    $connection->forceFill(['status' => BooksConnection::BROKEN, 'last_error' => 'Synthetic Zoho refusal text'])->save();
+
+    $rows = CompanyIntegrations::rows();
+
+    expect($rows->get('books-'.$this->company->id)['status'])->toBe(CompanyIntegrations::FAILING)
+        ->and(json_encode($rows->values()))->not->toContain('Synthetic Zoho refusal text')
+        ->not->toContain('refresh-1');
 });

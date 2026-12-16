@@ -30,6 +30,7 @@ use Systems365\Sale\Console\Commands\ZohoCompare;
 use Systems365\Sale\Console\Commands\ZohoImport;
 use Systems365\Sale\Console\Commands\ZohoMap;
 use Systems365\Sale\Facades\SaleOrder as SaleOrderFacade;
+use Systems365\Sale\Filament\CompanyIntegrationRows;
 use Systems365\Sale\Filament\InvoiceContributions;
 use Systems365\Sale\Filament\Pages\SalesDashboard;
 use Systems365\Sale\Filament\Widgets\SaleHeadlineWidget;
@@ -136,6 +137,10 @@ class SaleServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        // Settings › Integrations lists this company connection (keyed: a
+        // second boot replaces it).
+        CompanyIntegrationRows::register();
+
         Livewire::component('quotation-summary', QuotationSummary::class);
 
         // The Sales section of the combined Overview dashboard (Invoices owns
