@@ -19,6 +19,10 @@
                 "name": "capacity_m3"
             },
             {
+                "type": "Filament\\Forms\\Components\\Toggle",
+                "name": "is_trailer"
+            },
+            {
                 "type": "Filament\\Forms\\Components\\Select",
                 "name": "company_id"
             },
@@ -53,6 +57,11 @@
                     "name": "capacity_m3",
                     "visibleFrom": "md",
                     "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\IconColumn",
+                    "name": "is_trailer",
+                    "visibleFrom": "md"
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -99,6 +108,124 @@
                     ]
                 }
             ],
+            "headerActions": []
+        }
+    },
+    "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\DocumentResource": {
+        "model": "Systems365\\Fleet\\Models\\Document",
+        "form": [
+            {
+                "type": "Filament\\Forms\\Components\\ToggleButtons",
+                "name": "subject"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "vehicle_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "driver_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "type"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "number"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\DatePicker",
+                "name": "issued_at"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\DatePicker",
+                "name": "expires_at"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\FileUpload",
+                "name": "file_path"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Textarea",
+                "name": "notes"
+            },
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "recurring_amount"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "period"
+                    }
+                ]
+            }
+        ],
+        "infolist": [],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "subject"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "type",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "number",
+                    "visibleFrom": "md",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "expires_at",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "recurring_amount",
+                    "visibleFrom": "lg"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "file_path",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "company.name",
+                    "visibleFrom": "xl"
+                }
+            ],
+            "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\TernaryFilter",
+                    "name": "attention"
+                },
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "type"
+                }
+            ],
+            "groups": [],
+            "defaultSort": "expires_at",
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\EditAction",
+                    "name": "edit"
+                },
+                {
+                    "type": "Filament\\Actions\\DeleteAction",
+                    "name": "delete"
+                }
+            ],
+            "toolbarActions": [],
             "headerActions": []
         }
     },
@@ -283,6 +410,335 @@
             "headerActions": []
         }
     },
+    "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\FuelEntryResource": {
+        "model": "Systems365\\Fleet\\Models\\FuelEntry",
+        "form": [
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "vehicle_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "driver_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\DateTimePicker",
+                "name": "filled_at"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "fuel_type"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "litres"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "amount"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "odometer"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "station"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\FileUpload",
+                "name": "receipt_path"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Textarea",
+                "name": "notes"
+            }
+        ],
+        "infolist": [],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "filled_at",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "vehicle.registration_no",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "litres",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "amount",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "odometer",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "consumption",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "co2",
+                    "visibleFrom": "lg"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "station",
+                    "visibleFrom": "lg"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "receipt_path",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\IconColumn",
+                    "name": "expense_id",
+                    "visibleFrom": "lg"
+                }
+            ],
+            "filters": [
+                {
+                    "type": "Malzariey\\FilamentDaterangepickerFilter\\Filters\\DateRangeFilter",
+                    "name": "period"
+                },
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "vehicle"
+                }
+            ],
+            "groups": [],
+            "defaultSort": "filled_at",
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\DeleteAction",
+                    "name": "delete"
+                }
+            ],
+            "toolbarActions": [],
+            "headerActions": []
+        }
+    },
+    "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\ServiceEntryResource": {
+        "model": "Systems365\\Fleet\\Models\\ServiceEntry",
+        "form": [
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "vehicle_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\DatePicker",
+                "name": "serviced_at"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "description"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "vendor_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "amount"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "odometer"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\FileUpload",
+                "name": "receipt_path"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Textarea",
+                "name": "notes"
+            }
+        ],
+        "infolist": [],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "serviced_at",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "vehicle.registration_no",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "description",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "amount",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "odometer",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "receipt_path",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\IconColumn",
+                    "name": "expense_id",
+                    "visibleFrom": "lg"
+                }
+            ],
+            "filters": [
+                {
+                    "type": "Malzariey\\FilamentDaterangepickerFilter\\Filters\\DateRangeFilter",
+                    "name": "period"
+                },
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "vehicle"
+                }
+            ],
+            "groups": [],
+            "defaultSort": "serviced_at",
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\DeleteAction",
+                    "name": "delete"
+                }
+            ],
+            "toolbarActions": [],
+            "headerActions": []
+        }
+    },
+    "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\VehicleBookingResource": {
+        "model": "Systems365\\Fleet\\Models\\VehicleBooking",
+        "form": [
+            {
+                "type": "Filament\\Schemas\\Components\\Grid",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\DateTimePicker",
+                        "name": "starts_at"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DateTimePicker",
+                        "name": "ends_at"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "purpose"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "destination"
+                    }
+                ]
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Textarea",
+                "name": "reason"
+            },
+            {
+                "type": "Filament\\Schemas\\Components\\Grid",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\Toggle",
+                        "name": "needs_driver"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "passengers"
+                    }
+                ]
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "vehicle_id"
+            }
+        ],
+        "infolist": [],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "starts_at",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "ends_at",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "vehicle.registration_no",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "requester.name",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "purpose"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "state"
+                }
+            ],
+            "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "state"
+                }
+            ],
+            "groups": [],
+            "defaultSort": "starts_at",
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\Action",
+                    "name": "approve"
+                },
+                {
+                    "type": "Filament\\Actions\\Action",
+                    "name": "refuse"
+                },
+                {
+                    "type": "Filament\\Actions\\Action",
+                    "name": "pickUp"
+                },
+                {
+                    "type": "Filament\\Actions\\Action",
+                    "name": "returnVehicle"
+                },
+                {
+                    "type": "Filament\\Actions\\Action",
+                    "name": "cancelBooking"
+                }
+            ],
+            "toolbarActions": [],
+            "headerActions": []
+        }
+    },
     "Systems365\\Fleet\\Filament\\Clusters\\Fleet\\Resources\\VehicleResource": {
         "model": "Systems365\\Fleet\\Models\\Vehicle",
         "form": [
@@ -337,6 +793,10 @@
             {
                 "type": "Filament\\Forms\\Components\\Toggle",
                 "name": "is_active"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Toggle",
+                "name": "is_bookable"
             }
         ],
         "infolist": [
@@ -374,6 +834,10 @@
                     {
                         "type": "Filament\\Infolists\\Components\\IconEntry",
                         "name": "is_active"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\IconEntry",
+                        "name": "is_bookable"
                     }
                 ]
             },
@@ -403,6 +867,33 @@
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "notes"
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "current_driver"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\RepeatableEntry",
+                        "name": "odometer_history",
+                        "children": [
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "at"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "km"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "source"
                             }
                         ]
                     }
@@ -500,6 +991,11 @@
                 {
                     "type": "Filament\\Tables\\Columns\\IconColumn",
                     "name": "is_active"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\IconColumn",
+                    "name": "is_bookable",
+                    "toggleable": true
                 }
             ],
             "filters": [

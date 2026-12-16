@@ -1,5 +1,944 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, mobile app plan moves to Flutter (plan only)
+
+**Why:** user decision, "update the mobile app plan. I have decided to use
+flutter". **How:** `docs/planned/12-mobile-app-plan.md` section 2 now names
+Flutter (go_router, Riverpod, drift, mobile_scanner, flutter_secure_storage,
+firebase_messaging, sentry_flutter, Shorebird for patches); MA-D4/D8/D9, M0
+push tokens (FCM), costs, testing and MA-Q1 updated; the Expo choice is kept
+and marked superseded. Shorebird's limits (Dart only; native code, assets
+and the Flutter version need a store build) checked against its
+documentation. **Risk:** Dart is a second language, so the app repository
+needs lint and tests in CI from day one. Nothing is built; the plan stays on
+hold until the user starts the app repository. **Verification:** document
+change only. **Rollback:** revert the two plan files.
+
+## 2026-12-16, Deka AI top 10 answers and the Fleet bookings guide article (unreleased)
+
+**Why:** owner, 2026-12-14: "top 10 by customer, product or supplier",
+names to the person only and totals without names to the AI, from the
+modules' existing breakdown rules; then "build the top 10 answers after the
+release". The demo-readiness check on production (company #10) found Deka
+AI could not explain vehicle bookings, because the guide had no Fleet
+article (U150); owner: "write the fleet bookings guide article".
+
+**How:**
+- `TopCustomersTable`, `TopProductsTable` (sales) and `TopVendorsWidget`
+  (purchases) build their ranking in `rankingQuery($limit)`; the tables keep
+  five rows, and `rankedOver($start, $end, $limit = 10)` runs the same
+  query for any period with no other page filters (as `revenueOver()` does).
+- assistant `Support\Rankings` lists what may be ranked (customers,
+  products, suppliers), each only for someone who may open that dashboard
+  and that table in the company (`SalesDashboard::canAccess()` /
+  `Purchases::canAccess()` and the widget's `canView()`), and the closed
+  list of periods. Tool `Ai\Tools\TopTen` re-checks the ranking, marks the
+  answer as company data, puts the names in a table block for the person
+  and returns only ranks and amounts to the model. Offered, like the other
+  figure tools, only after the company agreed to share figures (AQ4).
+- `support/resources/data/guide.json`: new "Fleet" category (authored) with
+  "Book, Pick Up and Return a Company Vehicle", written from the screens'
+  own labels and the booking service's rules.
+
+**Benefit:** "top customers this year" gets an answer from the same figures
+as the dashboard; no customer or supplier name leaves DEKA. Booking
+questions get the real steps.
+
+**Trade-off / risk:** the ranking is sales value (orders plus invoices made
+without an order), like the dashboard tables, not invoiced revenue; the tool
+tells the model so. Products and suppliers rank only for people who may see
+those tables.
+
+**Verification actually run:** assistant `ToolsTest` 18 passed (87
+assertions); sales `Dashboard/SalesDashboardAgreementTest` 4 passed (27);
+purchases `Dashboard/PurchaseDashboardAgreementTest` 4 passed (18);
+database `aureuserp_testing_topten`. Guide article: GUIDE_RUN.
+
+**Rollback:** revert the commits; no migration.
+
+## 2026-12-16, Fleet and Logistics plans completed (v1.22.4)
+
+**Why:** owner: "Complete both fleet and logistic plan in full", "continue
+merging the slices as tests pass", then "build the L/100 km and document
+import" and "ship both in the same hotfix when green". Five slices built by
+agents in separate worktrees (WP-14/15, WP-16/24, Fleet T1-T6 with VB12,
+WP-17/18/22, WP-19/20/21) were merged into develop on 2026-12-15; their
+handoffs, protected decisions and tests are in plans 03 and 07.
+
+**How:**
+- The five slices as merged (commits d8affef46, a922d0a27, c9f211b79,
+  7cdf5b5bf, 149ddae6d). Conflicts resolved by keeping both sides
+  (settings, provider migrations and listeners, DispatchService::complete(),
+  Fleet's Needs attention, translations).
+- Decision at merge: the GPS sync (`TelematicsFleetSync::syncFleet()`)
+  never deactivates a vehicle the platform no longer lists; it counts it
+  as `missing`. A partial reply or a tracker in repair would take working
+  vehicles off dispatch, and nothing would turn them back on. Test inverted
+  in fleet `TelematicsSyncTest`.
+- Fuel use in L/100 km: `Fleet\Services\FuelConsumption`, litres after the
+  first odometer reading up to the last, over the distance between them;
+  null with fewer than two readings or no distance. Fuel log column
+  ("since the last fill-up") and a Vehicle costs report column.
+- Papers from a spreadsheet: `Fleet\Services\Imports\DocumentImport` on
+  the Documents list, one row per paper, vehicle by registration or driver
+  by licence in the import's company; two drivers with one licence are
+  refused; a repeated paper is skipped; the Document saving hook decides
+  the rest; no contract amounts or scans.
+- The rate-card migration was split into one table per file
+  (`2026_12_15_000302`-`000304`), as logistics `InstallTest` requires; it
+  had not shipped, so no deployed database ran the old file.
+- Structure snapshots re-recorded: fleet, logistics, and security (the
+  company form's administrator language field of 2026-12-14 and the new
+  Fleet resources in the role form).
+
+**Benefit:** every Fleet and Logistics work package is in production
+except WP-23 (deferred) and the real-account GPS checks.
+
+**Trade-off / risk:** PILOT v3, Wialon and ProTrack365 position and distance
+formats are read from their documentation until checked on a real account.
+ERPNext and Odoo import headings are unchecked against real exports. Fuel
+use per fill-up is exact only when both fill-ups were full tanks (the
+column says so); over a period it is fair. Routing distances need a
+company's own OSRM address; without one stops are measured by hand.
+
+**Verification actually run:** in Sail.
+- Fleet suite: 123 passed (567 assertions), database `aureuserp_testing_wp14`.
+- Logistics suite plus support `Plugins/MigrationRegistrationTest` and
+  partners `Workflows/ContactImportTest`: 359 passed, 1 failed (InstallTest,
+  three tables in one migration; fixed by the split), database
+  `aureuserp_testing_wp14`.
+- Fuel use and document import: fleet `FuelConsumptionTest`,
+  `FleetFileImportTest`, logistics `Reports/VehicleCostsTest`: 21 passed
+  (87 assertions), database `aureuserp_testing_fueldocs`.
+- Final run after the split: logistics `Foundation/InstallTest`, `Rates`,
+  support `Plugins/MigrationRegistrationTest` and
+  `ResourceStructureSnapshotTest` (security, fleet and logistics fixtures
+  re-recorded; additions only): 50 passed (272 assertions), database
+  `aureuserp_testing_fueldocs`.
+
+**Rollback:** redeploy v1.22.3. The new migrations only add tables and
+nullable columns, so the old code runs on them unchanged.
+
+## 2026-12-15, Forecast all products in one click
+
+**Why:** user: "for simplicity sake. sales forecast should be able to be
+turned on once for all products so all can be projected". Setting a
+forecast took one dialog per product.
+
+**How:** Sales by product gets a "Forecast all products" header action
+(`SalesByProduct::forecastAllProducts()`): choose a month, and every product
+sold in the last three full months gets its suggested figure.
+`suggestedForecasts(null)` now means "every product", so the bulk action uses
+the same suggestion rule. Each figure is saved through `saveForecast()` (company
+re-read, month check), all in one transaction. A figure already saved for that
+month is kept. A product without recent sales, or whose net sales are zero,
+gets nothing. Translations in all seven languages.
+
+**Decision:** a one-click action, not a per-company switch. A switch would need
+a new settings table and would only repeat the Suggested column.
+
+**Benefit:** the whole catalogue is projected in one step; typed figures stay.
+
+**Trade-off / risk:** it runs once per click and month; next month needs another
+click. Products never sold get no forecast.
+
+**Verification actually run:** sales `Dashboard/SalesByProductTest` 8 passed (61 assertions), database `aureuserp_testing_forecast`; Pint and `php -l` on the touched files.
+
+**Rollback:** revert `SalesByProduct.php`, its test and the seven language entries.
+
+## 2026-12-15, Payments guide article rewritten for today's flow (v1.22.2)
+
+**Why:** once Deka AI could read the whole Payments article (v1.22.1), it
+quoted the article's old flow: every payment saved as a draft, then
+Confirm to "In Process". Today a received payment for invoices is posted
+at once. Owner: "update the Payments guide article too".
+
+**How:** `invoice-customers-payments` in support `resources/data/guide.json`
+rewritten (same id, title and place): Record payment on the invoice
+(How was it paid?, amount, Payment Date, Reference; balance-after and
+kept-as-credit hints; Bank charges only for a full settlement; Paid now
+on a new invoice), Record payment on the invoices list for several
+invoices (`RecordSeveralAction`), the Payments page (Receive with open
+invoices posts at once through `QuickPayment::createReceivedPayment()`,
+none chosen is kept as credit; Send stays a draft until Confirm),
+customer credit (the Apply question, Refund unused amount for company
+administrators), and limits (create-payment right, only drafts deleted).
+Each label was checked against the accounts English language files.
+Test: assistant `ToolsTest` "reads the whole body of an article ..." now
+expects the new heading.
+
+**Benefit:** the Help page and Deka AI describe the flow people actually
+see.
+
+**Trade-off / risk:** English only, like the rest of `guide.json`.
+
+**Verification actually run:** in Sail, database `aureuserp_testing_aiblocks`:
+assistant `ToolsTest` + `AnswersWithoutAiTest` 32 passed (132 assertions);
+support `Feature/Guide` 21 passed (112 assertions). The first ToolsTest
+run (1 of 15 failed) had read the article before the edit; the rerun passed.
+
+**Rollback:** restore the article from git.
+
+## 2026-12-15, Guide article on sales forecasts (v1.22.2)
+
+**Why:** production, 2026-12-15: asked "project my sales for the rest of
+the year", Deka AI said DEKA had no forecasting feature, because the guide
+had no article on it. DEKA has per-product monthly forecasts on Sales by
+product (TRACE365, 2026-12-01). Owner: "add a guide article on sales
+forecasts", then "yes ship both as v1.22.2". Deka AI still never projects
+figures itself (protected: figures only from tools).
+
+**How:** one article, `sales-forecasts`, in the Sales category of support
+`resources/data/guide.json`, after Products, in the category's HTML form
+(toc and htmlContent). It names the screen, the "Stock and next month"
+table, how the suggestion is worked out (`SalesByProduct::suggestedForecasts()`:
+last three full months' average, rounded up) and Set forecast (this month
+or the next six, starting at the saved figure or the suggestion). Every
+label was checked against the sales `reporting.php` language file. The
+file was rewritten with the same JSON layout, so the diff is the article
+alone.
+
+**Benefit:** the Help page and Deka AI can answer forecasting questions
+with the real screen.
+
+**Trade-off / risk:** English only, like the rest of `guide.json`.
+
+**Verification actually run:** in Sail, database `aureuserp_testing_aiblocks`:
+assistant `ToolsTest` + `AnswersWithoutAiTest` 32 passed (132 assertions);
+support `Feature/Guide` 21 passed (112 assertions). The first ToolsTest
+run (1 of 15 failed) had read the article before the edit; the rerun passed.
+
+**Rollback:** remove the article from `guide.json`.
+
+## 2026-12-15, Deka AI step links only to the one page that fits (v1.22.2)
+
+**Why:** production check of v1.22.1. The Payments answer's first step read
+"Go to Invoices → Customers → Payments" but linked to Accounting ›
+Customers › Invoices. Owner: "yes fix the step link matching". Cause:
+`ShowSteps::pageIn()` returned the first page whose label equalled the
+name. Since v1.22.1 the menu holds cluster pages, and several share a
+label ("Invoices" under Accounting and under Invoices), so the first one
+won.
+
+**How:** `pageIn()` splits the name and each page's "group › label" into
+parts (›, >, → or /) and keeps pages whose path ends with the name's parts;
+if none, pages whose label contains the name. It links only when the
+pages left have one URL (one page reached by two paths counts once). The
+tool now asks the model for the full menu path as `find_page` returns it.
+File: assistant `Ai/Tools/ShowSteps.php`; test in `ToolsTest`.
+
+**Benefit:** a step link opens the page the step names or no page, never
+a different one.
+
+**Trade-off / risk:** a short, unclear name ("Invoices") now gets no link
+where it used to get the first match; the "Based on" links still show.
+
+**Verification actually run:** in Sail, database `aureuserp_testing_aiblocks`:
+assistant `ToolsTest` + `AnswersWithoutAiTest` 32 passed (132 assertions);
+support `Feature/Guide` 21 passed (112 assertions). The first ToolsTest
+run (1 of 15 failed) had read the article before the edit; the rerun passed.
+
+**Rollback:** revert `ShowSteps.php`.
+
+**Release:** hotfix v1.22.2 (owner, 2026-12-15: "yes ship it as v1.22.2");
+app 1.22.2, assistant plugin 1.2.2 (fix only).
+
+## 2026-12-15, Deka AI reads whole guide articles and finds pages inside clusters (v1.22.1)
+
+**Why:** production check after v1.22.0. Asked "How do I record a payment
+received for a customer invoice?" as the Super Admin in TRACE365, Deka AI
+(DeepSeek) said only the Payments article's summary came back, and that
+there was no Payments page in the menu. Owner: "fix the guide steps and
+Payments menu issue". Two root causes:
+1. `ReadArticle::plainText()` read `summary` and `steps` only. 76 of the 90
+   guide articles (64 user ones, every admin and Super Admin one) have no
+   steps and keep their body in `htmlContent`.
+2. `FindPage::menu()` read the panel's navigation only, where a cluster is
+   one entry ("Invoices › Customers"). Payments, credit notes and every
+   other page inside a cluster were missing, for `FindPage` and for the
+   step links in `ShowSteps`.
+
+**How:** `ReadArticle` appends each `htmlContent` section ("Heading: ...",
+text) through `GuidePassages::sections()`, made public so the answers
+without AI and the model read the same text. `FindPage::menu()` adds, for
+each panel cluster whose own entry is in the person's menu, the navigation
+items of its components that pass `shouldRegisterNavigation()` and
+`canAccess()` (Filament's own checks for cluster tabs), with the path
+"group › cluster". Files: assistant `Ai/Tools/ReadArticle.php`,
+`Ai/Tools/FindPage.php`, `Support/GuidePassages.php`, `tests/Feature/ToolsTest.php`.
+
+**Benefit:** how-to answers can give the guide's steps; a page under a
+cluster is found and linked, so Deka AI no longer tells someone a page
+they have is missing.
+
+**Trade-off / risk:** longer tool results (capped at 8,000 characters as
+before), so a few more input tokens per article read. The cluster pages
+are only ones the person can already open from the cluster's tabs.
+
+**Verification actually run:** assistant `ToolsTest` and
+`AnswersWithoutAiTest` on `aureuserp_testing_aiblocks`: 29 passed, 1
+failed: the new article test, because an h2 followed straight by an h3
+has no text and was dropped with its heading. Headings without text are
+now kept (they are the outline). Rerun of `ToolsTest`: 14 passed (63
+assertions). Pint clean.
+
+**Rollback:** revert the four files; the menu again lists clusters only,
+and articles again reach the model as title and summary.
+
+**Release:** hotfix v1.22.1 (owner, 2026-12-15: "yes ship it as v1.22.1"),
+ahead of the 17 December demo; app 1.22.1, assistant plugin 1.2.1 (fix
+only).
+
+## 2026-12-15, Deka AI on with company figures for the demo company and TRACE365 (production settings, no code)
+
+**Why:** owner, 2026-12-15: "yes switch it on for the demo company and
+trace365", after Deka AI refused "how much did we make this month" in
+TRACE365 because company figures were not allowed (AQ4: figures reach the
+AI provider only after an explicit agreement).
+
+**How:** on Settings › Deka AI, signed in as the Super Admin: company #10
+(DEKA Demo Ghana (dry run)) Switch on, then Allow questions about our
+figures; company #2 (TRACE365, already on) Allow questions about our
+figures. The page stores who agreed and when (`assistant_company_settings`).
+
+**Verification actually run:** read-only query: both rows `is_enabled`
+and `data_tools_enabled` true, agreed 2026-12-14 22:06:57 and 22:07:40
+UTC by the Super Admin; no 5xx during the change. Before that, one
+how-to question in TRACE365 was answered by `deepseek` / `deepseek-flash`.
+
+**Rollback:** Stop on the same page (Stop figures, Switch off), per company.
+
+## 2026-12-14, Activity log names DEKA support; barcode lookup in the products API (v1.22.0)
+
+**Why:** owner, 2026-12-14. (1) "yes add the support admin name to the
+activity log": during a support sign-in the causer is the company's own
+employee, and the administrator's id went only to the application log
+(`SecurityServiceProvider` "Write during impersonation."), so the company's
+Activity log credited their employee with support's changes. (2) "yes add
+barcode lookup to the products API": scanning already works in any browser
+(`html5-qrcode`, keyboard-wedge scanners through the scan field), but an
+outside app could not ask "what is this code?" - the products API had no
+barcode filter (locations and package types had one).
+
+**How:** (1) chatter migration `2026_12_14_000001_add_acting_user_id_to_chatter_messages_table`
+(nullable, no foreign key, idempotent, listed in `hasMigrations`).
+`Message` gets `actingUser()`, a resolver hook `resolveActingUserUsing()`
+and a `creating` hook that sets `acting_user_id` only when the resolver
+answers (so an ordinary insert never names the column, safe before the
+deploy's migrate). Not fillable: an API payload cannot name an author.
+Security registers the resolver from `TenantImpersonation::state()` in
+`packageBooted()`; chatter does not name Security's service.
+`ActivityLog::whoLabel()` shows ":name (by DEKA support: :support)" in 7
+locales; the query eager-loads `actingUser`. (2) products
+`ProductController@index` `filter[barcode]`: exact match on the product's
+barcode or on one of its packagings' (`Packaging` read through its own
+scopes), comma-separated codes allowed, empty values match nothing.
+Documented in `.scribe/endpoints/03.yaml` (the source of `/api/docs` and
+Help › Developers).
+
+**Benefit:** a company sees who really made each change; any scanner app
+on any framework can turn a code into a product with an existing token.
+
+**Trade-off / risk:** rows written before this release keep no support
+name. Rows written without model events (`withoutEvents`, e.g.
+`SecurityAuditLogger`) are not stamped; those rows name the administrator
+as causer already. The barcode filter is exact, not partial, on purpose.
+
+**Verification actually run:** security `ActivityLogTest`,
+`TenantImpersonationTest` and support `MigrationRegistrationTest` on
+`aureuserp_testing_actlog`: 31 passed (103 assertions), 1302.40s. Products
+`API/V1/ProductTest` on `aureuserp_testing_barcode`: 45 passed (119
+assertions), 1229.57s.
+
+**Rollback:** (1) roll back the chatter migration and remove the hook,
+resolver and `whoLabel()`; (2) remove the filter and its Scribe block.
+
+## 2026-12-14, Activity log: support sign-ins in words (v1.22.0)
+
+**Why:** owner, 2026-12-14: "yes translate the impersonation labels", for
+the 17 December investor demo (company #10). `SecurityAuditLogger` writes
+`security.impersonation_started` / `_ended` rows to `chatter_messages`, and
+the Activity log showed them as a headline of the raw event ("Security
+Impersonation Started") with an empty summary.
+
+**How:** security `activity-log` lang (7 locales): `events.security-impersonation_started`,
+`events.security-impersonation_ended`, `events.impersonation` (filter
+option) and `impersonation-endings.*` (ended, expired, invalid, logout).
+`ActivityLog::changesSummary()` shows only how a session ended; for a start
+it shows nothing. The reason the administrator typed is never shown: it is
+DEKA's internal note, and a Company Admin of that company can read this
+log (shared activity-logging skill rule: no typed values in the log). The
+action filter gains "Support sign-ins" (`event like %impersonation%`).
+
+**Benefit:** a company sees plainly when support entered as one of its
+users and how the session ended.
+
+**Trade-off / risk:** the reason stays only in the application log
+(`Log::notice`) and the row's stored properties, not on screen.
+
+**Verification actually run:** security `Authorization/ActivityLogTest`
+on `aureuserp_testing_actlog`: 10 passed (21 assertions), 276.00s.
+
+**Rollback:** remove the lang keys and the two early returns.
+
+## 2026-12-14, v1.22.0 early release; report PDF export with no period
+
+**Why:** owner, 2026-12-14: "lets do the early release now since one ai key
+has been added" (DeepSeek key set in Laravel Cloud), scope "Everything
+collected (v1.22.0)". The UX test run (database `aureuserp_testing_cr10w`)
+showed 15 failures "Undefined property DateRangeFilter::$schema" in sales,
+purchases and logistics report PDF tests: `ExportTablePdfAction::describeFilter()`
+called the date-range package's `getSchemaComponents()`, which reads a
+`$schema` property Filament 5 removed, whenever the period filter
+(`PeriodFilter`) was left empty.
+
+**How:** `describeFilter()` returns null for a filter whose state holds
+nothing filled before it asks for the schema components (why comment at the
+code). A filter with a value is described as before.
+
+**Benefit:** a report exported with no period chosen produces its PDF
+instead of a 500.
+
+**Trade-off / risk:** an empty filter is no longer listed in the PDF's
+filter line, which is what it showed before the period picker anyway.
+
+**Verification actually run:** dashboards and AI blocks on
+`aureuserp_testing_aiblocks`: 71 passed (336 assertions). Reports and
+read-only on `aureuserp_testing_cr10w`: 53 passed, 2 failed, both test
+faults, fixed and rerun green:
+- platform-billing `AdministrationScreensTest`: with Add trial days and
+  Switch both hidden, Filament drops their Actions container, so
+  `assertActionHidden()` cannot resolve them; it now asserts neither label
+  is on the page. 15 passed (175 assertions).
+- accounts `AccountingSetupNoticeTest`: the role is created before the
+  member signs in (Role refuses a system role from a non-Super Admin), it
+  is given `bypass_company_scope` as production's Super Admin role is
+  (security migration `2026_11_10_000002`), and the staff member signs in
+  with `actingAs(..., 'web')`, because the member helper leaves Sanctum as
+  the default guard. 1 passed (4 assertions). The rule itself is unchanged.
+`composer dump-autoload` no longer reports the TableViews factories.
+
+**Rollback:** remove the early return; reports then fail to export again
+when no period is chosen.
+
+**Release:** app 1.22.0; plugins bumped one minor each: accounting 1.22.0,
+accounts 1.33.0, assistant 1.2.0, chatter 1.12.0, inventories 1.29.0,
+invoices 1.29.0, logistics 1.13.0, platform-billing 1.6.0, plugin-manager
+1.14.0, products 1.11.0, purchases 1.33.0, sales 1.32.0, security 1.22.0,
+support 1.31.0, table-views 1.9.1 (fix only: its two factories declared
+`Systems365\TableView\Database\Factories` while the plugin's PSR-4 map is
+`Systems365\TableViews\...`, so Composer skipped them on every build
+with "does not comply with psr-4"; renamed to the mapped namespace, nothing
+referenced the old name). Every entry below marked "unreleased" up to v1.21.17 ships
+in it, including price lists PL-1/PL-2 (schema and resolver only, no screen).
+
+## 2026-12-14, Deka AI blocks: steps, tables and charts (unreleased, monthly release)
+
+**Why:** owner, 2026-12-14: "build the AI blocks: steps, table and chart",
+after the figure cards below. Decisions the same day: tables show customer
+and supplier names to the person only (never to the AI provider); charts are
+"free charts from any question" (owner chose this over "same as the
+Overview"), read here as: the model chooses what to chart from a closed list
+of measures, our code computes every value.
+
+**How:**
+- Storage: the unreleased `figures` column became `assistant_messages.blocks`
+  (json; migration renamed to `2026_12_14_000003_add_blocks_to_assistant_messages`,
+  `hasMigrations` updated). `ToolContext::blocks()` = figure cards first,
+  then steps, tables and charts; at most `MAX_BLOCKS` (4) per answer.
+- Steps: new tool `ShowSteps` (offered with the guide tools, not to
+  `PrepareSavedAnswer`). The model writes the text (escaped, one line, 200
+  characters, 2 to 8 steps) and may name a page; `ShowSteps::pageIn()` looks
+  it up in `FindPage::menu()` (the person's own navigation) and links only an
+  exact label or the single containing match. Instructions now ask for
+  show_steps instead of a written list.
+- Tables: OverdueInvoices (oldest 10: number, customer, due, days late,
+  still owed), LateTransfers (reference, contact, scheduled) and
+  PurchasesToReceive (number, supplier, ordered) add a table through
+  `ToolContext::addTable()`. The text returned to the model is unchanged
+  (counts only).
+- Charts: new tool `DrawChart` (figure tools only: company consent AQ4) and
+  `Assistant\Support\ChartMeasures`. Measures, each the module's own rule
+  through a new public entry point and the same visibility as its screen:
+  sales (`SaleHeadlineWidget::revenueOver()`, `canView()`), purchases
+  (`PurchaseHeadlineWidget::spendOver()`), money in / money out incl.
+  expenses (`OverviewCashFlowChart::moneyOver()`, `Invoices::canAccess()`),
+  deliveries and receipts done (`Inventory\Filament\OverviewCard::doneBetween()`,
+  which the Operations chart now also uses). 2 to 12 months or weeks. The
+  schema's measure list is built per person and re-checked in `handle()`.
+- Panel: `partials/answer-blocks.blade.php`, all text escaped, links drawn
+  only when they point into this application, chart as server-drawn bars
+  (no script) with a text label for screen readers.
+- `AnswerLearning::answerText()` adds the steps (numbered, no links) to a
+  learned draft; answers with tables or charts were already never learned
+  (they mark company data).
+
+**Benefit:** "how do I" answers become clickable steps into the person's own
+menu; figure answers show which invoices, transfers and orders, and trends
+draw as a chart, all from DEKA's own numbers.
+
+**Trade-off / risk:** customer and supplier names are now shown in the
+panel (to someone who may already open that list). A new chart measure must
+reuse an existing rule; ChartMeasures computes nothing itself.
+
+**Verification actually run:** 2026-12-14, database
+`aureuserp_testing_aiblocks`: assistant Feature suite (AccessTest,
+AskingTest, AnswersWithoutAiTest, ToolsTest with the 6 new block tests) plus
+support `Plugins/MigrationRegistrationTest`: 51 passed, 202 assertions,
+912.79s. `php -l` on every changed PHP and locale file (7 locales): clean.
+Pint on the changed files (one spacing fix in inventories `OverviewCard`).
+Not run: the sales, purchases, invoices and inventories dashboard suites
+against the new public entry points (`revenueOver`, `spendOver`,
+`moneyOver`, `doneBetween`; the Operations chart now calls `doneBetween`),
+and no browser check of the panel.
+
+**Rollback:** revert the files; the migration's down() drops the column.
+
+## 2026-12-14, Deka AI figure cards (unreleased, monthly release)
+
+*Storage superseded the same day by the blocks entry above (`figures` column
+renamed `blocks` before release).*
+
+**Why:** owner asked what DEKA can learn from OpenUI (thesysdev/openui, MIT,
+"generative UI"). OpenUI lets the model choose components from a closed
+library and renders them in React. Not adopted as a package: it is a
+JavaScript runtime (React and others, no Livewire/Blade), and letting the
+model build UI conflicts with the protected rule that the model never writes
+anything we show beyond escaped text (`AnswerRenderer`). Taken from it: a
+closed set of structured components, rendered by us.
+
+**How:** `ToolContext::addFigure(label, value, resource?, parameters)`; the
+three figure tools (OverdueInvoices, LateTransfers, PurchasesToReceive) add a
+card for each figure they count. Saved on the answer in the new
+`assistant_messages.figures` (json, nullable; migration
+`2026_12_14_000003_add_figures_to_assistant_messages`, listed in
+`hasMigrations`). The panel shows them above the text, escaped, with an Open
+link only when the route exists and the person may open that list (same
+check as sources). The model cannot add, change or link a card.
+
+**Benefit:** the figures a person asks for are shown exactly as DEKA counted
+them, at a glance, with one click to the list.
+
+**Trade-off / risk:** none on the answer text; cards appear only when a figure
+tool ran (company consent and permissions unchanged).
+
+**Verification actually run:** see below.
+
+**Rollback:** revert the files; the migration's down() drops the column.
+
+## 2026-12-14, Owner's UX decisions built (U112, U126, U140, unreleased)
+
+**Why:** the owner decided the three open UX questions on 2026-12-14
+("build the decided UX fixes"). U114 (Zoho receipts) waits for ZS-6/ZS-7.
+
+**How:**
+- U140: platform-billing `BillingCompanyContributions` shows "Switch to
+  commercial" only on a test company. The old why-comment kept it visible so
+  the service refusal stayed reachable; Filament refuses a hidden action and
+  `CompanyAccountType` still refuses a commercial company (AccountTypeTest), so
+  nothing depends on the button. Add trial days is unchanged (not decided).
+  `AdministrationScreensTest` inverted: asserts the action is hidden.
+  *Widened the same day (owner: "hide it too"):* Add trial days is hidden on
+  a commercial company as well; `AccountTypeTest` now pins the service's
+  `ONLY_TEST` refusal for `addDays()`, which only the button test covered.
+- U127 (owner: "notice + button"): accounts' `CompanyCurrencyContributions`
+  adds an "Accounting is not set up" callout to the company page's overview
+  (`page.overview`, priority 5), shown while
+  `AccountingSetupService::isSetUp()` is false. Its button runs that same
+  `setUp()`, only for installation staff of that company
+  (`maySetUpAccounting()`: `canSwitchCompanies()` and the company in
+  `allowedIds()`), re-checked in the action, after
+  `CompanyWrites::assertAllowed()` (setUp writes by query, CR-10). A company's
+  own administrators keep the existing callout on the accounting settings
+  pages (`GatesAccountingSetup`). Test: accounts
+  `Workflows/AccountingSetupNoticeTest`.
+- U126: cause found. `SalesAccess` and `PurchasesAccess` let a Super Admin
+  skip the module grant, so those menus show in every company. Not changed
+  (the bypass is how staff support a client). Instead the module sidebar
+  (`resources/views/vendor/filament-panels/livewire/topbar.blade.php`) tags a
+  module "Not in plan" when `PluginEntitlement::missingForStaff()` says so:
+  installation staff (`CompanyContext::canSwitchCompanies()`), exactly one
+  active company, plugin not exempt and not granted. `NavigationGroup::plugin()`
+  names each module's plugin (support stays free of plugin-manager). A label
+  only: grants and refuses nothing. Lang `admin.navigation-not-in-plan`, 7
+  locales.
+- U112: new `Support\Filament\Tables\PeriodFilter` wraps the accounting
+  reports' range picker (malzariey DateRangeFilter, its translated quick
+  choices) as a table filter. Sales analysis and by product, purchase
+  analysis and by product, the five logistics reports and Stock value use it;
+  logistics' own `DateRange` helper is deleted. Stock value reads it through
+  `PeriodFilter::range()` (its dates sit in the sums); with none chosen it is
+  still this month so far. Its period is no longer kept in the URL. Indicator
+  "Period: 1 Nov 2026 to 30 Nov 2026" is what the PDF prints. Slow movers
+  keeps its 30/60/90-day choice (a different question, not a date range).
+
+**Benefit:** a paying company no longer shows a switch that reads as "not yet
+commercial"; staff see which modules a client lacks; every report picks a
+period the same way.
+
+**Trade-off / risk:** the old from/until filter keys of the changed reports no
+longer exist, so a saved table state with them is ignored. Logistics filters
+"created" and "delivered" are now labelled "Period" (the report says which
+date it counts).
+
+**Verification actually run:** see below.
+
+**Rollback:** revert the files named above; no migration.
+
+## 2026-12-14, Open UX findings worked through (U117-U143, unreleased)
+
+**Why:** user, 2026-12-14: "work through the open UX findings". The small
+(S) findings with a clear fix were done; U112, U114 and U126 (M, need a
+decision) and U140 (conflicts with a why-comment) were left.
+
+**How (one line each; why-comments at the code):**
+- U137 `AddCompanyUserAction`: the role starts empty and is required (it
+  preselected "Standard Employee").
+- U138 `ListUsers`: Resend/Revoke invitation visible only while
+  `pendingInvitationOptions()` is not empty (it already checks the
+  permission and the administrator's companies).
+- U141 `PluginManager\CompanyContributions::switchOnReminder()`: after
+  Change modules, newly granted modules on `switched_on_per_company` are
+  named with "switch it on in its Settings". No module is named in code.
+- U142 security `CompanyAdminContributions`: permitted currencies show and
+  search the ISO code (`name`) with the full name.
+- U143 `ChatterNotificationService`: no causer reads "System" (translated),
+  not "Someone". Why old notifications reappear was not reproduced.
+- U133 `PurchaseHeadlineWidget::panel()` returns null with no spend in the
+  period or the one before and nothing waiting; `OverviewBoard` skips a null
+  panel like a module the company does not have.
+- U135 support `ShowsAttentionList` marker: a dashboard that lists Needs
+  attention itself (Overview) gets the banner's count sentence without the
+  chips; other dashboards keep them.
+- U121 `HasChartTheme::sparsePointRadius()`: a gradient line with one or
+  two values marks them.
+- U122 dashboard.css: dark mode uses `--info-300` for the info stat (the
+  brand info colour is Slate 800). support.css rebuilt from the root and
+  copied to public (the build also picked up classes added since the last
+  build).
+- U117 stock count lines: "Difference value" (difference x product cost),
+  sorted largest first once counting is over, and an "Only differences"
+  filter. Fixed SQL, no input.
+- U118 was already done (help line under Costing); closed.
+
+**Benefit:** fewer wrong roles, no phantom invitation buttons, no silent
+"granted but off" modules, currencies found by code, quieter dashboards,
+and the big count differences first.
+
+**Trade-off / risk:** U133 hides the panel for a company with purchase
+orders only before the previous period; U135 relies on pages opting in.
+
+**Verification actually run:** database `aureuserp_testing_cr10w`, one container: security InvitationLifecycleTest, CompanyUserQuickAddTest, CompanyCurrenciesFormTest; plugin-manager CompanyModulesTest; chatter SystemCauserNotificationTest, DeletedFollowerTest; support SparsePointRadiusTest; purchases PurchaseDashboardTest; invoices OverviewTest; inventories StockCountTest; attendances DashboardBannerTest; sales SalesDashboardTest: 158 passed, 2 failed (735 assertions). Both failures were the new U135 test leaving its `test-chips` section in the static OverviewRegistry, which two later group tests then saw; it is now forgotten in the file's afterEach. OverviewTest is re-run with the next entry's files. `php -l` on every changed PHP file; Pint.
+
+**Rollback:** revert the files; no schema change.
+
+## 2026-12-14, Invitations in the invitee's language and a short link (U145, U146, hotfix v1.21.17)
+
+**Why:** the owner's phone showed the invitation email in English with an
+English date ("Dec 18, 2026") for a French-speaking company, and the
+fallback printed the whole signed address over five lines (U145, U146).
+
+**How:**
+- `user_invitations.language` (security migration
+  `2026_12_14_000001`, listed in `hasMigrations`). One rule,
+  `Security\Support\InvitationLanguage`: only supported locales are
+  stored; the default is the language most of the company's other active
+  members use, else the inviter's, else the application's.
+- Every invite path offers it: Users › Invite, Add user (invite), the
+  company form's Administrator section on create, and Add administrator on
+  the company page. `UserInvitationService::create()` normalises it again,
+  so a forged value is never stored; `CompanyUserCreator` validates it.
+- `UserInvitationMail` renders and sends in that locale; the expiry date
+  uses `isoFormat('LL')` in it. `Invitation::acceptUrl()` adds `lang`
+  before signing, so `SetLocale` opens the sign-up page in it and the
+  parameter cannot be changed without breaking the signature. Accepting
+  sets the new user's language.
+- The fallback line is "If the button does not work, use this link: Open
+  your invitation", with the signed address only as the link target.
+
+**Benefit:** the invitee reads the email, the date and the sign-up page in
+their language and starts there; the email footer stays short on a phone.
+
+**Trade-off / risk:** invitations sent before this have no language and
+behave as before (application default, no `lang`). The language field
+starts on the company's majority language, which a mixed company may need
+to change per invitation.
+
+**Verification actually run:** `php -l` on every changed PHP and locale
+file; Pint. On `aureuserp_testing_cr10w`, fresh: security
+`InvitationLanguageTest` (new, 3 tests), `CompanyAdministratorInvitationTest`,
+`SeatCapacityTest`, `CompanyOnboardingTest`, `AccountTypeOnboardingTest`,
+`CompanyCreationOnboardingCharacterizationTest`, `InvitationLifecycleTest`,
+`InvitationMailBrandingTest`, `InvitationUniquenessCharacterizationTest` and
+support `MigrationRegistrationTest`: 103 passed, 368 assertions. Not yet
+seen on a phone.
+
+**Rollback:** revert the files; the migration's `down()` drops the column.
+
+**Shipped:** hotfix v1.21.17 (user: "ship U145 and U146 as a hotfix");
+security 1.21.6. Develop `b04d5b998`, production `e7dff4b38` (production
+plus only that commit; every changed security file was identical on both
+before). Checked after deploy as the test Super Admin: profile shows
+1.21.17, Settings › Users opens, and its Invite dialog shows "Email
+language" (nothing sent). No 5xx; Sentry clean before and after.
+
+## 2026-12-14, Fleet bookings in the fleet figures and on the Overview (plan 03 B6, hotfix v1.21.14)
+
+- **Why:** plan 03 B6. A pool car out on a booking counted as idle in the
+  fleet figures, and fleet keepers had no Overview view of requests
+  waiting or cars not back.
+- **How:** `Logistics\Services\FleetKpis` counts a picked-up booking's
+  days as deployed and its odometer distance in km (`booking_km`,
+  `bookings`), and takes booking km out of the empty-running gap between
+  trips. `Fleet\Filament\OverviewCard` (DashboardCardRegistry `fleet`,
+  OverviewRegistry section `fleet` under Operations, Needs attention
+  items), visible only to booking reviewers of the current company,
+  counted through the bookings resource query for that company. Fix:
+  `VehicleBookingService::mayReview()` now asks the Fleet switch for the
+  approver branch too (an approver of a company that switched Fleet off
+  still passed; found by the card's test). Card text
+  in seven languages (`fleet::filament/overview-card`).
+- **Benefit:** utilisation reflects cars used for bookings; keepers see
+  waiting requests and late returns on the first page.
+- **Trade-off / risk:** booking time is not added to productive time
+  (agent default; it measures delivery work). Utilisation and empty
+  running change for companies with bookings, so a month's figure may
+  differ from one printed before this release.
+- **Verification actually run:** fleet `VehicleBookingTest`, `VehicleBookingScreensTest` and
+  logistics `Reports/FleetUtilisationTest` alone on
+  `aureuserp_testing_fleetc`: 42 passed, 1 failed (221 assertions); the
+  failure was the card still showing to an approver after Fleet was
+  switched off, fixed in `mayReview()`. Then the whole `FleetFeature`
+  suite alone on the same database: 63 passed (311 assertions). Pint and
+  `php -l` on every changed file. Invoices' `Dashboard/OverviewTest`
+  alone: 31 passed (163 assertions). No browser check.
+- **Rollback:** revert `FleetKpis` and remove the `packageBooted()`
+  registrations in `FleetServiceProvider`; no schema change.
+- **Shipped:** hotfix v1.21.14 (user: "VB13 confirmed, ship it as a
+  hotfix"), B1-B6 together; Fleet 1.1.0, Logistics 1.12.0. Develop commit
+  `c3900f482`; production commit `eccd8e5d3`, built as production plus
+  only that commit's changes, because develop also holds unreleased work
+  (customer price lists, invoice parity IZ-5..IZ-8, Deka AI saved answers)
+  that waits for the monthly release. Production checked after deploy as
+  the test Super Admin (Chrome, headless): profile shows 1.21.14; Vehicle
+  bookings, Calendar, Book a vehicle, Vehicles and Fleet settings answer
+  200 with no 5xx; the Overview shows the Fleet card and lists Fleet under
+  Operations. Sentry: no unresolved issue in the 24 hours before the push
+  or the hour after it. The Fleet suite ran on develop's tree, not on the
+  production tree; every shipped file is identical to develop's and the
+  shared code it calls is unchanged between the two.
+
+## 2026-12-14, Fleet: no-show, late returns and the vehicle's bookings (plan 03 B5, hotfix v1.21.14)
+
+- **Why:** plan 03 B5 (VB6, decided 2026-12-05). A booking nobody picked
+  up kept the vehicle blocked, and a car kept out past its booking went
+  unnoticed.
+- **How:** command `fleet:booking-follow-up` every 15 minutes, logic in
+  `VehicleBookingService::markNoShows()` / `reportLateReturns()`:
+  conditional query updates (no user in the run; applied only while the
+  booking is still in the expected state), companies with Fleet off
+  skipped. New column `late_return_notified_at` (migration
+  `2026_12_14_000004`, listed in `hasMigrations`) so a late return is told
+  once. Vehicle page Bookings tab, read only, for reviewers of that company
+  only. Every booking notice is also emailed (`BookingNoticeMail`, escaped)
+  through `CompanyMailer::deliver()` with the booking's company; a mail
+  failure is reported, never blocks. VB5: where a company keeps driver
+  records, someone driving themselves must be its active driver with a
+  licence valid to the booking's end (`Driver::isLicenseExpired()`);
+  without records the form only reminds. A read-only bookings calendar
+  (page of the bookings resource; the base widget's edit, delete, drag
+  and select switched off; records only through the resource's query).
+  Drag to reschedule on the calendar through `reschedule()`: booking
+  managers only, requested or approved bookings, same clash checks
+  (VB13, confirmed by the user 2026-12-14). Booking rules editable on Fleet
+  settings (B2 had no screen for them).
+  SMS only through the company's own provider when switched on, never
+  MSG91. Photos on pick-up and return (at most four each), stored only by
+  `storePhoto()` (content-checked image, random name, company prefix) and
+  accepted by `checkOut()`/`checkIn()` only as paths `isPhotoPath()`
+  recognises (migration `2026_12_14_000005`). Seven languages. Details in
+  plan 03 §6.
+- **Benefit:** missed pick-ups free the vehicle on their own; keepers hear
+  of a late return; managers see a vehicle's history and kilometres.
+- **Trade-off / risk:** the no-show is decided by the clock only; a driver
+  who took the car without pressing Pick up is marked no-show after the
+  company's minutes (they can be booked again; the keepers see it).
+- **Verification actually run:** whole `FleetFeature` suite alone on
+  `aureuserp_testing_fleetc`: 55 passed, 1 failed (270 assertions). The
+  failure was `CompanyScopingInvariantsTest` counting 5 company-scoped
+  models: B2 added `VehicleBooking` as the sixth and that test was not in
+  the B2 runs. Its other invariants (stamped, scoped) passed; the count is
+  now 6 with the model named, re-run 4 passed. Earlier focused runs: B4
+  and follow-up 20 passed (88 assertions, with support
+  `MigrationRegistrationTest`), screens 4 passed (35), bookings with
+  email and VB5 20 passed (91); screens with the calendar (own events
+  only for staff, all for a reviewer, forged click on another's booking
+  finds nothing, forged drag changes nothing) 5 passed (41). Pint and
+  `php -l` on every changed file. After booking settings and SMS: whole
+  `FleetFeature` suite alone on `aureuserp_testing_fleetc`, 59 passed
+  (289 assertions). After drag to reschedule: `VehicleBookingTest` and
+  `VehicleBookingScreensTest` alone, 28 passed (141 assertions). After
+  photos: `VehicleBookingTest`, `VehicleBookingScreensTest` and support `MigrationRegistrationTest` alone: 30 passed, 1 failed (the photo test called company storage with nobody signed in; it now signs in the driver, as the pick-up dialog does), then passed in the B6 runs below. No browser check yet.
+- **Rollback:** remove the schedule entry and the relation manager; the
+  migration's `down()` drops the column.
+
+## 2026-12-14, Fleet: pick-up and return (plan 03 B4, hotfix v1.21.14)
+
+- **Why:** plan 03 B4 (VB8, VB9; "complete plan 1 to 4 in order",
+  2026-12-14). Without a recorded pick-up and return there is no distance
+  per booking and damage goes unreported.
+- **How:** `VehicleBookingService::checkOut()` / `checkIn()` and
+  `mayHandOver()` (the person who booked, or a booking manager of that
+  company; membership first). Pick-up opens 60 minutes before the start;
+  the odometer may not go below the vehicle's last return or, on return,
+  below the pick-up; damage needs a note. Damage opens a corrective
+  maintenance request when Maintenance is granted to the company and the
+  vehicle is linked to its equipment with a team (VB8), stored on the
+  booking; the fleet keepers are told in the app either way. Row actions
+  Pick up and Return; seven languages. Details in plan 03 §6.
+- **Benefit:** kilometres per booking (VB9) and damage reach the people
+  who repair the vehicle.
+- **Trade-off / risk:** no photos yet; the vehicle record holds no
+  odometer of its own, so the last reading is read from bookings only (a
+  trip or GPS reading does not count).
+- **Verification actually run:** fleet `VehicleBookingTest` (B2 and the
+  five B4 cases, Maintenance installed for the damage case) alone on
+  `aureuserp_testing_fleetc`: 15 passed (69 assertions). Pint and `php -l`
+  on every changed file, all seven locales included. No browser check yet.
+- **Rollback:** remove the two row actions; the service methods write only
+  columns B2 already created.
+
+## 2026-12-14, Fleet: booking screens (plan 03 B3, hotfix v1.21.14)
+
+- **Why:** plan 03 B3 (mockup approved 2026-12-05); the owner asked for
+  plans 1 to 4 in order (2026-12-14).
+- **How:** Fleet › Vehicle bookings in the menu: "Book a vehicle"
+  (vehicle list only from `VehicleBookingService::freeVehicles()`), tabs
+  My bookings / To review / All, row actions Approve (may switch to another
+  free vehicle), Refuse (reason), Cancel; "Book this vehicle" on the
+  vehicle page. Every button is shown by, and acts through, the service
+  (new `mayCancel()` shared by the button and `cancel()`). The resource
+  reads memberships through `TenantRoleResolver::membershipIds()`. Seven
+  languages. Details in plan 03 §6.
+- **Benefit:** staff book pool vehicles themselves; reviewers decide in one
+  list; a taken vehicle is never offered.
+- **Trade-off / risk:** no booking numbers, Draft, Bookings tab on the
+  vehicle or e-mail/SMS notices yet (B4/B5). Production's PILOT vehicles
+  start not bookable (B1), so the list is empty until a manager ticks them.
+- **Verification actually run:** fleet `VehicleBookingScreensTest` alone
+  on `aureuserp_testing_fleetc`: 3 passed (31 assertions). Its first run,
+  beside a parallel container, failed once on a compiled-view `filemtime`
+  race (see B2), not on code. Pint and `php -l` on every changed file.
+  No browser check yet.
+- **Rollback:** set `$shouldRegisterNavigation = false` on
+  `VehicleBookingResource` and drop the create page, or revert the files.
+
+## 2026-12-14, Fleet: vehicle bookings, request and decide (plan 03 B2, hotfix v1.21.14)
+
+- **Why:** plan 03 B2 (user decisions VB1-VB11, 2026-12-05; "complete plan
+  1 to 4 in order", 2026-12-14). Staff ask for a pool vehicle and a
+  manager approves; today it is done by phone and two people take the
+  same car.
+- **How:** table `logistics_vehicle_bookings` and booking settings on
+  `fleet_company_settings` (Fleet migrations `2026_12_14_000002`/`000003`),
+  `VehicleBooking`, `BookingState`, `BookingPurpose`, policy and Shield
+  entry (`create`, `approve`, `manage` on `vehicle::booking`).
+  `VehicleBookingService` is the only writer; `VehicleAvailability::clashFor()`
+  the only "is it free" rule (bookings, off-the-road, then registered
+  checks; Logistics registers trips). In-app notices, escaped.
+- **Benefit:** a slot is granted once (vehicle row locked, clash
+  re-checked on approval); requests go to the manager or the fleet
+  keepers; nobody approves their own unless alone, and that is recorded.
+- **Trade-off / risk:** no screens yet (B3), so nothing is visible to
+  users; email/SMS notices wait for B5. Settings sit in Fleet's own table,
+  not Logistics' as §4 said, because Fleet runs without Logistics.
+- **Verification actually run:** first run (fleet `VehicleBookingTest`,
+  `FleetModuleTest`, support `MigrationRegistrationTest`) on
+  `aureuserp_testing_fleetc`: 13 passed, 7 failed, all one cause: the
+  Logistics provider boots where Logistics is not installed and its trip
+  check queried the missing `logistics_trips`. Fixed (the check asks
+  `LogisticsAccess::enabledFor()` first). Re-run with B3's screen tests:
+  22 passed, 1 failed (a compiled-view `filemtime` race with a parallel
+  container on the shared `storage/framework/testing/views`; not code; the
+  screens file re-run alone, see B3). Logistics `Dispatch/TripBookingClashTest`
+  (new: planned trip blocks, cancelled frees, touching ends free, switched
+  off company ignored) with `OffTheRoadDispatchTest` on
+  `aureuserp_testing_fleetb`: 5 passed, 12 assertions.
+- **Rollback:** the two migrations' `down()`; remove the service, model,
+  policy, resource, Shield entry and the `busyWhen('trip')` line in
+  `LogisticsServiceProvider`.
+
+## 2026-12-14, Fleet: Bookable switch on vehicles (plan 03 B1, hotfix v1.21.14)
+
+- **Why:** plan 03 B1, VB11 (user, 2026-12-05): staff may book only the
+  vehicles a manager chose; a GPS account also lists lorries and
+  generators. The owner asked for plans 1 to 4 in order (2026-12-14).
+- **How:** `logistics_vehicles.is_bookable` (Fleet migration
+  `2026_12_14_000001`), `Vehicle::bookable()` (active and ticked), form
+  toggle, list column, vehicle page entry, seven languages. PILOT sync
+  creates vehicles not bookable and never changes the flag; the migration
+  sets existing vehicles with a GPS device reference to not bookable by
+  query update (no user at deploy; the read-only guard would refuse a
+  model save in a locked company).
+- **Benefit:** B2 bookings can offer only pool vehicles.
+- **Trade-off / risk:** production's PILOT vehicles all start not
+  bookable; a manager ticks the pool cars once bookings ship.
+- **Verification actually run:** fleet `BookableVehicleTest`,
+  `FleetResourceTest` and security `SeatCapacityTest` (with the new
+  "second seat decision waits for the company lock" case, plan 01) on
+  `aureuserp_testing_fleetb`: 25 passed, 112 assertions.
+- **Rollback:** the migration's `down()` drops the column; remove the
+  scope, the three screen entries and the sync line.
+
+## 2026-12-14, Read-only companies: query-only writes checked (plan 01 CR-10, hotfix v1.21.15)
+
+- **Why:** CR-10's CRITICAL open item. The read-only guard listens to
+  Eloquent creating/saving/deleting and the settings event; a write made
+  only by query fires none of them. The owner asked for plans 1 to 4 in
+  order while away (2026-12-14).
+- **How:** inventory of about 230 query, `DB::table()`, insert/upsert and
+  `*Quietly` writes in `plugins/systems365/*/src`, classified in plan 01
+  ("CR-10 write-path inventory"). New `Support\Services\CompanyWrites::assertAllowed($companyId)`
+  fires `support.company.writing`; platform-billing answers it with the
+  existing `CompanyReadOnlyWriteGuard::assertCompanyMayWrite()` (one rule;
+  support names no billing class). Called by the four query-only user
+  actions found: `StockCounts::fill()` (it deleted the lines, then the
+  re-creation was refused: an emptied count), `classify()`, `setClass()`;
+  `WorkCenter::unblock()`; and `ProductAttribute` saving/deleting (the row
+  has no company; read the product's past the scopes).
+- **Benefit:** a locked company can no longer change stock count lines,
+  ABC classes, work-centre logs or product attributes.
+- **Trade-off / risk:** a future query-only write must call the helper
+  itself; nothing enforces it. Users, invitations and roles are still not
+  covered (not company models): a user decision, listed in the plan.
+- **Verification actually run:** platform-billing
+  `SubscriptionReadOnlyEnforcementTest` on `aureuserp_testing_cr10w`:
+  first run 13 passed, 1 failed (the new query-only test logged staff in
+  without `Auth::shouldUse('web')`, so the guard still saw the tenant
+  user; a test fault, the sibling staff test already does this). Fixed the
+  test; re-run 14 passed, 32 assertions. Before the hotfix, on the same
+  database: inventories `StockCountTest`, manufacturing `WorkOrderTest` and
+  `CompanyIsolationTest`, products `ProductAttributeTest` and
+  `ProductVariantNameTest`, platform-billing
+  `SubscriptionReadOnlyEnforcementTest`, security `SeatCapacityTest`: 87
+  passed, 1 failed. The failure was an invitation test that hit the
+  unfinished U145 change (the new `language` column did not exist yet in
+  that run's database); it was not part of CR-10. Re-run `SeatCapacityTest`,
+  including the new two-connection seat-lock test, with the invitation tests and
+  `MigrationRegistrationTest` on a fresh database: 103 passed, 368
+  assertions.
+- **Rollback:** remove the listener in `PlatformBillingServiceProvider`
+  (the helper then does nothing), or revert the five call sites.
+- **Shipped:** hotfix v1.21.15 (user: "ship CR-10 as a hotfix too");
+  support 1.30.2, inventories 1.28.1, manufacturing 1.11.1,
+  platform-billing 1.5.4, products 1.10.2. Develop `5b63230c8`, production
+  `55ba5f230` (production plus only that commit). Checked after deploy as
+  the test Super Admin: profile shows 1.21.15, Companies, Vehicles and
+  Products open, no 5xx. Sentry: nothing unresolved in the 24 hours before
+  or the first hour after.
+
+## 2026-12-14, Deka AI answers without AI: guide passages, saved answers, learning (plan 02, hotfix v1.21.16)
+
 ## 2026-12-15, Water factory remaining code and customer price list fill-in (plans 13 and 11, unreleased)
 
 - **Why:** owner approved plan 13 D-WF-1..9, then asked for every remaining
@@ -67,8 +1006,21 @@
   falls back to the passage or links. A Super Admin reads other companies'
   Helpful questions (disclosed in the panel). Prepare spends AI credit once
   per article and language (about 90 articles).
-- **Verification actually run:** see the handoff below this entry when the
-  AssistantFeature run finishes.
+- **Verification actually run:** full assistant suite on
+  `aureuserp_testing_ai`: 41 passed, 1 failed ("keeps a Helpful first
+  answer as a switched-off draft": the duplicate insert aborted the
+  PostgreSQL transaction, SQLSTATE 25P02). Fixed in `AnswerLearning`
+  (exists check first, save in a savepoint, still catches the unique
+  violation). Re-run `AnswersWithoutAiTest` + support
+  `MigrationRegistrationTest`, same database: 18 passed, 64 assertions.
+  Before the hotfix, the full AssistantFeature suite again with the fix,
+  same database: 42 passed, 162 assertions.
+- **Shipped:** hotfix v1.21.16 (user: "ship the Deka AI fix as a hotfix
+  too", then "Ship whole feature"); assistant 1.1.0. Develop `f2da19396`,
+  production `b40ec890e` (production plus the assistant plugin, plan 02
+  and this entry's AGENTS lines only). Checked after deploy as the test
+  Super Admin: profile shows 1.21.16, Settings › Saved answers opens, no
+  5xx. Sentry: nothing unresolved before or in the hour after.
 - **Rollback:** revert the assistant plugin changes; drop
   `assistant_saved_answers` and `assistant_messages.used_company_data`
   (migrations `2026_12_14_000001`, `000002`, both with `down()`).
@@ -95,7 +1047,17 @@
 - **Trade-off / risk:** a module with exactly one active month loses its
   chart and the first figure's sparkline until a second month has activity.
   Its figure card still shows the amount.
-- **Verification actually run:** see below.
+- **Verification actually run:** support `DashboardTrendTest`, invoices
+  `OverviewTest`, accounting `AccountingOverviewTest`, inventories
+  `InventoryHeadlineTest`, logistics `WidgetsTest` on
+  `aureuserp_testing_wp12`: 71 passed, 305 assertions. Shipped as hotfix
+  v1.21.13 (production commit `4ea40bf8f`, the ten chart files on
+  production's own history). Production checked after deploy as the test
+  Super Admin (Chrome, headless): profile menu shows 1.21.13; the Sales &
+  purchases, Operations and Accounting tabs open with no 5xx response; on
+  a company with activity in one month only the charts row is left out, as
+  intended. Sentry: no unresolved issue before the push or in the hour
+  after it.
 - **Rollback:** revert the three files; no data or schema change.
 
 ## 2026-12-13, Customer price lists: schema and price rule (plan 11 PL-1, PL-2, unreleased)

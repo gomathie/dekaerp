@@ -2220,6 +2220,17 @@ endpoints:
         exampleWasSpecified: false
         nullable: false
         deprecated: false
+      'filter[barcode]':
+        custom: []
+        name: 'filter[barcode]'
+        description: "Exact barcode, as scanned. Matches the product's own barcode or one of its packagings'. Comma-separate several codes."
+        required: false
+        example: '5901234123457'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
       'filter[trashed]':
         custom: []
         name: 'filter[trashed]'

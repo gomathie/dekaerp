@@ -16,6 +16,11 @@ return [
         'body'  => 'This report has :count rows and a PDF holds up to :max. Narrow the filters, or use Export to Excel, which has no limit.',
     ],
 
+    'period' => [
+        'label'     => 'Period',
+        'indicator' => 'Period: :from to :until',
+    ],
+
     'on-demand' => [
         'show'             => 'Generate report',
         'heading'          => 'Choose your filters, then generate the report',

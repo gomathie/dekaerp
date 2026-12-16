@@ -20,6 +20,7 @@ use Systems365\Security\Models\User;
 use Systems365\Security\Services\CompanyAdministratorAccount;
 use Systems365\Security\Services\CompanyProvisioningStatus;
 use Systems365\Security\Services\SeatCapacityService;
+use Systems365\Security\Support\InvitationLanguage;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanyOverviewCard;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
@@ -248,6 +249,12 @@ class CompanyAdminContributions
                     ->dehydrated(false)
                     ->live(onBlur: true),
 
+                // U145: the invitation email's language, chosen by the person
+                // inviting (the invitee has no account yet). Invitation only.
+                InvitationLanguage::field(fn (): ?int => null, 'administrator_language')
+                    ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && blank($get('administrator_password')))
+                    ->dehydrated(false),
+
                 // CR-4: only with a password. An invited administrator types
                 // their own name when accepting; without this field a password
                 // account was named after its mailbox. Create only: on edit the
@@ -291,8 +298,11 @@ class CompanyAdminContributions
                         titleAttribute: 'full_name',
                         modifyQueryUsing: fn ($query) => $query->where('active', true),
                     )
+                    // U142: staff type the ISO code ("USD"); `name` holds it,
+                    // and searching the full name alone found nothing.
+                    ->getOptionLabelFromRecordUsing(fn (Currency $record): string => $record->name.', '.$record->full_name)
                     ->multiple()
-                    ->searchable()
+                    ->searchable(['name', 'full_name'])
                     ->preload()
                     // What the company sees right now (plan #10 MC-1, D-MC-1):
                     // an empty list allows every active currency, which was

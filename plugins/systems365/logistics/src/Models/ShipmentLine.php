@@ -71,6 +71,15 @@ class ShipmentLine extends Model
         return $this->belongsTo(PackageType::class);
     }
 
+    /**
+     * Over its package type's maximum weight per package (WP-20, O8)? The
+     * one rule behind the form hint and the packing list mark.
+     */
+    public function exceedsPackageMaximum(): bool
+    {
+        return $this->packageType?->isExceededBy($this->weight_kg, $this->quantity) ?? false;
+    }
+
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

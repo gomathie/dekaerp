@@ -7,8 +7,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Systems365\Fleet\Models\Vehicle;
+use Systems365\Fleet\Models\VehicleType;
+use Systems365\Fleet\Services\AssignmentLog;
+use Systems365\Fleet\Services\DocumentChecker;
 use Systems365\Fleet\Services\VehicleAvailability;
 use Systems365\Logistics\Enums\CapacityCheck;
+use Systems365\Logistics\Enums\DocumentCheck;
 use Systems365\Logistics\Enums\OffRoadCheck;
 use Systems365\Logistics\Enums\ShipmentState;
 use Systems365\Logistics\Enums\StopState;
@@ -16,6 +21,7 @@ use Systems365\Logistics\Enums\StopType;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Exceptions\InvalidTripTransition;
 use Systems365\Logistics\Exceptions\TripNotDispatchable;
+use Systems365\Logistics\Jobs\FillTripDistance;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Stop;
@@ -67,9 +73,16 @@ class DispatchService
         return DB::transaction(function () use ($trip, $shipments, $context): array {
             $sequence = (int) $trip->stops()->max('sequence');
 
+            // WP-17 (O7): the loading order is the order shipments are put on
+            // the trip, continuing after those already loaded. Read past the
+            // scopes so a shipment hidden from this session still counts.
+            $loading = (int) DB::table('logistics_trip_shipments')
+                ->where('trip_id', $trip->getKey())
+                ->max('loading_sequence');
+
             foreach ($shipments as $index => $shipment) {
                 $trip->shipments()->syncWithoutDetaching([
-                    $shipment->getKey() => ['leg_sequence' => $index + 1],
+                    $shipment->getKey() => ['leg_sequence' => $index + 1, 'loading_sequence' => ++$loading],
                 ]);
 
                 // The stop takes the shipment's company, never the session's.
@@ -97,14 +110,37 @@ class DispatchService
         return $this->move($trip, TripState::DISPATCHED, 'dispatch', requireCrew: true);
     }
 
+    /**
+     * Starting a trip also puts its driver on the vehicle in Fleet's
+     * assignment history (O4), in the same transaction: the history must not
+     * say someone else drove while the trip was on the road.
+     */
     public function start(Trip $trip): Trip
     {
-        return $this->move($trip, TripState::IN_PROGRESS, 'dispatch', requireCrew: true, stamp: 'actual_start_at');
+        return $this->move($trip, TripState::IN_PROGRESS, 'dispatch', requireCrew: true, stamp: 'actual_start_at', after: function (Trip $trip): void {
+            if ($trip->vehicle && $trip->driver) {
+                app(AssignmentLog::class)->startTrip($trip->vehicle, $trip->driver, (int) $trip->getKey(), $trip->actual_start_at ?? now());
+            }
+        });
     }
 
+    /**
+     * Completing a trip closes the assignment row the trip opened, and only
+     * that one: a driver assigned by hand stays on the vehicle (O4).
+     */
     public function complete(Trip $trip): Trip
     {
-        return $this->move($trip, TripState::COMPLETED, 'complete', requireCrew: false, stamp: 'actual_end_at');
+        $trip = $this->move($trip, TripState::COMPLETED, 'complete', requireCrew: false, stamp: 'actual_end_at', after: function (Trip $trip): void {
+            if ($trip->vehicle) {
+                app(AssignmentLog::class)->endTrip($trip->vehicle, (int) $trip->getKey(), $trip->actual_end_at ?? now());
+            }
+        });
+
+        // Fleet plan T6 (D18): the GPS platform's km for the trip, fetched
+        // in the background once the completion is committed.
+        FillTripDistance::dispatch((int) $trip->getKey())->afterCommit();
+
+        return $trip;
     }
 
     /**
@@ -131,32 +167,67 @@ class DispatchService
         $weight = (float) $trip->shipments()->sum('total_weight_kg');
         $volume = (float) $trip->shipments()->sum('total_volume_m3');
 
-        if ($vehicle->capacity_kg && $weight > (float) $vehicle->capacity_kg) {
+        // WP-22 (G9): a hitched trailer carries load too, so its capacity is
+        // added. A capacity left empty on either means "not measured", and
+        // the check is skipped rather than comparing against a part.
+        $trailer = $trip->trailer;
+        $capacityKg = $this->combinedCapacity($vehicle->capacity_kg, $trailer?->capacity_kg, $trailer !== null);
+        $capacityM3 = $this->combinedCapacity($vehicle->capacity_m3, $trailer?->capacity_m3, $trailer !== null);
+
+        if ($capacityKg && $weight > $capacityKg) {
             $warnings[] = __('logistics::dispatch.capacity.weight', [
                 'load'     => number_format($weight, 2),
-                'capacity' => number_format((float) $vehicle->capacity_kg, 2),
+                'capacity' => number_format($capacityKg, 2),
             ]);
         }
 
-        if ($vehicle->capacity_m3 && $volume > (float) $vehicle->capacity_m3) {
+        if ($capacityM3 && $volume > $capacityM3) {
             $warnings[] = __('logistics::dispatch.capacity.volume', [
                 'load'     => number_format($volume, 2),
-                'capacity' => number_format((float) $vehicle->capacity_m3, 2),
+                'capacity' => number_format($capacityM3, 2),
             ]);
         }
 
         return $warnings;
     }
 
+    protected function combinedCapacity(mixed $vehicle, mixed $trailer, bool $hasTrailer): ?float
+    {
+        if (! $vehicle || ($hasTrailer && ! $trailer)) {
+            return null;
+        }
+
+        return (float) $vehicle + ($hasTrailer ? (float) $trailer : 0.0);
+    }
+
     /**
-     * Everything dispatch warns about without refusing: capacity (D5) and a
-     * vehicle off the road while the company only warns about it (K3).
+     * Everything dispatch warns about without refusing: capacity (D5), a
+     * vehicle off the road while the company only warns about it (K3), and
+     * vehicle or driver papers expiring or expired (WP-14, D17).
      *
      * @return array<int, string>
      */
     public function warnings(Trip $trip): array
     {
-        return [...$this->capacityWarnings($trip), ...$this->offTheRoadWarnings($trip)];
+        return [...$this->capacityWarnings($trip), ...$this->offTheRoadWarnings($trip), ...$this->documentWarnings($trip)];
+    }
+
+    /**
+     * Expiring papers always warn. Expired ones warn only while the company
+     * warns (the default); when it blocks, assertDispatchable() refuses
+     * instead, and a warning as well would read as "you may" (WP-14, D17).
+     *
+     * @return array<int, string>
+     */
+    public function documentWarnings(Trip $trip): array
+    {
+        $block = $this->documentCheck($trip) === DocumentCheck::BLOCK;
+
+        return collect(app(DocumentChecker::class)->issues($trip->vehicle, $trip->driver, $this->departure($trip)))
+            ->reject(fn (array $issue): bool => $block && $issue['state'] === DocumentChecker::EXPIRED)
+            ->pluck('message')
+            ->values()
+            ->all();
     }
 
     /**
@@ -215,6 +286,8 @@ class DispatchService
             throw TripNotDispatchable::expiredLicense($driver);
         }
 
+        $this->assertTrailerFits($trip);
+
         // Only when the company chose to block (K3); by default this is a
         // warning, so a workshop record cannot strand a delivery on its own.
         // Checked at the moment the trip leaves, i.e. now.
@@ -222,6 +295,58 @@ class DispatchService
             && app(VehicleAvailability::class)->isOffTheRoad($vehicle, now())) {
             throw TripNotDispatchable::vehicleOffTheRoad($vehicle);
         }
+
+        // Expired insurance, roadworthiness, permit, licence or medical:
+        // refused only when the company chose to block (D17). Warn is the
+        // default because a missing upload should not strand a delivery the
+        // papers for which are in the cab. Checked now, when the trip leaves.
+        if ($this->documentCheck($trip) === DocumentCheck::BLOCK) {
+            $expired = app(DocumentChecker::class)->expired($vehicle, $driver, now());
+
+            if ($expired !== []) {
+                throw TripNotDispatchable::expiredDocument($expired[0]['message']);
+            }
+        }
+    }
+
+    protected function documentCheck(Trip $trip): DocumentCheck
+    {
+        return CompanySetting::forCompany((int) $trip->company_id)->document_check ?? DocumentCheck::WARN;
+    }
+
+    /**
+     * WP-22 (G9): the vehicle must be a powered vehicle and the trailer, if
+     * any, a trailer of the trip's own company that is still in service. A
+     * trailer has no engine or driver, so it never leaves as the vehicle;
+     * and another company's trailer would put its capacity on our trip.
+     * Read past the scopes by key, so a dispatcher in another active
+     * company sees the same answer.
+     */
+    public function assertTrailerFits(Trip $trip): void
+    {
+        if ($trip->vehicle && $this->isTrailer($trip->vehicle)) {
+            throw TripNotDispatchable::vehicleIsTrailer($trip->vehicle);
+        }
+
+        if (! $trip->trailer_id) {
+            return;
+        }
+
+        $trailer = Vehicle::withoutGlobalScopes()->whereKey($trip->trailer_id)->first();
+
+        if (! $trailer || (int) $trailer->company_id !== (int) $trip->company_id || ! $this->isTrailer($trailer)) {
+            throw TripNotDispatchable::notATrailer();
+        }
+
+        if (! $trailer->is_active || $trailer->trashed()) {
+            throw TripNotDispatchable::inactiveVehicle($trailer);
+        }
+    }
+
+    protected function isTrailer(Vehicle $vehicle): bool
+    {
+        return $vehicle->vehicle_type_id
+            && (bool) VehicleType::withoutGlobalScopes()->whereKey($vehicle->vehicle_type_id)->value('is_trailer');
     }
 
     protected function offRoadCheck(Trip $trip): OffRoadCheck
@@ -242,7 +367,10 @@ class DispatchService
             : now();
     }
 
-    protected function move(Trip $trip, TripState $to, string $ability, bool $requireCrew, ?string $stamp = null): Trip
+    /**
+     * @param  (callable(Trip): void)|null  $after  runs inside the transaction, after the state is saved
+     */
+    protected function move(Trip $trip, TripState $to, string $ability, bool $requireCrew, ?string $stamp = null, ?callable $after = null): Trip
     {
         LogisticsAccess::ensureEnabled((int) $trip->company_id);
 
@@ -252,8 +380,12 @@ class DispatchService
             $this->assertDispatchable($trip);
         }
 
-        return DB::transaction(function () use ($trip, $to, $stamp): Trip {
+        return DB::transaction(function () use ($trip, $to, $stamp, $after): Trip {
             $this->transition($trip, $to, $stamp);
+
+            if ($after) {
+                $after($trip);
+            }
 
             return $trip;
         });

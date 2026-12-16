@@ -13,8 +13,10 @@ use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Systems365\Fleet\Enums\DowntimeReason;
+use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleBookingResource;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource;
 use Systems365\Fleet\Models\Vehicle;
+use Systems365\Fleet\Models\VehicleBooking;
 use Systems365\Fleet\Services\VehicleAvailability;
 use Systems365\Fleet\Services\VehicleDowntimeService;
 use Systems365\Support\Traits\HasRecordNavigationTabs;
@@ -30,11 +32,29 @@ class ViewVehicle extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->bookAction(),
             $this->offTheRoadAction(),
             $this->backInServiceAction(),
             EditAction::make(),
             DeleteAction::make(),
         ];
+    }
+
+    /**
+     * Fleet plan B3: opens Book a vehicle with this vehicle chosen. Only on a
+     * bookable vehicle; the request itself is checked by the service.
+     */
+    protected function bookAction(): Action
+    {
+        return Action::make('book')
+            ->label(__('fleet::bookings.vehicle.book'))
+            ->icon('heroicon-o-calendar-days')
+            ->color('primary')
+            ->visible(fn (Vehicle $record): bool => $record->is_active
+                && $record->is_bookable
+                && ! $record->trashed()
+                && (Auth::user()?->can('create', VehicleBooking::class) ?? false))
+            ->url(fn (Vehicle $record): string => VehicleBookingResource::getUrl('create', ['vehicle' => $record->getKey()]));
     }
 
     /**

@@ -11,8 +11,11 @@ use Illuminate\Support\Facades\Gate;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource;
 use Systems365\Fleet\Models\Vehicle;
 use Systems365\Fleet\Services\FleetImporter;
+use Systems365\Fleet\Services\Imports\VehicleImport;
 use Systems365\Maintenance\Models\Equipment;
 use Systems365\PluginManager\Package;
+use Systems365\Support\Filament\SpreadsheetImportAction;
+use Systems365\Support\Services\CompanyContext;
 
 class ListVehicles extends ListRecords
 {
@@ -46,6 +49,15 @@ class ListVehicles extends ListRecords
                         ->body(__(static::$lang.'.actions.import-maintenance-equipment.notification.body', $result))
                         ->send();
                 }),
+            // WP-21: rows go to the current company; the importer repeats
+            // every check, this only hides the button.
+            SpreadsheetImportAction::make(
+                'importVehicles',
+                VehicleImport::class,
+                'deka-vehicles-template',
+                fn (): bool          => auth()->user()?->can('create', Vehicle::class) ?? false,
+                fn (): VehicleImport => new VehicleImport(app(CompanyContext::class)->currentId()),
+            ),
             CreateAction::make()
                 ->icon('heroicon-o-plus-circle'),
         ];

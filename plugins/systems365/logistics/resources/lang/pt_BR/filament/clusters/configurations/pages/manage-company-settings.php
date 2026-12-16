@@ -94,7 +94,17 @@ return [
         'description'           => 'O que o despacho faz com um veículo parado, e o tempo de trabalho com que os indicadores da frota são medidos.',
         'off-road-check'        => 'Veículo parado',
         'off-road-check-help'   => 'Um aviso deixa a viagem sair; uma recusa a bloqueia até o veículo voltar ao serviço.',
+        'document-check'        => 'Documentos de veículo ou motorista vencidos',
+        'document-check-help'   => 'Um aviso deixa a viagem sair; recusar a impede até o documento ser renovado. Documentos a vencer sempre avisam.',
         'working-days-per-week' => 'Dias úteis por semana',
         'working-hours-per-day' => 'Horas de trabalho por dia',
+    ],
+
+    'notifications-section' => [
+        'section'     => 'Avisos aos clientes',
+        'description' => 'Avise os clientes por e-mail ou SMS quando uma remessa estiver a caminho, saiu para entrega, foi entregue ou não pôde ser entregue. Cada mensagem traz um link de rastreamento.',
+        'email'       => 'Enviar e-mail aos clientes',
+        'sms'         => 'Enviar SMS aos clientes',
+        'sms-help'    => 'Enviado apenas pelo provedor de SMS próprio desta empresa, configurado pelo suporte DEKA em E-mail e SMS da empresa. Sem provedor, nenhum SMS é enviado.',
     ],
 ];

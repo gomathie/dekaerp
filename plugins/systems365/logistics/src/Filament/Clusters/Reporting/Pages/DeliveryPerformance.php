@@ -14,6 +14,7 @@ use Systems365\Logistics\Enums\ShipmentState;
 use Systems365\Logistics\Filament\Exports\DeliveryPerformanceExporter;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Support\Filament\Actions\ExportTablePdfAction;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * On time, late, or failed (WP-11).
@@ -137,10 +138,7 @@ class DeliveryPerformance extends ReportPage
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query->where('state', ShipmentState::FAILED_DELIVERY)),
 
-                Filter::make('period')
-                    ->schema(DateRange::components(static::$lang))
-                    ->query(fn (Builder $query, array $data): Builder => DateRange::apply($query, $data, 'expected_delivery_at'))
-                    ->indicateUsing(fn (array $data): ?string => DateRange::indicator($data, static::$lang)),
+                PeriodFilter::make('expected_delivery_at'),
             ])
             ->headerActions([
                 ExportAction::make()

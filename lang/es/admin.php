@@ -26,6 +26,8 @@ return [
         'barcode'       => 'Código de barras',
     ],
 
+    'navigation-not-in-plan' => 'No incluido',
+
     'navigation-sections' => [
         'contacts-crm'    => 'Contactos y CRM',
         'sales-purchases' => 'Ventas y compras',

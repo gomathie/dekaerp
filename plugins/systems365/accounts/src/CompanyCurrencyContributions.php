@@ -8,15 +8,20 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Systems365\Account\Models\CompanySetting;
 use Systems365\Account\Models\Product;
+use Systems365\Account\Services\AccountingSetupService;
 use Systems365\Account\Services\BaseCurrencyChange;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
+use Systems365\Support\Services\CompanyContext;
+use Systems365\Support\Services\CompanyWrites;
 
 /**
  * "Change base currency" on the company edit page (D-CR-4, 2026-11-13).
@@ -46,6 +51,7 @@ class CompanyCurrencyContributions
         CompanySchemaRegistry::form('main.after', fn (): array => [static::saleCurrencySection()]);
         CompanySchemaRegistry::form('main.after', fn (): array => [static::goodsCostSection()]);
         CompanySchemaRegistry::form('main.after', fn (): array => [static::writeOffSection()]);
+        CompanySchemaRegistry::infolist('page.overview', fn (): array => [static::accountingSetupNotice()], 5);
     }
 
     /**
@@ -215,5 +221,69 @@ class CompanyCurrencyContributions
             ])
             ->collapsible()
             ->collapsed();
+    }
+
+    /**
+     * "Accounting not set up" on the company page (U127, owner 2026-12-14).
+     * A company with no sales or purchase journal cannot invoice, and nothing
+     * on its page said so. Shown only while AccountingSetupService::isSetUp()
+     * says no; the button runs that same setUp(), never a copy of it.
+     */
+    protected static function accountingSetupNotice(): Callout
+    {
+        $lang = 'accounts::filament/contributions/company.accounting-setup';
+
+        return Callout::make('accounting_setup')
+            ->heading(__($lang.'.title'))
+            ->description(__($lang.'.description'))
+            ->icon('heroicon-o-exclamation-triangle')
+            ->color('warning')
+            ->visible(fn (?Company $record): bool => $record instanceof Company
+                && $record->exists
+                && ! app(AccountingSetupService::class)->isSetUp($record))
+            ->footerActions([
+                Action::make('setUpAccounting')
+                    ->label(__($lang.'.action'))
+                    ->requiresConfirmation()
+                    ->visible(fn (?Company $record): bool => $record instanceof Company && static::maySetUpAccounting($record))
+                    ->action(function (?Company $record) use ($lang): void {
+                        // Repeated here: the page's tabs are a screen, and a
+                        // Livewire call can be forged.
+                        if (! $record instanceof Company || ! static::maySetUpAccounting($record)) {
+                            Notification::make()->danger()->title(__($lang.'.refused'))->send();
+
+                            return;
+                        }
+
+                        try {
+                            // setUp() writes through the query builder: ask the
+                            // read-only rule first (CR-10).
+                            CompanyWrites::assertAllowed((int) $record->getKey());
+                        } catch (ValidationException $exception) {
+                            Notification::make()->danger()->title(collect($exception->errors())->flatten()->first() ?? __($lang.'.refused'))->send();
+
+                            return;
+                        }
+
+                        $done = app(AccountingSetupService::class)->setUp($record);
+
+                        Notification::make()
+                            ->{$done ? 'success' : 'warning'}()
+                            ->title(__($lang.($done ? '.done' : '.not-possible')))
+                            ->send();
+                    }),
+            ]);
+    }
+
+    /**
+     * Installation staff for that company: a Super Admin, or a Multi-Company
+     * Admin assigned to it. The same people the company page's tabs are for.
+     */
+    public static function maySetUpAccounting(Company $company): bool
+    {
+        $context = app(CompanyContext::class);
+
+        return $context->canSwitchCompanies()
+            && in_array((int) $company->getKey(), array_map('intval', $context->allowedIds()), true);
     }
 }

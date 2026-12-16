@@ -20,6 +20,24 @@ class TripNotDispatchable extends RuntimeException
         return new self(__('logistics::exceptions.trip-no-vehicle'));
     }
 
+    /**
+     * WP-22: a trailer has no engine; it rides behind the trip's vehicle.
+     */
+    public static function vehicleIsTrailer(Vehicle $vehicle): self
+    {
+        return new self(__('logistics::trailers.refusals.vehicle-is-trailer', [
+            'vehicle' => $vehicle->registration_no ?? $vehicle->name ?? '#'.$vehicle->getKey(),
+        ]));
+    }
+
+    /**
+     * WP-22: the trailer is missing, another company's, or not a trailer.
+     */
+    public static function notATrailer(): self
+    {
+        return new self(__('logistics::trailers.refusals.not-a-trailer'));
+    }
+
     public static function noDriver(): self
     {
         return new self(__('logistics::exceptions.trip-no-driver'));
@@ -51,6 +69,18 @@ class TripNotDispatchable extends RuntimeException
         return new self(__('logistics::exceptions.trip-expired-license', [
             'driver' => $driver->name ?? '#'.$driver->getKey(),
             'date'   => optional($driver->license_expires_at)->toFormattedDateString() ?? '-',
+        ]));
+    }
+
+    /**
+     * An expired vehicle or driver document while the company blocks on
+     * them (WP-14, D17). The message is the Fleet checker's own sentence,
+     * so dispatch and the documents list name the paper the same way.
+     */
+    public static function expiredDocument(string $message): self
+    {
+        return new self(__('logistics::exceptions.trip-expired-document', [
+            'document' => $message,
         ]));
     }
 

@@ -3,11 +3,17 @@
 namespace Systems365\Fleet;
 
 use Filament\Panel;
+use Illuminate\Console\Scheduling\Schedule;
+use Systems365\Fleet\Console\Commands\BookingFollowUp;
+use Systems365\Fleet\Console\Commands\TelematicsSync;
+use Systems365\Fleet\Filament\OverviewCard;
 use Systems365\Fleet\Support\FleetAccess;
+use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 
 /**
  * Fleet: vehicles, drivers, vehicle types and GPS (docs/planned/03-fleet-plan.md).
@@ -42,7 +48,29 @@ class FleetServiceProvider extends PackageServiceProvider
                 '2026_12_10_000001_create_fleet_company_settings_table',
                 // Off-the-road periods (Logistics WP-25, Fleet plan B1).
                 '2026_12_11_000001_create_logistics_vehicle_downtimes_table',
+                // Bookable switch (Fleet plan B1, VB11).
+                '2026_12_14_000001_add_is_bookable_to_logistics_vehicles_table',
+                // Vehicle bookings (Fleet plan B2).
+                '2026_12_14_000002_create_logistics_vehicle_bookings_table',
+                '2026_12_14_000003_add_booking_settings_to_fleet_company_settings_table',
+                // No-show and late-return follow-up (Fleet plan B5).
+                '2026_12_14_000004_add_late_return_notified_at_to_logistics_vehicle_bookings_table',
+                // Pick-up and return photos (Fleet plan B5).
+                '2026_12_14_000005_add_photos_to_logistics_vehicle_bookings_table',
+                // GPS sync runs and position history (plan 03 T1/T5, VB12).
+                '2026_12_15_000001_create_fleet_telematics_runs_table',
+                '2026_12_15_000002_create_fleet_vehicle_positions_table',
+                // Vehicle and driver documents, driver history, fuel and
+                // service log (Logistics plan WP-14, WP-15, O1-O4).
+                '2026_12_15_000101_create_logistics_documents_table',
+                '2026_12_15_000102_create_logistics_vehicle_assignments_table',
+                '2026_12_15_000103_create_logistics_vehicle_log_tables',
+                '2026_12_15_000104_add_document_alert_days_to_fleet_company_settings_table',
+                // Trailers (Logistics WP-22, G9).
+                '2026_12_15_000201_add_is_trailer_to_logistics_vehicle_types_table',
             ])
+            ->hasCommand(BookingFollowUp::class)
+            ->hasCommand(TelematicsSync::class)
             ->runsMigrations()
             ->hasDependencies([
                 'employees',
@@ -67,5 +95,58 @@ class FleetServiceProvider extends PackageServiceProvider
         Panel::configureUsing(function (Panel $panel): void {
             $panel->plugin(FleetPlugin::make());
         });
+
+        // VB6: no-show after the company's minutes, and one late-return
+        // notice. Every 15 minutes, so a missed pick-up frees the vehicle
+        // within a quarter of an hour of its deadline.
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('fleet:booking-follow-up')
+                ->everyFifteenMinutes()
+                ->withoutOverlapping()
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+
+            // Plan 03 T5 (TQ6, D21): the vehicle list once a day, positions
+            // every 15 minutes; each queues one job per company.
+            $schedule->command('fleet:telematics-sync')
+                ->dailyAt('02:30')
+                ->withoutOverlapping()
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+
+            $schedule->command('fleet:telematics-sync --positions')
+                ->everyFifteenMinutes()
+                ->withoutOverlapping()
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+        });
+    }
+
+    public function packageBooted(): void
+    {
+        // Plan 03 B6: requests waiting, vehicles out now and late returns on
+        // the Overview, for booking reviewers of the current company only
+        // (OverviewCard::visible()). Keyed, so a second boot replaces rather
+        // than duplicates.
+        DashboardCardRegistry::card(
+            'fleet',
+            fn (): bool  => OverviewCard::visible(),
+            fn (): array => OverviewCard::data(),
+            sort: 55,
+        );
+
+        // A section under the Operations tab, so the card and its Needs
+        // attention items show there too. Only when Invoices, which owns the
+        // Overview, is present; Fleet does not depend on it.
+        if (class_exists(OverviewRegistry::class)) {
+            OverviewRegistry::register(
+                'fleet',
+                fn (): string => __('fleet::filament/overview-card.label'),
+                [],
+                fn (): array => [],
+                // Booking reviewers, or anyone who may list documents (WP-14
+                // expiry items); each item set checks its own rule.
+                fn (): bool => OverviewCard::visible() || OverviewCard::documentsVisible(),
+                sort: 75,
+                attention: fn (): array => OverviewCard::attention(),
+            );
+        }
     }
 }

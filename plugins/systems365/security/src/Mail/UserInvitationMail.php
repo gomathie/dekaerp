@@ -24,6 +24,10 @@ class UserInvitationMail extends Mailable
     public function __construct(Invitation $invitation)
     {
         $this->invitation = $invitation;
+
+        // Written in the invitation's language, not the sender's (U145):
+        // Laravel renders and sends a mailable inside its own locale.
+        $this->locale($invitation->mailLocale());
     }
 
     /**
@@ -58,7 +62,9 @@ class UserInvitationMail extends Mailable
                 'acceptUrl'   => $this->invitation->acceptUrl(),
                 'companyName' => $this->companyName(),
                 'inviterName' => $inviter?->name,
-                'expiresOn'   => now()->addDays(Invitation::ACCEPT_WINDOW_DAYS)->toFormattedDateString(),
+                // In the invitation's language ("18 décembre 2026"), not
+                // always English ("Dec 18, 2026", U145).
+                'expiresOn'   => now()->addDays(Invitation::ACCEPT_WINDOW_DAYS)->locale($this->invitation->mailLocale())->isoFormat('LL'),
             ]
         );
     }

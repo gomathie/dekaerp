@@ -398,17 +398,17 @@ you claim a package, finish it, or get blocked.
 | WP-10 | Dashboard widgets | WP-4, WP-5 | WP-9, WP-11 | done (125/506 pass, whole suite green) | Claude 2026-09-24, db `aureuserp_testing_wp10` |
 | WP-11 | Reports | WP-4, WP-5, WP-7, WP-8b | WP-10 | done (176/676 pass, whole suite green) | Claude 2026-09-25, db `aureuserp_testing_wp11` |
 | WP-12 | Translations ar/es/fr/pt_BR | each finished package | anything | done (`translations:check`: 4/4 pass; TTL regression 1/1 pass) | Codex 2026-09-30, db `aureuserp_testing_wp12` |
-| WP-14 | Vehicle and driver documents (§6a) | — | WP-15..WP-21 | spec written (2026-11-11, detail under §6a; no code) | |
-| WP-15 | Fuel and vehicle log (§6a) | — | WP-14, WP-16 | todo | |
-| WP-16 | Customer notifications and tracking page (§6a) | — | WP-14, WP-15 | todo | |
-| WP-17 | Inventory delivery link (§6a) | — | WP-14..WP-16 | todo | |
-| WP-18 | Stop order, distance and ETA (§6a) | WP-17 for multi-order trips | WP-19 | todo | |
-| WP-19 | Rate cards (§6a) | — | WP-18 | todo | |
-| WP-20 | Parcel templates and packing list (§6a) | — | anything | todo | |
-| WP-21 | Import from ERPNext and spreadsheets (§6a) | WP-14 | anything | todo | |
-| WP-22 | Trailers and trip manifest (§6a) | — | anything | todo | |
+| WP-14 | Vehicle and driver documents (§6a), with §6b O1 contracts and O4 driver history | — | WP-15..WP-21 | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built in Fleet and Logistics; handoff in §7)) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
+| WP-15 | Fuel and vehicle log (§6a), with §6b O2 services, O3 odometer, O14 CO2 and O5 vehicle cost report | — | WP-14, WP-16 | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; consumption L/100 km added 2026-12-16; handoff in §7)) | Claude (agent, slice lg-docs-fuel), db `aureuserp_testing_lgdocs` |
+| WP-16 | Customer notifications and tracking page (§6a) | — | WP-14, WP-15 | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent), db `aureuserp_testing_lgnotify` |
+| WP-17 | Inventory delivery link (§6a) | — | WP-14..WP-16 | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
+| WP-18 | Stop order, distance and ETA (§6a) | WP-17 for multi-order trips | WP-19 | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
+| WP-19 | Rate cards (§6a) | — | WP-18 | done 2026-12-16, shipped in v1.22.4 (was: built, awaiting review (see handoff "WP-19/20/21")) | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
+| WP-20 | Parcel templates and packing list (§6a) | — | anything | done 2026-12-16, shipped in v1.22.4 (was: built, awaiting review (see handoff "WP-19/20/21")) | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
+| WP-21 | Import from ERPNext and spreadsheets (§6a) | WP-14 | anything | done 2026-12-16, shipped in v1.22.4 (was: built; document import added 2026-12-16 (`DocumentImport`)) | Claude agent 2026-12-15, db `aureuserp_testing_lgrates` |
+| WP-22 | Trailers and trip manifest (§6a) | — | anything | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent, slice lg-inventory-routes), db `aureuserp_testing_lgroutes` |
 | WP-23 | Carrier integration contract (§6a) | — | — | deferred | |
-| WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | todo | |
+| WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent), db `aureuserp_testing_lgnotify` |
 | WP-25 | Fleet utilisation KPIs (§6c) | — | WP-15, WP-18 (shares odometer/distance) | review 2026-12-11 (built; handoff in §7) | |
 | WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon | — | — | **moved to [03-fleet-plan.md](03-fleet-plan.md) (2026-12-05)** | |
 | WP-27 | Vehicle bookings | — | — | **moved to [03-fleet-plan.md](03-fleet-plan.md) (2026-12-05)** | |
@@ -1031,7 +1031,7 @@ without approval.
 | --- | --- | --- |
 | D16 | Customer notification channels | **Answered (user, 2026-11-11), applies app-wide, not only Logistics.** See "D16: per-company email and SMS" below |
 | D17 | An expired vehicle or driver document at dispatch: warn or block? | **Answered (user, 2026-11-11): warn and allow.** Per-company setting `document_check`, default `warn`, switchable to `block`, as `capacity_check` does |
-| D18 | Routing provider for distance and ETA | **Answered (user, 2026-11-11): distance typed by hand, plus a free map service (OSRM), plus the GPS tracking platform.** `RoutingProvider` has three sources. (1) Manual entry is always available. (2) OSRM gives planned distance, ETA and stop order. The public OSRM demo server forbids production use, so it needs a self-hosted or hosted instance, with its URL as a setting. (3) Telematics (PILOT) gives the **actual** distance driven, from odometer or GPS track, for completed trips. Planned and actual distance are stored separately, so fuel and cost per km use actual figures when present. Vendor-agnostic: a provider enum plus an options bag |
+| D18 | Routing provider for distance and ETA | **Answered (user, 2026-11-11): distance typed by hand, plus a free map service (OSRM), plus the GPS tracking platform.** `RoutingProvider` has three sources. (1) Manual entry is always available. (2) OSRM gives planned distance, ETA and stop order. The public OSRM demo server forbids production use, so it needs a self-hosted or hosted instance, with its URL as a setting. (3) Telematics (PILOT) gives the **actual** distance driven, from odometer or GPS track, for completed trips. Planned and actual distance are stored separately, so fuel and cost per km use actual figures when present. Vendor-agnostic: a provider enum plus an options bag. *Option documented 2026-12-16 (owner): Geoapify as a hosted provider, see "Geoapify routing option" at the end of this plan; not built.* |
 | D19 | Rate card scope | **Answered (user, 2026-11-11): standard prices.** Service type × zone × band (weight, volume or flat), per company, with validity dates. No customer-specific cards in the first version |
 | D20 | Import sources | **Answered (user, 2026-11-11): all three.** ERPNext export files, a DEKA template, and Odoo export files. One import service per record type. Each source is a column mapping onto the same definition |
 
@@ -3689,3 +3689,575 @@ Verification (run 2026-12-11 by the reviewing agent, before shipping v1.21.5):
   `PluginEntitlementTest`: 102 passed (459 assertions), `aureuserp_testing_wp2g`.
 - Support `Structure/ResourceStructureSnapshotTest` against the committed
   `fleet.json` and `logistics.json` fixtures, `aureuserp_testing_wp2i`.
+
+### WP-14 + WP-15 (with §6b O1-O5, O14) - Vehicle papers, driver history, fuel and service log, vehicle costs - 2026-12-15 - Claude (agent, slice lg-docs-fuel)
+
+**Why.** WP-14 (documents, D17 warn/block, O1 contracts, O4 driver
+history) and WP-15 (fuel, O2 services, O3 odometer, O14 CO2), plus the O5
+total-cost-of-ownership report, built together because they share the
+vehicle cost path.
+
+**Placement decision (coordinator rule: a vehicle or driver record belongs
+to Fleet if it makes sense without Logistics; Fleet never names a Logistics
+class).**
+- Fleet: `logistics_documents` (Document), `logistics_vehicle_assignments`
+  (VehicleAssignment), `logistics_fuel_entries` (FuelEntry),
+  `logistics_service_entries` (ServiceEntry); enums DocumentType,
+  ContractPeriod, FuelType (CO2 factor); services DocumentChecker,
+  AssignmentLog, OdometerHistory, VehicleLogService; FleetFiles (uploads);
+  event VehicleCostRecorded; resources Documents, Fuel log, Services log;
+  Drivers relation manager on the vehicle; odometer and current driver on
+  the vehicle page; ExpiringDocumentsWidget; Overview attention items;
+  `fleet_company_settings.document_alert_days` (30).
+- Logistics: `logistics_company_settings.document_check` (warn), the
+  DispatchService hook (warnings + block), trip start/complete opening and
+  closing the driver row, listener BookVehicleCostAsExpense (fuel/service →
+  draft Expense), ContractPoster + `logistics:post-due-contracts` (daily
+  02:30), the `trip` odometer source, `Trip::fuelEntries()`/`co2Kg()` and
+  the trip page's fuel/CO2 section and odometer warning, the VehicleCosts
+  report, `logistics_expenses.document_id` + `contract_period_start`.
+
+**How (deviations from the WP-14 detail, each deliberate).**
+- Two nullable foreign keys (`vehicle_id`, `driver_id`, with a PostgreSQL
+  check that exactly one is set) instead of a morph pair: no class name
+  stored, real foreign keys, and no new entry for the rebrand migration.
+- Permissions are Fleet's (`<affix>_fleet_document`, `_fleet_fuel::entry`,
+  `_fleet_service::entry`); the contract amount needs
+  `view_financials_fleet_document` (not the Logistics shipment one, which a
+  Fleet-only company cannot hold). No separate widget permission: the
+  widget is a header widget of the Documents list, so `view_any_fleet_document`
+  plus Fleet on.
+- `document_alert_days` lives on `fleet_company_settings`, not
+  `logistics_company_settings`: the window is about Fleet's papers, and a
+  Fleet-only company has no Logistics row. `document_check` stays on
+  Logistics (it is about dispatch).
+- The block check lives in `DispatchService::assertDispatchable()` calling
+  `DocumentChecker::expired()`, not a `DocumentChecker::assertForDispatch(Trip)`:
+  Fleet cannot take a Logistics `Trip`.
+- Fuel entries have no trip picker: the listener links the vehicle's trip
+  on the road at `filled_at` (same company). Entries are create and delete
+  only; one booked as an expense cannot be deleted.
+- Licence: the licence document writes `license_expires_at`, so
+  `Driver::isLicenseExpired()` and `assertMayDrive()` (VB5) read it with no
+  change. With no licence paper the typed date is kept.
+- Trip odometer readings are warned about on the trip page, not refused
+  (refusing would block closing a trip); fuel and service readings are
+  refused.
+- Contracts go under the OTHER category and are recognised in the report by
+  `document_id`. Consumption (L/100 km) is not built yet. *Superseded
+  2026-12-16: built, see handoff "L/100 km and document import".*
+
+**Benefit.** Expired insurance or licences are visible and, per company,
+stop a dispatch; fuel, repairs and leases reach the books through the one
+WP-8 approval path; a vehicle's history (driver, odometer, costs, CO2) is in
+one place; owners get cost per km per vehicle.
+
+**Trade-off / risk.**
+- Expense creation runs as whoever records the fuel, without a Logistics
+  expense permission (the cost was authorised by Fleet's create
+  permission); the expense is a draft and still needs an approver.
+- Monthly contracts starting on the 31st drift to the 28th after February
+  (no-overflow arithmetic, period to period).
+- The report sums amounts without currency conversion (as shipment
+  profitability) and counts a shipment carried by two vehicles for both.
+- Support `ResourceStructureSnapshotTest` fixture `fleet.json` will show
+  three new resources and must be re-recorded from the full suite (not
+  done here: a filtered run records the wrong set).
+
+**Rollback.** Drop the four Fleet tables/column and the two Logistics
+columns through the migrations' `down()`; remove the listener, command and
+schedule lines from `LogisticsServiceProvider`; revert the DispatchService
+hook. No existing data is changed by any migration.
+
+**Verification actually run** (database `aureuserp_testing_lgdocs`):
+
+- fleet `VehicleDocumentsTest` (13), `VehicleLogTest` (5),
+  `CompanyScopingInvariantsTest` (4); logistics
+  `Documents/DocumentCheckTest` (9), `Reports/VehicleCostsTest` (10):
+  **41 passed, 118 assertions**, one run, 10,262 s (shared machine).
+- `php -l` clean on every new or changed PHP file, the 7 locale files of
+  each new or changed lang file included; Pint applied to non-lang files.
+- All six new migrations checked by hand to be named in their plugin's
+  `hasMigrations` list.
+- **Not run** (each bootstrap took about 3 hours on the shared machine):
+  support `Plugins/MigrationRegistrationTest`, logistics
+  `Dispatch/DispatchServiceTest`, `Dispatch/OffTheRoadDispatchTest`,
+  `Reports/ReportsTest`, `Reports/FleetUtilisationTest`, fleet
+  `FleetModuleTest`, and the structure snapshot (`fleet.json` needs
+  re-recording from the full suite for the three new resources). Run
+  these before merging.
+
+### WP-16 and WP-24 - Customer notifications, tracking page, returns and incoterms - 2026-12-15 - Claude (agent)
+
+**Why.** §6a G3 and §6b O9 (customers told nothing; D16 per-company email
+and SMS), O11 (no return shipments) and O12 (no incoterm on a shipment).
+
+**How.**
+- Notifications: `Services/CustomerNotifications`, called only from
+  `ShipmentWorkflow::transition()` (the one place a state changes, so the
+  panel, dispatch, stop link and API all notify alike). States told:
+  In transit ("on its way"; dispatching a trip changes only the trip, so the
+  shipment reaching In transit is the customer's "dispatched"), Out for
+  delivery, Delivered, Failed delivery, with the expected delivery on the
+  first two. Sent in `DB::afterCommit`; the send re-reads the shipment
+  scope-free and skips if the state has moved on in the same transaction.
+  Recipients: customer and delivery contact through
+  `Partner::recipientsForCompany()` with the shipment's company (a foreign
+  contact refuses the whole notice, reported, nobody told). Email through
+  `CompanyMailer::deliver()` (`Mail/ShipmentNoticeMail`, every value
+  escaped); SMS only when `CompanySms::provider()` finds the company's own
+  active provider, as Fleet's `booking_sms` does, never MSG91. Every failure
+  is reported with the shipment id and exception class only, and never
+  reaches the workflow.
+- Switches: `logistics_company_settings.notify_customer_email` and
+  `notify_customer_sms`, both off by default (migration
+  `2026_12_15_000003`), on Logistics settings in a new "Customer
+  notifications" section.
+- Tracking page: `Services/TrackingLinks` (the only writer; token of 64
+  characters, only its sha256 stored, expiry `logistics.tracking.days`, 30),
+  `Models/TrackingLink` (company from the shipment, `InheritsParentCompany`),
+  table `logistics_tracking_links` (`2026_12_15_000002`). The address is
+  `/logistics/track#<token>`: the landing page reads the fragment and POSTs
+  it in the body, so the token is never in a request path (§0b) and never in
+  a Referer. Routes outside the `web` group (no session, no visitor sign-in),
+  `throttle:logistics-tracking` (per token hash, 30/min, and per IP,
+  60/min), `noindex`, `no-referrer`, `no-store`, `DENY` framing, one 404 for
+  every refusal (malformed, unknown, expired, revoked, deleted shipment,
+  Logistics off). Rendered under `CompanyContext::runFor()` with the
+  shipment's company from `TrackingLinks::publicView()` only: company name,
+  number, customer reference, state, expected delivery, delivered time, and
+  public milestones (label and time). Never instructions, notes, charges or
+  confidential fields. An opening is counted by a query update (no user,
+  the read-only guard must not turn a visit into an error, as invoice share
+  links). "Share tracking link" on the shipment page: whoever may update
+  the shipment, re-checked in `share()`.
+- Returns: `ShipmentWorkflow::createReturn()` (button "Create return" on a
+  delivered or failed shipment). Locks the original, refuses any other
+  state, a return of a return, or while an open (not cancelled, not deleted)
+  return exists, each with a pinned message (`Exceptions/CannotCreateReturn`).
+  The return swaps pickup and delivery (contacts and labels), copies the
+  lines and recomputes totals with `ShipmentTotals`, keeps customer,
+  currency, incoterm and the handling flags, and records a Created event.
+  The original's state is left alone. `return_of_id` is set by forceFill
+  only, never fillable. Migration `2026_12_15_000001`.
+- Incoterm: `logistics_shipments.incoterm_id` (nullable, `accounts_incoterms`,
+  null on delete), on the form, the infolist and the waybill's first meta row
+  (shown only when set). **Sales orders carry no incoterm in this codebase**
+  (only purchase orders and account moves do), so `ShipmentFromOrder` is
+  unchanged; O12's "Sales already carries incoterms" does not hold.
+- All three migrations are in `hasMigrations`. Translations in all seven
+  locales (`tracking.php` new; exceptions, waybill, shipment and settings
+  extended); typographic apostrophes, `php -l` clean.
+
+**Benefit.** Customers hear about their delivery at the four moments that
+matter, from the company's own mail server and SMS provider, with a link
+they can open without an account; a delivered or failed shipment can be
+brought back in one step; cross-border jobs record their incoterm.
+
+**Trade-off / risk.**
+- Each notice issues a new 30-day link; links are never pruned yet (a
+  small row each).
+- A shipment whose delivery contact belongs to another company sends no
+  notice at all (reported to Sentry without names). Fail closed by design.
+- A company with SMS on but no own provider gets email only, silently,
+  apart from the settings help text saying so.
+- The waybill shows the incoterm code and name; no customs fields.
+- Support `Structure/ResourceStructureSnapshotTest`: the shipment form
+  gained `incoterm_id`, so `fixtures/logistics.json` must be re-recorded
+  from the full Support suite (not run here; project rule: never
+  hand-edit, never from a filtered run).
+
+**Verification actually run** (database `aureuserp_testing_lgnotify`,
+Sail image, one container at a time):
+- `Shipments/ReturnShipmentTest`: 7 passed (25 assertions).
+- `Notifications/CustomerNotificationTest`, `Tracking/TrackingPageTest`,
+  `Foundation/CompanyScopingInvariantsTest` (now 14 company models),
+  `Foundation/ScreensTest`, `Shipments/ShipmentWorkflowTest`,
+  `Shipments/ShipmentResourceTest`, `Documents/WaybillTest`, support
+  `Plugins/MigrationRegistrationTest`: 55 passed (227 assertions).
+- `php -l` on all 62 changed or new PHP files; Pint on the same set
+  (formatting only, applied while the second run was in progress).
+- Not run: the full LogisticsFeature suite, the structure snapshot.
+
+**Rollback.** Roll back the three migrations (each `down()` drops only
+what it added), remove the routes block in `routes/web.php`, the
+`transition()` call and `createReturn()` in `ShipmentWorkflow`, and the two
+actions on `ViewShipment`.
+
+### WP-17, WP-18, WP-22 - Inventory deliveries, route planning, trailers and manifest - 2026-12-15 - Claude (agent, slice lg-inventory-routes)
+
+**Why.** §6a G4/O7 (trips from stock deliveries, loading dock and order),
+G5/D18 (stop order, planned distance and arrival times without a paid map
+service), G9 (trailers and a trip manifest). Logistics could only make
+shipments from sales orders, had one vehicle per trip, no stop order beyond
+creation order and no planned distance.
+
+**How.**
+- WP-17: `Services/ShipmentFromDelivery` (one shipment per Inventory
+  delivery, draft, lines from the delivery's moves) and
+  `Services/TripFromDeliveries` (one trip from several deliveries, or "Add
+  deliveries" to a planned trip). `Support/InventoryLink` is the one
+  availability rule (table present and Inventory granted to that company).
+  The delivery is read past the scopes by key, as `ShipmentFromOrder`
+  does, and every service repeats: Logistics on, Inventory granted, create
+  permission, membership (`CompanyContext::mayWriteTo()`) and the Inventory
+  `view` policy; any miss is "not found". Only outgoing deliveries that are
+  ready or done. `logistics_shipments.inventory_operation_id` is unique with
+  no foreign key (Inventory is optional), so a double press makes one
+  shipment. Loading order is the pivot `loading_sequence`, set by
+  `DispatchService::assign()`; `trips.loading_dock` is free text. Delivered
+  is written back as a note on the delivery only: `ShipmentWorkflow` fires
+  `Events/ShipmentDelivered`, `Listeners/RecordDeliveryOnOperation` adds a
+  chatter comment in its own savepoint and reports, never rethrows. Screens:
+  "From a delivery" on the shipments list, "Trip from deliveries" on the
+  dispatch board, "Add deliveries" on the trip's Shipments tab.
+- WP-18: `Services/RoutePlanner` (move up/down, lock, leg distance and
+  position, plan, suggest order). It locks the trip row, refuses a locked
+  or visited stop, a delivery before its own pickup, and any trip that is
+  not planned/assigned/dispatched/in progress. Providers behind
+  `Routing/RoutingProvider`: `ManualRoutingProvider` (always) and
+  `OsrmRoutingProvider` (route legs and a duration table). Choice in
+  `logistics_company_settings.routing_provider` + `routing_options`
+  (`base_url` only, no secrets), or the platform's `LOGISTICS_OSRM_URL`.
+  `Routing/RoutingSettings::assertUsableUrl()` refuses non-HTTPS, user or
+  password in the address, a private/loopback/link-local host (support's
+  `CompanyMailer::isPublicHost()`), and the public OSRM demo server outside
+  local/testing; it runs on save and again before every request, with
+  redirects off and 5 s/15 s timeouts. Suggested order is nearest-next by
+  travel time, keeping locked and visited stops in place and pickups first.
+  Trip columns `planned_distance_km`, `planned_duration_minutes`,
+  `routing_source`; stop columns `is_locked`, `distance_km`. Screen: a Stops
+  tab on the trip (`StopsRelationManager`) and a Route planning section on
+  Logistics settings.
+- WP-22: Fleet `logistics_vehicle_types.is_trailer` (Fleet migration, form
+  toggle, table column; Fleet references nothing in Logistics).
+  `trips.trailer_id` (nullable, null on delete). `DispatchService`: trailer
+  capacity added to the vehicle's for the capacity warning (empty capacity
+  on either = not measured, no warning); `assertTrailerFits()` refuses a
+  trailer as the vehicle and a trailer that is not an active trailer of the
+  trip's company. Trip form excludes trailers from Vehicle and lists the
+  company's active trailers under Trailer. `TripResource/Actions/PrintManifestAction`
+  + `resources/views/pdf/manifest.blade.php`: shipments in loading order
+  with packages, weight, volume and lines (a confidential shipment prints
+  only its cover description), stops in route order with leg distance and
+  ETA, signature boxes. Needs `view` on the trip and `viewAny` shipments.
+
+**Benefit.** Stock deliveries become shipments and trips in one step without
+retyping; dispatchers order, lock and measure stops; companies with their
+own OSRM get planned distances and ETAs; trailers count toward capacity; the
+driver gets a manifest.
+
+**Trade-off / risk.**
+- Plan said `Trip.total_distance_km`; named `planned_distance_km` because
+  the fleet-gps slice adds the actual (GPS/odometer) distance in parallel.
+  Keep the two separate.
+- Plan said "reorder on the dispatch board"; the board lists shipments, so
+  stop order lives on the trip's Stops tab instead.
+- Route suggestion is a greedy rule, not an optimiser; fine for a day's
+  few dozen stops (OSRM table capped at 100 points).
+- `inventory_operation_id` has no foreign key: a deleted Inventory
+  operation leaves the shipment with a dangling id (the note listener and
+  pickers then find nothing).
+- The support structure fixtures `fleet.json` and `logistics.json` change
+  (trip form/infolist, vehicle type form/table); see Verification.
+
+**Migrations (all in `hasMigrations`).** Fleet
+`2026_12_15_000201_add_is_trailer_to_logistics_vehicle_types_table`;
+Logistics `2026_12_15_000201_add_inventory_link_to_logistics_tables`,
+`2026_12_15_000202_add_routing_to_logistics_tables`,
+`2026_12_15_000203_add_trailer_to_logistics_trips_table`. Additive columns
+only, defaults false/'manual'/null; no data written.
+
+**Rollback.** Roll back the four migrations (each drops only its columns
+and index/foreign key) and revert the files; no existing data is changed.
+
+**Verification (database `aureuserp_testing_lgroutes`, Sail image).**
+
+- `php -l` on every changed PHP file: clean. Pint on every changed PHP
+  file: clean (it fixed only imports in `TrailerTest.php`).
+- Translation keys: every new or changed locale file has the same keys as
+  English in fr, es, pt_BR, ar, ru and sw (key-by-key script).
+  `translations:check` itself hit PHP's 300 s limit on the loaded machine
+  and printed no report.
+- New tests: logistics `Dispatch/TrailerTest`, `Routing/RoutePlannerTest`,
+  `Routing/RoutingScreensTest` and `Inventory/DeliveryLinkTest`, run
+  together: **39 passed (111 assertions)**.
+- Regression, one run: logistics `Feature/Dispatch` (DispatchService,
+  OffTheRoadDispatch, Trailer, TripBookingClash), `Documents/WaybillTest`,
+  `Sales`, `Foundation/ScreensTest`, `Foundation/FleetHandoverTest`, then
+  fleet `FleetModuleTest`, support `MigrationRegistrationTest` and
+  `ResourceStructureSnapshotTest`. The first 61 tests passed, one failed
+  and five more passed; then `ResourceStructureSnapshotTest` died on the
+  `set_time_limit(300)` from `AdminPanelProvider`, because its
+  `beforeEach` installs 16 plugins on a heavily loaded machine. The
+  failure was fleet "works without logistics installed". That test checks
+  that Logistics is not installed, so it cannot pass after a Logistics
+  test in the same process. It is about test order, not this change.
+- Confirmed separately: fleet `FleetModuleTest` alone **9 passed (42
+  assertions)**. `FleetHandoverTest`, `FleetModuleTest` and
+  `MigrationRegistrationTest` together: **15 passed, 1 failed (65
+  assertions)**. The one failure is the same test-order case.
+- **Not verified here:** `ResourceStructureSnapshotTest`. The `fleet.json`
+  and `logistics.json` fixtures are left as committed. The reviewer must
+  re-record them on a less loaded machine: delete the two files, run the
+  test, and check that the diff only adds `trailer_id` and
+  `loading_dock` to the trip form, the matching trip infolist entries, and
+  `is_trailer` to the vehicle type form and table.
+
+### WP-19, WP-20, WP-21 - rate cards, parcel templates, imports - 2026-12-15 - Claude (agent)
+
+Slice "lg-rates-parcels-import", built in worktree `.claude/worktrees/lg-rates`
+from develop 75144db81, test database `aureuserp_testing_lgrates`. Nothing
+is committed. WP-14 (documents) is not built; WP-21 leaves an extension point
+for it instead.
+
+**WP-19 Rate cards (G6, D19, O6)**
+
+- Why: charges were typed by hand on every shipment (G6). D19: per company,
+  service type × zone × band, validity dates, no customer-specific cards.
+  O6 adds the free-over threshold and destination conditions as zones.
+- How: tables `logistics_rate_zones` (country, state, postal-code prefixes),
+  `logistics_rate_cards` (basis weight/volume/flat, service type or any,
+  service product, currency, validity, free-over amount, active) and
+  `logistics_rate_lines` (zone or everywhere, band [min, max), fixed price +
+  unit price); migrations `2026_12_15_000302`-`000304` (zones, cards, lines; split
+  2026-12-16 to one table per file, as logistics `InstallTest` requires).
+  Models `RateZone`, `RateCard`, `RateLine` (`InheritsParentCompany` from the
+  card), enum `RateBasis`, policies on `ConfigurationPolicy`
+  (`*_logistics_rate::card`, `*_logistics_rate::zone`), two configuration
+  resources (Rate cards, Rate zones). `Services\RateCalculator` is the one
+  rule: `quote()` reads past the scopes filtered by the shipment's company,
+  keeps cards valid on the pickup date (else today), prefers a card for the
+  shipment's service type over an "any" card, refuses a card in another
+  currency (no conversion), sums weight or volume from the lines, picks the
+  narrowest matching zone (postal prefix, state, country, then everywhere)
+  and sets the price to 0 when the declared value reaches the free-over
+  amount. `priceShipment()` repeats the module switch and the shipment's
+  `update` policy, then adds an ordinary `ShipmentCharge` (still editable).
+  "Price from rate card" on the Charges tab calls it; a refusal is a warning
+  with the reason (`NoRateFound`, `logistics::rates.errors.*`).
+- Benefit: consistent prices from one table, free delivery over a value,
+  destination pricing, without touching Sales.
+- Trade-off / risk: Sales quotation pricing is unchanged (D1, products
+  `PriceResolver`, PL-D2); rate cards are never read by Sales. No currency
+  conversion: a company billing in two currencies keeps one card per
+  currency. A zone used by a price cannot be deleted (restrict FK; Delete is
+  hidden), so retire it by editing the card. Free-over compares with
+  declared value, which is empty on many shipments (then never free).
+
+**WP-20 Parcel templates and packing list (G7, O8)**
+
+- How: `logistics_package_types` gains `length_cm`, `width_cm`,
+  `height_cm`, `weight_kg`, `max_weight_kg` (migration
+  `2026_12_15_000301`, all nullable). `PackageType::lineDefaults()` fills a
+  new cargo line when the package type is chosen; `isExceededBy()` /
+  `ShipmentLine::exceedsPackageMaximum()` are the one "too heavy per
+  package" rule, shown as a warning hint on the line and a marked row on the
+  packing list. It warns, never refuses (O8). `PrintPackingListAction`
+  beside the waybill on the shipment page: same checks as the waybill
+  (module on, `view` on the shipment), waybill layout, confidential
+  shipments hide line descriptions.
+- Trade-off: an old package type without dimensions fills nothing, as
+  before.
+
+**WP-21 Import from ERPNext, Odoo and spreadsheets (G8, D20, D13)**
+
+- How: `Support\Services\SpreadsheetImport` is the shared base, following
+  `Partner\Services\ContactImporter`: one column definition drives the
+  downloadable template, the headings and the validation; ERPNext and Odoo
+  are heading aliases onto the same definition; max 2,000 rows; the formula
+  guard is one list (`FORMULA_TRIGGERS`, which `ContactImporter` now reuses;
+  `+` stays allowed for phone numbers). `SpreadsheetImportAction` and
+  `SpreadsheetImportTemplate` give the list pages one Import button with
+  source, file and CSV/Excel templates. Importers: Fleet
+  `Services\Imports\DriverImport`, `VehicleImport` (Fleet never references
+  Logistics), Logistics `Services\Imports\OpeningShipmentImport`. Each
+  `authorize()` repeats create permission, module switch and
+  `CompanyContext::mayWriteTo()` before the file is read. Duplicates:
+  `FleetImporter::registrationTaken()` / `licenceTaken()` (now also used by
+  the equipment path). Opening shipments need `create_opening` (D13), accept
+  only still-running states (finished or cancelled rows refused by name),
+  match customers by exact name or reference in the company or shared
+  (ambiguous refused), skip a customer reference already imported for that
+  customer, create no charges, and record a system "created" event.
+  `SpreadsheetImport::extend()` lets another package add columns and a
+  step after each row: that is where WP-14 documents plug in.
+- Trade-off / risk: ERPNext and Odoo headings are from knowledge of their
+  standard exports (ERPNext v15, Odoo 17) and were **not checked against
+  real export files**; check them with the first client file before relying
+  on them. Imported vehicles start bookable, like hand-entered ones (VB11);
+  only the GPS sync creates non-bookable vehicles.
+
+Translations: en, fr, es, pt_BR, ar, ru, sw for every new string (support
+`spreadsheet-import`, fleet `imports`, logistics `rates`, `parcels`,
+`imports`, `enums/rate-basis`, package-type fields). The non-English files
+were generated from a reviewed table by a script that escapes `'`; every
+file passed `php -l`.
+
+Files outside Logistics touched: support (`SpreadsheetImport`,
+`SpreadsheetImportAction`, `SpreadsheetImportTemplate`, lang), fleet
+(`FleetImporter`, two importers, `ListDrivers`, `ListVehicles`, lang, test),
+partners (`ContactImporter` reuses the trigger list), support structure
+fixture `logistics.json` (re-recorded, see Verification).
+
+Rollback: drop the two migrations (rate tables; the five package-type
+columns) and remove their `hasMigrations` entries; remove the Import header
+actions from `ListDrivers`, `ListVehicles`, `ListShipments`, the packing
+list and price actions. `ContactImporter` keeps working with its old literal
+list if the constant is reverted.
+
+Verification:
+- Database `aureuserp_testing_lgrates`, Sail image, one run at a time. The
+  machine was shared with 5-8 other agents' test containers, so plugin
+  bootstrap alone took about 2 hours per run.
+- `php -l`: every changed or new PHP file (94, all locale files included),
+  no errors. Pint on all changed PHP files: fixed import order and spacing
+  in six files, no other changes.
+- Run 1: logistics `Rates/`, `Parcels/`, `Imports/`,
+  `Foundation/CompanyScopingInvariantsTest`: 26 passed, 1 failed (82
+  assertions). The failure was this slice's own test reading Shield's
+  resource permissions with the wrong array shape (`array_keys` instead of
+  the `key` column, as fleet `FleetModuleTest` does); fixed.
+- Run 2: logistics `Rates/` again, fleet `FleetFileImportTest`,
+  `FleetImporterTest`, `FleetModuleTest`, partners
+  `Workflows/ContactImportTest`, support `Plugins/MigrationRegistrationTest`,
+  logistics `Documents/WaybillTest`, `Foundation/ScreensTest`,
+  `Foundation/PolicyTest`, `Shipments/ShipmentResourceTest`, then support
+  `Structure/ResourceStructureSnapshotTest`. 72 tests finished: 71 passed,
+  1 failed. By position (arguments run in order) the failure is fleet
+  `FleetModuleTest` "works without logistics installed", which asserts
+  Logistics is **not** installed and cannot pass in a run that installed it
+  for the Rates tests first; it is an artefact of mixing suites, not this
+  change. Not re-run alone (a separate run costs another ~2 hours of
+  bootstrap here): **re-run `FleetFeature` on its own to confirm.** The
+  process then died with "Maximum execution time of 300 seconds exceeded"
+  while the snapshot test installed its 16 plugins, so the run printed no
+  summary or assertion count, and **the structure snapshot was not
+  checked**.
+- **Not done: `support/tests/Feature/Structure/fixtures/logistics.json`.**
+  It will now differ (two new resources, package-type fields, cargo-line
+  hidden fields and hint). It was deleted for re-recording and restored
+  unchanged when the run died. Re-record it from the full support suite
+  (delete the file, run the snapshot test, review the diff) before merging.
+- Not run: the full LogisticsFeature, FleetFeature, PartnerFeature and
+  SupportFeature suites.
+- Security checked: every importer and `priceShipment()` repeats permission,
+  module switch and company membership server-side (Gate::before skips
+  policies); cross-company reads are explicit by the record's company;
+  uploads limited by type and size and read with data only; formula cells
+  refused; no file content, names or numbers logged; packing list escapes
+  all text (Blade `{{ }}`).
+
+### L/100 km and document import - 2026-12-16 - Claude
+
+- **Fuel use.** `Fleet\Services\FuelConsumption` is the one rule: litres put
+  in after the first odometer reading up to the last, divided by the distance
+  between them, times 100. Entries without a reading in between count their
+  litres. Fewer than two readings or no distance gives null ("Not measured"),
+  never a guess. Shown on the Fuel log per fill-up ("since the last fill-up",
+  read past the scopes but held to the entry's vehicle and company; exact
+  only for full tanks, which the tooltip says) and as a column on the Vehicle
+  costs report (company-scoped read, like the rest of that report).
+- **Document import.** `Fleet\Services\Imports\DocumentImport`, button on
+  the Documents list. One row per paper (a vehicle has several, so not
+  columns on the vehicle row; `extend()` stays for other uses). Vehicle by
+  registration, driver by licence number, both in the import's company
+  only, deleted ones excluded; two drivers with the same licence are
+  refused. A paper with the same subject, type, number and expiry is
+  skipped. The Document saving hook decides type fit, expiry before issue
+  and company. Contract amounts (need `view_financials_fleet_document`) and
+  scans are not imported. DEKA template only: no ERPNext or Odoo mapping is
+  claimed.
+- Authorisation repeated in the importer: create permission on Document,
+  Fleet on for the company, `CompanyContext::mayWriteTo()`.
+- Tests: fleet `FuelConsumptionTest` (2), `FleetFileImportTest` (3 new),
+  logistics `Reports/VehicleCostsTest` (1 new). 21 passed (87 assertions),
+  database `aureuserp_testing_fueldocs`.
+
+### Geoapify routing option - documented 2026-12-16 - not built
+
+Owner, 2026-12-16: "document this for use https://apidocs.geoapify.com/".
+Today a company can plan routes only with an OSRM server address (WP-18).
+Geoapify is a hosted service on OpenStreetMap data that needs only an API
+key, so a company without its own OSRM server could plan routes. Read from
+Geoapify's Routing, Route Matrix and Route Planner docs and its pricing page
+on 2026-12-16; re-check them before building, prices change.
+
+**How it fits `RoutingProvider` (no change to RoutePlanner):**
+
+| DEKA method | Geoapify API | Call | Read back |
+|---|---|---|---|
+| `legs()` (Plan route) | Routing | `GET https://api.geoapify.com/v1/routing?waypoints=lat,lon\|lat,lon\|...&mode=...&format=json&apiKey=...` (points as `lat,lon`, pipe-separated) | `results[0].legs[i].distance` (metres) and `.time` (seconds), one leg per pair of stops |
+| `durations()` (Optimise route) | Route Matrix | `POST https://api.geoapify.com/v1/routematrix?apiKey=...`, JSON `{"mode": ..., "sources": [{"location": [lon, lat]}], "targets": [...]}` (note **lon, lat** here, the reverse of Routing) | `sources_to_targets[i][j].time` (seconds); `null` when no road route, which DEKA already treats as unknown |
+
+Up to 1,000 source x target pairs per matrix call (about 31 stops each way),
+more than the 100-point cap DEKA already applies for OSRM. Errors come back as
+`statusCode`, `error`, `message`.
+
+**Vehicle mode.** Geoapify takes no weight or size, only a mode:
+`drive`, `light_truck` (3.5 t, 3.2 m), `medium_truck` (7.5 t, 4.1 m), `truck`
+(22 t, 4.1 m), `heavy_truck` (40 t, 4.1 m), `long_truck` (22 t, 34 m long),
+`truck_dangerous_goods`. Proposal: a per-company default mode in the options,
+and later a mode per vehicle type.
+
+**What it costs (credits per day, plan by plan):**
+
+| Plan | Credits per day | Price (USD per month) | Requests per second |
+|---|---|---|---|
+| Free | 3,000 | 0 (commercial use allowed, attribution required) | 5 |
+| API 10 | 10,000 | 59 | 12 |
+| API 25 | 25,000 | 109 | 15 |
+| API 50 | 50,000 | 179 | 20 |
+| API 100 | 100,000 | 299 | 25 |
+| API 250 | 250,000 | 609 | 30 |
+
+Credits per DEKA action:
+- **Plan route** = 1 Routing call = 1 credit.
+- **Optimise route** = 1 matrix call of n x min(n, 10) credits for n stops,
+  plus 1 for the Plan route that follows. 5 stops: 26 credits; 8 stops: 65;
+  20 stops: 201.
+- Example: 50 trips a day planned once each = 50 credits (free plan). The
+  same 50 trips optimised at 8 stops each = about 3,250 credits, just over
+  the free plan; the API 10 plan covers it.
+- Cheaper optimisation to test before building: the Routing API has
+  `optimize_stops=true`, which would order the stops in the same 1-credit
+  call, but its credit cost is not stated on the pages read. If it costs 1
+  credit, `durations()` is not needed for Geoapify at all.
+- The Route Planner API (multi-vehicle optimisation with time windows and
+  capacities, n x min(n, 10) credits) is out of scope: DEKA plans one trip
+  at a time (D18).
+
+**Rules for building it (same guards as OSRM, WP-18):**
+- A new case on `RoutingSource` (`geoapify`), chosen in
+  `logistics_company_settings.routing_provider`; the key in
+  `routing_options`, **encrypted**, never shown again after saving, like
+  the GPS passwords (`fleet_company_settings.telematics_options`). Today
+  `routing_options` holds only a URL and is not encrypted, so the cast must
+  change in the same migration. An optional platform key
+  (`LOGISTICS_GEOAPIFY_KEY` in config, never in code) for companies DEKA pays
+  for.
+- The host is fixed (`https://api.geoapify.com`), so there is no address
+  setting and no SSRF check to repeat; redirects stay off, the 5 s / 15 s
+  timeouts stay.
+- The key travels in the URL query, so it must never reach a log line,
+  Sentry or an error message: catch every HTTP and connection error and
+  rethrow `RoutingUnavailable` with a translated reason only (the
+  `TelematicsException` rule). Test that a failed call's message contains
+  neither the key nor the URL.
+- A connection test on save (one 2-point Routing call), as for GPS: a key
+  that fails saves nothing.
+- Free plan: Geoapify requires a visible "Powered by Geoapify" link near
+  the results. Show it on the trip's Stops tab while the provider is
+  Geoapify (a company on a paid plan may switch it off in the options).
+- **Open before building:** the terms on storing results. DEKA stores each
+  leg's distance and the ETA on the stops; the Places page allows unlimited
+  storage, but the Routing and Matrix pages say nothing. Read
+  geoapify.com/terms-and-conditions first.
+- Stops need coordinates; Geoapify's Geocoding API could fill them from the
+  address (about 1 credit each). Separate decision, not part of this option.
+
+**Effort:** one provider class (two HTTP calls), one enum case, the settings
+form fields, the encrypted cast, translations in seven languages, and tests
+with `Http::fake()` (legs, matrix with a null, refusal, key never in a
+message, connection test). About a day.
+

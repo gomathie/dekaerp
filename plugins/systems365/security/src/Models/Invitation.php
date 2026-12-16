@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\URL;
+use Systems365\Security\Support\InvitationLanguage;
 use Systems365\Support\Models\Company;
 
 class Invitation extends Model
@@ -128,11 +129,29 @@ class Invitation extends Model
      */
     public function acceptUrl(): string
     {
+        // The sign-up page opens in the invitation's language (U145): the
+        // web group's SetLocale reads `lang` and keeps it for the session.
+        // Signed with the rest, so it cannot be swapped on the way.
         return URL::temporarySignedRoute(
             'security.invitation.accept',
             now()->addDays(self::ACCEPT_WINDOW_DAYS),
-            ['invitation' => $this],
+            array_filter([
+                'invitation' => $this,
+                'lang'       => InvitationLanguage::normalize($this->language),
+            ]),
         );
+    }
+
+    /**
+     * The language the email is written in (U145): the invitation's own,
+     * else the application default, the language every earlier invitation
+     * was sent in.
+     */
+    public function mailLocale(): string
+    {
+        return InvitationLanguage::normalize($this->language)
+            ?? InvitationLanguage::normalize(config('app.locale'))
+            ?? 'en';
     }
 
     public function inviter(): BelongsTo

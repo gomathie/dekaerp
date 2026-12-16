@@ -5,6 +5,7 @@ use Livewire\Livewire;
 use Systems365\Chatter\Models\Message;
 use Systems365\Partner\Models\Partner;
 use Systems365\Security\Filament\Clusters\Settings\Pages\ActivityLog;
+use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
@@ -139,3 +140,45 @@ it('names the record it logged, and falls back to the id', function (): void {
         ->and(ActivityLog::recordLabel($gone))->toBe('Partner #999999999')
         ->and(ActivityLog::recordLabel($uninstalled))->toBe('Thing #5');
 });
+
+it('names a support sign-in in words and never shows the reason the administrator typed', function (): void {
+    // Investor demo, 2026-12-14: these rows read "Security Impersonation
+    // Started". The reason is DEKA's internal note; a Company Admin of the
+    // company reads this log, so only how the session ended is shown.
+    $started = activityRow(1, 'security.impersonation_started', ['after' => ['reason' => 'Ticket 42: client cannot post invoices', 'target_id' => 5]]);
+    $ended = activityRow(1, 'security.impersonation_ended', ['after' => ['end_reason' => 'expired', 'target_id' => 5]]);
+
+    expect(ActivityLog::eventLabel('security.impersonation_started'))->toBe('Support sign-in started')
+        ->and(ActivityLog::eventLabel('security.impersonation_ended'))->toBe('Support sign-in ended')
+        ->and(ActivityLog::changesSummary($started))->toBe('')
+        ->and(ActivityLog::changesSummary($ended))->toBe('Time ran out (60 minutes)');
+});
+
+it('filters the log to support sign-ins', function (): void {
+    $company = Company::factory()->create();
+
+    activityRow($company->id, 'updated');
+    activityRow($company->id, 'security.impersonation_started');
+    activityRow($company->id, 'security.impersonation_ended');
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_security_activity_log']);
+
+    $page = Livewire::test(ActivityLog::class)
+        ->filterTable('event', 'impersonation')
+        ->instance();
+
+    expect($page->getTableQueryForExport()->pluck('event')->sort()->values()->all())
+        ->toBe(['security.impersonation_ended', 'security.impersonation_started']);
+});
+
+it('names the DEKA administrator beside the person on a row written during a support sign-in', function (): void {
+    $employee = User::factory()->create(['name' => 'Ada Mensah']);
+    $support = User::factory()->create(['name' => 'Kofi Support']);
+
+    $plain = (new Message)->forceFill(['causer_type' => $employee->getMorphClass(), 'causer_id' => $employee->getKey()]);
+    $supported = (new Message)->forceFill(['causer_type' => $employee->getMorphClass(), 'causer_id' => $employee->getKey(), 'acting_user_id' => $support->getKey()]);
+
+    expect(ActivityLog::whoLabel($plain))->toBe('Ada Mensah')
+        ->and(ActivityLog::whoLabel($supported))->toBe('Ada Mensah (by DEKA support: Kofi Support)');
+});
+

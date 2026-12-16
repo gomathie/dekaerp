@@ -52,6 +52,56 @@ return [
         'to-receive'      => 'Purchase orders to receive',
     ],
 
+    'tables' => [
+        'overdue'   => 'Oldest overdue invoices',
+        'number'    => 'Number',
+        'customer'  => 'Customer',
+        'due'       => 'Due',
+        'days-late' => 'Days late',
+        'owed'      => 'Still owed',
+        'reference' => 'Reference',
+        'contact'   => 'Contact',
+        'scheduled' => 'Scheduled',
+        'supplier'  => 'Supplier',
+        'ordered'   => 'Ordered',
+    ],
+
+    'charts' => [
+        'sales'           => 'Sales',
+        'purchases'       => 'Purchases',
+        'money-in'        => 'Money in',
+        'money-out'       => 'Money out',
+        'deliveries-done' => 'Deliveries done',
+        'receipts-done'   => 'Receipts done',
+        'total'           => 'Total: :amount',
+    ],
+
+    'rankings' => [
+        'customers'   => 'Top customers',
+        'products'    => 'Top products',
+        'suppliers'   => 'Top suppliers',
+        'product'     => 'Product',
+        'sales'       => 'Sales',
+        'quantity'    => 'Quantity',
+        'orders'      => 'Orders',
+        'sales-value' => 'Sales value',
+        'spent'       => 'Spent',
+        'no-name'     => 'No name',
+    ],
+
+    'blocks' => [
+        'open'      => 'Open',
+        'open-list' => 'Open the list',
+        'more'      => '{1} :count more not shown|[2,*] :count more not shown',
+    ],
+
+    'figures' => [
+        'overdue' => 'Overdue invoices',
+        'owed'    => 'Still owed',
+        'drafts'  => 'Draft invoices',
+        'open'    => 'Open',
+    ],
+
     'refusals' => [
         'not-allowed'  => 'Deka AI is not available to you in this company.',
         'paused'       => 'Deka AI is paused for the moment. Help still works.',

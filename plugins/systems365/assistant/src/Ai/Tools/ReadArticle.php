@@ -7,6 +7,7 @@ use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Stringable;
 use Systems365\Assistant\Ai\ToolContext;
+use Systems365\Assistant\Support\GuidePassages;
 use Systems365\Support\Filament\Pages\Guide;
 use Systems365\Support\Services\GuideLibrary;
 
@@ -76,6 +77,33 @@ class ReadArticle implements Tool
 
             if (filled($step['tip'] ?? null)) {
                 $lines[] = 'Tip: '.$text($step['tip']);
+            }
+        }
+
+        // Most articles (76 of 90 on 2026-12-15, every administrator one
+        // among them) keep their body in htmlContent and have no steps. Read
+        // only summary and steps, Deka AI got the title and summary alone and
+        // told people it could not give the steps (production, 2026-12-15).
+        if (filled($article['htmlContent'] ?? null)) {
+            foreach (GuidePassages::sections((string) $article['htmlContent']) as $section) {
+                $heading = trim($section['heading']);
+                $body = trim($section['text']);
+
+                // A heading with no text of its own (an h2 followed straight by
+                // an h3) is kept: it is the outline the steps sit under.
+                if ($heading === '' && $body === '') {
+                    continue;
+                }
+
+                $lines[] = '';
+
+                if ($heading !== '') {
+                    $lines[] = 'Heading: '.$heading;
+                }
+
+                if ($body !== '') {
+                    $lines[] = $body;
+                }
             }
         }
 

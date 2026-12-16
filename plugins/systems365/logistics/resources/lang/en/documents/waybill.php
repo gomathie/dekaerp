@@ -13,6 +13,8 @@ return [
         'waybill-number'       => 'Waybill number',
         'shipment-number'      => 'Shipment number',
         'customer-reference'   => 'Customer reference',
+        'incoterm'             => 'Incoterm',
+        'return-of'            => 'Return of',
         'customer'             => 'Customer',
         'sender'               => 'Sender',
         'recipient'            => 'Recipient',

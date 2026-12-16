@@ -10,7 +10,9 @@ use Systems365\Support\Traits\BelongsToCompany;
  * A question or an answer.
  *
  * `sources` holds the links our own code built for the answer (guide
- * articles, pages), never addresses the model wrote.
+ * articles, pages), never addresses the model wrote. `blocks` holds the
+ * figure cards, steps, tables and charts our own tools built
+ * (ToolContext::blocks()); the model never writes one.
  */
 class Message extends Model
 {
@@ -44,6 +46,7 @@ class Message extends Model
         'role',
         'content',
         'sources',
+        'blocks',
         'provider',
         'model',
         'input_tokens',
@@ -55,6 +58,7 @@ class Message extends Model
     {
         return [
             'sources'           => 'array',
+            'blocks'            => 'array',
             'input_tokens'      => 'integer',
             'output_tokens'     => 'integer',
             'helpful'           => 'boolean',

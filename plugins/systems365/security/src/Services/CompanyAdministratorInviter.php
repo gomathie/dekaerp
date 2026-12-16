@@ -58,7 +58,7 @@ class CompanyAdministratorInviter
      *                              existing callers behave exactly as before.
      * @return self::INVITED|self::DISABLED|self::MISSING_EMAIL|self::MISSING_ROLE|self::SEATS_EXHAUSTED|self::INVITE_FAILED
      */
-    public function invite(Company $company, User $actor, ?string $email = null): string
+    public function invite(Company $company, User $actor, ?string $email = null, ?string $language = null): string
     {
         if (! settings(UserSettings::class)->enable_user_invitation) {
             return self::DISABLED;
@@ -94,6 +94,7 @@ class CompanyAdministratorInviter
                 $email,
                 (int) $company->getKey(),
                 $roleIds,
+                $language,
             );
         } catch (Throwable $exception) {
             // Two expected cases, both the caller's to act on: the address

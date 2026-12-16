@@ -5,7 +5,9 @@ namespace Systems365\Logistics\Services;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Systems365\Fleet\Enums\BookingState;
 use Systems365\Fleet\Models\Vehicle;
+use Systems365\Fleet\Models\VehicleBooking;
 use Systems365\Fleet\Services\VehicleAvailability;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Filament\Clusters\Reporting\Pages\DeliveryPerformance;
@@ -39,12 +41,18 @@ use Systems365\Logistics\Models\Trip;
  *    gap between a trip's end and the vehicle's next trip's start
  *    (repositioning with no cargo); return legs inside a trip are invisible,
  *    so the figure is an estimate. A trip without both odometer readings is
- *    "not measured", never 0 km.
+ *    "not measured", never 0 km, unless GPS gave its distance (T6,
+ *    actual_distance_km, used only when the odometer readings are missing).
  *  - productive time: time on trips ÷ the working time of the available
  *    time (company working days and hours, K4). Moving versus standing still
  *    needs telematics, so this is trip time.
  *  - on time: the Delivery Performance rule, on time ÷ (on time + late),
  *    over shipments carried on the period's trips.
+ *  - vehicle bookings (Fleet plan 03 B6): a day with a booking that was
+ *    picked up is deployed, like a trip day, and the booking's own distance
+ *    (odometer in - out) is added to the km. Booking km is never empty
+ *    running: it is taken out of the odometer gap between two trips. Booking
+ *    time is not trip time, so productive time is unchanged.
  *
  * Trips are counted in the period they started (load, km, on time, trip
  * count); deployed days and trip time count the part of a trip inside the
@@ -87,6 +95,7 @@ class FleetKpis
         $offRoad = $this->availability->intervals($ids, $from, $until);
         $trips = $this->trips($ids, $from, $until)->groupBy('vehicle_id');
         $previous = $this->previousTrips($ids, $from)->keyBy('vehicle_id');
+        $bookings = $this->bookings($ids, $from, $until, $previous)->groupBy('vehicle_id');
         $settings = [];
 
         foreach ($vehicles as $vehicle) {
@@ -100,6 +109,7 @@ class FleetKpis
                 $trips->get($vehicle->getKey(), collect()),
                 $previous->get($vehicle->getKey()),
                 $settings[$vehicle->company_id],
+                $bookings->get($vehicle->getKey(), collect()),
             );
 
             $rows[$vehicle->getKey()] = $this->derive($counts);
@@ -135,7 +145,7 @@ class FleetKpis
             $counts['volume_offered'] > 0 ? $counts['volume_carried'] / $counts['volume_offered'] : null,
         ], fn ($value): bool => $value !== null);
 
-        $km = $counts['loaded_km'] + $counts['empty_km'];
+        $km = $counts['loaded_km'] + $counts['empty_km'] + $counts['booking_km'];
         $scored = $counts['on_time'] + $counts['late'];
 
         return $counts + [
@@ -145,7 +155,7 @@ class FleetKpis
             'empty_running'   => $km > 0 ? $this->percent($counts['empty_km'] / $km) : null,
             'productive_time' => $counts['working_seconds'] > 0 ? $this->percent($counts['trip_seconds'] / $counts['working_seconds']) : null,
             'on_time_rate'    => $scored > 0 ? $this->percent($counts['on_time'] / $scored) : null,
-            'km'              => $counts['measured_trips'] > 0 || $counts['empty_km'] > 0 ? round($km, 1) : null,
+            'km'              => $counts['measured_trips'] > 0 || $counts['empty_km'] > 0 || $counts['booking_km'] > 0 ? round($km, 1) : null,
         ];
     }
 
@@ -172,12 +182,15 @@ class FleetKpis
             'on_time'              => 0,
             'late'                 => 0,
             'trips'                => 0,
+            'booking_km'           => 0.0,
+            'bookings'             => 0,
         ];
     }
 
     /**
      * @param  array<int, array{0: CarbonImmutable, 1: CarbonImmutable}>  $offRoad
      * @param  Collection<int, Trip>  $trips
+     * @param  Collection<int, VehicleBooking>  $bookings  picked-up bookings, also those between the previous trip and the period
      * @return array{0: array<string, int|float>, 1: array<int, string>}
      */
     protected function vehicleCounts(
@@ -188,7 +201,9 @@ class FleetKpis
         Collection $trips,
         ?Trip $previous,
         CompanySetting $setting,
+        ?Collection $bookings = null,
     ): array {
+        $bookings ??= collect();
         $counts = $this->emptyCounts();
         $outcomes = [];
 
@@ -248,7 +263,7 @@ class FleetKpis
             $counts['trips']++;
 
             $this->countLoad($counts, $vehicle, $trip);
-            $this->countDistance($counts, $trip, $previousTrip);
+            $this->countDistance($counts, $trip, $previousTrip, $bookings);
 
             foreach ($trip->shipments as $shipment) {
                 $outcome = DeliveryPerformance::outcome($shipment);
@@ -260,6 +275,8 @@ class FleetKpis
 
             $previousTrip = $trip;
         }
+
+        $this->countBookings($counts, $deployedDays, $bookings, $start, $until);
 
         $counts['on_time'] = count(array_filter($outcomes, fn (string $outcome): bool => $outcome === 'on-time'));
         $counts['late'] = count(array_filter($outcomes, fn (string $outcome): bool => $outcome === 'late'));
@@ -303,7 +320,7 @@ class FleetKpis
      *
      * @param  array<string, int|float>  $counts
      */
-    protected function countDistance(array &$counts, Trip $trip, ?Trip $previous): void
+    protected function countDistance(array &$counts, Trip $trip, ?Trip $previous, ?Collection $bookings = null): void
     {
         $start = $trip->odometer_start;
         $end = $trip->odometer_end;
@@ -311,13 +328,84 @@ class FleetKpis
         if ($start !== null && $end !== null && (float) $end >= (float) $start) {
             $counts['loaded_km'] += (float) $end - (float) $start;
             $counts['measured_trips']++;
+        } elseif ($trip->actual_distance_km !== null) {
+            // Fleet plan T6 (D18): no odometer readings, but the GPS platform
+            // gave the distance driven. Odometer readings still win: they are
+            // what the driver signed for.
+            $counts['loaded_km'] += (float) $trip->actual_distance_km;
+            $counts['measured_trips']++;
         } else {
             $counts['unmeasured_trips']++;
         }
 
         if ($previous?->odometer_end !== null && $start !== null && (float) $start >= (float) $previous->odometer_end) {
-            $counts['empty_km'] += (float) $start - (float) $previous->odometer_end;
+            $gap = (float) $start - (float) $previous->odometer_end;
+
+            // B6: a booking driven inside the gap is the car in use, not an
+            // empty run between deliveries. Only a booking whose readings sit
+            // wholly inside the gap is taken out, so a wrong reading cannot
+            // take out more than the gap.
+            $booked = ($bookings ?? collect())
+                ->filter(fn (VehicleBooking $booking): bool => $this->bookingDistance($booking) !== null
+                    && (float) $booking->odometer_out >= (float) $previous->odometer_end
+                    && (float) $booking->odometer_in <= (float) $start)
+                ->sum(fn (VehicleBooking $booking): float => (float) $this->bookingDistance($booking));
+
+            $counts['empty_km'] += max(0.0, $gap - $booked);
         }
+    }
+
+    /**
+     * Days a picked-up booking used the car are deployed (the part inside the
+     * period); a booking picked up in the period adds its distance once.
+     * A booking still out runs until now; one returned with no time recorded
+     * is not stretched.
+     *
+     * @param  array<string, int|float>  $counts
+     * @param  array<string, bool>  $deployedDays
+     * @param  Collection<int, VehicleBooking>  $bookings
+     */
+    protected function countBookings(array &$counts, array &$deployedDays, Collection $bookings, CarbonImmutable $start, CarbonImmutable $until): void
+    {
+        foreach ($bookings as $booking) {
+            $outAt = CarbonImmutable::instance($booking->checked_out_at);
+            $inAt = match (true) {
+                $booking->checked_in_at !== null         => CarbonImmutable::instance($booking->checked_in_at),
+                $booking->state === BookingState::IN_USE => CarbonImmutable::now(),
+                default                                  => $outAt,
+            };
+
+            $inStart = $outAt->max($start);
+            $inEnd = $inAt->min($until);
+
+            if ($inEnd->greaterThan($inStart)) {
+                for ($day = $inStart->startOfDay(); $day->lessThan($inEnd); $day = $day->addDay()) {
+                    $deployedDays[$day->toDateString()] = true;
+                }
+            } elseif ($inStart->equalTo($inEnd) && $outAt->greaterThanOrEqualTo($start) && $outAt->lessThan($until)) {
+                $deployedDays[$inStart->toDateString()] = true;
+            }
+
+            if ($outAt->lessThan($start) || $outAt->greaterThanOrEqualTo($until)) {
+                continue;
+            }
+
+            $counts['bookings']++;
+            $counts['booking_km'] += (float) ($this->bookingDistance($booking) ?? 0.0);
+        }
+    }
+
+    /**
+     * Odometer in - out, or null when either reading is missing (the return
+     * is refused below the pick-up, so a negative distance is a bad record).
+     */
+    protected function bookingDistance(VehicleBooking $booking): ?float
+    {
+        if ($booking->odometer_out === null || $booking->odometer_in === null || (float) $booking->odometer_in < (float) $booking->odometer_out) {
+            return null;
+        }
+
+        return (float) $booking->odometer_in - (float) $booking->odometer_out;
     }
 
     /**
@@ -383,7 +471,30 @@ class FleetKpis
                 'logistics_shipments.expected_delivery_at',
                 'logistics_shipments.actual_delivery_at',
             ])])
-            ->get(['id', 'vehicle_id', 'state', 'actual_start_at', 'actual_end_at', 'odometer_start', 'odometer_end']);
+            ->get(['id', 'vehicle_id', 'state', 'actual_start_at', 'actual_end_at', 'odometer_start', 'odometer_end', 'actual_distance_km']);
+    }
+
+    /**
+     * Picked-up bookings of these vehicles that overlap the period, plus
+     * those since the earliest previous trip (for the empty-km gap).
+     * Company-scoped (VehicleBooking uses BelongsToCompany).
+     *
+     * @param  array<int, int>  $vehicleIds
+     * @param  Collection<int, Trip>  $previous
+     * @return Collection<int, VehicleBooking>
+     */
+    protected function bookings(array $vehicleIds, CarbonImmutable $from, CarbonImmutable $until, Collection $previous): Collection
+    {
+        $since = $previous->min('actual_start_at');
+        $since = $since === null ? $from : CarbonImmutable::instance($since)->min($from);
+
+        return VehicleBooking::query()
+            ->whereIn('vehicle_id', $vehicleIds)
+            ->whereIn('state', [BookingState::IN_USE, BookingState::RETURNED])
+            ->whereNotNull('checked_out_at')
+            ->where('checked_out_at', '<', $until)
+            ->where(fn ($query) => $query->whereNull('checked_in_at')->orWhere('checked_in_at', '>=', $since))
+            ->get(['id', 'vehicle_id', 'state', 'checked_out_at', 'checked_in_at', 'odometer_out', 'odometer_in']);
     }
 
     /**

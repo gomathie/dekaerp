@@ -10,6 +10,7 @@ return [
     'no-company' => 'Сначала выберите компанию: параметры автопарка хранятся для каждой компании.',
 
     'sections' => [
+        'bookings'                 => 'Бронирования',
         'status'                   => 'Статус',
         'integrations'             => 'GPS-мониторинг',
         'integrations-description' => 'Подключите платформу GPS-мониторинга, чтобы загрузить транспорт и его последнее местоположение.',
@@ -21,14 +22,34 @@ return [
     ],
 
     'fields' => [
-        'telematics-provider'        => 'GPS-платформа',
-        'telematics-provider-helper' => 'Платформа GPS-мониторинга этой компании. Оставьте пустым, если она не используется.',
-        'telematics-server'          => 'URL сервера',
-        'telematics-server-helper'   => 'Адрес вашей GPS-платформы.',
-        'telematics-node'            => 'Узел',
-        'telematics-node-helper'     => 'Только для PILOT. Оставьте 1, если ваша учётная запись не использует другой узел.',
-        'telematics-username'        => 'Имя пользователя',
-        'telematics-password'        => 'Пароль',
+        'booking-auto-approve-hours'        => 'Одобрять сразу до (часов)',
+        'booking-auto-approve-hours-helper' => 'Оставьте пустым, чтобы каждая бронь шла на одобрение. Бронь конкретного автомобиля такой длительности или короче одобряется сразу.',
+        'booking-max-hours'                 => 'Самая длинная бронь (часов)',
+        'booking-max-hours-helper'          => 'Оставьте пустым без ограничения.',
+        'booking-no-show-minutes'           => 'Неявка через (минут)',
+        'booking-no-show-minutes-helper'    => 'Бронь, не забранная за это время после начала, снимается.',
+        'booking-sms'                       => 'SMS о бронированиях',
+        'booking-sms-helper'                => 'Отправляются только через собственного SMS-провайдера компании (страница компании › Почта и SMS) на мобильный из карточки сотрудника.',
+        'telematics-provider'               => 'GPS-платформа',
+        'telematics-provider-helper'        => 'Платформа GPS-мониторинга этой компании. Оставьте пустым, если она не используется.',
+        'telematics-server'                 => 'URL сервера',
+        'telematics-server-helper'          => 'Адрес вашей GPS-платформы.',
+        'telematics-node'                   => 'Узел',
+        'telematics-node-helper'            => 'Только для PILOT. Оставьте 1, если ваша учётная запись не использует другой узел.',
+        'telematics-username'               => 'Имя пользователя',
+        'telematics-password'               => 'Пароль',
+        'telematics-api-version'            => 'Версия API PILOT',
+        'telematics-api-version-helper'     => 'Аккаунты PILOT до сих пор используют v2. Выбирайте v3, только если PILOT дал вам доступ к v3.',
+        'telematics-pilot-link'             => 'Ссылка PILOT',
+        'telematics-pilot-link-helper'      => 'Адрес, который вы открываете для входа в PILOT, например https://pilot-gps.africa. Принимаются только серверы PILOT.',
+        'telematics-account'                => 'Аккаунт',
+        'telematics-token'                  => 'Токен доступа',
+        'telematics-token-helper'           => 'Создайте в Wialon токен только с правами просмотра и онлайн-слежения, лучше для отдельного пользователя. Никогда не давайте токен с полным доступом.',
+        'telematics-plate-field'            => 'Поле номера',
+        'telematics-plate-field-helper'     => 'Имя поля профиля Wialon, в котором хранится госномер. Оставьте пустым для registration_plate.',
+        'telematics-allow-http'             => 'Разрешить HTTP без шифрования',
+        'telematics-allow-http-helper'      => 'Внимание: без HTTPS имя аккаунта и код входа передаются без шифрования. Включайте, только если платформа не отвечает по HTTPS.',
+        'telematics-last-run'               => 'Последняя синхронизация GPS',
     ],
 
     'actions' => [
@@ -49,15 +70,24 @@ return [
         ],
 
         'telematics-sync' => [
-            'label'        => 'Синхронизировать транспорт PILOT',
-            'heading'      => 'Загрузить транспорт из PILOT?',
-            'description'  => 'Транспорт из PILOT создаётся или обновляется в автопарке этой компании. Транспорт, которого нет в PILOT, не изменяется.',
-            'notification' => 'Создано: :created, обновлено: :updated, пропущено: :skipped.',
-            'error'        => 'Синхронизация с PILOT не удалась',
+            'label'        => 'Синхронизировать сейчас',
+            'heading'      => 'Загрузить машины и координаты из GPS-платформы?',
+            'description'  => 'Машины с платформы создаются или обновляются в автопарке этой компании, их последние координаты сохраняются. Машина, пришедшая с платформы и исчезнувшая с неё, отключается, но никогда не удаляется. Машины, введённые вручную, не затрагиваются.',
+            'notification' => 'Создано: :created, обновлено: :updated, пропущено: :skipped, нет на платформе (оставлены как есть): :missing, сохранено координат: :positions.',
+            'error'        => 'Синхронизация GPS не удалась',
         ],
     ],
 
     'notifications' => [
-        'saved' => 'Параметры сохранены',
+        'saved'              => 'Параметры сохранены',
+        'connection-failed'  => 'Не сохранено: подключение к GPS не прошло проверку',
+        'connection-refused' => 'Платформа отклонила вход. Проверьте аккаунт и пароль.',
+    ],
+
+    'last-run' => [
+        'never'   => 'Ещё не синхронизировано',
+        'running' => 'Идёт с :time',
+        'done'    => 'Завершена :time',
+        'failed'  => 'Ошибка :time: :message',
     ],
 ];

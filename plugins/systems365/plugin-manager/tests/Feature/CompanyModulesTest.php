@@ -314,3 +314,27 @@ it('hides the modules section from a multi-company admin and leaves the grants u
 
     expect(companyModulesGrants($company))->toBe($before);
 });
+
+/**
+ * U141: a module with its own per-company switch is off after the grant, and
+ * the administrator saw only Configuration. The save notice names the newly
+ * granted ones and says to switch them on; a module without a switch, or one
+ * granted before, is not mentioned.
+ */
+it('names a newly granted module that must still be switched on', function () {
+    config(['plugin-manager.switched_on_per_company' => ['u141_switched', 'u141_earlier']]);
+    $switched = companyModulesPlugin('u141_switched');
+    $plain = companyModulesPlugin('u141_plain');
+    $earlier = companyModulesPlugin('u141_earlier');
+
+    $reminder = CompanyContributions::switchOnReminder(
+        [(int) $earlier->getKey()],
+        [(int) $earlier->getKey(), (int) $switched->getKey(), (int) $plain->getKey()],
+    );
+
+    expect($reminder)->toContain('U141 Switched')
+        ->and($reminder)->not->toContain('U141 Plain')
+        ->and($reminder)->not->toContain('U141 Earlier')
+        ->and(CompanyContributions::switchOnReminder([(int) $plain->getKey()], [(int) $plain->getKey()]))->toBeNull()
+        ->and(CompanyContributions::switchOnReminder([], [(int) $plain->getKey()]))->toBeNull();
+});

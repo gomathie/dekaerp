@@ -37,17 +37,18 @@ class CompanyOnboarding
         bool $mustChangePassword = true,
         ?string $administratorName = null,
         array $options = [],
+        ?string $administratorLanguage = null,
     ): array {
         if (! $actor->is_active || ! Gate::forUser($actor)->allows('create', Company::class)) {
             throw new AuthorizationException('You may not create a company.');
         }
 
-        return DB::transaction(function () use ($actor, $attributes, $administratorEmail, $administratorPassword, $mustChangePassword, $administratorName, $options): array {
+        return DB::transaction(function () use ($actor, $attributes, $administratorEmail, $administratorPassword, $mustChangePassword, $administratorName, $options, $administratorLanguage): array {
             $attributes = $this->accountTypeAttributes($actor, $attributes);
             $attributes['creator_id'] = $actor->getKey();
             $company = Company::query()->create($attributes);
 
-            $outcome = $this->capacity->withLockedCompany($company, function () use ($company, $actor, $administratorEmail, $administratorPassword, $mustChangePassword, $administratorName): string {
+            $outcome = $this->capacity->withLockedCompany($company, function () use ($company, $actor, $administratorEmail, $administratorPassword, $mustChangePassword, $administratorName, $administratorLanguage): string {
                 if ($administratorPassword !== null && $administratorPassword !== '') {
                     return $this->accounts->setPassword(
                         $company, $actor, trim((string) $administratorEmail),
@@ -55,7 +56,7 @@ class CompanyOnboarding
                     );
                 }
 
-                return $this->inviter->invite($company, $actor, $administratorEmail);
+                return $this->inviter->invite($company, $actor, $administratorEmail, $administratorLanguage);
             });
 
             $password = $administratorPassword !== null && $administratorPassword !== '';

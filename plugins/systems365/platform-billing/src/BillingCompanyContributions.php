@@ -239,9 +239,11 @@ class BillingCompanyContributions
                 Actions::make([
                     Action::make('addTrialDays')
                         ->label(__(static::$lang.'.add-days'))
-                        // Visible on a commercial company too. Hiding it would
-                        // make CompanyAccountType's "only a test company"
-                        // refusal unreachable from a forged action.
+                        // Shown only on a test company (owner 2026-12-14, with
+                        // U140). Filament refuses a hidden action, and
+                        // CompanyAccountType still refuses a commercial company
+                        // (AccountTypeTest), so the guard does not depend on this.
+                        ->visible(fn (?Company $record): bool => $record?->account_type === 'test')
                         ->schema([
                             TextInput::make('test_days')
                                 ->label(__(static::$lang.'.days'))
@@ -262,8 +264,12 @@ class BillingCompanyContributions
                     Action::make('switchToCommercial')
                         ->label(__(static::$lang.'.switch'))
                         ->requiresConfirmation()
-                        // Same reason as add trial days: the service refuses a
-                        // company that is already commercial.
+                        // Shown only on a test company (U140, owner 2026-12-14):
+                        // staff read the button on a paying company as "not yet
+                        // commercial". Filament refuses a hidden action, and
+                        // CompanyAccountType still refuses a commercial company
+                        // (AccountTypeTest), so the guard does not depend on this.
+                        ->visible(fn (?Company $record): bool => $record?->account_type === 'test')
                         ->schema([
                             Select::make('price_id')
                                 ->label(__(static::$lang.'.price'))

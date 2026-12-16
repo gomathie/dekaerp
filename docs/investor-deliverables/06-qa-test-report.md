@@ -1,6 +1,6 @@
 # Deliverable 6: QA test report, company onboarding and administration
 
-Prepared 2026-12-14 against production v1.21.12. Requirement: comprehensive
+Prepared 2026-12-14 against production v1.21.12, updated for v1.22.0 (2026-12-15). Requirement: comprehensive
 review brief, Deliverable 6. Executed tests (Part A) and proposed tests
 (Part B) are kept strictly apart.
 
@@ -60,7 +60,7 @@ Evidence: plan §CR-3 run table, and `docs/ux-findings.md` U21 to U30.
 | CR3-12 | Activity log | As administrator, open Activity log | User created, modules granted, impersonation start/end | All shown; subject read "User #6" | PASS | Low (U30, done) | |
 | CR3-13 | Base currency control | Company edit page | "Change base currency" for Super Admin | Present | PASS | None | |
 | CR3-14 | Billing lifecycle | Not run | | Not run on purpose: posted platform invoices and payments are immutable | NOT RUN | | See B6 |
-| CR3-15 | Currency list for Ghana/Zambia/DRC | Check active currencies | GHS, USD, EUR, ZMW, ZAR, CDF usable | Only GHS, USD, ZMW active | PARTIAL | Medium (configuration) | Activate currencies. ZAR and CDF were later active (dry run); EUR was still inactive on 2026-12-03 |
+| CR3-15 | Currency list for Ghana/Zambia/DRC | Check active currencies | GHS, USD, EUR, ZMW, ZAR, CDF usable | Only GHS, USD, ZMW active | PARTIAL, since resolved | Medium (configuration) | ZAR and CDF active by the dry run; EUR activated in production 2026-12-14. All six now usable |
 | CR3-16 | Invoice currency follows the company list | New invoice | GHS default; GHS and USD only | As expected; ZMW excluded | PASS | None | |
 | CR3-17 | Ghana chart template | Accounting setup | Ghana accounts and taxes | Ghana tax and payroll accounts, VAT pairs, 16 distribution lines | PASS | None | |
 
@@ -108,12 +108,12 @@ No new Sentry issue was recorded after the run.
 | DR-07 | Extra currencies | Add USD and ZAR | New invoice offers exactly those | GHS, USD, ZAR chips. List shows names only | PASS | Low (U142) | Show ISO codes |
 | DR-08 | Billing review | Company billing, then staff billing lists | Status, seats, credit, invoices | Shown. "Switch to commercial" offered on a commercial company | PASS | Low (U140) | Hide once commercial |
 | DR-09 | Impersonation | Impersonate colleague with password and reason | Banner, colleague's menu | Started in 16 s; colleague refused Users | PASS | None | |
-| DR-10 | End and audit | End impersonation; check logs | Back to staff; events recorded | Ended in 13 s. Start/end recorded in the security log, **not** on the company Activity log page | PASS with gap | Low | Re-check against CR3-12, which saw them on the page |
+| DR-10 | End and audit | End impersonation; check logs | Back to staff; events recorded | Ended in 13 s. The note said start/end were only in the security log; a production query on 2026-12-14 found both rows on company #10's Activity log, labelled with the raw event name | PASS (note corrected) | Low | Labels and the support person's name added in v1.22.0 (`ActivityLogTest`, `TenantImpersonationTest`) |
 | DR-11 | Module isolation | Client menu without Logistics/Attendance | No such menus | Logistics → Configuration and Attendance settings visible (no other company's data) | FAIL, fixed v1.21.0 | Medium (U136) | Done; tests `PluginEntitlementTest` (logistics), `SettingsPageTest` (attendances) |
 
-Other dry-run findings, all Low and open: U138 (Resend/Revoke shown with no
-pending invitation), U143 (repeated old notifications), U144 (empty invoice
-date).
+Other dry-run findings, all Low: U138 (Resend/Revoke shown with no pending
+invitation) fixed in v1.22.0; U143 (repeated old notifications) part fixed
+in v1.22.0; U144 (empty invoice date) open.
 
 ## A4. Later production findings (2026-12-11)
 
@@ -170,14 +170,14 @@ None of these has been run. No result is claimed.
 | ID | Objective | Preconditions | Steps | Expected | Why it matters / source |
 |---|---|---|---|---|---|
 | PT-01 | **Concurrent last seat** | Company with seat limit N and N−1 seats used; two database connections | Two invitations (or invite + accept) for the last seat at the same moment | Exactly one succeeds; the other gets the seat message; used seats never exceed N | CR-10 open gap. The service takes a row lock, but no two-connection test exists |
-| PT-02 | **Read-only write-path inventory** | A company made read-only (expired trial, or overdue past grace) | For each write path, attempt a write: model saves, bulk query updates, quiet saves, queued jobs, imports, API | Every tenant write refused, or documented as safe | CR-10 open gap, rated **Critical** in the plan. The guard covers model events and settings writes only; bulk and quiet writes are not proven |
+| PT-02 | **Read-only write-path inventory** | A company made read-only (expired trial, or overdue past grace) | For each write path, attempt a write: model saves, bulk query updates, quiet saves, queued jobs, imports, API | Every tenant write refused, or documented as safe | Done by inventory and hotfix v1.21.15 (CR-10); pinned by `SubscriptionReadOnlyEnforcementTest` |
 | PT-03 | **Browser acceptance, local** | Local Sail + Mailpit, empty test database | Run the brief's 15-step journey and negative list: onboarding, seats, module grants, billing screens, grace and extensions, trial expiry, impersonation, role assignment | Each step PASS with screenshot | CR-10 item 5. Production runs (A1, A3) do not replace it |
 | PT-04 | **Invitation email delivery** | Mailbox you can open (one public webmail, one company domain); real mail settings | Create a company with no password; time the email; open the link; accept | Email within 1 minute; names the company and inviter; link works once; resend renews it | Demo checklist item 2. Never executed: CR-3 and the dry run both set passwords instead |
 | PT-05 | **CR-6 invoice per currency** | Test companies #8 and #9 with accounting set up | Post one invoice in each permitted currency (ZMW, USD, ZAR; CDF, USD) and one base-currency change after posting | Correct conversion at 12 decimals; base change asks for confirmation and is audited | CR-6 acceptance still open. Only USD was posted (A2) |
 | PT-06 | **CR-3 second script: billing lifecycle** | Local installation only (records are immutable) | Plan → subscription → invoice → overdue → grace → read-only → extension → payment → clears; credit and reversal | Matches the protected billing rules | CR3-14 not run in production by design. Covered today by platform-billing feature tests |
 | PT-07 | **CR-7 setup status in a browser** | Companies in each state: Active, Invited, Expired, No administrator, Closed | Open the list and the Needs attention tab; Resend on an expired one | Correct badge; Resend moves Expired to Invited | Built 2026-11-13, never seen in a browser |
-| PT-08 | **Impersonation on the Activity log** | Company with an impersonation event | Open Activity log as Company Admin | Rows appear, or the gap is documented | CR3-12 and DR-10 disagree |
-| PT-09 | **Open dry-run issues re-check** | After fixes for U137 to U144 | Repeat demo steps 4, 5, 6, 7, 8 | Issues gone | U137 to U144 open on 2026-12-14 |
+| PT-08 | **Impersonation on the Activity log** | Company with an impersonation event | Open Activity log as Company Admin | Rows appear, or the gap is documented | Settled 2026-12-14 by a production query: rows present; labelled and attributed in v1.22.0 |
+| PT-09 | **Open dry-run issues re-check** | After fixes for U137 to U144 | Repeat demo steps 4, 5, 6, 7, 8 | Issues gone | U137, U138, U140 to U142 fixed in v1.22.0; U143 part fixed; U144 open. Steps still to repeat on production after v1.22.0 |
 | PT-10 | **Full suites on one database each** | Separate test database per suite | Run SecurityFeature, SupportFeature, PluginManagerFeature, PlatformBillingFeature | Zero failures, counts recorded | CR-10 totals pending |
 
 ## Limits of this report
@@ -198,6 +198,6 @@ None of these has been run. No result is claimed.
 |---|---|
 | Manual production checks recorded | 17 (CR-3) + 9 (CR-6) + 11 (dry run) + 2 (later) = 39 |
 | Of which failed at first and fixed since | 11 (CR3-07, CR6-01, 02, 03, 05, 06, 08, 09, DR-11, PR-01, PR-02); CR6-04 passed with a precision defect, also fixed |
-| Critical defects found by these runs | 4 (CR6-01, CR6-05, CR6-06, PR-02), all fixed and pinned by tests. One Critical verification gap remains open: the read-only write paths (PT-02) |
+| Critical defects found by these runs | 4 (CR6-01, CR6-05, CR6-06, PR-02), all fixed and pinned by tests. The Critical read-only write-path gap (PT-02) was closed by the CR-10 inventory and hotfix v1.21.15 (`SubscriptionReadOnlyEnforcementTest`) |
 | Not run or partial | CR3-03 blocked, CR3-14 not run, CR3-15 partial |
 | Proposed tests not executed | 10 |

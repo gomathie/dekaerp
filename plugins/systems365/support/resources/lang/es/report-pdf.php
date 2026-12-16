@@ -16,6 +16,11 @@ return [
         'body'  => 'Este informe tiene :count filas y un PDF admite hasta :max. Ajuste los filtros o use Exportar a Excel, que no tiene límite.',
     ],
 
+    'period' => [
+        'label'     => 'Periodo',
+        'indicator' => 'Periodo: del :from al :until',
+    ],
+
     'on-demand' => [
         'show'             => 'Generar informe',
         'heading'          => 'Elija sus filtros y genere el informe',

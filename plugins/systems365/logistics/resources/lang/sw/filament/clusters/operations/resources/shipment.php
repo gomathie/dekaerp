@@ -30,6 +30,7 @@ return [
             'sale-order-helper'               => 'Hunakili sarafu na marejeleo ya mteja kutoka oda ya mauzo ya mteja huyu.',
             'service-type'                    => 'Aina ya huduma',
             'transport-mode'                  => 'Njia ya usafiri',
+            'incoterm'                        => 'Incoterm',
             'priority'                        => 'Kipaumbele',
             'currency'                        => 'Sarafu',
             'origin'                          => 'Mahali pa kuanzia',
@@ -103,6 +104,7 @@ return [
         'actual-delivery-at' => 'Uwasilishaji halisi',
         'total-weight'       => 'Uzito jumla',
         'total-volume'       => 'Ujazo jumla',
+        'return-of'          => 'Urejeshaji wa',
     ],
 
     'timeline' => [
@@ -144,6 +146,14 @@ return [
             'description'  => 'Usafirishaji ulioghairiwa hauwezi kufunguliwa tena. Tozo zake zinabaki kwa marejeleo.',
             'reason'       => 'Sababu',
             'notification' => 'Usafirishaji umeghairiwa',
+        ],
+
+        'create-return' => [
+            'label'        => 'Unda urejeshaji',
+            'heading'      => 'Unda usafirishaji wa kurejesha?',
+            'description'  => 'Usafirishaji wa rasimu unaundwa kwenye njia iliyogeuzwa, ukiwa na mzigo uleule, umeunganishwa na huu. Usafirishaji huu unabaki na hali yake.',
+            'notification' => 'Usafirishaji wa kurejesha :shipment umeundwa',
+            'event'        => 'Urejeshaji wa usafirishaji :shipment',
         ],
     ],
 ];

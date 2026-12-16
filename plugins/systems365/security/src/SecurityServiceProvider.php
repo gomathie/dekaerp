@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Systems365\Chatter\Models\Message;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Security\Facades\Bouncer as BouncerFacade;
@@ -87,6 +88,8 @@ class SecurityServiceProvider extends PackageServiceProvider
                 '2026_11_26_000001_grant_sales_manager_payment_permission',
                 // A deleted company's pending invitations stop working (2026-12-11).
                 '2026_12_11_000001_revoke_invitations_of_deleted_companies',
+                // The invitation's own language (U145).
+                '2026_12_14_000001_add_language_to_user_invitations_table',
                 // Existing Sales Manager roles edit price lists (plan 11 PL-Q4, 2026-12-14).
                 '2026_12_14_000001_grant_sales_manager_price_list_permissions',
             ])
@@ -107,6 +110,18 @@ class SecurityServiceProvider extends PackageServiceProvider
         // support Company name, which security's Company also fires. Running
         // twice after a re-boot is harmless: a revoked invitation is skipped.
         Company::deleted(fn (): int => Invitation::revokeForDeletedCompanies());
+
+        // Activity rows written during a support sign-in carry the DEKA
+        // administrator (owner, 2026-12-14): the causer is the company's own
+        // employee, and the log otherwise credited them with support's work.
+        // Re-registering after a re-boot only replaces the same closure.
+        if (class_exists(Message::class)) {
+            Message::resolveActingUserUsing(function (): ?int {
+                $state = app(TenantImpersonation::class)->state();
+
+                return $state === null ? null : (int) $state['impersonator_id'];
+            });
+        }
 
         // A Multi-Company Admin (DEKA staff administering tenants) is granted every
         // ability except the ones MultiCompanyAdminService denies, so a staff admin

@@ -52,6 +52,56 @@ return [
         'to-receive'      => 'Maagizo ya ununuzi yanayosubiri bidhaa',
     ],
 
+    'tables' => [
+        'overdue'   => 'Ankara za zamani zaidi zilizochelewa',
+        'number'    => 'Namba',
+        'customer'  => 'Mteja',
+        'due'       => 'Tarehe ya mwisho',
+        'days-late' => 'Siku za kuchelewa',
+        'owed'      => 'Kinachodaiwa',
+        'reference' => 'Kumbukumbu',
+        'contact'   => 'Mwasiliani',
+        'scheduled' => 'Iliyopangwa',
+        'supplier'  => 'Msambazaji',
+        'ordered'   => 'Iliagizwa',
+    ],
+
+    'charts' => [
+        'sales'           => 'Mauzo',
+        'purchases'       => 'Manunuzi',
+        'money-in'        => 'Pesa zilizoingia',
+        'money-out'       => 'Pesa zilizotoka',
+        'deliveries-done' => 'Uwasilishaji uliokamilika',
+        'receipts-done'   => 'Mapokezi yaliyokamilika',
+        'total'           => 'Jumla: :amount',
+    ],
+
+    'rankings' => [
+        'customers'   => 'Wateja bora',
+        'products'    => 'Bidhaa bora',
+        'suppliers'   => 'Wasambazaji wakuu',
+        'product'     => 'Bidhaa',
+        'sales'       => 'Mauzo',
+        'quantity'    => 'Kiasi',
+        'orders'      => 'Oda',
+        'sales-value' => 'Thamani ya mauzo',
+        'spent'       => 'Kilichotumika',
+        'no-name'     => 'Hakuna jina',
+    ],
+
+    'blocks' => [
+        'open'      => 'Fungua',
+        'open-list' => 'Fungua orodha',
+        'more'      => '{1} :count zaidi haijaonyeshwa|[2,*] :count zaidi hazijaonyeshwa',
+    ],
+
+    'figures' => [
+        'overdue' => 'Ankara zilizochelewa',
+        'owed'    => 'Kiasi kinachodaiwa',
+        'drafts'  => 'Ankara za rasimu',
+        'open'    => 'Fungua',
+    ],
+
     'refusals' => [
         'not-allowed'  => 'Deka AI haipatikani kwako katika kampuni hii.',
         'paused'       => 'Deka AI imesimamishwa kwa muda. Msaada bado unafanya kazi.',

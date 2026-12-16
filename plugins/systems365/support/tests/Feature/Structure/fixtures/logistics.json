@@ -116,6 +116,31 @@
                 "name": "company_id"
             },
             {
+                "type": "Filament\\Schemas\\Components\\Fieldset",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "length_cm"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "width_cm"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "height_cm"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "weight_kg"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "max_weight_kg"
+                    }
+                ]
+            },
+            {
                 "type": "Filament\\Forms\\Components\\Toggle",
                 "name": "is_active"
             }
@@ -134,6 +159,16 @@
                     "name": "code",
                     "sortable": true,
                     "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "length_cm",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "max_weight_kg",
+                    "visibleFrom": "md"
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
@@ -180,6 +215,223 @@
                     ]
                 }
             ],
+            "headerActions": []
+        }
+    },
+    "Systems365\\Logistics\\Filament\\Clusters\\Configurations\\Resources\\RateCardResource": {
+        "model": "Systems365\\Logistics\\Models\\RateCard",
+        "form": [
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "name"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "company_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "service_type_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "basis"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "product_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "currency_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\DatePicker",
+                "name": "valid_from"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\DatePicker",
+                "name": "valid_until"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "free_over_amount"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Toggle",
+                "name": "is_active"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Repeater",
+                "name": "lines",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "rate_zone_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "min_measure"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "max_measure"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "fixed_price"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "unit_price"
+                    }
+                ]
+            }
+        ],
+        "infolist": [],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "name",
+                    "sortable": true,
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "serviceType.name"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "basis",
+                    "visibleFrom": "sm"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "currency.name",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "valid_from",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "valid_until",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "company.name",
+                    "visibleFrom": "md",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\IconColumn",
+                    "name": "is_active",
+                    "sortable": true
+                }
+            ],
+            "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\TernaryFilter",
+                    "name": "is_active"
+                },
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "company_id"
+                }
+            ],
+            "groups": [],
+            "defaultSort": "name",
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\EditAction",
+                    "name": "edit"
+                },
+                {
+                    "type": "Filament\\Actions\\DeleteAction",
+                    "name": "delete"
+                }
+            ],
+            "toolbarActions": [],
+            "headerActions": []
+        }
+    },
+    "Systems365\\Logistics\\Filament\\Clusters\\Configurations\\Resources\\RateZoneResource": {
+        "model": "Systems365\\Logistics\\Models\\RateZone",
+        "form": [
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "name"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "company_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "country_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "state_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "zip_prefixes"
+            }
+        ],
+        "infolist": [],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "name",
+                    "sortable": true,
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "country.name"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "state.name",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "zip_prefixes",
+                    "visibleFrom": "md"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "company.name",
+                    "visibleFrom": "md",
+                    "sortable": true
+                }
+            ],
+            "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "company_id"
+                }
+            ],
+            "groups": [],
+            "defaultSort": "name",
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\EditAction",
+                    "name": "edit"
+                },
+                {
+                    "type": "Filament\\Actions\\DeleteAction",
+                    "name": "delete"
+                }
+            ],
+            "toolbarActions": [],
             "headerActions": []
         }
     },
@@ -513,6 +765,10 @@
                             },
                             {
                                 "type": "Filament\\Forms\\Components\\Select",
+                                "name": "incoterm_id"
+                            },
+                            {
+                                "type": "Filament\\Forms\\Components\\Select",
                                 "name": "priority"
                             },
                             {
@@ -614,6 +870,18 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "package_type_id"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "length_cm"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "width_cm"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "height_cm"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -809,6 +1077,10 @@
                     },
                     {
                         "type": "Filament\\Forms\\Components\\Select",
+                        "name": "trailer_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
                         "name": "driver_id"
                     },
                     {
@@ -827,6 +1099,10 @@
                     {
                         "type": "Filament\\Forms\\Components\\DateTimePicker",
                         "name": "planned_end_at"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "loading_dock"
                     },
                     {
                         "type": "Filament\\Forms\\Components\\TextInput",
@@ -865,7 +1141,15 @@
                     },
                     {
                         "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "trailer.registration_no"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
                         "name": "driver.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "loading_dock"
                     },
                     {
                         "type": "Filament\\Infolists\\Components\\TextEntry",
@@ -899,6 +1183,35 @@
                     {
                         "type": "Filament\\Infolists\\Components\\TextEntry",
                         "name": "odometer_end"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "planned_distance_km"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "planned_duration_minutes"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "routing_source"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "odometer_warning"
+                    }
+                ]
+            },
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "fuel_litres"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "co2"
                     }
                 ]
             },

@@ -103,7 +103,9 @@ class ChatterNotificationService
         $causerUserId = $this->resolveCauserUserId($message->causer);
         $recordName = $this->resolveRecordName($record);
         $recordUrl = $this->resolveRecordUrl($record);
-        $causerName = $message->causer?->name ?? 'Someone';
+        // U143: a change made with nobody signed in (provisioning, a queued
+        // job) read "Someone created ...", which looked like an unknown user.
+        $causerName = $message->causer?->name ?? __('chatter::notifications.database.system');
 
         $mentionedUserIds = $this->notifyMentions($message, $record, $causerUserId, $causerName, $recordName, $recordUrl);
 

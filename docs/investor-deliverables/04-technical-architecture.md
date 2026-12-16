@@ -1,6 +1,6 @@
 # Deliverable 4: Technical Architecture Report
 
-DEKA ERP, production release v1.21.12. Written 2026-12-14 for the investors'
+DEKA ERP, production release v1.22.0 (written against v1.21.12). Written 2026-12-14 for the investors'
 technical adviser. Scope as set in `docs/completed/comprehensive-review-brief.md`,
 Deliverable 4.
 
@@ -344,7 +344,7 @@ local hosts refused. **Built** 2026-11-30. **Tested:** support
 
 | Item | Why it matters | Status |
 |---|---|---|
-| Read-only write-path inventory | The guard covers Eloquent model events and settings writes. Bulk query-builder and raw `DB::` writes skip it. The SaaS audit counted 462 files using write APIs as a signal, not a list of tenant paths. A reviewed inventory, or moving those writes behind guarded saves, closes the gap | **Planned**, not built |
+| Read-only write-path inventory | The guard covers Eloquent model events and settings writes; bulk query-builder and raw `DB::` writes skip it. About 230 query-only write sites were read one by one (CR-10, 2026-12-14); the user actions that wrote only by query now call `Support\Services\CompanyWrites::assertAllowed()` first. Nothing enforces this for new code automatically (a database-level hook was considered and not built) | **Built** v1.21.15; tested: `SubscriptionReadOnlyEnforcementTest` |
 | Concurrent last-seat test | Seat checks lock the company row, but no test races two PostgreSQL connections for the last seat. The audit plan's exit criterion requires it | **Planned**, not built |
 | Logistics proof-of-delivery link | The one-time POD token still travels in the URL path (`StopLinkService::issue()` returns `logistics.stop-link.show`), so it can reach access logs. A fragment-based flow was described in an earlier handoff but is not in the code (corrected 2026-11-10). Compensations today: hash-only storage, single use, expiry (4-48 h), rate limit | **Planned**, not built |
 | Partners / resellers (CR-8) | DEKA → partner → client companies, partner price list, commercial view only. Interim idea: treat a Multi-Company Admin as reseller | **Planned**, after the investor demo (D-CR-5, D-CR-10) |

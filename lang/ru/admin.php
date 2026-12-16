@@ -26,6 +26,8 @@ return [
         'barcode'       => 'Штрихкоды',
     ],
 
+    'navigation-not-in-plan' => 'Не в тарифе',
+
     'navigation-sections' => [
         'contacts-crm'    => 'Контакты и CRM',
         'sales-purchases' => 'Продажи и закупки',

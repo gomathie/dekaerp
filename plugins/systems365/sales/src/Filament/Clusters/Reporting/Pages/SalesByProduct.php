@@ -5,7 +5,6 @@ namespace Systems365\Sale\Filament\Clusters\Reporting\Pages;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Actions\ExportAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -16,7 +15,6 @@ use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
@@ -24,6 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Systems365\Inventory\Enums\LocationType;
@@ -41,6 +40,7 @@ use Systems365\Sale\Support\DirectInvoices;
 use Systems365\Support\Filament\Actions\ExportTablePdfAction;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Filament\Concerns\ShowsReportOnDemand;
+use Systems365\Support\Filament\Tables\PeriodFilter;
 
 /**
  * Sales by product (reports plan R2, "by product"; 2026-11-13): the lines of
@@ -144,7 +144,78 @@ class SalesByProduct extends Page implements HasTable
 
                     Notification::make()->success()->title(__('sales::filament/clusters/reporting.by-product.forecast.saved'))->send();
                 }),
+            // User, 2026-12-15 ("for simplicity's sake ... turned on once for
+            // all products so all can be projected"): one click projects every
+            // product instead of one dialog per product.
+            Action::make('forecastAll')
+                ->label(__($lang.'.all.action'))
+                ->icon('heroicon-o-sparkles')
+                ->color('gray')
+                ->authorize(fn (): bool => static::canAccess() && filled(current_company_id()))
+                ->modalHeading(__($lang.'.all.action'))
+                ->modalDescription(__($lang.'.all.description'))
+                ->schema([
+                    Select::make('month')
+                        ->label(__($lang.'.month'))
+                        ->required()
+                        ->options(fn (): array => collect(range(0, 6))
+                            ->mapWithKeys(fn (int $offset): array => [
+                                ($month = now()->startOfMonth()->addMonths($offset))->toDateString() => $month->translatedFormat('F Y'),
+                            ])
+                            ->all())
+                        ->default(now()->startOfMonth()->addMonth()->toDateString()),
+                ])
+                ->action(function (array $data) use ($lang): void {
+                    ['set' => $set, 'kept' => $kept] = static::forecastAllProducts((string) $data['month']);
+
+                    Notification::make()->success()
+                        ->title(__($lang.'.all.done', ['count' => $set]))
+                        ->body($kept > 0 ? __($lang.'.all.kept', ['count' => $kept]) : null)
+                        ->send();
+                }),
         ];
+    }
+
+    /**
+     * Forecast all products: every product sold in the last three full months
+     * gets its suggested figure for the month, through saveForecast() (same
+     * company re-read and month check). A figure already saved for that month
+     * is kept, never overwritten: it may be one the person typed. Products
+     * with no recent sales get nothing, so none is projected at zero.
+     *
+     * @return array{set: int, kept: int}
+     */
+    public static function forecastAllProducts(string $month): array
+    {
+        $monthStart = Carbon::parse($month)->startOfMonth();
+
+        $suggested = static::suggestedForecasts(null)->filter(fn (float $quantity): bool => $quantity > 0);
+
+        // Read through Product's company scope: only this company's own and
+        // shared products, whatever the sales rows hold.
+        $productIds = static::forecastProducts()->whereIn('id', $suggested->keys()->all())->pluck('id')->all();
+
+        $existing = ProductForecast::query()
+            ->where('company_id', current_company_id())
+            ->whereIn('product_id', $productIds)
+            ->whereDate('month', $monthStart->toDateString())
+            ->pluck('product_id')
+            ->all();
+
+        $set = 0;
+
+        DB::transaction(function () use ($productIds, $existing, $suggested, $monthStart, &$set): void {
+            foreach ($productIds as $productId) {
+                if (in_array($productId, $existing)) {
+                    continue;
+                }
+
+                static::saveForecast((int) $productId, $monthStart->toDateString(), (float) $suggested[$productId]);
+                $set++;
+            }
+        });
+
+        return ['set' => $set, 'kept' => count($existing)];
     }
 
     /**
@@ -278,14 +349,7 @@ class SalesByProduct extends Page implements HasTable
             ])
             ->defaultGroup('product_name')
             ->filters([
-                Filter::make('period')
-                    ->schema([
-                        DatePicker::make('from')->label(__($lang.'.filters.from')),
-                        DatePicker::make('until')->label(__($lang.'.filters.until')),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('sales_order_lines.date', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $q, $date): Builder => $q->whereDate('sales_order_lines.date', '<=', $date))),
+                PeriodFilter::make('sales_order_lines.date'),
                 SelectFilter::make('product_id')
                     ->label(__($lang.'.columns.product'))
                     ->relationship('product', 'name')
@@ -382,10 +446,13 @@ class SalesByProduct extends Page implements HasTable
      * to whole units. Read through the report's own rows, so it counts sales
      * exactly as the report does, whatever period the screen shows.
      *
-     * @param  list<int>  $productIds
+     * Null asks for every product sold in those three months (Forecast all
+     * products), so the bulk action uses this same rule, not a copy.
+     *
+     * @param  list<int>|null  $productIds
      * @return Collection<int, float>
      */
-    public static function suggestedForecasts(array $productIds): Collection
+    public static function suggestedForecasts(?array $productIds): Collection
     {
         if ($productIds === []) {
             return collect();
@@ -395,7 +462,8 @@ class SalesByProduct extends Page implements HasTable
             ->withoutGlobalScopes()
             ->fromSub(static::rowsQuery()->reorder(), 'recent_rows')
             ->toBase()
-            ->whereIn('product_id', $productIds)
+            ->whereNotNull('product_id')
+            ->when($productIds !== null, fn ($query) => $query->whereIn('product_id', $productIds))
             ->where('date', '>=', now()->startOfMonth()->subMonths(3))
             ->where('date', '<', now()->startOfMonth())
             ->selectRaw('product_id, SUM(quantity) / 3 as average')

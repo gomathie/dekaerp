@@ -30,6 +30,7 @@ return [
             'sale-order-helper'               => 'Copia a moeda e a referência do cliente de um pedido de venda deste cliente.',
             'service-type'                    => 'Tipo de serviço',
             'transport-mode'                  => 'Modal de transporte',
+            'incoterm'                        => 'Incoterm',
             'priority'                        => 'Prioridade',
             'currency'                        => 'Moeda',
             'origin'                          => 'Origem',
@@ -103,6 +104,7 @@ return [
         'actual-delivery-at' => 'Entrega efetiva',
         'total-weight'       => 'Peso total',
         'total-volume'       => 'Volume total',
+        'return-of'          => 'Devolução de',
     ],
 
     'timeline' => [
@@ -144,6 +146,14 @@ return [
             'description'  => 'Uma remessa cancelada não pode ser reaberta. Suas cobranças permanecem para referência.',
             'reason'       => 'Motivo',
             'notification' => 'Remessa cancelada',
+        ],
+
+        'create-return' => [
+            'label'        => 'Criar devolução',
+            'heading'      => 'Criar uma remessa de devolução?',
+            'description'  => 'Uma remessa em rascunho é criada com a rota invertida e a mesma carga, vinculada a esta. Esta remessa mantém seu status.',
+            'notification' => 'Remessa de devolução :shipment criada',
+            'event'        => 'Devolução da remessa :shipment',
         ],
     ],
 ];

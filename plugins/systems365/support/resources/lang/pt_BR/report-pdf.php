@@ -16,6 +16,11 @@ return [
         'body'  => 'Este relatório tem :count linhas e um PDF comporta até :max. Refine os filtros ou use Exportar para Excel, que não tem limite.',
     ],
 
+    'period' => [
+        'label'     => 'Período',
+        'indicator' => 'Período: de :from a :until',
+    ],
+
     'on-demand' => [
         'show'             => 'Gerar relatório',
         'heading'          => 'Escolha os filtros e gere o relatório',

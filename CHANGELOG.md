@@ -10,11 +10,165 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Features
+
+- Deka AI answers "who are my top customers this year?", "best selling products last month" or "top suppliers": it shows the top 10 with their totals, for this month, last month, this quarter, this year, last year or the last 12 months. Names are shown to you only; they are never sent to the AI service. Needs the company's permission to share figures, and the Sales or Purchases dashboard.
+- Help has a new Fleet section: how to book, pick up and return a company vehicle, and the booking settings for fleet managers. Deka AI uses it to answer booking questions.
+
+# CHANGELOG — v1.22.4 — 2026-12-16
+
+### Features
+
+- Fleet: keep each vehicle's and driver's papers (insurance, roadworthiness,
+  permits, licences, medical certificates) with their expiry dates and a
+  scan. The Documents list and a card show what has expired or expires soon,
+  and the Overview lists them under Needs attention.
+- Fleet: choose how many days before expiry a paper counts as "expiring
+  soon" (Fleet settings, 30 days by default).
+- Fleet: a driving licence entered as a document now updates the driver's
+  licence date by itself.
+- Fleet: record leases, rentals and insurance paid every month or year on a
+  vehicle. With Logistics, each period is added as an expense to approve.
+- Fleet: see who drove each vehicle and when, assign a driver now or plan
+  one for later. Starting a trip records its driver automatically.
+- Fleet: new Fuel log and Services log, with receipts. With Logistics, each
+  entry becomes an expense to approve, and fuel bought during a trip is
+  linked to that trip.
+- Fleet: every vehicle page shows its odometer history from trips, fuel,
+  services and bookings, and a reading lower than the last one is refused.
+- Logistics: dispatch warns about expired or soon-to-expire vehicle and
+  driver papers. A company can choose to refuse the dispatch instead
+  (Logistics settings).
+- Logistics: a trip shows the fuel bought on it and its CO2.
+- Logistics: new Vehicle costs report: fuel, services, contracts,
+  subcontracting and other costs per vehicle against revenue, with cost per
+  km and CO2.
+- Logistics: your customers can be told by email or SMS when a shipment is
+  on its way, out for delivery, delivered or could not be delivered, with
+  the expected delivery time. Switch it on under Logistics settings. SMS
+  uses your company's own SMS provider.
+- Logistics: each message carries a private tracking link, and you can
+  share one from the shipment with "Share tracking link". The page shows
+  the shipment's progress and nothing internal.
+- Logistics: create a return shipment from a delivered or failed shipment.
+  It takes the route back and stays linked to the original.
+- Logistics: shipments now have an incoterm, printed on the waybill.
+- Fleet: connect your vehicles' GPS from PILOT (old or new version),
+  Wialon or ProTrack365. DEKA checks the connection before it saves your
+  settings.
+- Fleet: "Sync now" brings in your vehicles from any connected GPS
+  platform. Vehicles that disappear from the platform are counted
+  and left as they are, and new ones are not bookable until you tick them.
+- Fleet: vehicle positions are read every 15 minutes, and Needs attention
+  tells booking managers when a vehicle moved without a booking or trip.
+- Logistics: a completed trip gets the distance driven from your GPS
+  platform when no odometer readings were entered, and the fleet report
+  counts it.
+- Logistics: create a shipment straight from a stock delivery, or a whole trip
+  from several deliveries at once, with a loading dock and the order the
+  goods go on the truck. When the shipment is delivered, the stock delivery
+  gets a note saying so.
+- Logistics: put a trip's stops in the order you want, lock the ones that
+  must not move, and type the distance between stops. Companies with their
+  own routing server can have distances, arrival times and a shorter stop
+  order worked out for them.
+- Fleet and Logistics: mark a vehicle type as a trailer, hitch a trailer to a
+  trip so its capacity counts, and print a trip manifest listing every
+  shipment, package, weight and stop.
+- Logistics: rate cards. Set prices per service type, destination zone and
+  weight, volume or flat band, with validity dates and a "free over" value.
+  On a shipment's charges, "Price from rate card" adds the charge, which you
+  can still change.
+- Logistics: package types now hold a default size, weight and maximum
+  weight. Choosing one fills the cargo line, and a line heavier than the
+  package allows is flagged.
+- Logistics: print a packing list from a shipment, beside the waybill.
+- Fleet: import drivers and vehicles from a spreadsheet (DEKA template,
+  ERPNext or Odoo export, CSV or Excel). Rows with a problem are skipped and
+  listed.
+- Logistics: move open jobs from another system by importing them as
+  opening shipments from a spreadsheet.
+- Fleet: the Fuel log shows each fill-up's fuel use in litres per 100 km
+  since the last fill-up with an odometer reading.
+- Logistics: the Vehicle costs report shows each vehicle's fuel use in
+  litres per 100 km for the period.
+- Fleet: import vehicle and driver papers (insurance, roadworthiness,
+  permits, licences, medical certificates) from a spreadsheet, one row per
+  paper. Papers already recorded are skipped.
+
+# CHANGELOG — v1.22.3 — 2026-12-15
+
+### Improvements
+
+- **Forecast all products in one click.** On Sales by product, Forecast all products gives every product sold in the last three months its suggested figure for the month you choose. Figures you already set for that month are kept.
+
+# CHANGELOG — v1.22.2 — 2026-12-15
+
+### Improvements
+
+- **The Payments help article matches today's screens.** It now shows Record payment on the invoice, paying several invoices at once, the Payments page, and customer credit, instead of an older draft-and-confirm flow.
+- **A guide article on sales forecasts.** Help now explains where to see and set forecasts (Sales › Reporting › Sales by product) and how the suggested figure is worked out, so Deka AI can point you there when you ask about projecting sales.
+
+### Fixes
+
+- **Deka AI's step links open the right page.** A step that names a page now links to that exact page, or to none when the name could mean more than one.
+
+# CHANGELOG — v1.22.1 — 2026-12-15
+
+### Fixes
+
+- **Deka AI gives the full steps and finds every page.** Asked how to do something, Deka AI now reads the whole guide article instead of only its summary, and it finds pages that sit under a menu section, such as Payments under Invoices, instead of saying they are not in your menu.
+
+# CHANGELOG — v1.22.0 — 2026-12-14
+
+### Improvements
+
+- **Clearer user and company screens.** Add user no longer picks a role for you, so a new person is never left on the wrong access by mistake. Resend and Revoke invitation show only while an invitation is waiting. After a module with its own switch (such as Logistics) is given to a company, the confirmation says it still has to be switched on in its Settings. Additional currencies can be found by their code ("USD") and show it beside the name.
+- **Calmer dashboards.** On the Overview, the greeting keeps the count of things that need you and the list stays in Needs attention, instead of showing them twice. A company that buys nothing through purchase orders no longer sees an empty Purchases panel. A chart with only one or two sales marks them, so a single sale is not lost on a flat line. The "To invoice" icon is visible in dark mode. Notifications about changes made with nobody signed in name "System" rather than "Someone".
+- **Deka AI shows its figures as cards.** When Deka AI answers with your company's figures (overdue invoices, late deliveries, purchases to receive), they now also appear as small cards with a link to the list.
+- **Deka AI shows steps, lists and charts.** "How do I" answers come as numbered steps with a link to the right page of your menu. Questions about overdue invoices, late deliveries or purchases to receive also list the oldest ones by name, and you can ask for a chart, for example "how did sales go this year" or "money in by week".
+- **Accounting set-up notice.** A company page now says when the company's accounting is not set up, with a button for DEKA staff to set it up.
+- **One way to choose a report's period.** Sales, purchase, logistics and stock reports now all use the same period picker as the accounting reports, with quick choices such as this month, last month and this year.
+- **Stock count differences first.** On a submitted stock count, the lines show what each difference is worth and are listed with the largest first, with a filter for differences only.
+- **Support sign-ins are clear in the Activity log.** When DEKA support signs in as one of your users, the Activity log now says "Support sign-in started" and "Support sign-in ended", with how it ended, and you can filter the log to show only these. Anything changed during that time shows your user and the DEKA support person who made the change, so your employee is never credited with support's work.
+- **Find a product by its barcode through the API.** Apps connected to DEKA (a phone app, a point of sale, a website) can look up a scanned code and get the product, whether the code is on the item or on its box.
+
+### Fixes
+
+- **Report PDFs export without a period chosen.** Sales, purchase and logistics reports could not be exported to PDF when no period was picked; they now export.
+
+# CHANGELOG — v1.21.17 — 2026-12-14
+
+### Fixes
+
+- **Invitations in the invitee’s language.** When you invite someone, choose the language of the email (it starts on the language your company already uses). The email, its expiry date and the sign-up page follow it, and the new account starts in that language. The long link at the bottom of the email is now a short “Open your invitation” link.
+
+# CHANGELOG — v1.21.16 — 2026-12-14
+
 ### Improvements
 
 - **Customer price lists.** Pick a customer and the invoice or quotation line opens at that customer's price. You can still type another price. Lists are under Sales or Invoices Configuration, and can be given to a customer on the contact.
 - **Water factory workspace.** A company can switch the factory on, record a shift into a held lot, release the lot after QC, load a trip, close collections, and see factory reports. Driver pages remind you that sending again does not record a second sale.
 - **Deka AI answers even without AI.** When no AI service is available, Deka AI now shows the steps from the guide section that covers your question, or a ready answer written by the DEKA team, instead of only a list of articles. Answers you mark Helpful may be read by the DEKA team to write better answers for everyone.
+
+# CHANGELOG — v1.21.15 — 2026-12-14
+
+### Fixes
+
+- **A company whose subscription needs attention stays read-only everywhere.** Stock counts, product classes, work centres and product attributes could still be changed; they are now locked like everything else until the subscription is settled.
+
+# CHANGELOG — v1.21.14 — 2026-12-14
+
+### Features
+
+- **Book a company vehicle.** Under Fleet › Vehicle bookings, staff choose the dates, the purpose and a reason, and pick from the vehicles that are free for the whole period. The request goes to their manager, or to the fleet keepers, who approve it (and can give another free vehicle), refuse it with a reason, or cancel it. Everyone is told in the app. A vehicle page has "Book this vehicle". Two people can no longer be given the same car at the same time.
+- **Pick up and return a booked vehicle.** The driver records the odometer and fuel when taking and returning the car, and can add up to four photos each time. Damage on return is reported to the fleet keepers and, where Maintenance is used, opens a repair request for the vehicle.
+- **Fleet on the Overview.** Fleet keepers see booking requests waiting, vehicles out now and late returns on the Overview, with waiting requests and late returns under Needs attention. Fleet figures now count the days and kilometres of booked trips, so a pool car out on a booking no longer looks idle.
+- **Unused bookings release the car.** A booking not picked up within an hour of its start (each company can change this) is marked as not used and the vehicle is free again. If a car is not back on time, the driver and the fleet keepers are told. A vehicle's page now lists its bookings and the kilometres driven on each. Booking notices now also arrive by email. Where a company keeps a list of drivers, only a listed driver with a valid licence can book a car to drive themselves. A calendar shows the bookings week by week; fleet keepers can drag a booking to another time. Fleet settings now let each company choose when bookings are approved at once, the longest booking, when an unused booking is released, and whether booking notices are also sent by text message (through its own SMS provider).
+
+### Improvements
+
+- **Choose which vehicles staff may book.** Each vehicle in Fleet has a Bookable switch. Vehicles you add by hand start bookable; vehicles brought in from your GPS platform start switched off, so lorries and other equipment never appear in a pool-car list until a manager switches them on.
 
 # CHANGELOG — v1.21.13 — 2026-12-14
 

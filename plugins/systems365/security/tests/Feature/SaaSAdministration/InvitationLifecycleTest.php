@@ -191,3 +191,29 @@ it('revokes invitations left behind by companies deleted before the rule existed
     expect($invitation->fresh()->isRevoked())->toBeTrue()
         ->and(Invitation::revokeForDeletedCompanies())->toBe(0);
 });
+
+/**
+ * U138: Resend and Revoke on the users page showed with nothing pending,
+ * which reads as "something is waiting". They show only while an
+ * invitation this administrator may act on is pending.
+ */
+it('shows resend and revoke on the users page only while an invitation is pending', function () {
+    $company = Company::factory()->create(['is_active' => true]);
+    $actor = lifecycleAdministrator();
+
+    Auth::shouldUse('web');
+    Auth::guard('web')->login($actor);
+    FilamentHelper::bootAdminPanel();
+
+    Invitation::query()->pending()->get()->each(fn (Invitation $pending) => $pending->forceFill(['revoked_at' => now()])->save());
+
+    Livewire::test(ListUsers::class)
+        ->assertActionHidden('resendInvitation')
+        ->assertActionHidden('revokeInvitation');
+
+    lifecycleInvitation($company);
+
+    Livewire::test(ListUsers::class)
+        ->assertActionVisible('resendInvitation')
+        ->assertActionVisible('revokeInvitation');
+});

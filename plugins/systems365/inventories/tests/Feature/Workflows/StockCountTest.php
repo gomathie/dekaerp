@@ -7,6 +7,7 @@ use Systems365\Inventory\Enums\StockCountState;
 use Systems365\Inventory\Facades\Inventory;
 use Systems365\Inventory\Filament\Clusters\Operations\Resources\StockCountResource\Pages\ListStockCounts;
 use Systems365\Inventory\Filament\Clusters\Operations\Resources\StockCountResource\Pages\ViewStockCount;
+use Systems365\Inventory\Filament\Clusters\Operations\Resources\StockCountResource\RelationManagers\LinesRelationManager;
 use Systems365\Inventory\Models\Location;
 use Systems365\Inventory\Models\Move;
 use Systems365\Inventory\Models\Product;
@@ -241,4 +242,36 @@ it('opens the stock count list and a count', function () {
 
     Livewire::test(ListStockCounts::class)->assertOk()->assertSee($count->name);
     Livewire::test(ViewStockCount::class, ['record' => $count->id])->assertOk();
+});
+
+/**
+ * U117: after Submit, whoever applies the count saw the lines in list order
+ * and had to hunt for the big differences. A submitted count lists them by
+ * the value of the difference, largest first, and can show only differences.
+ */
+it('lists a submitted count\'s lines by the value of the difference, largest first', function () {
+    $cheap = InventoryHelper::product(['cost' => 1]);
+    $dear = InventoryHelper::product(['cost' => 50]);
+    $exact = InventoryHelper::product(['cost' => 100]);
+
+    foreach ([$cheap, $dear, $exact] as $product) {
+        InventoryHelper::stockUp($product, $this->stock, 10);
+    }
+
+    $count = $this->counts->create($this->company->id, $this->stock->id);
+    $line = fn (Product $product): StockCountLine => $count->lines()->withoutGlobalScopes()->where('product_id', $product->id)->firstOrFail();
+
+    $this->counts->recordCount($line($cheap), 0);
+    $this->counts->recordCount($line($dear), 9);
+    $this->counts->recordCount($line($exact), 10);
+    $this->counts->submit($count->refresh());
+
+    $table = Livewire::test(LinesRelationManager::class, ['ownerRecord' => $count->refresh(), 'pageClass' => ViewStockCount::class]);
+
+    // dear: -1 x 50 = 50; cheap: -10 x 1 = 10; exact: 0.
+    $table->assertCanSeeTableRecords([$line($dear), $line($cheap), $line($exact)], inOrder: true);
+
+    $table->filterTable('differences')
+        ->assertCanSeeTableRecords([$line($dear), $line($cheap)])
+        ->assertCanNotSeeTableRecords([$line($exact)]);
 });

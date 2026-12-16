@@ -13,6 +13,8 @@ return [
         'waybill-number'       => 'Número de carta de porte',
         'shipment-number'      => 'Número de envío',
         'customer-reference'   => 'Referencia del cliente',
+        'incoterm'             => 'Incoterm',
+        'return-of'            => 'Devolución de',
         'customer'             => 'Cliente',
         'sender'               => 'Remitente',
         'recipient'            => 'Destinatario',

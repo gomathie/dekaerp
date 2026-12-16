@@ -3,7 +3,9 @@
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Carbon\CarbonImmutable;
 use Livewire\Livewire;
+use Systems365\Fleet\Enums\BookingState;
 use Systems365\Fleet\Models\Vehicle;
+use Systems365\Fleet\Models\VehicleBooking;
 use Systems365\Fleet\Models\VehicleDowntime;
 use Systems365\Logistics\Enums\OffRoadCheck;
 use Systems365\Logistics\Enums\ShipmentState;
@@ -180,6 +182,45 @@ it('estimates empty km from odometer gaps and counts a trip without readings as 
     expect($kpis['vehicles'][$unread->id]['km'])->toBeNull()
         ->and($kpis['vehicles'][$unread->id]['empty_running'])->toBeNull()
         ->and(FleetUtilisation::format('km', $kpis['vehicles'][$unread->id]['km']))->toBe('Not measured');
+});
+
+it('counts a picked-up booking day as deployed and its km as driven, never as empty running (Fleet B6)', function () {
+    $company = LogisticsHelper::enable(LogisticsHelper::company());
+    $vehicle = wp25Vehicle($company);
+
+    wp25Trip($company, $vehicle, '2026-06-02 08:00', '2026-06-02 12:00', ['odometer_start' => 1000, 'odometer_end' => 1100]);
+    wp25Trip($company, $vehicle, '2026-06-05 08:00', '2026-06-05 12:00', ['odometer_start' => 1200, 'odometer_end' => 1250]);
+
+    $booking = fn (array $values): VehicleBooking => VehicleBooking::factory()->create(array_merge([
+        'company_id'     => $company->id,
+        'vehicle_id'     => $vehicle->id,
+        'starts_at'      => '2026-06-03 08:00',
+        'ends_at'        => '2026-06-03 18:00',
+        'state'          => BookingState::RETURNED,
+        'checked_out_at' => '2026-06-03 08:00',
+        'checked_in_at'  => '2026-06-03 17:00',
+        'odometer_out'   => 1120,
+        'odometer_in'    => 1180,
+    ], $values));
+
+    // Driven between the two trips: 60 km of the 100 km gap.
+    $booking([]);
+    // Approved but never picked up: not deployed, no km.
+    $booking(['starts_at' => '2026-06-08 08:00', 'ends_at' => '2026-06-08 18:00', 'state' => BookingState::APPROVED, 'checked_out_at' => null, 'checked_in_at' => null, 'odometer_out' => null, 'odometer_in' => null]);
+
+    CompanyHelper::actingAsCompanyUser($company, []);
+
+    $row = wp25Kpis()['vehicles'][$vehicle->id];
+
+    expect($row['deployed_days'])->toBe(3)
+        ->and($row['utilisation'])->toBe(30.0)
+        ->and($row['bookings'])->toBe(1)
+        ->and($row['booking_km'])->toBe(60.0)
+        ->and($row['loaded_km'])->toBe(150.0)
+        ->and($row['empty_km'])->toBe(40.0)
+        ->and($row['km'])->toBe(250.0)
+        ->and($row['empty_running'])->toBe(16.0)
+        ->and($row['trips'])->toBe(2);
 });
 
 it('scores on time by the promised date and counts a shared shipment once for the fleet', function () {

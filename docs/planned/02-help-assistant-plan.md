@@ -26,6 +26,18 @@ for Anthropic, OpenAI and DeepSeek (no Gemini), tried in that order. Deviations 
   when a provider is rate-limited, overloaded, unreachable or out of
   credit; a wrong key is not skipped and the answer fails.
 
+**2026-12-14 (user: "build the AI blocks: steps, table and chart"):**
+answers can now carry figure cards, numbered steps linked to the person's
+own menu, tables of the oldest overdue invoices, late transfers and
+purchases to receive (names shown to the person only, never sent to the AI
+provider; owner's decision), and charts. Charts: owner chose "free charts
+from any question"; the model picks from a closed list of measures
+(`ChartMeasures`: sales, purchases, money in, money out, deliveries and
+receipts done), each computed by the module's own dashboard rule. Monthly
+release. *Next (owner, 2026-12-14):* top 10 by customer, product or
+supplier ("top customers this year"), names shown to the person only and
+totals without names to the AI, from the modules' existing breakdown rules. Details: `docs/change-log.md` (2026-12-14, AI blocks).
+
 **2026-12-14 (user: "is there a way for it to respond without AI", then
 "build both, show the notice to users"):** without AI, Deka AI now answers
 with a saved answer, else the guide passage covering the question, else the
@@ -251,7 +263,7 @@ Tools in A1, all read-only, all built on existing code:
 | H3 | Top-bar icon button and panel (desktop and phone), suggested questions, feedback buttons | H2. Mockup first, as with WP-25 |
 | H4 | Test-question set and evaluation script; tune instructions until the pass mark is met | H2 |
 | H5 | A2 page awareness and "Take me there" | H3 |
-| H6 | Pilot with one company (TRACE365 or HiTrace, AQ9), two weeks, then all companies that switch it on | H4, H5 |
+| H6 | Pilot with one company (*decided 2026-12-14, owner: TRACE365*), two weeks, then all companies that switch it on | H4, H5 |
 | H7 | A3 data tools, one by one, each with its own permission tests | AQ4 = yes, after H6 |
 
 ## 8. Decisions needed (user)

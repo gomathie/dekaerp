@@ -13,6 +13,8 @@ return [
         'waybill-number'       => 'Numéro de lettre de voiture',
         'shipment-number'      => 'Numéro d’expédition',
         'customer-reference'   => 'Référence client',
+        'incoterm'             => 'Incoterm',
+        'return-of'            => 'Retour de',
         'customer'             => 'Client',
         'sender'               => 'Expéditeur',
         'recipient'            => 'Destinataire',

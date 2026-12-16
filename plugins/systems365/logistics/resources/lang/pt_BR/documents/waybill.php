@@ -13,6 +13,8 @@ return [
         'waybill-number'       => 'Número do conhecimento de transporte',
         'shipment-number'      => 'Número da remessa',
         'customer-reference'   => 'Referência do cliente',
+        'incoterm'             => 'Incoterm',
+        'return-of'            => 'Devolução de',
         'customer'             => 'Cliente',
         'sender'               => 'Remetente',
         'recipient'            => 'Destinatário',

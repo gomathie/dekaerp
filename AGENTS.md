@@ -1538,6 +1538,34 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Staff menu and report periods, 2026-12-14 (owner; U126, U112, U140;
+  `docs/change-log.md`): staff keep every module in the menu (the Super
+  Admin bypass in `SalesAccess`/`PurchasesAccess` stays), and a module the
+  current company lacks is tagged "Not in plan" only through
+  `PluginEntitlement::missingForStaff()`; a label, never a grant or refusal.
+  Table reports choose their period only through
+  `Support\Filament\Tables\PeriodFilter`; do not add a from/until pair or a
+  period button to a report again. "Switch to commercial" shows only on a
+  test company, and so does Add trial days; `CompanyAccountType` keeps
+  refusing a commercial one. The company page's "Accounting is not set up"
+  button runs only `AccountingSetupService::setUp()`, for installation staff
+  of that company (`CompanyCurrencyContributions::maySetUpAccounting()`).
+  Deka AI figure cards come only from tools (`ToolContext::addFigure()`),
+  never from model text. *Widened the same day (owner: "build the AI
+  blocks"):* steps, tables and charts too (`ToolContext::blocks()`, stored
+  in `assistant_messages.blocks`). A step links only to a page of the
+  person's own menu (`ShowSteps::pageIn()`); table rows with names go to the
+  panel only, never into a tool's text for the model; a chart only measures
+  in `ChartMeasures`, each a module's existing rule with that screen's
+  visibility, re-checked in `DrawChart::handle()`. Do not let the model pass
+  a URL, a query, a column or a label, and do not compute a figure in
+  ChartMeasures. Tests:
+  plugin-manager `PluginAccessTest` "tags a menu module ...", inventories
+  `StockReportsTest` "takes the stock value period ...", platform-billing
+  `AdministrationScreensTest`, accounts `Workflows/AccountingSetupNoticeTest`,
+  assistant `ToolsTest` "keeps a figure card ...", "links a step only ...",
+  "keeps table rows for the person only ...", "charts only a measure ...".
+
 • Customer price lists, 2026-12-13 (plan 11 PL-1/PL-2, UF-010; unreleased,
   monthly release): `Product\Services\PriceResolver` is the only code that
   decides a sales line's starting price (typed, else the customer's list
@@ -1674,6 +1702,55 @@ log named):
     `/admin/logistics/configurations/vehicle-types` addresses redirect
     (301) in `routes/web.php`.
   - Tests: fleet `FleetModuleTest`, logistics `Foundation/FleetHandoverTest`.
+  - *Widened 2026-12-14 (plan 03 B1, VB11):* which vehicles staff may
+    book is `is_bookable` read through `Vehicle::bookable()` (active and
+    ticked). Hand-entered vehicles start bookable; the GPS sync creates
+    them not bookable and never changes the flag. Do not let a sync set
+    it. Test: fleet `BookableVehicleTest`.
+  - *Widened 2026-12-14 (plan 03 B2):* bookings are written only by
+    `Fleet\Services\VehicleBookingService`, which repeats every check
+    (membership first, Fleet on, permission in that company); the policy
+    refuses update and delete. Whether a vehicle is free is only
+    `VehicleAvailability::clashFor()`; Logistics adds trips through
+    `busyWhen('trip')`, never Fleet reading trips; that check asks
+    `LogisticsAccess::enabledFor()` first, because the Logistics provider
+    boots where Logistics is not installed and the bare query stopped
+    every Fleet-only booking (test: logistics
+    `Dispatch/TripBookingClashTest`). Approval locks the
+    vehicle row before the booking, so one slot is granted once. Nobody
+    approves their own booking unless they are the only approver
+    (`self_approved` stored). Test: fleet `VehicleBookingTest`.
+  - *Widened 2026-12-14 (plan 03 B4):* pick-up and return go only through
+    `checkOut()` / `checkIn()`, for the person who booked or a booking
+    manager of that company (`mayHandOver()`, also behind the buttons).
+    Pick-up opens 60 minutes before the start; an odometer below the
+    vehicle's last return, or a return below the pick-up, is refused (km
+    per booking, VB9). Damage needs a note and opens a corrective
+    maintenance request only in the booking's company, only when
+    Maintenance is granted there and the vehicle is linked to its own
+    equipment; never guess another team or company. Same test file.
+  - *Widened 2026-12-14 (plan 03 B5):* no-show and late-return are only
+    `markNoShows()` / `reportLateReturns()` (command
+    `fleet:booking-follow-up`, every 15 minutes): conditional query
+    updates, because the run has no user and a pick-up at the same moment
+    must win; a late return is told once (`late_return_notified_at`).
+    The vehicle's Bookings tab shows only to `mayReview()` in that
+    company: it lists other people's bookings. Booking emails go only
+    through `CompanyMailer::deliver()` with the booking's company, never
+    `Mail::to()`, and a mail failure never stops the booking. VB5: a
+    self-driver needs a valid licence only where the company keeps driver
+    records (`assertMayDrive()`); do not block companies without any.
+    On the bookings calendar, never re-enable the Full Calendar base
+    widget's edit, delete or select handlers (they save without the
+    service); drag and resize call only `reschedule()` (booking managers,
+    requested or approved, clash checked; VB13, user-confirmed 2026-12-14).
+    Read records only through `VehicleBookingResource::getEloquentQuery()`. Booking SMS only
+    through the company's own provider and only when `booking_sms` is on;
+    never fall back to MSG91. Pick-up and return photos are stored only
+    by `storePhoto()` (content-checked image, random name, company
+    prefix) and saved only as paths `isPhotoPath()` accepts; never store
+    a path from the browser as given. Tests: fleet
+    `VehicleBookingTest`, `VehicleBookingScreensTest`.
   - *Widened 2026-12-11 (WP-25, user K1-K4):* off-the-road periods are
     written only by `Fleet\Services\VehicleDowntimeService` and read only
     through `Fleet\Services\VehicleAvailability` (one open period per
@@ -1684,6 +1761,263 @@ log named):
     booking (plan 03 B1) asks `VehicleAvailability::isOffTheRoad()`, never
     a copy. Tests: fleet `VehicleDowntimeTest`, logistics
     `Dispatch/OffTheRoadDispatchTest`, `Reports/FleetUtilisationTest`.
+  - *Widened 2026-12-14 (plan 03 B6):* `FleetKpis` counts a picked-up
+    booking's days as deployed and its odometer distance in km; booking
+    km is never empty running (taken out of the gap between trips only
+    when its readings sit inside it). Fleet's Overview card and attention
+    items (`Fleet\Filament\OverviewCard`) show only to `mayReview()` in
+    the current company and count through
+    `VehicleBookingResource::getEloquentQuery()` for that company; do not
+    show them to staff or count across companies. Tests: logistics
+    `Reports/FleetUtilisationTest` "counts a picked-up booking day ...",
+    fleet `VehicleBookingScreensTest` "shows requests waiting ...".
+  - *Widened 2026-12-15 (plan 03 T1-T6, VB12; owner decisions of
+    2026-12-10 and 2026-12-15):* GPS platforms go only through
+    `Fleet\Contracts\TelematicsDriver`, chosen by
+    `TelematicsDrivers::for()` (PILOT v2 or v3 by
+    `telematics_options.api_version`, missing = v2; Wialon Hosting;
+    ProTrack365). iTrackCare's connector exists but is not offered
+    (`TelematicsProvider::isOffered()`) until its HTTPS certificate is
+    fixed; turn it on there only. Every address comes from
+    `TelematicsAddress::baseUrl()`: fixed hosts for Wialon and the ProTrack
+    family, HTTPS only, plain HTTP only for the ProTrack family and only
+    with the company's own `allow_http` switch; PILOT v3 only on PILOT's
+    own servers (pilot-gps.africa, pilot-gps.com and their blade/ksa/
+    global/boooch subdomains); PILOT v2 refuses private, reserved,
+    loopback and userinfo addresses, and on save also one that resolves
+    privately (`CompanyMailer::isPublicHost()`). Never build a GPS URL
+    anywhere else. A changed GPS setup is saved only after its connection
+    test passes; a failed test saves nothing.
+  - The fleet sync (`TelematicsFleetSync::syncFleet()`) is the only writer
+    of GPS fields on vehicles: match the platform's agent id, then device
+    id, then plate, always within the company; GPS owns only name,
+    device/agent ids, plate and last position; a vehicle the platform no
+    longer lists is only counted (`missing`), never deactivated or
+    deleted (decided at merge, 2026-12-15: a partial reply would take
+    working vehicles off dispatch, and nothing could turn them back on); new vehicles start not bookable (VB11). Each run
+    is a `fleet_telematics_runs` row with counts and a safe error reason.
+  - Sign-in tokens live only in the cache, encrypted, renewed under a lock
+    and only when the stale token is still the cached one; ProTrack's is
+    shared per account. `TelematicsException` messages are translated
+    reasons only: never a password, token, URL or platform text in an
+    error, a log line or Sentry. Who sets GPS up or presses Sync now is
+    `TelematicsFleetSync::mayManage()` (membership, Fleet granted,
+    `page_fleet_manage_settings` in that company); the page re-checks it.
+  - Positions (`fleet_vehicle_positions`) are written only by
+    `TelematicsPositions` (every 15 minutes, `fleet:telematics-sync
+    --positions`) and pruned after 90 days by the daily run. VB12 is a
+    warning only, never a block: a position that moved 0.5 km or more with
+    no booking or trip covering it is flagged, judged only through
+    `VehicleAvailability::isAccountedFor()` (Logistics adds trips with
+    `usedWhen('trip')`; Fleet never reads trips). Shown in Fleet's Needs
+    attention only to booking reviewers of the current company.
+  - A trip's GPS km (`logistics_trips.actual_distance_km`, not fillable) is
+    written only by `Logistics\Jobs\FillTripDistance`, queued after
+    `DispatchService::complete()`, once, by a conditional update after the
+    read-only check. In `FleetKpis` odometer readings win; the GPS km
+    counts only for a trip without readings.
+  - Tests: fleet `TelematicsDriversTest`, `TelematicsSyncTest`,
+    `TelematicsSettingsTest`, `FleetModuleTest`; logistics
+    `Dispatch/TripGpsDistanceTest`.
+
+• Vehicle papers, fuel and service log, 2026-12-15 (Logistics plan WP-14,
+  WP-15, §6b O1-O5, O14; placement user rule "a vehicle record belongs to
+  Fleet if it makes sense without Logistics"):
+  - Documents (`logistics_documents`), the driver history
+    (`logistics_vehicle_assignments`), fuel and service entries, the
+    odometer timeline and the CO2 factor live in `Systems365\Fleet`. Fleet
+    never names Logistics: it dispatches `Fleet\Events\VehicleCostRecorded`
+    inside the recording transaction, and Logistics' listener
+    `BookVehicleCostAsExpense` books a DRAFT expense (FUEL or REPAIRS, the
+    company's own active category first, else shared; none is refused, never
+    guessed). A company without Logistics keeps the entry and gets no expense.
+  - A document names exactly one vehicle or one driver (two foreign keys,
+    not a morph; a database check enforces one). Its company is the
+    parent's, read past the scopes; a mismatch is refused. A vehicle type on
+    a driver and the reverse are refused (`document-type-mismatch`).
+  - Expired or expiring is decided only by `Fleet\Services\DocumentChecker`
+    (one paper per type: no expiry wins, else the latest expiry). A missing
+    document is never treated as expired. The alert window is
+    `fleet_company_settings.document_alert_days` (Fleet's, not Logistics':
+    a Fleet-only company has no Logistics row).
+  - Dispatch: `logistics_company_settings.document_check` warn (default) or
+    block, never off. Expiring papers always warn; expired ones warn in warn
+    mode and are refused in block mode (`TripNotDispatchable::expiredDocument`),
+    checked in `DispatchService::assertDispatchable()` against the trip's
+    company. Do not add an "off", and do not block on a missing document.
+  - The licence document keeps `logistics_drivers.license_expires_at` in
+    step (query update from `Document::saved/deleted`), so
+    `Driver::isLicenseExpired()` and `assertMayDrive()` (VB5) read the paper
+    without change. With no licence paper left the typed date is kept.
+  - Contract amounts (`recurring_amount`, `period`) need
+    `view_financials_fleet_document`, checked in the model on save, not only
+    hidden on the form. `ContractPoster` (daily `logistics:post-due-contracts`)
+    posts each due period once: unique `(document_id, contract_period_start)`
+    on `logistics_expenses`, a conflict read as already posted;
+    `next_post_at` moves in the same transaction as the expense, so a failed
+    period is retried; `document_id`/`contract_period_start` are set with
+    forceFill and are not fillable. A read-only company is skipped and
+    logged by id, never forced. Do not replace the key with check-then-insert.
+  - One open driver per vehicle (partial unique index plus
+    `AssignmentLog::assign()` refusal `assignment-open`); a planned driver
+    never becomes the open one on its own. Starting a trip opens its driver's
+    row and completing closes only the row that trip opened
+    (`DispatchService::start/complete`, in the trip's transaction).
+  - Fuel and service entries are written only by
+    `Fleet\Services\VehicleLogService` (module, create permission and
+    membership repeated); an odometer reading below the vehicle's highest
+    reading up to that moment is refused (`OdometerHistory::assertNotBelow`,
+    trips included through Logistics' `trip` source). A trip's own start
+    reading is warned about on the trip page, not refused. Receipts and
+    scans are stored only by `FleetFiles::store()` (content-checked type,
+    random name, company prefix) and saved only as paths `isPath()` accepts.
+    `expense_id`/`trip_id` on an entry are not fillable; an entry booked as
+    an expense cannot be deleted (`cost-has-expense`).
+  - The vehicle cost report (`page_logistics_vehicle_costs`, plus
+    `view_financials_logistics_shipment`) counts approved and billed
+    expenses only, contracts by `document_id`, km only from `FleetKpis`, CO2
+    only from `FuelEntry::co2Kg()`; no currency conversion. Do not read
+    Fleet's entries for money there: they arrive as expenses, and reading
+    both counts them twice.
+  - Tests: fleet `VehicleDocumentsTest`, `VehicleLogTest`; logistics
+    `Documents/DocumentCheckTest`, `Reports/VehicleCostsTest`.
+  - *Widened 2026-12-16 (user: "build the L/100 km and document
+    import"):* fuel use is only `Fleet\Services\FuelConsumption`: the
+    litres after the first odometer reading up to the last, over the
+    distance between them; fewer than two readings or no distance is
+    null, never a guess. The Fuel log ("since the last fill-up") and
+    Logistics' Vehicle costs report both call it; do not divide litres by
+    FleetKpis km or add a "full tank" rule elsewhere. Papers are imported
+    only by `Fleet\Services\Imports\DocumentImport`, one row per paper,
+    vehicle by registration or driver by licence number in the import's
+    company only (two drivers with one licence: refused, never the
+    first); the Document saving hook decides the rest, a repeated paper is
+    skipped, and contract amounts and scans are not imported. Tests: fleet
+    `FuelConsumptionTest`, `FleetFileImportTest` "imports vehicle and
+    driver papers ...", logistics `Reports/VehicleCostsTest` "shows
+    litres per 100 km ...".
+
+• Logistics customer notices, 2026-12-15 (plan 07 WP-16, D16, O9): every
+  rule is in `Logistics\Services\CustomerNotifications`, called only from
+  `ShipmentWorkflow::transition()`. Notices go after commit
+  (`DB::afterCommit`), only for the latest state, and a failure is reported
+  (shipment id and exception class only) and never undoes or stops the
+  shipment. Per-company switches `notify_customer_email` /
+  `notify_customer_sms` live in `logistics_company_settings`, off by
+  default; never the fallback store. Recipients only through
+  `Partner::recipientsForCompany()` with the shipment's company; a foreign
+  contact means nobody is told. Email only through `CompanyMailer::deliver()`;
+  SMS only when the company has its own active provider
+  (`CompanySms::provider()`), never DEKA's MSG91. "Dispatched" is the
+  shipment reaching In transit. Test: logistics
+  `Notifications/CustomerNotificationTest`.
+• Logistics tracking page, 2026-12-15 (WP-16): links only through
+  `Logistics\Services\TrackingLinks` (hash stored, token shown once, 30-day
+  expiry). The token travels in the URL fragment and the POST body, never
+  a path (§0b). The routes stay outside the `web` group (no session), keep
+  `throttle:logistics-tracking` (per token hash and per IP), `noindex`,
+  `no-referrer`, one 404 for every refusal, and render under
+  `CompanyContext::runFor()` with the shipment's company. The page shows
+  only `TrackingLinks::publicView()`: never instructions, notes, charges or
+  confidential fields. Sharing needs update on that shipment, re-checked in
+  `share()`. Test: logistics `Tracking/TrackingPageTest`.
+• Logistics returns, 2026-12-15 (WP-24, O11): a return is made only by
+  `ShipmentWorkflow::createReturn()`, from a delivered or failed shipment,
+  on the reversed route, linked by `return_of_id` (not fillable). Refused
+  from any other state, for a return of a return, and while an open
+  return exists. The original's state is left alone. Test: logistics
+  `Shipments/ReturnShipmentTest`.
+• Incoterm on a shipment, 2026-12-15 (WP-24, O12): `incoterm_id` on
+  `logistics_shipments`, shown on the waybill. Sales orders carry no
+  incoterm in this codebase (only purchase orders and accounts moves), so
+  `ShipmentFromOrder` copies nothing; do not invent one there.
+
+• Inventory deliveries in Logistics, 2026-12-15 (plan 07 WP-17, G4, O7): a
+  shipment is made from an Inventory delivery only by
+  `Logistics\Services\ShipmentFromDelivery`, a trip from several only by
+  `TripFromDeliveries`. Both read the delivery past the scopes by key, then
+  repeat Logistics on, Inventory granted (`InventoryLink::availableFor()`),
+  create permission, membership (`CompanyContext::mayWriteTo()`) and the
+  Inventory `view` policy; any miss answers "not found". Only an outgoing
+  delivery that is ready or done. One shipment per delivery
+  (`logistics_shipments.inventory_operation_id` unique, no foreign key:
+  Inventory is optional). "Delivered" goes back only as a note on the
+  delivery (`ShipmentDelivered` event, `RecordDeliveryOnOperation`), never
+  as an Inventory state or stock change, and a failed note never refuses
+  the delivery. Do not reuse the pick-batch tables as the trip. The loading
+  order is the pivot `loading_sequence`, set only by `DispatchService::assign()`.
+  Test: logistics `Inventory/DeliveryLinkTest`.
+• Route planning, 2026-12-15 (plan 07 WP-18, G5, D18): stops are reordered,
+  locked and measured only through `Logistics\Services\RoutePlanner`, which
+  locks the trip row, refuses a locked or visited stop and a delivery
+  before its own pickup, and works only on a planned to in-progress trip.
+  The trip's distance is `planned_distance_km` (planned, never actual: the
+  GPS/odometer distance is a separate column). Map services sit behind
+  `Logistics\Routing\RoutingProvider`; the choice is `routing_provider` +
+  `routing_options` in `logistics_company_settings` (never the fallback
+  store), only an HTTPS public address, no user or password, and not the
+  public OSRM demo server outside local/testing. The address is checked
+  again before every request (`RoutingSettings::assertUsableUrl()`), and
+  redirects are not followed. Do not name a column after a vendor, and do
+  not let the browser pass a URL. Tests: logistics `Routing/RoutePlannerTest`,
+  `Routing/RoutingScreensTest`.
+• Trailers, 2026-12-15 (plan 07 WP-22, G9): a trailer is a Fleet vehicle
+  whose type has `is_trailer`; Fleet never names Logistics. A trip's
+  `trailer_id` adds its capacity to the vehicle's for the capacity warning.
+  Dispatch refuses a trailer as the vehicle, and a trailer that is not an
+  active trailer of the trip's company (`DispatchService::assertTrailerFits()`).
+  The trip manifest PDF is its own view (`logistics::pdf.manifest`), not the
+  money-document layout, and prints a confidential shipment's cover
+  description only. Test: logistics `Dispatch/TrailerTest`.
+
+• Logistics rate cards, 2026-12-15 (plan 07 WP-19, G6, D19, O6): a charge
+  is priced from a rate card only by `Logistics\Services\RateCalculator`
+  (`quote()` / `priceShipment()`), the one rule. It reads cards, lines and
+  zones past the scopes filtered by the **shipment's** company, never the
+  session's, and only cards in the shipment's currency (no conversion; a
+  card in another currency is refused with `no-card-in-currency`). Service
+  type match beats a card for any service type; the narrowest zone wins
+  (postal prefix, then state, then country, then a zone-less line). Free
+  over is compared with the shipment's declared value. The charge it adds
+  is an ordinary editable `ShipmentCharge`; `priceShipment()` repeats the
+  module switch and the shipment's `update` policy. Rate cards price
+  Logistics charges only: Sales pricing stays with products' `PriceResolver`
+  (PL-D2); do not read rate cards from Sales, and do not add
+  customer-specific cards (D19). A zone used by a price is not deletable
+  (restrict foreign key; Delete hidden). Tests: logistics
+  `Rates/RateCardTest`.
+• Parcel templates, 2026-12-15 (WP-20, G7, O8): a package type's default
+  size and weight fill a new cargo line; a line heavier per package than
+  the type's maximum weight is **flagged, never refused**
+  (`PackageType::isExceededBy()`, `ShipmentLine::exceedsPackageMaximum()`,
+  the one rule for the form hint and the packing list). The packing list PDF
+  (`PrintPackingListAction`) asks the same as the waybill: module on and
+  `view` on the shipment; a confidential shipment hides line descriptions.
+  Tests: logistics `Parcels/ParcelTemplateTest`.
+• Spreadsheet imports, 2026-12-15 (WP-21, G8, D20): every file import of
+  drivers, vehicles and open shipments goes through
+  `Support\Services\SpreadsheetImport` (one column definition drives the
+  template, the headings and the validation; ERPNext and Odoo are only
+  heading aliases onto it). Its formula guard is the one list
+  (`FORMULA_TRIGGERS`, `ContactImporter` now points at it); `+` is
+  deliberately allowed (phone numbers). Each importer's `authorize()` repeats
+  create permission, module switch and `CompanyContext::mayWriteTo()` before
+  reading the file, and refuses with `AuthorizationException`. Duplicate
+  vehicles and drivers are decided only by `FleetImporter::registrationTaken()`
+  / `licenceTaken()` (scope-free, the company's own rows). Imported vehicles
+  start bookable, like hand-entered ones (VB11). Other packages add columns
+  through `SpreadsheetImport::extend()` (left for WP-14 documents); never
+  copy an importer. Tests: fleet `FleetFileImportTest`, logistics
+  `Imports/OpeningShipmentImportTest`, partners `Workflows/ContactImportTest`.
+• Opening shipments from a file, 2026-12-15 (WP-21, D13): only someone with
+  `create_opening_logistics_shipment` (policy `createOpening`) imports them;
+  only still-running states are accepted (finished or cancelled rows are
+  refused by name), customers are matched by exact name or reference in the
+  company (or shared), an ambiguous name is refused, and a row whose
+  customer reference already exists as that customer's opening shipment is
+  skipped, so a re-upload adds nothing. No charges are created and the
+  history records a system "created" event saying it was opened at cutover.
+  Test: logistics `Imports/OpeningShipmentImportTest`.
 
 • Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
@@ -1738,9 +2072,37 @@ log named):
     used figures, do not turn drafts on automatically, and keep the panel
     notice (`panel.learning-notice`). Test: assistant
     `AnswersWithoutAiTest`.
+  - *Widened 2026-12-15 (production: Deka AI could not give the Payments
+    steps and said a Super Admin had no Payments page; owner: "fix the
+    guide steps and Payments menu issue"):* `ReadArticle` gives the model
+    an article's `htmlContent` as text through `GuidePassages::sections()`,
+    the one reader of guide HTML; do not go back to summary and steps only
+    (76 of 90 articles have no steps). `FindPage::menu()` lists the pages
+    inside each cluster whose own entry is in the person's menu, each
+    passing `shouldRegisterNavigation()` and `canAccess()`; do not list a
+    cluster's pages without its entry, and do not drop those two checks.
+    Tests: assistant `ToolsTest` "reads the whole body of an article ...",
+    "finds a page inside a cluster ...".
+    A step gets a link only when exactly one page fits the name the model
+    gave (`ShowSteps::pageIn()`: a full menu path or its last parts, one
+    URL); never take the first of several, since cluster pages share
+    labels such as "Invoices". Test: "links a step to a page only when
+    exactly one page of the menu fits its path".
   - Role templates get `page_assistant_ask_deka` through
     `RoleTemplateProvisioner::EXTRA_PERMISSIONS`; existing roles get it once,
     on the plugin's first install, never on every sync.
+  - *Widened 2026-12-16 (owner: "top 10 by customer, product or
+    supplier"):* top 10 answers come only from the dashboard tables'
+    `rankedOver()` (sales `TopCustomersTable`, `TopProductsTable`,
+    purchases `TopVendorsWidget`), listed in `Assistant\Support\Rankings`
+    with the screen's own visibility (dashboard page and widget), re-checked
+    in `TopTen::handle()`. Names go to the table block only; the model gets
+    ranks and amounts. Do not let the model pass dates, a query or a
+    column, and do not compute a ranking in Rankings. Tests: assistant
+    `ToolsTest` "shows the top customers to the person and sends the model
+    only ranks and amounts, never a name", sales
+    `SalesDashboardAgreementTest` and purchases
+    `PurchaseDashboardAgreementTest` "ranks the same ...".
   - Tests: assistant `AccessTest`, `AskingTest`, `ToolsTest`.
 
 • Zoho Books sync, 2026-12-07 (plan `docs/planned/04-zoho-books-sync-plan.md`,
@@ -2232,6 +2594,16 @@ log named):
     is alive. Revoke, never delete. Test: security
     `InvitationLifecycleTest` "revokes a deleted company's pending
     invitations".
+  - *Widened 2026-12-14 (U145, U146, owner's phone):* an invitation
+    carries its own language (`user_invitations.language`), chosen by the
+    inviter and checked only through `Security\Support\InvitationLanguage`
+    (supported locales only; else the company's other members' language,
+    else the inviter's). The email is rendered in it (`Mailable::locale()`),
+    the accept link carries `lang` inside the signature, and the new user
+    starts in it. The email's fallback is a short link text, never the
+    signed address as visible text. Do not drop `lang` from the signed
+    parameters: unsigned, anyone could change the sign-up page. Test:
+    security `InvitationLanguageTest`.
   - Test includes: a file directly in `tests/Feature/` reaches helpers with
     `__DIR__.'/../../../support/tests/Helpers/...'`, and each extra directory
     level adds one `../`. A wrong path fatals Pest discovery and breaks **every**
@@ -2458,6 +2830,20 @@ log named):
     an upload to the wrong component, fix that screen; do not widen this.
     Same test file.
 
+• Query-only writes ask the read-only rule, 2026-12-14 (plan 01 CR-10;
+  `docs/change-log.md`): a user action that writes a company's data only
+  by query (`->update()`, `->delete()`, `DB::table()`, `*Quietly`) and has
+  no guarded model save before it in the same transaction calls
+  `Support\Services\CompanyWrites::assertAllowed($companyId)` first.
+  Platform-billing answers it with `assertCompanyMayWrite()`; do not write
+  a second read-only check, and do not make support name platform-billing.
+  `ProductAttribute` asks from its own hooks (it has no company). The
+  inventory and the deliberate exceptions (share-link opens, opt-outs,
+  stop-link revoke, chatter flags, Deka AI) are in plan 01. Tests:
+  platform-billing `SubscriptionReadOnlyEnforcementTest` "refuses a write
+  made only by query ...", "refuses adding or removing a product attribute
+  ...".
+
 • Platform invoices, 2026-11-09 (`docs/completed/saas-administration-billing-audit-plan.md`,
   SAAS-10 handoff):
   - Number them with `DocumentNumberGenerator`, not `SequenceService`.
@@ -2658,6 +3044,20 @@ log named):
     one tenant's history to all. Access: page permission, or Company Admin
     who is a member of the current company.
   - Tests: security `Authorization/ActivityLogTest.php`.
+  - *Widened 2026-12-14 (owner: "translate the impersonation labels"):*
+    support sign-in rows (`security.impersonation_*`) show a label and only
+    how the session ended. Never show the reason the administrator typed:
+    a Company Admin of that company reads this log, and the reason is
+    DEKA's note. Test: "names a support sign-in in words and never shows
+    the reason the administrator typed".
+  - *Widened 2026-12-14 (owner: "add the support admin name"):* rows
+    written during a support sign-in carry `chatter_messages.acting_user_id`,
+    set only by `Message`'s creating hook through the resolver Security
+    registers (`TenantImpersonation::state()`); never fillable, never from a
+    request. The log shows the employee and the DEKA administrator. Do not
+    make chatter name Security's service. Test: security
+    `TenantImpersonationTest` "puts the support administrator on activity
+    rows ...", `ActivityLogTest` "names the DEKA administrator ...".
 
 • Overview "All" tab board, 2026-11-13 (mockup approved by the user):
   - All = `OverviewBoard` + `OverviewModuleCards`, two components. Do not
@@ -3489,6 +3889,12 @@ log named):
   rows (`SalesByProduct::suggestedForecasts()`); the dialog starts at the
   saved figure, else the suggestion. `saveForecast()` re-reads the product
   through its company scope. Test: sales `SalesByProductTest`.
+  *Widened 2026-12-15 (user: "turned on once for all products so all can
+  be projected"):* "Forecast all products" (`forecastAllProducts()`)
+  saves the suggestion for every product sold in the last three full months,
+  through `saveForecast()`, and never overwrites a figure already saved for
+  that month. No per-company switch: a switch would only copy the Suggested
+  column. Test: "forecasts every recently sold product at once ...".
 • Reconciliation balance check, 2026-11-25 (plan #9 R-4, hotfix v1.17.2):
   statement balance is the latest statement's `balance_end_real` (import:
   typed closing balance, else the balance column on the statement's last

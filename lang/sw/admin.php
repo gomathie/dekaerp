@@ -26,6 +26,8 @@ return [
         'barcode'       => 'Msimbo pau',
     ],
 
+    'navigation-not-in-plan' => 'Haiko kwenye mpango',
+
     'navigation-sections' => [
         'contacts-crm'    => 'Wahusika na CRM',
         'sales-purchases' => 'Mauzo na ununuzi',

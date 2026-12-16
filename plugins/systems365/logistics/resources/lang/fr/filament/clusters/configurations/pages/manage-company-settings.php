@@ -94,7 +94,17 @@ return [
         'description'           => 'Ce que fait l’expédition avec un véhicule immobilisé, et le temps de travail auquel les indicateurs de flotte sont comparés.',
         'off-road-check'        => 'Véhicule immobilisé',
         'off-road-check-help'   => 'Un avertissement laisse partir le trajet ; un refus le bloque jusqu’à la remise en service du véhicule.',
+        'document-check'        => 'Documents de véhicule ou de chauffeur expirés',
+        'document-check-help'   => 'Un avertissement laisse partir le voyage ; un refus le bloque jusqu’au renouvellement du document. Les documents qui expirent bientôt avertissent toujours.',
         'working-days-per-week' => 'Jours travaillés par semaine',
         'working-hours-per-day' => 'Heures travaillées par jour',
+    ],
+
+    'notifications-section' => [
+        'section'     => 'Notifications aux clients',
+        'description' => 'Prévenir les clients par e-mail ou SMS lorsqu’une expédition est en route, en cours de livraison, livrée ou n’a pas pu être livrée. Chaque message contient un lien de suivi.',
+        'email'       => 'Envoyer un e-mail aux clients',
+        'sms'         => 'Envoyer un SMS aux clients',
+        'sms-help'    => 'Envoyé uniquement par le fournisseur SMS propre à cette société, configuré par le support DEKA sous E-mail et SMS sur la société. Sans fournisseur, aucun SMS n’est envoyé.',
     ],
 ];

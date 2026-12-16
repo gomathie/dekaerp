@@ -22,7 +22,9 @@ use Systems365\Support\Filament\DashboardCurrency;
  * (Invoices::canAccess(): the module, the page permission and the money
  * switch), and counted by the dashboard's own rule (InvoiceAttention::open()).
  * The company scope applies through the model, as the signed-in user. Only
- * figures leave DEKA, never a customer's name or a note.
+ * figures leave DEKA, never a customer's name or a note: the table of the
+ * oldest overdue invoices (with names) goes to the panel only, through
+ * ToolContext::addTable(), never into the text returned to the model.
  */
 class OverdueInvoices implements Tool
 {
@@ -57,6 +59,32 @@ class OverdueInvoices implements Tool
         $drafts = Invoice::query()->where('move_type', MoveType::OUT_INVOICE)->where('state', MoveState::DRAFT)->count();
 
         $this->context->addResourceSource(__('assistant::assistant.sources.invoices'), InvoiceResource::class);
+        $this->context->addFigure(__('assistant::assistant.figures.overdue'), (string) $count, InvoiceResource::class);
+        $this->context->addFigure(__('assistant::assistant.figures.owed'), money($owed, current_company()?->currency?->name));
+        $this->context->addFigure(__('assistant::assistant.figures.drafts'), (string) $drafts, InvoiceResource::class);
+
+        if ($count > 0) {
+            $this->context->addTable(
+                __('assistant::assistant.tables.overdue'),
+                [__('assistant::assistant.tables.number'), __('assistant::assistant.tables.customer'), __('assistant::assistant.tables.due'), __('assistant::assistant.tables.days-late'), __('assistant::assistant.tables.owed')],
+                (clone $overdue)
+                    ->with(['partner:id,name', 'currency:id,name'])
+                    ->orderBy('invoice_date_due')
+                    ->orderBy('id')
+                    ->limit(ToolContext::MAX_TABLE_ROWS)
+                    ->get()
+                    ->map(fn (Invoice $invoice): array => [
+                        (string) $invoice->name,
+                        (string) ($invoice->partner?->name ?? ''),
+                        (string) $invoice->invoice_date_due?->translatedFormat('j M Y'),
+                        (string) (int) $invoice->invoice_date_due?->startOfDay()->diffInDays(today()),
+                        money(abs((float) $invoice->amount_residual), $invoice->currency?->name),
+                    ])
+                    ->all(),
+                $count,
+                InvoiceResource::class,
+            );
+        }
 
         return implode("\n", [
             'Overdue customer invoices: '.$count,

@@ -20,7 +20,6 @@ use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\SubscriptionR
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\SubscriptionResource\Pages\ViewSubscription;
 use Systems365\PlatformBilling\Models\Plan;
 use Systems365\PlatformBilling\Models\Subscription;
-use Systems365\PlatformBilling\Services\CompanyAccountType;
 use Systems365\PlatformBilling\Services\PlanCatalog;
 use Systems365\PlatformBilling\Services\SubscriptionDrafts;
 use Systems365\PluginManager\CompanyContributions;
@@ -453,13 +452,14 @@ it('adds trial days, switches an assigned company, and refuses the other company
     billingAct($admin);
     billingSession($commercial);
 
+    // U140 (owner, 2026-12-14): add trial days and the switch are hidden on a
+    // commercial company. The service's own ONLY_TEST and ONLY_TEST_SWITCH
+    // refusals are pinned in AccountTypeTest. With both hidden, Filament also
+    // drops their Actions container, so assertActionHidden() cannot resolve
+    // them at all; the page must simply not offer either button.
     Livewire::test(EditCompany::class, ['record' => $commercial->getRouteKey()])
-        ->callAction(billingCompanyAction('addTrialDays'), data: ['test_days' => 5])
-        ->assertNotified(CompanyAccountType::ONLY_TEST);
-
-    Livewire::test(EditCompany::class, ['record' => $commercial->getRouteKey()])
-        ->callAction(billingCompanyAction('switchToCommercial'), data: ['price_id' => $priceId])
-        ->assertNotified(CompanyAccountType::ONLY_TEST_SWITCH);
+        ->assertDontSee(__('platform-billing::filament/billing.company.add-days'))
+        ->assertDontSee(__('platform-billing::filament/billing.company.switch'));
 
     expect($commercial->fresh()->account_type)->toBe('commercial')
         ->and(Subscription::withoutGlobalScopes()->where('company_id', $commercial->getKey())->exists())->toBeFalse();

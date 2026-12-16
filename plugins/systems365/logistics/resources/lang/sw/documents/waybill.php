@@ -13,6 +13,8 @@ return [
         'waybill-number'       => 'Namba ya hati ya usafirishaji',
         'shipment-number'      => 'Namba ya usafirishaji',
         'customer-reference'   => 'Marejeleo ya mteja',
+        'incoterm'             => 'Incoterm',
+        'return-of'            => 'Urejeshaji wa',
         'customer'             => 'Mteja',
         'sender'               => 'Mtumaji',
         'recipient'            => 'Mpokeaji',

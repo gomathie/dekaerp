@@ -16,6 +16,11 @@ return [
         'body'  => 'Ripoti hii ina safu :count na PDF moja inabeba hadi :max. Punguza vichujio, au tumia Hamisha kwenda Excel, ambayo haina kikomo.',
     ],
 
+    'period' => [
+        'label'     => 'Kipindi',
+        'indicator' => 'Kipindi: :from hadi :until',
+    ],
+
     'on-demand' => [
         'show'             => 'Tengeneza ripoti',
         'heading'          => 'Chagua vichujio, kisha tengeneza ripoti',

@@ -72,6 +72,12 @@ return [
             'saved'      => 'Forecast saved',
             'invalid'    => 'Choose this month or one of the next six, and a quantity of zero or more.',
             'suggestion' => 'Suggested: :quantity (average of the last three full months, rounded up). Keep it or type your own.',
+            'all'        => [
+                'action'      => 'Forecast all products',
+                'description' => 'Every product sold in the last three full months gets its suggested forecast for the month you choose. Forecasts already set for that month are kept.',
+                'done'        => 'Forecast set for :count products',
+                'kept'        => 'Kept :count forecasts already set for that month.',
+            ],
         ],
         'filters' => [
             'from'  => 'From',

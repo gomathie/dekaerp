@@ -61,6 +61,37 @@ class PluginEntitlement
     }
 
     /**
+     * Whether to tag a menu module "not in plan" for the viewer (U126, owner
+     * 2026-12-14). Staff keep the full menu, because a Super Admin skips the
+     * Sales and Purchases module checks, but they must see what the client
+     * does not have. A label only: it grants and refuses nothing. Asked only
+     * for installation staff working in exactly one company; in "All
+     * companies" mode there is no single client to compare with.
+     */
+    public static function missingForStaff(?string $plugin): bool
+    {
+        if ($plugin === null || static::isExempt($plugin)) {
+            return false;
+        }
+
+        $context = app(CompanyContext::class);
+
+        if (! $context->canSwitchCompanies()) {
+            return false;
+        }
+
+        $ids = $context->activeIds();
+
+        if (count($ids) > 1) {
+            return false;
+        }
+
+        $companyId = $ids === [] ? $context->currentId() : (int) reset($ids);
+
+        return $companyId !== null && ! static::enabledForCompany($plugin, $companyId);
+    }
+
+    /**
      * @throws PluginNotEntitledException
      */
     public static function assertForCompany(string $plugin, ?int $companyId): void

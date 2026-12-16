@@ -28,6 +28,7 @@ use Systems365\PlatformBilling\Services\CompanyReadOnlyWriteGuard;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Security\Events\CompanyOnboarded;
+use Systems365\Support\Services\CompanyWrites;
 use Systems365\Support\Settings\CompanyAwareSettingsRepository;
 
 /**
@@ -188,6 +189,11 @@ class PlatformBillingServiceProvider extends PackageServiceProvider
         Event::listen(CompanyOnboarded::class, StartPlanAtOnboarding::class);
         // Company settings are rows written by query, not company models.
         Event::listen(CompanyAwareSettingsRepository::COMPANY_SETTINGS_WRITING, function (int $companyId): void {
+            app(CompanyReadOnlyWriteGuard::class)->assertCompanyMayWrite($companyId);
+        });
+        // Query-only user actions (CR-10 write-path inventory, 2026-12-14):
+        // no model event reaches the guard, so they ask through support.
+        Event::listen(CompanyWrites::WRITING, function (int $companyId): void {
             app(CompanyReadOnlyWriteGuard::class)->assertCompanyMayWrite($companyId);
         });
         Event::listen('eloquent.deleting: *', function (string $event, array $payload): void {

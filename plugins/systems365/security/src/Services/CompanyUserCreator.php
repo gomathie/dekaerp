@@ -10,6 +10,7 @@ use Systems365\Security\Filament\Resources\UserResource;
 use Systems365\Security\Models\Invitation;
 use Systems365\Security\Models\User;
 use Systems365\Security\Settings\UserSettings;
+use Systems365\Security\Support\InvitationLanguage;
 use Systems365\Support\Services\CompanyContext;
 
 class CompanyUserCreator
@@ -51,6 +52,8 @@ class CompanyUserCreator
             'roles'    => ['required', 'integer', Rule::in(array_keys(static::roleOptions()))],
             'name'     => ['required_if:mode,password', 'nullable', 'string', 'max:255'],
             'password' => ['required_if:mode,password', 'nullable', 'string', 'min:8', 'max:255', 'confirmed'],
+            // U145: only a supported language reaches the invitation.
+            'language' => ['nullable', 'string', Rule::in(array_keys(InvitationLanguage::options()))],
         ])->validate();
         $roleIds = [(int) $data['roles']];
         UserResource::ensureAdminRoleConstraints(null, $roleIds);
@@ -61,7 +64,7 @@ class CompanyUserCreator
             if (! settings(UserSettings::class)->enable_user_invitation) {
                 throw ValidationException::withMessages(['mode' => __(self::LANG.'.invitations-disabled')]);
             }
-            $invitation = app(UserInvitationService::class)->create($actor, $data['email'], $companyId, $roleIds);
+            $invitation = app(UserInvitationService::class)->create($actor, $data['email'], $companyId, $roleIds, $data['language'] ?? null);
             app(CompanyAdministratorInviter::class)->sendAfterCommit($invitation, $actor);
 
             return $invitation;

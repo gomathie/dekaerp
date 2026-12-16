@@ -52,6 +52,56 @@ return [
         'to-receive'      => 'Pedidos de compra a receber',
     ],
 
+    'tables' => [
+        'overdue'   => 'Faturas vencidas mais antigas',
+        'number'    => 'Número',
+        'customer'  => 'Cliente',
+        'due'       => 'Vencimento',
+        'days-late' => 'Dias de atraso',
+        'owed'      => 'Em aberto',
+        'reference' => 'Referência',
+        'contact'   => 'Contato',
+        'scheduled' => 'Agendado',
+        'supplier'  => 'Fornecedor',
+        'ordered'   => 'Pedido em',
+    ],
+
+    'charts' => [
+        'sales'           => 'Vendas',
+        'purchases'       => 'Compras',
+        'money-in'        => 'Entradas',
+        'money-out'       => 'Saídas',
+        'deliveries-done' => 'Entregas concluídas',
+        'receipts-done'   => 'Recebimentos concluídos',
+        'total'           => 'Total: :amount',
+    ],
+
+    'rankings' => [
+        'customers'   => 'Melhores clientes',
+        'products'    => 'Produtos mais vendidos',
+        'suppliers'   => 'Principais fornecedores',
+        'product'     => 'Produto',
+        'sales'       => 'Vendas',
+        'quantity'    => 'Quantidade',
+        'orders'      => 'Pedidos',
+        'sales-value' => 'Valor de vendas',
+        'spent'       => 'Gasto',
+        'no-name'     => 'Sem nome',
+    ],
+
+    'blocks' => [
+        'open'      => 'Abrir',
+        'open-list' => 'Abrir a lista',
+        'more'      => '{1} mais :count não exibido|[2,*] mais :count não exibidos',
+    ],
+
+    'figures' => [
+        'overdue' => 'Faturas vencidas',
+        'owed'    => 'Ainda a receber',
+        'drafts'  => 'Faturas em rascunho',
+        'open'    => 'Abrir',
+    ],
+
     'refusals' => [
         'not-allowed'  => 'O Deka AI não está disponível para você nesta empresa.',
         'paused'       => 'O Deka AI está pausado no momento. A Ajuda continua funcionando.',

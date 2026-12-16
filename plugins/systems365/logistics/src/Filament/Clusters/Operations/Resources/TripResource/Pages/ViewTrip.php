@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Systems365\Chatter\Filament\Actions\ChatterAction;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource;
+use Systems365\Logistics\Filament\Clusters\Operations\Resources\TripResource\Actions\PrintManifestAction;
 use Systems365\Logistics\Models\Trip;
 use Systems365\Logistics\Services\DispatchService;
 use Systems365\Support\Traits\HasRecordNavigationTabs;
@@ -29,6 +30,8 @@ class ViewTrip extends ViewRecord
             static::stateAction('dispatchTrip', TripState::ASSIGNED, 'dispatch', 'heroicon-o-paper-airplane'),
             static::stateAction('startTrip', TripState::DISPATCHED, 'dispatch', 'heroicon-o-play'),
             static::stateAction('completeTrip', TripState::IN_PROGRESS, 'complete', 'heroicon-o-check-circle'),
+            // WP-22: what is on the lorry, in loading and route order.
+            PrintManifestAction::make(),
             ChatterAction::make()
                 ->resource(static::$resource)
                 ->activityPlans($this->getRecord()->activityPlans()),
@@ -64,7 +67,8 @@ class ViewTrip extends ViewRecord
                 };
 
                 // Capacity is advisory (D5), and so is a vehicle off the road
-                // unless the company blocks it (K3): the trip has already
+                // unless the company blocks it (K3), and so are expiring or
+                // expired vehicle and driver papers (WP-14, D17): the trip has already
                 // moved, and the warning is shown afterwards.
                 $warnings = $service->warnings($record->refresh());
 

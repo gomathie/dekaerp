@@ -1,6 +1,6 @@
 # Deliverable 1: Executive audit report
 
-DEKA ERP, 14 December 2026. Production version: v1.21.12.
+DEKA ERP, 14 December 2026. Production version: v1.22.0 (released 2026-12-15; audited on v1.21.12).
 Brief: `docs/completed/comprehensive-review-brief.md`, Deliverable 1.
 Plan: `docs/planned/01-comprehensive-review-plan.md` (CR-1 to CR-11).
 
@@ -47,9 +47,9 @@ in section 9.
 | Company creation | In production | One form, plan chosen on it, plan modules ticked (CR-4; v1.18.44, 2026-12-05) |
 | First Company Admin | In production | Created with the company, by invitation or password (`CompanyAdministratorInviter`) |
 | Seats (user limits) | In production | One rule, `SeatCapacityService`, on every path that adds a member (checked 2026-11-13) |
-| Plans, subscriptions, platform invoices, payments | In production | SAAS-08 to SAAS-11; four plans created 2026-12-03 (USD 12 to 129 per month). Tested: PlatformBillingFeature, 126 tests, 656 assertions (2026-11-30) |
-| Read-only when a company does not pay | In production, with a known gap | `CompanyReadOnlyWriteGuard`; see section 6 |
-| Support access (impersonation) | In production | Password, reason, 60-minute limit, banner, audit (SAAS-15; tested: `TenantImpersonationTest`) |
+| Plans, subscriptions, platform invoices, payments | In production | SAAS-08 to SAAS-11; four plans created 2026-12-03 (Starter, Growth, Business, Enterprise; USD 12 to 129 per month; USD only by owner's choice, 2026-12-14). Tested: PlatformBillingFeature, 126 tests, 656 assertions (2026-11-30) |
+| Read-only when a company does not pay | In production | `CompanyReadOnlyWriteGuard` for model writes; query-only writes check the same rule since v1.21.15 (CR-10); see section 6 |
+| Support access (impersonation) | In production | Password, reason, 60-minute limit, banner, audit on the company's Activity log with the support person named (SAAS-15; v1.22.0; tested: `TenantImpersonationTest`) |
 | Company currencies | In production | Base currency plus a permitted list (CR-6, 2026-11-13/14); rates kept to 12 decimals (v1.18.38) |
 | Activity log per company | In production | Who created, changed or deleted what (CR-11; tested: `ActivityLogTest`) |
 | Partners / resellers | Planned | CR-8, after the demo (decision D-CR-5) |
@@ -108,11 +108,10 @@ Sentry (error monitoring).
 
 - First sign-in lands on the Profile page; the presenter must press
   "Update Password" (explained by a banner since 2026-11-14).
-- "Add user" starts on the role "Standard Employee"; easy to leave
-  unchanged (U137).
-- Granting Logistics does not switch it on; the administrator must also
-  press "Enable Logistics", and nothing says so (U141).
-- Additional currencies are searched by name only, not "USD" (U142).
+- Fixed in v1.22.0 (2026-12-14): "Add user" no longer preselects a role
+  (U137); granting a module with its own switch, such as Logistics, now
+  says it must still be enabled in its Settings (U141); additional
+  currencies are found by their code, "USD" (U142).
 - Not built: language and time zone from the country (no such column
   exists yet; CR-4 note).
 
@@ -126,7 +125,7 @@ Sentry (error monitoring).
 | No alert if the invoice run stops | Daily health check, Sentry cron monitor on the invoice run | In production (2026-11-14). The health-check monitor itself is switched off: no free monitor seat on the Sentry plan |
 | Company page crowded | Companies list with Account, Plan, Users and Modules columns; company page on tabs | In production (2026-12-10/11); tested: `CompaniesListTest` |
 | Billing lists look empty to a Super Admin | Lists follow the company switcher; staff must pick "All companies" | Open (U139). Owner's decision: keep the switcher rule |
-| "Switch to commercial" offered on a commercial company | None yet | Open (U140) |
+| "Switch to commercial" offered on a commercial company | Shown only on a test company | Fixed v1.22.0 (U140); tested: `AdministrationScreensTest` |
 | No partner / reseller layer | Interim: a Multi-Company Admin manages an assigned set of companies | Planned (CR-8) |
 | Billing lifecycle never run end to end in a browser (renew, upgrade, downgrade, credit, overdue, reactivate, cancel) | Covered by automated tests only | Open (CR-3 second script). Posted invoices are immutable, so this runs locally, not in production |
 
@@ -138,11 +137,13 @@ Sentry (error monitoring).
 |---|---|---|
 | A user could create a record inside another client's company by sending its id | Refused unless the user is a member | v1.11.3, 2026-11-16; tested: `CrossCompanyWriteTest` |
 | A module switched off for a company was still reachable by direct link or API | Enforced on pages, policies, API and services | SAAS-05, 2026-11-05/06 |
-| Customer portal stayed open after the company lost the Website module | Check registered on every portal request | CR-10, 2026-11-30; tested: `PanelMiddlewareTest`, `PluginEntitlementGuardTest`. In the shipped code; the release that carried it is not recorded |
+| Customer portal stayed open after the company lost the Website module | Check registered on every portal request | Hotfix v1.18.5, 2026-11-30 (CR-10; production commit `e6a23aba4`); tested: `PanelMiddlewareTest`, `PluginEntitlementGuardTest` |
+| A read-only company (trial ended, or overdue past grace) could still change data through writes made only by query | Every such user action asks the read-only rule first (`CompanyWrites::assertAllowed()`); about 230 write sites inventoried | Hotfix v1.21.15, 2026-12-14 (CR-10); tested: `SubscriptionReadOnlyEnforcementTest` |
 | A deleted company's invitation link still created an account | Invitations revoked on delete | v1.21.5, 2026-12-11; tested: `InvitationLifecycleTest` |
 | Module set-up screens visible to companies without the module | Grant checked | v1.21.0, 2026-12-10 (found in the dry run, U136) |
 | Session fixation after accepting an invitation | New session id on sign-in | v1.18.0; tested: `CompanyAdministratorInvitationTest` |
 | Support access without control | Own password, reason, 60 min, grant per staff member, audit | SAAS-15; tested: `TenantImpersonationTest` |
+| The company's Activity log credited its own employee with changes support made while signed in as them | Each such row also names the DEKA support person; start and end read "Support sign-in started / ended" | v1.22.0, 2026-12-14; tested: `TenantImpersonationTest`, `ActivityLogTest` |
 | API reference open to anyone | Sign-in only | v1.17.5 |
 | Test runs sending errors to production monitoring | Test runs never report to Sentry | 2026-11-04; tested: `SentryTestEnvironmentTest` |
 
@@ -150,11 +151,11 @@ Sentry (error monitoring).
 
 | Risk | Severity | What it means | What limits it |
 |---|---|---|---|
-| Read-only enforcement does not cover every write path (CR-10) | CRITICAL (as recorded in the plan) | A company that stopped paying, or whose trial ended, may still change some data through bulk or queued writes that skip model events. One known case: an inventory API update that only removes stock moves. It is a **revenue control** gap, not a data-isolation gap: no company can see another's data through it | 43 bulk writes inventoried 2026-11-10; most run inside a parent save the guard already refuses. No client is on a platform subscription yet, so exposure today is low |
+| A future query-only write that forgets the read-only check | Low | Closed for every write found (v1.21.15), but nothing enforces the rule automatically for new code. A database-level hook was considered and not built | Project rule and a pinned test; reviewed on every change. A locked company may still manage its own users (owner decision, 2026-12-14) |
 | Last-seat race not tested | Medium | Two invitations sent at the same moment for the last seat could both succeed if the lock failed | `SeatCapacityService` locks the company row; the database refuses duplicate memberships. The lock is not proven by a two-connection test |
-| Full suites not rerun after the CR-10 fix | Medium | SecurityFeature, SupportFeature and PluginManagerFeature reruns were pending on 2026-11-30 | Targeted tests passed; later releases ran their own affected tests |
+| Full suites not rerun after the CR-10 fixes | Medium | SecurityFeature, SupportFeature and PluginManagerFeature full reruns are still pending | Targeted tests passed for each release (v1.18.5, v1.21.15, v1.22.0) |
 | Company Admin passwords kept encrypted for Super Admin recovery | Accepted by the owner | Anyone holding both the app key and the database could read them | Super Admin only, own password re-entered, each read audited; owner decision 2026-11-10 |
-| Impersonation blocks nothing extra | Accepted by the owner | Support staff can do anything the impersonated user can | Every action logged with the real staff id (decision D-CR-3) |
+| Impersonation blocks nothing extra | Accepted by the owner | Support staff can do anything the impersonated user can | Every action is on the company's Activity log with the support person's name (v1.22.0), and in the application log (decision D-CR-3) |
 | Public repository | Ongoing | Attackers can read the code | Project rule: every change reviewed for missing company or permission checks; no secrets in the repository |
 
 ## 7. Business impact
@@ -181,17 +182,18 @@ In order. Details, effort and acceptance criteria are in Deliverable 7.
 
 1. Before the demo: send one real invitation and confirm it arrives within
    a minute (the dry run set passwords, so email was not checked).
-2. Before the demo: check where impersonation is logged. The 2026-11-14 run
-   saw it on the company Activity log; the 2026-12-10 dry run notes say it
-   is only in the security log. Show the screen that is true.
-3. Close the read-only write-path gap (CR-10) before the first paying
-   client is put on a subscription.
+2. Done 2026-12-14: impersonation is on the company Activity log. A
+   production query found the start and end rows for demo company #10;
+   the 2026-12-10 note missed them because they were labelled with the raw
+   event name. Since v1.22.0 they read "Support sign-in started / ended",
+   and every change made meanwhile names the support person.
+3. Done: the read-only write-path gap (CR-10) closed in v1.21.15.
 4. Add the two-connection last-seat test.
 5. Run the 17-step billing lifecycle locally (CR-3 second script) and the
    local browser check; then mark the SAAS packages "done".
 6. Finish the currency acceptance (re-post the DRC test invoice after the
    rate fix; exercise a base-currency change after posting in a browser).
-7. Fix the small demo findings U137, U140, U141, U142.
+7. Done in v1.22.0: the small demo findings U137, U138, U140, U141, U142.
 8. After the demo: design partners / resellers (CR-8).
 
 ## 9. Investor-readiness assessment
@@ -201,13 +203,13 @@ In order. Details, effort and acceptance criteria are in Deliverable 7.
 | Does the product do what the demo claims? | Yes. All ten steps passed on production, 2026-12-10, using released features only |
 | Is client data separated? | Yes, at the application layer, with tests on every known path. No cross-company read gap is open |
 | Can DEKA bill clients? | Built and tested; not yet used for a real client |
-| Is it safe to scale to many paying clients now? | Not yet: the read-only gap and the untested seat race should close first |
+| Is it safe to scale to many paying clients now? | Close to it: the read-only gap is closed (v1.21.15); the seat race still needs its two-connection test |
 | Can partners resell it? | Not yet (planned) |
 
 **Verdict: investor-ready for the demo, with conditions.**
 
 1. The invitation email is checked before 17 December.
-2. The read-only gap (CR-10) is closed before the first paid subscription.
+2. Met: the read-only gap (CR-10) closed in v1.21.15, before any paid subscription.
 3. The billing lifecycle script and the browser check are run and recorded
    within two weeks of the demo.
 4. The first paying client goes through platform billing, so the billing

@@ -2,18 +2,28 @@
 
 namespace Systems365\Logistics;
 
+use Carbon\CarbonInterface;
 use Filament\Panel;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Systems365\Chatter\Services\ChatterCleanupService;
+use Systems365\Fleet\Events\VehicleCostRecorded;
 use Systems365\Fleet\Models\Driver;
 use Systems365\Fleet\Models\Vehicle;
+use Systems365\Fleet\Services\OdometerHistory;
+use Systems365\Fleet\Services\VehicleAvailability;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
+use Systems365\Logistics\Console\Commands\PostDueContracts;
+use Systems365\Logistics\Enums\TripState;
+use Systems365\Logistics\Events\ShipmentDelivered;
 use Systems365\Logistics\Filament\Pages\Dashboard as LogisticsDashboard;
 use Systems365\Logistics\Filament\PartnerContributions;
+use Systems365\Logistics\Listeners\BookVehicleCostAsExpense;
 use Systems365\Logistics\Listeners\CreateShipmentFromOrder;
+use Systems365\Logistics\Listeners\RecordDeliveryOnOperation;
 use Systems365\Logistics\Models\Expense;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Trip;
@@ -68,10 +78,35 @@ class LogisticsServiceProvider extends PackageServiceProvider
                 '2026_12_10_000002_hand_vehicles_to_fleet',
                 // Working hours and the off-the-road dispatch check (WP-25).
                 '2026_12_11_000001_add_fleet_kpi_settings_to_logistics_company_settings_table',
+                // Return shipments and incoterms (WP-24).
+                '2026_12_15_000001_add_return_and_incoterm_to_logistics_shipments_table',
+                // Customer notifications and the tracking page (WP-16).
+                '2026_12_15_000002_create_logistics_tracking_links_table',
+                '2026_12_15_000003_add_customer_notifications_to_logistics_company_settings_table',
+                // Actual km from the GPS platform (Fleet plan T6, D18).
+                '2026_12_15_000010_add_actual_distance_km_to_logistics_trips_table',
+                // WP-14 (D17) and §6b O1: the expired-document dispatch check,
+                // and fleet contract periods posted as expenses. The second
+                // needs Fleet's logistics_documents table (Fleet migrates first:
+                // it is a dependency).
+                '2026_12_15_000201_add_document_check_to_logistics_company_settings_table',
+                '2026_12_15_000202_add_contract_period_to_logistics_expenses_table',
+                // Shipments and trips from Inventory deliveries (WP-17).
+                '2026_12_15_000201_add_inventory_link_to_logistics_tables',
+                // Stop order, planned distance and the routing provider (WP-18).
+                '2026_12_15_000202_add_routing_to_logistics_tables',
+                // Trailers on trips (WP-22).
+                '2026_12_15_000203_add_trailer_to_logistics_trips_table',
+                // Parcel templates (WP-20) and rate cards (WP-19).
+                '2026_12_15_000301_add_parcel_defaults_to_logistics_package_types_table',
+                '2026_12_15_000302_create_logistics_rate_zones_table',
+                '2026_12_15_000303_create_logistics_rate_cards_table',
+                '2026_12_15_000304_create_logistics_rate_lines_table',
                 // Stop lines, van stock and offline capture (plan 13 WF-7/9/12).
                 '2026_12_14_000001_create_logistics_loading_tables',
             ])
             ->runsMigrations()
+            ->hasCommand(PostDueContracts::class)
             ->hasRoutes(['web'])
             // Fleet holds the vehicles and drivers trips use (F0; user
             // 2026-12-10: every plan with Logistics includes Fleet).
@@ -109,6 +144,57 @@ class LogisticsServiceProvider extends PackageServiceProvider
         // relation, used by the dispatch board and the fleet widget.
         Vehicle::resolveRelationUsing('trips', fn (Vehicle $vehicle) => $vehicle->hasMany(Trip::class));
         Driver::resolveRelationUsing('trips', fn (Driver $driver) => $driver->hasMany(Trip::class));
+        // The vehicle cost report (O5) reads a vehicle's expenses the same way.
+        Vehicle::resolveRelationUsing('expenses', fn (Vehicle $vehicle) => $vehicle->hasMany(Expense::class));
+
+        // O3: trip start and end readings join Fleet's odometer timeline.
+        // Keyed: re-booting replaces it. Asked per vehicle, like the busy
+        // check below, because a Fleet-only company has no trips table.
+        OdometerHistory::addSource('trip', fn (Vehicle $vehicle, ?CarbonInterface $until, int $limit): array => ! LogisticsAccess::enabledFor((int) $vehicle->company_id) ? [] : Trip::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('company_id', $vehicle->company_id)
+            ->whereNotNull('actual_start_at')
+            ->when($until, fn ($query) => $query->where('actual_start_at', '<=', $until))
+            ->latest('actual_start_at')
+            ->limit($limit)
+            ->get(['actual_start_at', 'odometer_start', 'actual_end_at', 'odometer_end'])
+            ->flatMap(fn (Trip $trip): array => array_values(array_filter([
+                $trip->odometer_start !== null ? ['at' => $trip->actual_start_at, 'km' => (float) $trip->odometer_start, 'source' => 'trip'] : null,
+                $trip->odometer_end !== null && $trip->actual_end_at && (! $until || $trip->actual_end_at->lte($until))
+                    ? ['at' => $trip->actual_end_at, 'km' => (float) $trip->odometer_end, 'source' => 'trip'] : null,
+            ])))
+            ->all());
+
+        // Fleet plan B2: a vehicle on a planned or running trip is not free
+        // to book. Fleet asks through its availability rule and cannot read
+        // trips itself. A trip with no start date is not on any calendar yet;
+        // one with no end is busy until it ends. Keyed: re-booting replaces it.
+        // This provider boots even where Logistics is not installed, so the
+        // check first asks whether the vehicle's company uses Logistics: a
+        // Fleet-only company (an NGO) has no trips table, and the query
+        // stopped every booking there (B2 tests, 2026-12-14).
+        VehicleAvailability::busyWhen('trip', fn (Vehicle $vehicle, CarbonInterface $from, CarbonInterface $until): bool => LogisticsAccess::enabledFor((int) $vehicle->company_id) && Trip::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('company_id', $vehicle->company_id)
+            ->whereIn('state', [TripState::PLANNED, TripState::ASSIGNED, TripState::DISPATCHED, TripState::IN_PROGRESS])
+            ->whereRaw('COALESCE(actual_start_at, planned_start_at) < ?', [$until])
+            ->whereRaw('(COALESCE(actual_end_at, planned_end_at) IS NULL OR COALESCE(actual_end_at, planned_end_at) > ?)', [$from])
+            ->exists());
+
+        // Fleet plan VB12: GPS movement covered by a trip is not a warning,
+        // finished trips included (the busy check above leaves those out,
+        // since they no longer stop a booking). Same company and Logistics
+        // checks, for the same reasons.
+        VehicleAvailability::usedWhen('trip', fn (Vehicle $vehicle, CarbonInterface $from, CarbonInterface $until): bool => LogisticsAccess::enabledFor((int) $vehicle->company_id) && Trip::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('company_id', $vehicle->company_id)
+            ->where('state', '!=', TripState::CANCELLED)
+            ->whereRaw('COALESCE(actual_start_at, planned_start_at) < ?', [$until])
+            ->whereRaw('(COALESCE(actual_end_at, planned_end_at) IS NULL OR COALESCE(actual_end_at, planned_end_at) > ?)', [$from])
+            ->exists());
 
         // The Logistics card on the Overview (2026-11-13). Keyed: re-booting replaces it.
         DashboardCardRegistry::card(
@@ -132,7 +218,28 @@ class LogisticsServiceProvider extends PackageServiceProvider
         }
 
         $this->registerStopLinkRateLimiter();
+        $this->registerTrackingRateLimiter();
         PartnerContributions::register();
+    }
+
+    /**
+     * Throttle for the public tracking page (WP-16). Anyone can call it, so
+     * both limits apply: per token (hashed into the key, never the plaintext
+     * credential in the cache store) and per IP, against walking the token
+     * space from one address.
+     */
+    protected function registerTrackingRateLimiter(): void
+    {
+        RateLimiter::for('logistics-tracking', function (Request $request): array {
+            $token = (string) $request->input('token');
+
+            return [
+                Limit::perMinute((int) config('logistics.tracking.per_token_per_minute', 30))
+                    ->by('logistics-tracking:token:'.hash('sha256', $token)),
+                Limit::perMinute((int) config('logistics.tracking.per_ip_per_minute', 60))
+                    ->by('logistics-tracking:ip:'.$request->ip()),
+            ];
+        });
     }
 
     /**
@@ -180,6 +287,14 @@ class LogisticsServiceProvider extends PackageServiceProvider
         });
 
         $this->registerSalesIntegration();
+
+        // O1: fleet contract periods become draft expenses once a day.
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('logistics:post-due-contracts')
+                ->dailyAt('02:30')
+                ->withoutOverlapping()
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+        });
     }
 
     /**
@@ -207,5 +322,14 @@ class LogisticsServiceProvider extends PackageServiceProvider
     protected function registerSalesIntegration(): void
     {
         Event::listen(OrderConfirmed::class, CreateShipmentFromOrder::class);
+
+        // WP-15 (O2): Fleet announces a fuel or service cost; Logistics books
+        // it as a draft expense. Fleet must not name Logistics (F0), so the
+        // bridge is here. The listener asks the company's switch itself.
+        Event::listen(VehicleCostRecorded::class, BookVehicleCostAsExpense::class);
+        // WP-17: a delivered shipment notes it on its Inventory delivery.
+        // Registered unconditionally for the same reasons; the listener asks
+        // InventoryLink whether that company has Inventory before reading.
+        Event::listen(ShipmentDelivered::class, RecordDeliveryOnOperation::class);
     }
 }

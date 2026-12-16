@@ -7,8 +7,10 @@ return [
 
     'form' => [
         'fields' => [
-            'capacity-kg' => 'Capacidade (peso)',
-            'capacity-m3' => 'Capacidade (volume)',
+            'capacity-kg'     => 'Capacidade (peso)',
+            'capacity-m3'     => 'Capacidade (volume)',
+            'is-trailer'      => 'Reboque',
+            'is-trailer-help' => 'Um reboque não tem motor. É engatado a uma viagem como capacidade extra.',
         ],
     ],
 
@@ -16,6 +18,7 @@ return [
         'columns' => [
             'capacity-kg' => 'Capacidade (kg)',
             'capacity-m3' => 'Capacidade (m³)',
+            'is-trailer'  => 'Reboque',
         ],
     ],
 ];

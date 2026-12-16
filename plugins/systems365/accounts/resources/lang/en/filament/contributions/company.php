@@ -27,6 +27,15 @@ return [
         'helper'      => 'Used for goods bought on a bill when the product and its category have no account. Leave empty to use the first cost of goods sold account in the chart.',
     ],
 
+    'accounting-setup' => [
+        'title'        => 'Accounting is not set up',
+        'description'  => 'This company has no chart of accounts or sales and purchase journals yet, so it cannot invoice or take payments.',
+        'action'       => 'Set up accounting',
+        'done'         => 'Accounting is set up. The company can invoice now.',
+        'not-possible' => 'Accounting could not be set up: there is no company to copy the chart of accounts from.',
+        'refused'      => 'You may not set up accounting for this company.',
+    ],
+
     'write-off' => [
         'title'       => 'Write-off account',
         'description' => 'Where Write off records an unpaid balance on a customer invoice.',

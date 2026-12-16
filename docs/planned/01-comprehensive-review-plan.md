@@ -137,6 +137,15 @@ of it was tried in a live Pilot, Odoo or ERPNext system.
 - Where a feature test already covers a step, cite it; run the browser for the
   rest. Record PASS / FAIL / BLOCKED / NOT IMPLEMENTED per step.
 - Every FAIL becomes a fix with a test, recorded the four-place way.
+- **Observed 2026-12-14 (owner, production, phone):** the invitation email
+  for the test company "Invitation Test Co (delete me)" arrived in Gmail on
+  a phone and rendered legibly in dark mode: DEKA logo, inviter and company
+  named, Create account button, expiry date (4 days), and the fallback
+  link. Step "invitation mail arrives": PASS (observed). Still to record:
+  opening the link, choosing a password and landing signed in on the
+  dashboard, then deleting the test company (deleting it revokes the
+  pending invitation, `Invitation::revokeForDeletedCompanies()`). Findings
+  U145-U146 in docs/ux-findings.md.
 
 **Run 2026-11-14 in production, v1.10.0** (D-CR-8; local server was
 crashing). Super Admin `smooth@admin.local` (user-provided test admin).
@@ -148,7 +157,7 @@ GHS + USD, all 19 modules; users #5 (administrator) and #6 (accountant),
 |---|---|
 | Super Admin sign-in | PASS (11.4 s) |
 | Create company: country, currency, admin password, Test type, modules | PASS, ~13 actions, saved in 9.7 s. Country did not change the preset USD (U21) |
-| Plan on the form | BLOCKED: no plans exist in production; Test type hides the plan anyway |
+| Plan on the form | BLOCKED: no plans exist in production; Test type hides the plan anyway. *Superseded 2026-12-03: four plans exist; the 2026-12-10 dry run used Growth* |
 | Setup status on the list (CR-7) | PASS: "Active" (admin can sign in) |
 | Administrator first sign-in, forced password change | PASS (13.5 s); no explanation shown (U26, U27) |
 | Users list isolation | PASS: administrator sees only their company's users |
@@ -164,9 +173,23 @@ GHS + USD, all 19 modules; users #5 (administrator) and #6 (accountant),
 | Invoice currency follows the company list (CR-6) | PASS: new invoice defaults to GHS, offers GHS and USD only (ZMW excluded) |
 | Accounting setup with the Ghana template (A4, v1.11.0) | PASS: GRA/SSNIT/Tier 2/WHT accounts, VAT 20 % sale and purchase, exempt 0 % pair, 16 tax distribution lines copied |
 
-**Open from the run:** (1) user decision: give Admin2 the template
+**Open from the run:** (1) ~~user decision: give Admin2 the template
 permissions (Roles screen) or choose another business role for new
-administrators; (2) activate EUR, ZAR, CDF; (3) create real plans; (4) U21-U30
+administrators~~ *closed 2026-12-14 (owner: "give Admin2 the template
+permissions"):* already built on 2026-11-14 (`erp:sync-permissions` calls
+`RoleTemplateProvisioner::coverBusinessRole()` on every deploy). Read-only
+production check 2026-12-14: the business role (id 2, now named "Business
+Administrator") holds all 1,357 permissions of the eight templates, none
+missing; (2) ~~activate EUR, ZAR, CDF~~ *closed 2026-12-14 (owner:
+"activate EUR, ZAR and CDF"):* ZAR and CDF were already active (since
+2026-11-14); EUR (id 125) switched on in production the same day, one row,
+`active` only. No currency observer exists; it now appears in pickers and
+in the daily rate sync; (3) ~~create real plans~~ *closed 2026-12-14
+(read-only production check):* four active plans exist since 2026-12-03 -
+Starter (3 seats, USD 12/month, 120/year), Growth (10 seats, 29/290),
+Business (25 seats, 59/590), Enterprise (no seat limit, 129/1,290) - plus
+the inactive "Starter (draft)" from the CR-3 run. Prices are in USD only, which is intended for now (owner, 2026-12-14:
+"USD only is fine for now"); (4) U21-U30
 in `docs/ux-findings.md`. The test company is left active for the user to
 look at; as a Test account it turns read-only by itself when its 14 days end
 (2026-11-28). Its two users can then be archived from Users and logins.
@@ -293,6 +316,9 @@ depend on platform-billing. Details: `docs/change-log.md` 2026-11-13.
   assign plans within a partner price list; sees commercial status only, if the branch feature can work we may leave it that way for now. That way the multicompany admin can be termed as a reseller to reduce the work load at this moment.
   never the client's accounting, HR or payroll records.
 - Largest package; needs its own design document first.
+- *Decided 2026-12-14 (owner): later.* Until a real partner signs, a
+  Multi-Company Admin acts as the reseller (assigned companies only). CR-8 is
+  designed when a partner signs, not before.
 
 ### CR-10 — Finish the SaaS administration plan (P0 defects, P1 rest)
 
@@ -342,7 +368,7 @@ continuation and decisions while away. No push, merge or production access.
 | Website entitlement middleware was defined and directly tested but not registered on the customer panel; a company customer could keep using the portal after the grant was revoked. | SAAS-05 review finding; `CustomerPanelProvider`; `EnsureCustomerPortalIsEntitled` | **Fixed in this branch:** customer auth middleware now runs `Authenticate` then the entitlement guard persistently; shared customers with no company remain eligible. `PanelMiddlewareTest` pins the registration/order; Plugin Manager's direct guard test covers shared and company customers. Full SupportFeature is running. | CRITICAL, closed in code; full suite pending |
 | Invitation mail failure test mocked `Mail::to()`, while D16's `CompanyMailer` sends through `Mail::mailer()->to()`. | SAAS-07 onboarding/mail; `CompanyOnboardingTest` | **Fixed in test:** mock the mailer returned by `Mail::mailer()`. The single failing case passes on `aureuserp_testing_cr10_security_retry` (1 test, 5 assertions). | RELATED, closed |
 | Seat last-seat race has no two-connection regression test. The existing service takes a company row lock and counts active memberships plus pending reservations. | SAAS-06 handoff; `SeatCapacityService`; `SeatCapacityTest` | **Open verification gap:** no concurrent last-seat test was found in the current suite. No capacity rule was duplicated or changed. | RELATED |
-| Read-only enforcement is registered on Eloquent create/save/delete events plus the company-settings event. Direct query-builder/bulk updates and quiet writes do not pass those model events. | SAAS-09/14 read-only assessment; `CompanyReadOnlyWriteGuard`; `PlatformBillingServiceProvider` | **Open:** a broad write-path inventory is needed before claiming every tenant write is covered. A single safe guard over arbitrary query-builder and queued-job writes has not been identified; no partial enforcement was added. | CRITICAL |
+| Read-only enforcement is registered on Eloquent create/save/delete events plus the company-settings event. Direct query-builder/bulk updates and quiet writes do not pass those model events. | SAAS-09/14 read-only assessment; `CompanyReadOnlyWriteGuard`; `PlatformBillingServiceProvider` | **Open:** a broad write-path inventory is needed before claiming every tenant write is covered. A single safe guard over arbitrary query-builder and queued-job writes has not been identified; no partial enforcement was added. *Inventory done 2026-12-14, see "CR-10 write-path inventory" below: four query-only user actions are now checked; what remains is listed there as decisions, not unknowns.* | CRITICAL → RELATED |
 | SAAS-09A handoff's five old gaps are stale. | SAAS-09A handoff; D-SAAS-08 addendum; `DiscountCodeTest`, recurring invoice tests, migration `2026_11_11_000001` | **Closed by later code/user decision:** next N invoices are free (confirmed again by the user 2026-11-30); code terms lock after redemption; company-list codes require a company; the DB cap check and row lock protect redemption count. | RELATED, closed |
 | Browser acceptance for company onboarding, seats, entitlements, billing screens, grace/extensions, trial expiry, impersonation and role assignment lacks local evidence. | CR-3 and SAAS-12/13/15 handoffs | **Open:** local Playwright/Mailpit run has not started. Existing feature tests may substitute for individual steps only when they directly prove that step; no screenshot is claimed. | RELATED |
 | Earlier CR-3 production run left currency setup and plan creation pending, and its old test company is past its stated trial end. | CR-3 run table, 2026-11-14 | **Open / not inspected:** no production read or write was performed in this pass. Local browser evidence and any necessary operator follow-up will be recorded separately. | RELATED |
@@ -358,6 +384,41 @@ assertions, 94.44s. The earlier full SecurityFeature run on
 SecurityFeature rerun is still required. SupportFeature is currently running;
 its exact totals and failure details are pending. PluginManagerFeature has not
 started. Browser smoke, Pint, final gap review and commit remain pending.
+
+#### CR-10 write-path inventory — 2026-12-14
+
+Scope: every query-builder write, `DB::table()` write, `insert`/`upsert` and
+`*Quietly` call in `plugins/systems365/*/src` (about 230 sites, from two
+greps kept in the handoff). Each was read for one question: does a guarded
+model write of the same company run first, in the same flow?
+
+| Class | Sites (examples) | Verdict |
+|---|---|---|
+| After a guarded model save, same transaction | API `update` + `sync*Lines` (invoices, bills, credit notes, refunds, orders, agreements, fiscal positions, journals); `Reconciler`, `StockValuation`, `OrderFromBill`, `PickBatches::finish`, warehouse and order-line hooks, `*Quietly` recomputes in `Move`, `Operation`, `Location`, `WorkOrder`, `ShipmentTotals` | Covered: the save is refused first and the transaction rolls back |
+| Starts with a guarded model write, then query updates by design | Customer messages (`schedule()` saves, then status by query so a no-user job can deliver); invoice reminders (`firstOrCreate`/`save`, then delivery status) | Covered |
+| Deliberately allowed in a read-only company | Share-link open count; customer opt-out (unsubscribe); stop-link revoke (reduces exposure); chatter read flags and followers; table views; What's New seen; Deka AI conversations, ratings and saved answers (help stays usable) | Allowed: not business data, or the customer's own right. Revisit only with the user |
+| Platform, setup or console | Plugin install/uninstall, `erp:sync-permissions`, `AccountingSetupService`, `ChartLocalizer`, `PaymentWaysProvisioner`, backfills, `DocumentNumberGenerator`, discount slots, seat limits, company mail/SMS servers, Usage page | Staff or provisioning; staff pass the guard anyway |
+| **Query-only user actions (gap, fixed)** | `StockCounts::fill()` (deleted the lines, then the re-creation was refused: an emptied count), `classify()`, `setClass()`; `WorkCenter::unblock()`; `ProductAttribute` (no company of its own: attributes tab and API) | **Fixed:** they call `Support\Services\CompanyWrites::assertAllowed()`, which platform-billing answers with `assertCompanyMayWrite()` |
+
+**Still open, as decisions (not found gaps in business data):**
+1. *Users, invitations, roles and memberships* are not company models, so a
+   read-only company's administrator can still invite users and change roles.
+   Whether a locked company may manage its own people is a user decision.
+   *Decided 2026-12-14 (owner): allowed.* A locked company may still invite,
+   remove and re-role its own users (for example to remove someone who left);
+   its books stay locked. No change needed.
+2. *Global inventory settings pages* (`ManageLogistics`, `ManageWarehouses`)
+   write operation types after saving settings that are not company-scoped;
+   that is the shared-settings design, not the read-only guard.
+3. A new query-only write must call `CompanyWrites::assertAllowed()`; nothing
+   enforces that automatically. A database-level hook (`DB::beforeExecuting`)
+   was considered and not built: a statement does not say which company it
+   writes, and sessions, notifications and the allowed rows above would need
+   their own exemptions.
+
+Test: platform-billing `SubscriptionReadOnlyEnforcementTest` "refuses a write
+made only by query in a read-only company and allows it in a writable one",
+"refuses adding or removing a product attribute in a read-only company".
 
 ### CR-11 — Company activity log (P1)
 
@@ -410,6 +471,8 @@ otherwise); a field-by-field diff for every model (only logged attributes).
 - Demo script: the brief's ten steps, on real features only, with a scorecard
   of measured KPIs (time to provision, steps, first-login time).
 - **Demo date: 2026-12-17** (user, 2026-12-03).
+- **Demo date (owner, 2026-12-14): 17 December 2026.** Deliverables 1-7
+  are finished before it, and the two records that disagree are re-checked.
 - **Script, scorecard and deliverables status: `docs/investor-demo.md`** (drafted 2026-12-05). Next: the timed dry run on production (by 2026-12-12), then deliverables 1-7.
   *Dry run done 2026-12-10* (v1.20.1, company #10, all ten steps passed, no
   Sentry errors, cleaned up the same night; results and presenter notes in

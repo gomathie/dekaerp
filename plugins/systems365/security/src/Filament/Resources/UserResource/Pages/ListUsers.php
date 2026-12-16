@@ -22,6 +22,7 @@ use Systems365\Security\Services\CompanyUserCreator;
 use Systems365\Security\Services\MultiCompanyAdminService;
 use Systems365\Security\Services\UserInvitationService;
 use Systems365\Security\Settings\UserSettings;
+use Systems365\Security\Support\InvitationLanguage;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyMailer;
 
@@ -104,6 +105,8 @@ class ListUsers extends ListRecords
                         ->searchable()
                         ->preload()
                         ->required(),
+                    // U145: the invitation email's language.
+                    InvitationLanguage::field(fn (): ?int => current_company_id()),
                 ])
                 ->action(function (array $data): void {
                     $actor = Auth::user();
@@ -114,6 +117,7 @@ class ListUsers extends ListRecords
                         $data['email'],
                         (int) $data['company_id'],
                         (array) $data['roles'],
+                        $data['language'] ?? null,
                     );
 
                     try {
@@ -138,7 +142,8 @@ class ListUsers extends ListRecords
             Action::make('resendInvitation')
                 ->label(__('security::filament/resources/user/pages/list-user.header-actions.resend.title'))
                 ->icon('heroicon-o-arrow-path')
-                ->visible(fn (): bool => Auth::user()?->can('create_security_user') ?? false)
+                // U138: shown only while there is an invitation to act on.
+                ->visible(fn (): bool => $this->pendingInvitationOptions() !== [])
                 ->schema([
                     Select::make('invitation_id')
                         ->label(__('security::filament/resources/user/pages/list-user.header-actions.invitation'))
@@ -174,7 +179,8 @@ class ListUsers extends ListRecords
                 ->icon('heroicon-o-x-mark')
                 ->color('danger')
                 ->requiresConfirmation()
-                ->visible(fn (): bool => Auth::user()?->can('create_security_user') ?? false)
+                // U138: shown only while there is an invitation to act on.
+                ->visible(fn (): bool => $this->pendingInvitationOptions() !== [])
                 ->schema([
                     Select::make('invitation_id')
                         ->label(__('security::filament/resources/user/pages/list-user.header-actions.invitation'))
