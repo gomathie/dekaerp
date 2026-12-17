@@ -209,6 +209,18 @@ class LotQuality
             ]);
         }
 
+        // A rejected lot stays rejected: its stock is scrapped or written
+        // off, and releasing it would make the remainder sellable again
+        // (review 2026-12-16).
+        $current = Lot::withoutGlobalScopes()->whereKey($lot->getKey())->value('quality_state');
+
+        if ($state === LotQualityState::RELEASED
+            && ($current instanceof LotQualityState ? $current : LotQualityState::tryFrom((string) $current)) === LotQualityState::REJECTED) {
+            throw ValidationException::withMessages([
+                'lot' => __('inventories::lot-quality.errors.rejected-final'),
+            ]);
+        }
+
         return $this->writeState($lot, $state, $reason, $checklist, Auth::guard('web')->id());
     }
 

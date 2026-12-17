@@ -24,7 +24,7 @@ require_once __DIR__.'/../../Helpers/AccountHelper.php';
 /**
  * Delivery collections (plan 13 WF-8). Pending Mobile Money stays a draft
  * and does not reduce the receivable. Only a cashier with
- * verify_mobile_money_accounts_payment can verify. The same reference
+ * verify_mobile_money_account_payment can verify. The same reference
  * cannot be verified twice. A shortage is the driver's.
  */
 beforeEach(function (): void {
@@ -81,9 +81,17 @@ it('verifies a pending Mobile Money payment once', function (): void {
 
     $verified = app(DriverCollections::class)->verifyMomo($payment);
 
+    // Review 2026-12-16: the key is unique per company, so the pending row
+    // gives it up, and it no longer reads as pending once verified.
     expect($verified->verification_state)->toBe(PaymentVerificationState::VERIFIED)
         ->and($verified->verified_by_id)->not->toBeNull()
-        ->and($payment->refresh()->state)->toBe(PaymentStatus::CANCELED);
+        ->and($verified->idempotency_key)->toBe('momo-key-3')
+        ->and($verified->id)->not->toBe($payment->id)
+        ->and($payment->refresh()->state)->toBe(PaymentStatus::CANCELED)
+        ->and($payment->idempotency_key)->toBeNull()
+        ->and($payment->isPendingVerification())->toBeFalse()
+        ->and((float) $invoice->refresh()->amount_residual)->toBeLessThan((float) $invoice->amount_total)
+        ->and(app(DriverCollections::class)->verifyMomo($payment)->id)->toBe($verified->id);
 
     $again = app(DriverCollections::class)->collectPendingMomo($invoice, 60, 'MM-VERIFY-1', 'momo-key-4');
 
@@ -114,4 +122,24 @@ it('posts a driver shortage without changing the customer invoice', function ():
     expect((float) $handover->difference)->toBe(10.0)
         ->and($handover->shortage_move_id)->not->toBeNull()
         ->and((float) $invoice->refresh()->amount_residual)->toBe($due);
+});
+
+it('keeps driver cash on its own in-transit account, not the till account', function (): void {
+    // Review 2026-12-16: the in-transit journal shared the till's account,
+    // so the handover debited and credited one account and a shortage
+    // reduced the till.
+    AccountHelper::actingAsAdmin();
+    $company = AccountHelper::company();
+    $driver = Driver::factory()->create(['company_id' => $company->id, 'is_active' => true]);
+
+    $transit = app(DriverCollections::class)->cashJournalFor($driver);
+    $till = \Systems365\Account\Models\Journal::withoutGlobalScopes()
+        ->where('company_id', $company->id)
+        ->where('type', \Systems365\Account\Enums\JournalType::CASH)
+        ->where('code', '!=', $transit->code)
+        ->orderBy('id')
+        ->firstOrFail();
+
+    expect($transit->default_account_id)->not->toBe($till->default_account_id)
+        ->and(app(DriverCollections::class)->cashJournalFor($driver)->id)->toBe($transit->id);
 });

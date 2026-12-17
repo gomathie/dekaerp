@@ -19,6 +19,7 @@ use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Stop;
 use Systems365\Logistics\Models\StopLink;
 use Systems365\Logistics\Models\Trip;
+use Systems365\Logistics\Models\VanSaleLink;
 use Systems365\Logistics\Support\LogisticsAccess;
 use Systems365\Support\Services\CompanyContext;
 
@@ -324,8 +325,11 @@ class StopLinkService
      * user so every Gate check in DeliveryService has a real principal to judge.
      * `onceUsingId` does not touch the session, so nothing about this request
      * stays logged in afterwards.
+     *
+     * Public so the van-sale link (plan 13 WF-9) runs the same way: one rule
+     * for "a public link acts as its issuer, in the link's company".
      */
-    protected function asIssuer(StopLink $link, callable $callback): mixed
+    public function asIssuer(StopLink|VanSaleLink $link, callable $callback): mixed
     {
         if (! $link->created_by_id) {
             throw StopLinkUnavailable::make();

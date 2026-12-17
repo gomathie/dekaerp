@@ -2,6 +2,7 @@
 
 return [
     'errors' => [
+        'not-on-truck'         => 'Lori halina kiasi hicho. Hakuna kilichouzwa.',
         'key-required'         => 'Fungua fomu tena ili upakiaji huu uwe na ufunguo.',
         'nothing-to-load'      => 'Chagua angalau uwasilishaji mmoja wa kupakia.',
         'stop-unavailable'     => 'Kituo hicho hakiko kwenye safari hii.',

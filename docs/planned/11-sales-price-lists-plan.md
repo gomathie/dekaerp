@@ -469,6 +469,15 @@ Written: products `PriceListResourceTest`, `PriceListTest`; accounts
 Rollback: revert the 2026-12-14 `price_list_id` migrations and the
 screens; PL-1/PL-2 tables remain.
 
+## Handoff, 2026-12-16 (review fix)
+
+`DocumentPriceList::fillMissingLinePrice()` now fills only a new line (an
+update that leaves `price_unit` out keeps the stored, possibly negotiated
+price) and only for the document company's own or shared products; another
+company's product id gets no price. Test: `InvoicePriceListTest` "fills an
+API line price only for a new line of the document company's own product". Details: `docs/change-log.md` "Water factory review fixes before
+merge".
+
 ## Questions for the user
 
 - **PL-Q1. What does the first version cover?** (a) Invoices only;

@@ -91,9 +91,9 @@ it('lets a factory manager open setup and reports, and a cashier verify Mobile M
         ->and(FactoryReports::canAccess())->toBeTrue();
 
     FilamentHelper::actingAsCompanyUser($company, [
-        'verify_mobile_money_accounts_payment',
+        'verify_mobile_money_account_payment',
         'create_invoice_payment',
     ]);
 
-    expect(auth()->user()?->can('verify_mobile_money_accounts_payment'))->toBeTrue();
+    expect(auth()->user()?->can('verify_mobile_money_account_payment'))->toBeTrue();
 });

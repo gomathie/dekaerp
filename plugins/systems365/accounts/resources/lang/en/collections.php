@@ -13,6 +13,7 @@ return [
         'not-allowed'         => 'You cannot verify Mobile Money.',
         'other-company'       => 'That record belongs to another company.',
         'invoice-missing'     => 'The invoice for this payment is missing.',
+        'payment-not-found'   => 'The payment could not be matched to this collection. Nothing was recorded; try again.',
         'pending-not-posted'  => 'A pending Mobile Money payment cannot be confirmed until a cashier verifies it.',
     ],
 ];

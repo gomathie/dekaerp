@@ -283,3 +283,38 @@ it('generates the release_inventory_lot permission Shield screens ask for', func
 
     expect($resources)->toContain('release_inventory_lot');
 });
+
+it('refuses to release a rejected lot', function () {
+    // Review 2026-12-16: releasing a rejected lot made its remainder sellable.
+    $product = qualityLotProduct();
+    $lot = InventoryHelper::lot($product, 'LOT-REJ-FINAL');
+
+    FilamentHelper::actingAs(['release_inventory_lot']);
+    app(LotQuality::class)->reject($lot, 'failed seal test');
+
+    expect(fn () => app(LotQuality::class)->release($lot->refresh(), 'retest'))
+        ->toThrow(ValidationException::class, __('inventories::lot-quality.errors.rejected-final'));
+
+    expect($lot->refresh()->quality_state)->toBe(LotQualityState::REJECTED);
+});
+
+it('checks a held lot on a direct quantity edit but leaves stock moves to move completion', function () {
+    // Review 2026-12-16: the saving hook refused every decrease, so a shift
+    // reverse to Production (A-WF-11) could not move the held lot.
+    // MoveCompleter checks moves with their destination; the hook guards
+    // only direct edits.
+    $product = qualityLotProduct();
+    $warehouse = InventoryHelper::warehouse();
+    $lot = InventoryHelper::lot($product, 'LOT-HELD-MOVE');
+    $quant = InventoryHelper::stockUp($product, $warehouse->lotStockLocation, 8, $lot->id);
+
+    FilamentHelper::actingAs(['release_inventory_lot']);
+    app(LotQuality::class)->hold($lot, 'qc');
+
+    expect(fn () => InventoryHelper::editProductQuantity($quant->refresh(), 5))
+        ->toThrow(ValidationException::class);
+
+    ProductQuantity::applyQuantityDelta($product, $warehouse->lotStockLocation, -2, $lot->refresh());
+
+    expect((float) $quant->refresh()->quantity)->toBe(6.0);
+});

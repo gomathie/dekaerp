@@ -19,5 +19,7 @@ return [
     'checks-required'        => 'Todas as verificações de qualidade devem passar antes de liberar o lote.',
     'needs-scrap'            => 'Esta empresa não tem local de sucata.',
     'scrap-failed'           => 'O lote rejeitado não pôde ser sucateado.',
+    'invoice-not-on-trip'    => 'Esta fatura não é de um cliente desta viagem.',
+    'amount-out-of-range'    => 'Informe um valor maior que zero e no máximo o que a fatura ainda deve.',
     'needs-driver'           => 'Esta viagem não tem um motorista desta empresa.',
 ];

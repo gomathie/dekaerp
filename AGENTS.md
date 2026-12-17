@@ -3190,12 +3190,39 @@ log named):
   delivery completes for the delivered quantity and Inventory leaves
   the backorder. Pending Mobile Money stays a draft and cannot be
   posted; only `DriverCollections::verifyMomo()` verifies it, with
-  `verify_mobile_money_accounts_payment`. A shortage is the driver's,
+  `verify_mobile_money_account_payment`. A shortage is the driver's,
   never the customer's. Van stock mapping lives in Logistics so Fleet
   files stay untouched. Offline writes replay on `(company_id, client_id)`
   and never mark MoMo verified. Tests: logistics `Loading/StopLoadingTest`,
   `Offline/OfflineCaptureTest`, `VanSale/VanSaleTest`; accounts
   `Workflows/DriverCollectionsTest`; water-factory `CloseoutTest`.
+  *Tightened 2026-12-16 (review before merge; owner: "decisions are
+  yours"):* a driver's cash in hand sits on the driver's own in-transit
+  account (a copy of the till's cash account), never the till's, so a
+  handover moves it and a shortage reduces the driver's account, not the
+  till. A shortage receivable is found through `accounts_account_companies`
+  (accounts have no `company_id`). MoMo verify reads the invoice's lines
+  past the scopes (the cashier is often not its owner; its register is
+  refreshed without events) and posts inside
+  `OwnershipScope::suspendedWhile()` (own-records visibility only, after the
+  service's own checks; the company scope stays; never around a read that
+  is shown; test: accounts `OwnershipScopeTest` "lifts own-records
+  visibility only inside suspendedWhile ..."), the permission is Shield's generated
+  `verify_mobile_money_account_payment` (namespace segment, not folder),
+  locks the invoice,
+  finds the payment by what the call made, never "the latest", and the
+  pending row gives up its key and leaves the pending state. Closeout
+  replays per trip, makes no customer return (the delivery already
+  completed only what was delivered; returned goods stay on the backorder)
+  and settles only a posted invoice of a customer the trip delivered to, up
+  to what it still owes. A rejected lot is final. The van-sale link runs
+  as its issuer in the link's company (`StopLinkService`'s rule), only
+  while that issuer is active, a member and still allowed; it reserves on
+  the truck before invoicing; every refusal is one 404. Offline capture
+  claims `(company_id, client_id)` first, in the write's transaction
+  (`ON CONFLICT DO NOTHING`). A price-list fill-in prices only new lines
+  and only the document company's or shared products. Do not undo any of
+  these. Same tests, plus the "review 2026-12-16" cases in each.
 
 • Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
   `QuickPayment::withBankCharges()`. Only money received, only a payment

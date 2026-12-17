@@ -90,8 +90,10 @@ class FactoryReports extends Page
             'yield'        => $sachets > 0 ? round(($good * 30) / $sachets, 4) : null,
             'cost_per_bag' => $layerQty > 0 ? round($layerValue / $layerQty, 4) : null,
             'held_lots'    => Lot::query()->where('company_id', $companyId)->where('quality_state', LotQualityState::HELD)->count(),
-            'shortages'    => (float) CashHandover::query()->where('company_id', $companyId)->sum('difference'),
-            'pending'      => (float) Payment::query()->where('company_id', $companyId)->where('verification_state', 'pending')->sum('amount'),
+            // Shortages only: an overage (negative difference) must not
+            // hide a shortage in the total (review 2026-12-16).
+            'shortages'    => (float) CashHandover::query()->where('company_id', $companyId)->where('difference', '>', 0)->sum('difference'),
+            'pending'      => (float) Payment::query()->where('company_id', $companyId)->where('verification_state', 'pending')->where('state', '!=', 'canceled')->sum('amount'),
             'materials'    => true,
         ];
     }

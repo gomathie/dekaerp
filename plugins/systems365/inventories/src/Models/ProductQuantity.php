@@ -13,6 +13,7 @@ use Systems365\Inventory\Database\Factories\ProductQuantityFactory;
 use Systems365\Inventory\Enums\LocationType;
 use Systems365\Inventory\Enums\MoveState;
 use Systems365\Inventory\Enums\ProductTracking;
+use Systems365\Inventory\Services\LotQuality;
 use Systems365\Inventory\Settings\OperationSettings;
 use Systems365\Inventory\Support\PlannedReservation;
 use Systems365\Partner\Models\Partner;
@@ -144,10 +145,15 @@ class ProductQuantity extends Model
             // hold check in applyCountedDifference() is too late: the write
             // has already happened. Refuse a decrease of a held or rejected
             // lot before the row is saved.
-            if ($stock->exists && $stock->isDirty('quantity') && $stock->lot_id) {
+            // A stock move is not checked here: MoveCompleter already asks
+            // LotQuality::assertMayLeaveLine(), which knows the move's
+            // destination. Checking every decrease refused internal moves of
+            // a held lot and the shift reverse to Production (A-WF-11;
+            // review 2026-12-16).
+            if ($stock->exists && $stock->isDirty('quantity') && $stock->lot_id && static::$applyingMove === 0) {
                 $difference = (float) $stock->quantity - (float) $stock->getOriginal('quantity');
 
-                app(\Systems365\Inventory\Services\LotQuality::class)->assertMayAdjust($stock, $difference);
+                app(LotQuality::class)->assertMayAdjust($stock, $difference);
             }
         });
 
@@ -215,7 +221,7 @@ class ProductQuantity extends Model
     {
         // WF-2: refuse before the quantity is written. The updated hook
         // runs after the new quantity is already on the row.
-        app(\Systems365\Inventory\Services\LotQuality::class)->assertMayAdjust(
+        app(LotQuality::class)->assertMayAdjust(
             $this,
             (float) $this->counted_quantity - (float) $this->quantity,
         );
@@ -237,7 +243,7 @@ class ProductQuantity extends Model
 
         // WF-2: a count that writes stock off is stock leaving. Held lots
         // stay on the shelf until QC releases or rejects them.
-        app(\Systems365\Inventory\Services\LotQuality::class)->assertMayAdjust($this, (float) $difference);
+        app(LotQuality::class)->assertMayAdjust($this, (float) $difference);
 
         $adjustmentLocation = Location::query()
             ->where('type', LocationType::INVENTORY)
@@ -326,6 +332,11 @@ class ProductQuantity extends Model
         static::adjustStock($product, $location, reservedDelta: $delta, lot: $lot, package: $package);
     }
 
+    /**
+     * Nesting depth of stock-move writes; see the saving hook (WF-2).
+     */
+    protected static int $applyingMove = 0;
+
     public static function applyQuantityDelta(
         Product $product,
         Location $location,
@@ -334,7 +345,13 @@ class ProductQuantity extends Model
         ?Package $package = null,
         ?Carbon $incomingDate = null,
     ): array {
-        return static::adjustStock($product, $location, quantityDelta: $delta, lot: $lot, package: $package, incomingDate: $incomingDate);
+        static::$applyingMove++;
+
+        try {
+            return static::adjustStock($product, $location, quantityDelta: $delta, lot: $lot, package: $package, incomingDate: $incomingDate);
+        } finally {
+            static::$applyingMove--;
+        }
     }
 
     protected static function adjustStock(
@@ -619,7 +636,7 @@ class ProductQuantity extends Model
         // A named expired lot can still be reserved to scrap it; a held lot
         // must not leave until QC releases it.
         $blockedLotIds = $isReserving
-            ? app(\Systems365\Inventory\Services\LotQuality::class)->blockedLotIds($stocks->pluck('lot_id')->all())
+            ? app(LotQuality::class)->blockedLotIds($stocks->pluck('lot_id')->all())
             : [];
 
         $plan = [];

@@ -1,5 +1,71 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-16, Water factory review fixes before merge (plans 13 and 11, unreleased)
+
+**Why:** a review of the water-factory branch before merging (owner:
+"continue, ship when green"; later "decisions are yours") found money,
+stock and tenant gaps. **How:**
+- Accounts `DriverCollections`: the driver's own in-transit account; MoMo
+  verify reads invoice lines past the scopes and sets their `move`
+  (OwnershipScope hid the invoice from a cashier who is not its owner, so
+  the payment crashed), locks the invoice, finds its payment by the new id
+  and amounts, and the pending row drops its key and pending state.
+- The cashier's permission is `verify_mobile_money_account_payment`
+  (Shield's plugin part is the namespace segment `Account`). The code, the
+  Cashier template and the docs said `..._accounts_payment`, which Shield
+  never generates, so no cashier could have verified a payment. Pinned by
+  `RoleTemplateTest` (the Cashier template holds the generated name).
+- MoMo verify refreshes its payment register without model events: the
+  `retrieved` hook recomputed batches from a scoped read and crashed again
+  for a cashier who does not own the invoice. The hook's computations run
+  on the hand-set lines and are marked stored (they are not columns).
+- Security `OwnershipScope::suspendedWhile()`: lifts own-records visibility
+  (never the company scope) while a callback runs, restored even after an
+  error. Only `DriverCollections` uses it, around posting and
+  reconciliation, after its own permission, membership and module checks:
+  reconciliation reads the invoice's date through relations, and for a
+  cashier who does not own the invoice that read was null. Test: accounts
+  `OwnershipScopeTest`.
+- The one-use index on a verified MoMo reference leaves out cancelled rows
+  (the cancelled pending draft keeps its reference beside the posted
+  payment, and verifying failed on the index); the "reference already
+  used" check does the same. The migration is not yet released, so it is
+  changed in place.
+- Tests corrected (not code): the API invoice price-list tests set up the
+  list in the company the API files the invoice in, and give the product
+  the line's unit; the sales API test does the same.
+- `CashHandoverService::postShortage()`: receivable account through the
+  `accounts_account_companies` pivot (the query on a `company_id` column
+  that does not exist failed).
+- Inventories: a rejected lot cannot be released; `ProductQuantity` no
+  longer refuses internal moves of a held lot (`MoveCompleter` already
+  checks the destination).
+- Logistics: van-sale link acts as its issuer in the link's company, with
+  the issuer's active state, membership and permission re-checked on every
+  sale, one 404 for every refusal, contacts only, reservation before the
+  invoice; offline capture claims the client id first.
+- Products `DocumentPriceList`: fills only new lines, only the document
+  company's or shared products.
+- Water factory `CloseoutService`: replay per trip, no customer return,
+  collections only against posted invoices of the trip's customers up to
+  the amount due; the reports page totals shortages only.
+**Benefit:** no stock from nothing, no cash shown in the till before it
+arrives, no van-sale posting as another company's user or after the issuer
+left, no double sale from two offline retries. **Trade-off / risk:**
+closeouts made before this (none in production; the plugin is not yet
+installed there) used the till's account. **Verification:** water-factory
+branch list (20 files plus `MigrationRegistrationTest`) on
+`aureuserp_testing_wf`: first run 8 failed, 208 passed (634 assertions);
+all eight fixed above (one real permission-name bug, the cashier MoMo
+path, and six test set-ups). Reruns of every affected file on the same
+database: RoleTemplate, InvoicePriceList, VanSale and the others 29 passed
+(84 assertions); API price-list tests: the sales order ones passed, then the two invoice
+ones passed (6 assertions);
+DriverCollections plus OwnershipScope 11 passed (32 assertions);
+Closeout, PilotChecklist and MigrationRegistration 8 passed (17
+assertions). **Rollback:** revert the commit;
+no migration.
+
 ## 2026-12-16, mobile app plan moves to Flutter (plan only)
 
 **Why:** user decision, "update the mobile app plan. I have decided to use

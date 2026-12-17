@@ -19,5 +19,7 @@ return [
     'checks-required'        => 'Every QC check must pass before the batch can be released.',
     'needs-scrap'            => 'This company has no scrap location.',
     'scrap-failed'           => 'The rejected lot could not be scrapped.',
+    'invoice-not-on-trip'    => 'This invoice is not for a customer on this trip.',
+    'amount-out-of-range'    => 'Enter an amount above zero and no more than the invoice still owes.',
     'needs-driver'           => 'This trip has no driver of this company.',
 ];

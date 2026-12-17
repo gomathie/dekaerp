@@ -121,9 +121,14 @@ class CashHandoverService
     {
         $partner = $driver->partner;
         $receivable = $partner?->property_account_receivable_id
+            // Accounts belong to companies through accounts_account_companies;
+            // there is no company_id column on accounts_accounts.
             ?: Account::withoutGlobalScopes()
-                ->where('company_id', $driver->company_id)
+                ->whereIn('id', DB::table('accounts_account_companies')
+                    ->where('company_id', $driver->company_id)
+                    ->select('account_id'))
                 ->where('account_type', AccountType::ASSET_RECEIVABLE)
+                ->orderBy('id')
                 ->value('id');
 
         if (! $receivable) {

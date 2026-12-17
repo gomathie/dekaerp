@@ -5,7 +5,9 @@ namespace Systems365\Logistics\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
+use Systems365\Logistics\Models\VanSaleLink;
 use Systems365\Logistics\Services\VanSaleService;
+use Systems365\Product\Models\Product;
 
 /**
  * Public van-sale link. The token is the credential. Customer and product
@@ -16,21 +18,28 @@ class VanSaleController extends Controller
     public function show(string $token, VanSaleService $sales): Response
     {
         $link = $sales->resolve($token);
+
+        // The page lists the company's customers and products, so it opens
+        // only while the issuer could still sell (review 2026-12-16).
+        return $sales->asCheckedIssuer($link, function () use ($link, $token, $sales): Response {
+            return $this->showPage($link, $token, $sales);
+        });
+    }
+
+    protected function showPage(VanSaleLink $link, string $token, VanSaleService $sales): Response
+    {
         $trip = $link->trip()->withoutGlobalScopes()->first();
         $companyId = (int) $link->company_id;
 
         return $this->secureView('logistics::van-sale.show', [
             'token'     => $token,
             'trip'      => $trip,
-            'customers' => \Systems365\Partner\Models\Partner::withoutGlobalScopes()
-                ->where(function ($query) use ($companyId): void {
-                    $query->where('company_id', $companyId)->orWhereNull('company_id');
-                })
-                ->orderBy('name')
-                ->limit(200)
-                ->pluck('name', 'id'),
-            'products'  => \Systems365\Product\Models\Product::withoutGlobalScopes()
+            // Contacts only, no addresses or deleted contacts (review
+            // 2026-12-16).
+            'customers' => $sales->customersFor($link),
+            'products'  => Product::withoutGlobalScopes()
                 ->where('company_id', $companyId)
+                ->whereNull('deleted_at')
                 ->orderBy('name')
                 ->limit(200)
                 ->pluck('name', 'id'),

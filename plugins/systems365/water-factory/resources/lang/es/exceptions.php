@@ -19,5 +19,7 @@ return [
     'checks-required'        => 'Todas las comprobaciones de calidad deben pasar antes de liberar el lote.',
     'needs-scrap'            => 'Esta empresa no tiene ubicación de desecho.',
     'scrap-failed'           => 'No se pudo desechar el lote rechazado.',
+    'invoice-not-on-trip'    => 'Esta factura no es de un cliente de este viaje.',
+    'amount-out-of-range'    => 'Indique un importe mayor que cero y no superior a lo que aún se debe de la factura.',
     'needs-driver'           => 'Este viaje no tiene un conductor de esta empresa.',
 ];

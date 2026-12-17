@@ -13,6 +13,7 @@ return [
         'not-allowed'         => 'Você não pode verificar Mobile Money.',
         'other-company'       => 'Esse registro pertence a outra empresa.',
         'invoice-missing'     => 'A fatura deste pagamento está ausente.',
+        'payment-not-found'   => 'Não foi possível associar o pagamento a esta cobrança. Nada foi registrado; tente novamente.',
         'pending-not-posted'  => 'Um pagamento Mobile Money pendente não pode ser confirmado até um caixa verificá-lo.',
     ],
 ];

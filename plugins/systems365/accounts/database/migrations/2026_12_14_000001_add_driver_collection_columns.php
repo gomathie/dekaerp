@@ -22,7 +22,10 @@ return new class extends Migration
         });
 
         DB::statement('CREATE UNIQUE INDEX accounts_payments_company_idempotency ON accounts_account_payments (company_id, idempotency_key) WHERE idempotency_key IS NOT NULL');
-        DB::statement("CREATE UNIQUE INDEX accounts_payments_company_verified_momo ON accounts_account_payments (company_id, memo) WHERE verification_state = 'verified' AND memo IS NOT NULL");
+        // A verified reference is used once per company. A cancelled row is
+        // left out: verifying cancels the pending draft, which keeps its
+        // reference beside the posted payment (review 2026-12-17).
+        DB::statement("CREATE UNIQUE INDEX accounts_payments_company_verified_momo ON accounts_account_payments (company_id, memo) WHERE verification_state = 'verified' AND memo IS NOT NULL AND state <> 'canceled'");
 
         Schema::create('accounts_cash_handovers', function (Blueprint $table): void {
             $table->id();

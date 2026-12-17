@@ -13,6 +13,7 @@ return [
         'not-allowed'         => 'Vous ne pouvez pas vérifier Mobile Money.',
         'other-company'       => 'Cet enregistrement appartient à une autre société.',
         'invoice-missing'     => 'La facture de ce paiement est introuvable.',
+        'payment-not-found'   => 'Le paiement n\'a pas pu être rattaché à cet encaissement. Rien n\'a été enregistré ; réessayez.',
         'pending-not-posted'  => 'Un paiement Mobile Money en attente ne peut pas être confirmé tant qu\'un caissier ne l\'a pas vérifié.',
     ],
 ];

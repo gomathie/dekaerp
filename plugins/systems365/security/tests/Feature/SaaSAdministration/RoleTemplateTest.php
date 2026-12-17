@@ -146,7 +146,7 @@ it('keeps factory templates narrow: the operator cannot reverse or release', fun
         ->and($operator->permissions()->pluck('name')->all())->not->toContain('reverse_water_factory_shift')
         ->and($operator->permissions()->pluck('name')->all())->not->toContain('release_inventory_lot')
         ->and($qc->permissions()->pluck('name')->all())->toContain('release_inventory_lot')
-        ->and($cashier->permissions()->pluck('name')->all())->toContain('verify_mobile_money_accounts_payment')
+        ->and($cashier->permissions()->pluck('name')->all())->toContain('verify_mobile_money_account_payment')
         ->and($manager->permissions()->pluck('name')->all())->toContain('reverse_water_factory_shift');
 });
 

@@ -5,16 +5,14 @@ namespace Systems365\WaterFactory\Services;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Systems365\Account\Enums\PaymentVerificationState;
+use Systems365\Account\Enums\MoveState;
+use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Models\Move;
-use Systems365\Account\Models\Payment;
 use Systems365\Account\Services\CashHandoverService;
 use Systems365\Account\Services\DriverCollections;
 use Systems365\Fleet\Models\Driver;
-use Systems365\Inventory\Enums\OperationState;
-use Systems365\Inventory\Facades\Inventory as InventoryFacade;
-use Systems365\Inventory\Models\Operation;
-use Systems365\Logistics\Models\StopLine;
+use Systems365\Logistics\Models\Shipment;
+use Systems365\Logistics\Models\Stop;
 use Systems365\Logistics\Models\Trip;
 use Systems365\Logistics\Support\LogisticsAccess;
 use Systems365\PluginManager\Support\PluginEntitlement;
@@ -57,11 +55,11 @@ class CloseoutService
             ]);
         }
 
+        // Replay is per trip: a key matched on its own could hand back another
+        // trip's closeout (review 2026-12-16).
         $existing = Closeout::withoutGlobalScopes()
             ->where('company_id', $companyId)
-            ->where(function ($query) use ($trip, $submissionKey): void {
-                $query->where('trip_id', $trip->id)->orWhere('submission_key', $submissionKey);
-            })
+            ->where('trip_id', $trip->id)
             ->first();
 
         if ($existing?->state === CloseoutState::CLOSED) {
@@ -79,7 +77,11 @@ class CloseoutService
                 return $locked;
             }
 
-            $this->returnUndelivered($trip);
+            // No customer return here. The delivery was completed for the
+            // delivered quantity only (DeliveryQuantities), so returned,
+            // short and damaged goods never left the warehouse in the books;
+            // they stay on the open backorder. Returning them from the
+            // customer created stock from nothing (review 2026-12-16).
 
             $driver = Driver::withoutGlobalScopes()->find($trip->driver_id);
 
@@ -94,6 +96,7 @@ class CloseoutService
             $credit = 0.0;
             $paymentIds = [];
             $collectionsService = app(DriverCollections::class);
+            $tripCustomerIds = $this->tripCustomerIds($trip);
 
             foreach ($collections as $index => $row) {
                 $invoice = Move::withoutGlobalScopes()
@@ -107,7 +110,27 @@ class CloseoutService
                     ]);
                 }
 
-                $amount = (float) $row['amount'];
+                // Only a posted customer invoice of a customer this trip
+                // delivered to, and never more than it still owes: any
+                // company invoice or amount was accepted before (review
+                // 2026-12-16).
+                if ($invoice->move_type !== MoveType::OUT_INVOICE
+                    || $invoice->state !== MoveState::POSTED
+                    || (! in_array((int) $invoice->partner_id, $tripCustomerIds, true)
+                        && ! in_array((int) $invoice->commercial_partner_id, $tripCustomerIds, true))) {
+                    throw ValidationException::withMessages([
+                        'collections' => __('water-factory::exceptions.invoice-not-on-trip'),
+                    ]);
+                }
+
+                $amount = round((float) $row['amount'], 4);
+
+                if (($row['method'] ?? '') !== 'credit'
+                    && ($amount <= 0 || $amount - (float) $invoice->amount_residual > 0.005)) {
+                    throw ValidationException::withMessages([
+                        'collections' => __('water-factory::exceptions.amount-out-of-range'),
+                    ]);
+                }
                 $key = $submissionKey.'-'.$index;
 
                 if (($row['method'] ?? '') === 'cash') {
@@ -155,34 +178,26 @@ class CloseoutService
         });
     }
 
-    protected function returnUndelivered(Trip $trip): void
+    /**
+     * @return list<int>
+     */
+    protected function tripCustomerIds(Trip $trip): array
     {
-        $lines = StopLine::withoutGlobalScopes()
+        $shipmentIds = Stop::withoutGlobalScopes()
             ->where('trip_id', $trip->id)
             ->where('company_id', $trip->company_id)
-            ->get();
+            ->pluck('shipment_id')
+            ->filter()
+            ->all();
 
-        foreach ($lines->groupBy('operation_id') as $operationId => $group) {
-            $operation = Operation::withoutGlobalScopes()->find($operationId);
-
-            if (! $operation || $operation->state !== OperationState::DONE) {
-                continue;
-            }
-
-            $quantities = [];
-
-            foreach ($group as $line) {
-                $back = (float) $line->returned_qty;
-
-                if ($back > 0) {
-                    $quantities[$line->move_id] = ($quantities[$line->move_id] ?? 0) + $back;
-                }
-            }
-
-            if ($quantities !== []) {
-                $returned = InventoryFacade::createReturn($operation, $quantities);
-                InventoryFacade::completeTransfer($returned, true);
-            }
-        }
+        return Shipment::withoutGlobalScopes()
+            ->whereIn('id', $shipmentIds)
+            ->where('company_id', $trip->company_id)
+            ->pluck('customer_id')
+            ->filter()
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 }

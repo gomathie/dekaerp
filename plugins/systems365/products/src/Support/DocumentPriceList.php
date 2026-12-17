@@ -3,7 +3,7 @@
 namespace Systems365\Product\Support;
 
 use Illuminate\Database\Eloquent\Model;
-use Systems365\Product\Models\PriceList;
+use Systems365\Product\Models\Product;
 use Systems365\Product\Services\PriceResolver;
 use Systems365\Product\Services\ResolvedPrice;
 use Systems365\Support\Models\Currency;
@@ -42,8 +42,8 @@ class DocumentPriceList
 
         if ($list->kind?->value === 'per_item' && $currencyId && (int) $list->currency_id !== (int) $currencyId) {
             return __('products::filament/resources/price-list.prices-from-other-currency', [
-                'list'     => $list->name,
-                'list_currency' => $listCurrency,
+                'list'              => $list->name,
+                'list_currency'     => $listCurrency,
                 'document_currency' => $currency?->name ?? (string) $currencyId,
             ]);
         }
@@ -86,8 +86,20 @@ class DocumentPriceList
             return $line;
         }
 
-        $product = \Systems365\Product\Models\Product::withoutGlobalScopes()
+        // An existing line keeps its stored price: an update that leaves
+        // price_unit out must not re-price a negotiated line (review
+        // 2026-12-16).
+        if (filled($line['id'] ?? null)) {
+            return $line;
+        }
+
+        // Only the document's own company's products, or shared ones, are
+        // priced; another company's product id gets no price here (review
+        // 2026-12-16).
+        $product = Product::withoutGlobalScopes()
             ->whereKey($line['product_id'] ?? 0)
+            ->where(fn ($query) => $query->where('company_id', $companyId)->orWhereNull('company_id'))
+            ->whereNull('deleted_at')
             ->first();
 
         if (! $product) {

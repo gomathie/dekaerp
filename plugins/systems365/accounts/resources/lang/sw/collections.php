@@ -13,6 +13,7 @@ return [
         'not-allowed'         => 'Huwezi kuthibitisha Mobile Money.',
         'other-company'       => 'Rekodi hiyo ni ya kampuni nyingine.',
         'invoice-missing'     => 'Ankara ya malipo haya haipo.',
+        'payment-not-found'   => 'Malipo hayakuweza kuhusishwa na mkusanyo huu. Hakuna kilichorekodiwa; jaribu tena.',
         'pending-not-posted'  => 'Malipo ya Mobile Money yanayosubiri hayawezi kuthibitishwa hadi karani ayathibitishe.',
     ],
 ];

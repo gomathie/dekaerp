@@ -2,6 +2,7 @@
 
 return [
     'errors' => [
+        'not-on-truck'         => 'Le camion n\'a pas cette quantité. Rien n\'a été vendu.',
         'key-required'         => 'Rouvrez le formulaire pour que ce chargement ait une clé.',
         'nothing-to-load'      => 'Choisissez au moins une livraison à charger.',
         'stop-unavailable'     => 'Cet arrêt n\'est pas sur ce trajet.',

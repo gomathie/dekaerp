@@ -556,7 +556,7 @@ All answered by the user on 2026-12-14.
 | A-WF-12 | Submit is replay-safe on `submission_key`. A second submit with the same key returns the stored shift and does not create a second order. | Operators retry when the network is slow. |
 | A-WF-13 | Reject scraps remaining on-hand of the lot through Inventory scrap, after `LotQuality::reject()`. | Rejected stock leaves the shelf. The lot state is still written only by `LotQuality`. |
 | A-WF-14 | Van stock mapping lives in Logistics (`logistics_vehicle_locations`), not on Fleet vehicles. | A-WF-1: Fleet files stay closed. Only an internal location of the vehicle's company is stored. |
-| A-WF-15 | The cashier ability is Shield's generated `verify_mobile_money_accounts_payment`. | Shield names custom resource abilities `{affix}_{plugin}_{model}`. The short name in §6.3 is not generated. |
+| A-WF-15 | The cashier ability is Shield's generated `verify_mobile_money_account_payment`. | Shield names custom resource abilities `{affix}_{plugin}_{model}`, the plugin part being the namespace segment (`Account`), not the folder (corrected 2026-12-16: `..._accounts_payment` was never generated). The short name in §6.3 is not generated. |
 | A-WF-16 | A pending Mobile Money payment cannot be posted. Confirm stays hidden. Only `DriverCollections::verifyMomo()` posts it, after the cashier check. | Confirm on a draft would otherwise settle the invoice without the cashier looking at the company's MoMo account (D-WF-7). |
 | A-WF-17 | Driver shortage is a general-journal entry debiting the driver's receivable and crediting cash in transit. | Cash journals refuse expense-style entries. The customer invoice is not touched (D-WF-6). |
 | A-WF-18 | Offline capture stores one row per `(company_id, client_id)` and returns the stored result. A Mobile Money reference captured this way is marked pending and is never verified. | Plan 12 MA-D6: money is never written as verified offline. |
@@ -645,7 +645,7 @@ Springs Water shop-floor pilot stay owner-only.
 
 Code now in the tree: WF-1..WF-12; factory templates in
 `RoleTemplateProvisioner`; cashier verify
-`verify_mobile_money_accounts_payment`; closeout page
+`verify_mobile_money_account_payment`; closeout page
 `page_water_factory_closeout_page`; plan 11 screens, assignment, invoice
 and quotation fill-in, optional API `price_unit`, read-only price-lists
 API, Scribe, guide article `admin-price-lists`; van-sale and stop-link
@@ -698,3 +698,14 @@ docker run --rm --network dekaerp_sail -e WWWUSER=1000 -e WWWGROUP=1000 -e LARAV
 
 Owner-only: WF-0 production checklist above, shop-floor pilot, PL-0 Zoho
 look, commit / push / merge / deploy.
+
+### 2026-12-16 review fixes (before merge)
+
+Fixes listed in `docs/change-log.md` "Water factory review fixes before
+merge" and in the AGENTS.md entry "Water factory loading and closeout"
+(tightened 2026-12-16). Two real test failures found on the way and fixed:
+`DriverCollectionsTest` crashed on `isInvoice() on null` (OwnershipScope
+hid the invoice from the verifying cashier) and on a `company_id` column
+`accounts_accounts` does not have. Full branch run on
+`aureuserp_testing_wf`: see the change-log entry.
+

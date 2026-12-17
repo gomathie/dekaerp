@@ -2,6 +2,7 @@
 
 use Livewire\Livewire;
 use Systems365\Account\Enums\MoveState;
+use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Filament\Resources\InvoiceResource;
 use Systems365\Account\Filament\Resources\InvoiceResource\Pages\EditInvoice;
 use Systems365\Account\Models\Partner;
@@ -11,6 +12,7 @@ use Systems365\Product\Models\PriceList;
 use Systems365\Product\Models\PriceListItem;
 use Systems365\Product\Services\PriceResolver;
 use Systems365\Product\Support\DocumentPriceList;
+use Systems365\Support\Models\Company;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
@@ -85,7 +87,7 @@ it('opens a new invoice line at the customer\'s list price', function () {
         AccountHelper::company()->id,
         AccountHelper::currency()->id,
         $customer->id,
-        \Systems365\Account\Enums\MoveType::OUT_INVOICE,
+        MoveType::OUT_INVOICE,
     );
 
     expect($resolved->price)->toBe(80.0)
@@ -113,7 +115,7 @@ it('keeps line prices when the customer changes on a draft', function () {
         AccountHelper::company()->id,
         AccountHelper::currency()->id,
         $second->id,
-        \Systems365\Account\Enums\MoveType::OUT_INVOICE,
+        MoveType::OUT_INVOICE,
     );
 
     expect((float) $applied[0]['price_unit'])->toBe(100.0);
@@ -147,7 +149,7 @@ it('applies the new list only when asked', function () {
         AccountHelper::company()->id,
         AccountHelper::currency()->id,
         $customer->id,
-        \Systems365\Account\Enums\MoveType::OUT_INVOICE,
+        MoveType::OUT_INVOICE,
     );
 
     expect((float) $applied[0]['price_unit'])->toBe(70.0);
@@ -187,4 +189,31 @@ it('records the price list on the invoice', function () {
             $customer->id,
             AccountHelper::currency()->id,
         ))->toContain('Wholesale');
+});
+
+it('fills an API line price only for a new line of the document company\'s own product', function () {
+    $customer = AccountHelper::partner();
+    $list = invoiceListFor($customer, 80);
+    $product = PriceListItem::query()->where('price_list_id', $list->id)->first()->product;
+    $foreignProduct = AccountHelper::product([
+        'price'      => 100,
+        'company_id' => Company::factory()->create(['currency_id' => AccountHelper::currency()->id])->id,
+    ]);
+
+    AccountHelper::actingAsAdmin();
+
+    $fill = fn (array $line): array => DocumentPriceList::fillMissingLinePrice(
+        $line,
+        AccountHelper::company()->id,
+        AccountHelper::currency()->id,
+        $customer->id,
+        'quantity',
+        'uom_id',
+    );
+
+    expect((float) $fill(['product_id' => $product->id, 'quantity' => 1])['price_unit'])->toBe(80.0)
+        // An update that leaves the price out keeps the stored, negotiated price.
+        ->and($fill(['id' => 999, 'product_id' => $product->id, 'quantity' => 1]))->not->toHaveKey('price_unit')
+        // Another company's product id gets no price from this document's company.
+        ->and($fill(['product_id' => $foreignProduct->id, 'quantity' => 1]))->not->toHaveKey('price_unit');
 });

@@ -19,5 +19,7 @@ return [
     'checks-required'        => 'Ukaguzi wote wa ubora lazima upite kabla ya kutoa kundi.',
     'needs-scrap'            => 'Kampuni hii haina eneo la taka.',
     'scrap-failed'           => 'Kundi lililokataliwa halikuweza kutupwa.',
+    'invoice-not-on-trip'    => 'Ankara hii si ya mteja wa safari hii.',
+    'amount-out-of-range'    => 'Weka kiasi zaidi ya sifuri na kisichozidi kinachodaiwa kwenye ankara.',
     'needs-driver'           => 'Safari hii haina dereva wa kampuni hii.',
 ];

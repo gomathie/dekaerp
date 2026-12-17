@@ -19,5 +19,7 @@ return [
     'checks-required'        => 'Tous les contrôles qualité doivent réussir avant de libérer le lot.',
     'needs-scrap'            => 'Cette société n\'a pas d\'emplacement de rebut.',
     'scrap-failed'           => 'Le lot rejeté n\'a pas pu être mis au rebut.',
+    'invoice-not-on-trip'    => 'Cette facture n\'est pas celle d\'un client de ce trajet.',
+    'amount-out-of-range'    => 'Saisissez un montant supérieur à zéro et au plus égal au reste dû de la facture.',
     'needs-driver'           => 'Ce trajet n\'a pas de chauffeur de cette société.',
 ];

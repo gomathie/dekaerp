@@ -2,6 +2,8 @@
 
 namespace Systems365\Logistics\Services;
 
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -15,6 +17,7 @@ use Systems365\Account\Models\Journal;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Models\MoveLine;
 use Systems365\Account\Models\Partner;
+use Systems365\Account\Services\DriverCollections;
 use Systems365\Fleet\Models\Vehicle;
 use Systems365\Inventory\Enums\LocationType;
 use Systems365\Inventory\Enums\MoveState as InventoryMoveState;
@@ -24,6 +27,7 @@ use Systems365\Inventory\Models\Location;
 use Systems365\Inventory\Models\Move as InventoryMove;
 use Systems365\Inventory\Models\Operation;
 use Systems365\Inventory\Models\Warehouse;
+use Systems365\Logistics\Exceptions\StopLinkUnavailable;
 use Systems365\Logistics\Models\Trip;
 use Systems365\Logistics\Models\VanSaleLink;
 use Systems365\Logistics\Support\LogisticsAccess;
@@ -43,9 +47,13 @@ class VanSaleService
     {
         LogisticsAccess::ensureEnabled((int) $trip->company_id);
 
-        $user = Auth::user();
+        $user = Auth::guard('web')->user();
 
-        if (! $user?->can('dispatch_logistics_trip') && ! $user?->can('update_logistics_trip')) {
+        // Membership first: a role is true for every company id, and the
+        // super-admin Gate::before skips policies (review 2026-12-16).
+        if (! $user
+            || ! app(CompanyContext::class)->mayWriteTo((int) $trip->company_id)
+            || ! $this->mayIssue($user)) {
             throw ValidationException::withMessages([
                 'permission' => __('logistics::loading.errors.not-allowed'),
             ]);
@@ -69,6 +77,10 @@ class VanSaleService
         return $token;
     }
 
+    /**
+     * One 404 for every refusal (unknown, expired, revoked, module off), as
+     * the stop link: a reason would tell a caller whether a token exists.
+     */
     public function resolve(string $token): VanSaleLink
     {
         $link = VanSaleLink::withoutGlobalScopes()
@@ -76,12 +88,57 @@ class VanSaleService
             ->first();
 
         if (! $link?->isUsable() || ! LogisticsAccess::enabledFor((int) $link->company_id)) {
-            throw ValidationException::withMessages([
-                'token' => __('logistics::loading.errors.link-unavailable'),
-            ]);
+            throw StopLinkUnavailable::make();
         }
 
         return $link;
+    }
+
+    /**
+     * Customers the page may offer: the link's company's own contacts (or
+     * shared ones), never addresses or deleted contacts. Not filtered on
+     * customer_rank: a contact becomes a ranked customer only once
+     * invoiced, so a first sale from the truck would be impossible.
+     *
+     * @return Collection<int, string>
+     */
+    public function customersFor(VanSaleLink $link): Collection
+    {
+        $companyId = (int) $link->company_id;
+
+        return Partner::withoutGlobalScopes()
+            ->where(function ($query) use ($companyId): void {
+                $query->where('company_id', $companyId)->orWhereNull('company_id');
+            })
+            ->where('account_type', '!=', \Systems365\Partner\Enums\AccountType::ADDRESS)
+            ->whereNull('deleted_at')
+            ->orderBy('name')
+            ->limit(200)
+            ->pluck('name', 'id');
+    }
+
+    /**
+     * Run as the link's issuer in the link's company, only while that issuer
+     * is active, still a member of the company and still allowed to issue
+     * van-sale links. Any refusal is the same 404 as an unknown token.
+     */
+    public function asCheckedIssuer(VanSaleLink $link, callable $callback): mixed
+    {
+        return app(StopLinkService::class)->asIssuer($link, function () use ($link, $callback): mixed {
+            $issuer = Auth::guard('web')->user();
+
+            if (! $issuer || ! $issuer->is_active || ! $this->mayIssue($issuer)
+                || ! app(CompanyContext::class)->mayWriteTo((int) $link->company_id)) {
+                throw StopLinkUnavailable::make();
+            }
+
+            return $callback();
+        });
+    }
+
+    protected function mayIssue(Authenticatable $user): bool
+    {
+        return $user->can('dispatch_logistics_trip') || $user->can('update_logistics_trip');
     }
 
     /**
@@ -89,13 +146,21 @@ class VanSaleService
      */
     public function sell(VanSaleLink $link, int $customerId, array $lines, string $clientId, ?string $momoReference = null): array
     {
-        return app(OfflineCapture::class)->accept(
-            (int) $link->company_id,
-            $clientId,
-            'van_sale',
-            ['customer_id' => $customerId, 'lines' => $lines, 'momo_reference' => $momoReference],
-            fn (): array => $this->writeSale($link, $customerId, $lines, $momoReference),
-        );
+        // The sale runs as the dispatcher who issued the link, in the link's
+        // company, exactly as a stop link does. Before, it ran as whoever was
+        // signed in on the browser (another company's staff got a
+        // cross-company refusal, a guest no company at all), and a
+        // deactivated or demoted issuer's link kept posting invoices (review
+        // 2026-12-16). The issuer's permission is re-checked on every sale.
+        return $this->asCheckedIssuer($link, function () use ($link, $customerId, $lines, $clientId, $momoReference): array {
+            return app(OfflineCapture::class)->accept(
+                (int) $link->company_id,
+                $clientId,
+                'van_sale',
+                ['customer_id' => $customerId, 'lines' => $lines, 'momo_reference' => $momoReference],
+                fn (): array   => $this->writeSale($link, $customerId, $lines, $momoReference),
+            );
+        });
     }
 
     /**
@@ -116,6 +181,8 @@ class VanSaleService
             ->where(function ($query) use ($companyId): void {
                 $query->where('company_id', $companyId)->orWhereNull('company_id');
             })
+            ->where('account_type', '!=', \Systems365\Partner\Enums\AccountType::ADDRESS)
+            ->whereNull('deleted_at')
             ->first();
 
         if (! $customer) {
@@ -124,15 +191,20 @@ class VanSaleService
             ]);
         }
 
-        return DB::transaction(function () use ($trip, $customer, $lines, $companyId): array {
+        return DB::transaction(function () use ($trip, $customer, $lines, $companyId, $momoReference): array {
+            // Reserve on the truck first and refuse a short truck before any
+            // invoice exists: invoicing first billed the full quantity while
+            // the delivery shipped only what was reserved (review 2026-12-16).
+            $delivery = $this->reserveOnTruck($trip, $customer, $lines, $companyId);
             $invoice = $this->invoice($trip, $customer, $lines, $companyId);
-            $delivery = $this->deliverFromTruck($trip, $invoice, $lines, $companyId);
+            $delivery->forceFill(['origin' => $invoice->name])->save();
+            $delivery = InventoryFacade::completeTransfer($delivery->refresh(), true);
             $paymentId = null;
 
             // A typed Mobile Money reference stays pending. This path never
             // verifies a payment (plan 12 MA-D6, D-WF-7).
             if (filled($momoReference)) {
-                $paymentId = app(\Systems365\Account\Services\DriverCollections::class)
+                $paymentId = app(DriverCollections::class)
                     ->collectPendingMomo($invoice, (float) $invoice->amount_total, $momoReference, 'van-'.$invoice->id)
                     ->id;
             }
@@ -218,7 +290,7 @@ class VanSaleService
     /**
      * @param  list<array{product_id: int, quantity: float}>  $lines
      */
-    protected function deliverFromTruck(Trip $trip, Move $invoice, array $lines, int $companyId): Operation
+    protected function reserveOnTruck(Trip $trip, Partner $customer, array $lines, int $companyId): Operation
     {
         $vehicle = Vehicle::withoutGlobalScopes()->find($trip->vehicle_id);
         $warehouse = Warehouse::withoutGlobalScopes()->where('company_id', $companyId)->orderBy('id')->first();
@@ -254,8 +326,7 @@ class VanSaleService
             'state'                   => OperationState::DRAFT,
             'move_type'               => 'direct',
             'scheduled_at'            => now(),
-            'partner_id'              => $invoice->partner_id,
-            'origin'                  => $invoice->name,
+            'partner_id'              => $customer->id,
             'company_id'              => $companyId,
         ]);
 
@@ -278,6 +349,14 @@ class VanSaleService
         $operation = InventoryFacade::confirmTransfer($operation);
         $operation = InventoryFacade::reserveTransfer($operation);
 
-        return InventoryFacade::completeTransfer($operation, true);
+        foreach (InventoryMove::withoutGlobalScopes()->where('operation_id', $operation->id)->get() as $move) {
+            if ((float) $move->quantity + 0.0001 < (float) $move->product_uom_qty) {
+                throw ValidationException::withMessages([
+                    'quantity' => __('logistics::loading.errors.not-on-truck'),
+                ]);
+            }
+        }
+
+        return $operation;
     }
 }

@@ -78,17 +78,17 @@ class RoleTemplateProvisioner
         // Deploy sync creates a missing template; an existing one is never reset.
         'Production operator' => [
             'water_factory' => self::VIEW, 'manufacturing' => self::VIEW,
-            'inventory' => self::VIEW, 'product' => self::VIEW,
+            'inventory'     => self::VIEW, 'product' => self::VIEW,
         ],
         'QC approver' => [
             'water_factory' => self::VIEW, 'inventory' => self::VIEW, 'product' => self::VIEW,
         ],
         'Storekeeper' => [
-            'inventory' => self::STANDARD, 'logistics' => self::VIEW,
+            'inventory'     => self::STANDARD, 'logistics' => self::VIEW,
             'water_factory' => self::VIEW, 'product' => self::VIEW,
         ],
         'Dispatcher' => [
-            'logistics' => self::STANDARD, 'fleet' => self::VIEW,
+            'logistics'     => self::STANDARD, 'fleet' => self::VIEW,
             'water_factory' => self::VIEW, 'contact' => self::VIEW,
         ],
         'Cashier' => [
@@ -96,8 +96,8 @@ class RoleTemplateProvisioner
         ],
         'Factory manager' => [
             'water_factory' => self::STANDARD, 'manufacturing' => self::STANDARD,
-            'inventory' => self::STANDARD, 'logistics' => self::STANDARD,
-            'invoice' => self::VIEW, 'product' => self::VIEW, 'fleet' => self::VIEW,
+            'inventory'     => self::STANDARD, 'logistics' => self::STANDARD,
+            'invoice'       => self::VIEW, 'product' => self::VIEW, 'fleet' => self::VIEW,
         ],
     ];
 
@@ -144,7 +144,7 @@ class RoleTemplateProvisioner
             'dispatch_logistics_trip', 'page_water_factory_loading', 'page_assistant_ask_deka',
         ],
         'Cashier' => [
-            'create_invoice_payment', 'verify_mobile_money_accounts_payment',
+            'create_invoice_payment', 'verify_mobile_money_account_payment',
             'close_water_factory_closeout', 'page_assistant_ask_deka',
         ],
         'Factory manager' => [

@@ -13,6 +13,7 @@ return [
         'not-allowed'         => 'لا يمكنك التحقق من Mobile Money.',
         'other-company'       => 'هذا السجل يخص شركة أخرى.',
         'invoice-missing'     => 'فاتورة هذه الدفعة غير موجودة.',
+        'payment-not-found'   => 'تعذر ربط الدفعة بهذا التحصيل. لم يُسجَّل أي شيء؛ حاول مرة أخرى.',
         'pending-not-posted'  => 'لا يمكن تأكيد دفعة Mobile Money معلّقة حتى يتحقق منها أمين الصندوق.',
     ],
 ];

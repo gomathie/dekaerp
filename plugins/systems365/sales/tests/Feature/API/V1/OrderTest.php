@@ -1,6 +1,11 @@
 <?php
 
 use Illuminate\Testing\TestResponse;
+use Systems365\Product\Enums\PriceListKind;
+use Systems365\Product\Models\CustomerPriceList;
+use Systems365\Product\Models\PriceList;
+use Systems365\Product\Models\PriceListItem;
+use Systems365\Product\Models\Product;
 use Systems365\Sale\Enums\OrderState;
 use Systems365\Sale\Models\Order;
 use Systems365\Sale\Models\OrderLine;
@@ -284,19 +289,26 @@ it('fills a missing line price from the customer\'s price list', function () {
     unset($payload['lines'][0]['price_unit']);
 
     $productId = $payload['lines'][0]['product_id'];
-    \Systems365\Product\Models\Product::withoutGlobalScopes()->whereKey($productId)->update(['price' => 100]);
+    // The product is the order company's own and sold in the line's unit: the
+    // fill-in prices only the document company's products, and the factory's
+    // random line unit belonged to another unit category.
+    Product::withoutGlobalScopes()->whereKey($productId)->update([
+        'price'      => 100,
+        'company_id' => $payload['company_id'],
+        'uom_id'     => $payload['lines'][0]['product_uom_id'],
+    ]);
 
-    $list = \Systems365\Product\Models\PriceList::factory()->create([
+    $list = PriceList::factory()->create([
         'company_id'  => $payload['company_id'],
         'currency_id' => $payload['currency_id'],
-        'kind'        => \Systems365\Product\Enums\PriceListKind::PER_ITEM,
+        'kind'        => PriceListKind::PER_ITEM,
         'is_active'   => true,
     ]);
-    \Systems365\Product\Models\CustomerPriceList::create([
+    CustomerPriceList::create([
         'partner_id'    => $payload['partner_id'],
         'price_list_id' => $list->id,
     ]);
-    \Systems365\Product\Models\PriceListItem::create([
+    PriceListItem::create([
         'price_list_id' => $list->id,
         'product_id'    => $productId,
         'min_quantity'  => 0,
@@ -317,19 +329,26 @@ it('keeps a price that was sent', function () {
     $payload = salesOrderPayload(lineCount: 1);
     $payload['lines'][0]['price_unit'] = 55;
     $productId = $payload['lines'][0]['product_id'];
-    \Systems365\Product\Models\Product::withoutGlobalScopes()->whereKey($productId)->update(['price' => 100]);
+    // The product is the order company's own and sold in the line's unit: the
+    // fill-in prices only the document company's products, and the factory's
+    // random line unit belonged to another unit category.
+    Product::withoutGlobalScopes()->whereKey($productId)->update([
+        'price'      => 100,
+        'company_id' => $payload['company_id'],
+        'uom_id'     => $payload['lines'][0]['product_uom_id'],
+    ]);
 
-    $list = \Systems365\Product\Models\PriceList::factory()->create([
+    $list = PriceList::factory()->create([
         'company_id'  => $payload['company_id'],
         'currency_id' => $payload['currency_id'],
-        'kind'        => \Systems365\Product\Enums\PriceListKind::PER_ITEM,
+        'kind'        => PriceListKind::PER_ITEM,
         'is_active'   => true,
     ]);
-    \Systems365\Product\Models\CustomerPriceList::create([
+    CustomerPriceList::create([
         'partner_id'    => $payload['partner_id'],
         'price_list_id' => $list->id,
     ]);
-    \Systems365\Product\Models\PriceListItem::create([
+    PriceListItem::create([
         'price_list_id' => $list->id,
         'product_id'    => $productId,
         'min_quantity'  => 0,

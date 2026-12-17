@@ -2,6 +2,7 @@
 
 return [
     'errors' => [
+        'not-on-truck'         => 'The truck does not have that quantity. Nothing was sold.',
         'key-required'         => 'Open the form again so this load has a submission key.',
         'nothing-to-load'      => 'Pick at least one delivery to load.',
         'stop-unavailable'     => 'That stop is not on this trip.',
