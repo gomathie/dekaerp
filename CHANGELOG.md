@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.24.0 — 2026-12-18
+
 ### Improvements
 
 - Super Admins have a new Settings → Integrations page for the keys DEKA uses with outside services on behalf of every company. Keys are stored encrypted and are never shown again after saving.

@@ -1,5 +1,15 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Release v1.24.0
+
+**Why:** the investor demo is over (user, 2026-12-18: "release v1.24.0 now"), which lifts the hold on the work collected since v1.23.0.
+
+**How:** everything under "## Unreleased" in CHANGELOG.md moved under v1.24.0. Plugins bumped one minor each: accounts 1.34.0, assistant 1.4.0, fleet 1.3.0, inventories 1.30.0, invoices 1.30.0, logistics 1.15.0, manufacturing 1.12.0, plugin-manager 1.15.0, products 1.12.0, sales 1.34.0, security 1.23.0, support 1.34.0; water-factory ships at 1.0.0. Production commit built from develop with the temporary-index procedure. Laravel Cloud runs `migrate` and `erp:sync-permissions` on deploy.
+
+**Verification actually run:** each change was tested when it landed (see its own entry). Production checked after deploy as the test admin, and Sentry before and after (recorded below once done).
+
+**Rollback:** redeploy v1.23.0 (production commit 66834a7c4) on Laravel Cloud. The new migrations add tables and columns only.
+
 ## 2026-12-17, Factory roles get their Water factory permissions on install
 
 **Why:** follow-up to "Plans housekeeping and the factory role test". With
