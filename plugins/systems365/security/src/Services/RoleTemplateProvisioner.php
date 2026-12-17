@@ -47,8 +47,11 @@ class RoleTemplateProvisioner
      * one Shield builds names from (`<affix>_<plugin>_<model>`, `page_<plugin>_...`).
      *
      * Every template reads procedures (plan 14 D-SOP-14, 2026-12-18: readers
-     * are everyone, writers are few). Existing roles got read once, from
-     * security migration 2026_12_18_000001; writing stays a deliberate grant.
+     * are everyone, writers are few). Existing roles get read once, on
+     * Procedures' first install (ProcedureServiceProvider::grantReadToExistingRoles(),
+     * not a deploy migration: until the plugin is installed the Roles screen
+     * has no Procedures boxes and saving a role there deleted the grant);
+     * writing stays a deliberate grant.
      *
      * @var array<string, array<string, string>>
      */

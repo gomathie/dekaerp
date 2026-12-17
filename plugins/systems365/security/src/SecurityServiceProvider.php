@@ -92,8 +92,6 @@ class SecurityServiceProvider extends PackageServiceProvider
                 '2026_12_14_000001_add_language_to_user_invitations_table',
                 // Existing Sales Manager roles edit price lists (plan 11 PL-Q4, 2026-12-14).
                 '2026_12_14_000001_grant_sales_manager_price_list_permissions',
-                // Existing roles read procedures (plan 14 D-SOP-14, 2026-12-18).
-                '2026_12_18_000001_grant_procedures_read_to_roles',
             ])
             ->hasSettings([
                 '2024_11_05_042358_create_user_settings',

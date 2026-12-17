@@ -1,5 +1,46 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-17, Procedures: read granted on first install, Task 1 review follow-ups (plan 14)
+
+**Why:** the reviewer of plan 14 Task 1 found that existing roles could
+lose procedure read before the plugin is installed: security migration
+`2026_12_18_000001_grant_procedures_read_to_roles` ran at deploy, but until
+Procedures is installed the Roles screen shows no Procedures boxes, so saving
+any role (`EditRole::afterSave()` → `Role::syncPermissionsByNames()`) deleted
+the grant. Four smaller points came with it. **How:** the grant moved to
+`ProcedureServiceProvider::grantReadToExistingRoles()` (same query and the
+same exclusions: system roles and Company Admin), run from the install
+command's `endWith` only on the first install, recorded in `startWith`
+(`rememberWhetherFirstInstall()` / `grantReadOnFirstInstall()`), as Deka AI
+does. A re-install, direct or as another plugin's dependency, grants
+nothing, so a removal on the Roles screen survives. The security migration
+and its `hasMigrations` entry were removed: the branch is unreleased, so no
+database has run it. `Procedures` cluster `canAccess()` now also requires
+`canAccessClusteredComponents()`, so a reader no longer lands on an empty
+`/admin/procedures` while every resource inside refuses. `Auth::shouldUse('web')`
+moved from the test into `ProcedureHelper::useWebGuard()` (called by
+`giveRole()` and the new `actingAsMember()`), with the reason. AGENTS.md:
+the protected decision "Business role covers the role templates" is widened
+with `BUSINESS_ROLE_PLUGINS`. Plan 14: D-SOP-14 and Task 1 Steps 3-4
+reworded to what was built. **Benefit:** no window in which saving a role
+silently removes read from everyone. **Trade-off / risk:** roles created
+between deploy and install get read only from their template (templates
+include it) or by hand; that is the same as any role made later. **Verification:**
+database `aureuserp_testing_sop`, pest in the Sail image, one run of
+procedures `ProceduresModuleTest`, security `SaaSAdministration/RoleTemplateTest`
+and support `Plugins/MigrationRegistrationTest`: 14 passed, 2 failed (149
+assertions). All 7 `ProceduresModuleTest` tests passed, including the new
+"gives existing roles read on the first install only ..." and "keeps the
+cluster closed while nothing inside it opens". The two failures are not
+this change: `RoleTemplateTest` "keeps factory templates narrow" fails on
+develop too (pre-existing, reviewer-confirmed), and `MigrationRegistrationTest`
+flagged `2026_12_18_000002_create_procedures_table`, the Task 2 migration
+file that was already in the working tree during the run and is registered
+in the next commit (re-run there). `php -l` and Pint clean on every touched
+PHP file. **Rollback:** restore the security migration and
+its `hasMigrations` line from commit 5d1f79ce, and drop the two install
+hooks.
+
 ## 2026-12-18, Procedures plugin skeleton, access and permissions (plan 14 Task 1)
 
 **Why:** plan `docs/planned/14-procedures-plan.md` Task 1 (D-SOP-1, D-SOP-2,

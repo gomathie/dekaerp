@@ -1,11 +1,14 @@
 <?php
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Systems365\PluginManager\Models\Plugin;
+use Systems365\PluginManager\Package;
 use Systems365\Procedure\Exceptions\ProceduresNotEnabledException;
+use Systems365\Procedure\Filament\Clusters\Procedures;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Space;
+use Systems365\Procedure\ProcedureServiceProvider;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\Permission;
 use Systems365\Security\Models\Role;
@@ -56,9 +59,6 @@ it('lets a member with the read permission read, and refuses a non-member holdin
     $user = FilamentHelper::actingAsCompanyUser($mine, []);
     ProcedureHelper::giveRole($user, $role);
     $user = $user->fresh();
-    // The panel's guard: the helper leaves Sanctum as the default, and a web
-    // role's permission is then looked up under the sanctum guard.
-    Auth::shouldUse('web');
 
     expect($user->getRoleNames()->all())->toContain($role->name)
         ->and(ProceduresAccess::mayRead($user, $mine->id))->toBeTrue()
@@ -140,15 +140,27 @@ it('gives every role template read and the Company Admin everything', function (
         ->and(ProceduresAccess::mayRead($admin, $theirs->id))->toBeFalse();
 });
 
-it('gives existing roles read once, and leaves the Company Admin role alone', function (): void {
+it('gives existing roles read on the first install only, and leaves the Company Admin role alone', function (): void {
     $existing = Role::query()->create(['name' => 'Installer '.uniqid(), 'guard_name' => 'web']);
     $companyAdmin = Role::findOrCreate(Role::COMPANY_ADMIN, 'web');
-    $companyAdminHeld = $companyAdmin->permissions()->pluck('name')->all();
+    $companyAdminHeld = $companyAdmin->permissions()->pluck('name')->sort()->values()->all();
 
-    $migration = require __DIR__.'/../../../security/database/migrations/2026_12_18_000001_grant_procedures_read_to_roles.php';
-    $migration->up();
-    // A second run adds nothing and does not fail.
-    $migration->up();
+    // The first install: the plugin is not installed yet when the command
+    // starts. Only the in-memory flag the hook reads is changed, so no
+    // company grant is touched. isPluginInstalled() loads its cache once per
+    // process; load it first so it does not reload over the patched entry.
+    Package::isPluginInstalled('procedures');
+    Package::$plugins = Plugin::all()->keyBy('name');
+    $installed = Package::$plugins['procedures'];
+    Package::$plugins['procedures'] = tap(clone $installed)->setAttribute('is_installed', false);
+
+    try {
+        ProcedureServiceProvider::rememberWhetherFirstInstall();
+    } finally {
+        Package::$plugins['procedures'] = $installed;
+    }
+
+    expect(ProcedureServiceProvider::grantReadOnFirstInstall())->toBeGreaterThan(0);
     ProcedureHelper::flush();
 
     $names = $existing->fresh()->permissions()->pluck('name')->all();
@@ -157,7 +169,28 @@ it('gives existing roles read once, and leaves the Company Admin role alone', fu
         ->and($names)->toContain('view_procedure_procedure')
         ->and($names)->not->toContain(ProceduresAccess::EDIT_PERMISSION)
         ->and($companyAdmin->fresh()->permissions()->pluck('name')->sort()->values()->all())
-        ->toBe(collect($companyAdminHeld)->sort()->values()->all());
+        ->toBe($companyAdminHeld);
+
+    // Someone removes read on the Roles screen; a later install (directly or
+    // as another plugin's dependency) must not give it back.
+    $existing->revokePermissionTo(ProceduresAccess::READ_PERMISSION);
+    ProcedureHelper::flush();
+
+    ProcedureServiceProvider::rememberWhetherFirstInstall();
+
+    expect(ProcedureServiceProvider::grantReadOnFirstInstall())->toBe(0)
+        ->and($existing->fresh()->permissions()->pluck('name')->all())
+        ->not->toContain(ProceduresAccess::READ_PERMISSION);
+});
+
+it('keeps the cluster closed while nothing inside it opens', function (): void {
+    // Until the library exists (Task 5) every resource inside refuses, so a
+    // reader would otherwise land on an empty /admin/procedures.
+    $company = ProcedureHelper::company();
+    ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION]);
+
+    expect(ProceduresAccess::mayRead(auth()->user(), $company->id))->toBeTrue()
+        ->and(Procedures::canAccess())->toBeFalse();
 });
 
 it('files a folder under its space\'s company, whoever creates it', function (): void {

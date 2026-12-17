@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\PermissionRegistrar;
 use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Security\Models\Role;
@@ -36,6 +37,22 @@ class ProcedureHelper
     }
 
     /**
+     * A signed-in member of the given companies, on the panel's guard.
+     *
+     * @param  Company|int|array<int, Company|int>  $companies
+     * @param  array<int, string>  $permissions
+     */
+    public static function actingAsMember(Company|int|array $companies, array $permissions = []): User
+    {
+        $user = FilamentHelper::actingAsCompanyUser($companies, $permissions);
+
+        static::useWebGuard();
+        static::flush();
+
+        return $user;
+    }
+
+    /**
      * Give the user a role globally (no company): exactly the case where a
      * role alone answers true for every company id.
      */
@@ -44,7 +61,19 @@ class ProcedureHelper
         $user->assignRole($role);
         $user->unsetRelation('roles')->unsetRelation('permissions');
 
+        static::useWebGuard();
         static::flush();
+    }
+
+    /**
+     * Why: SecurityHelper::authenticateWithPermissions() leaves Sanctum as the
+     * default guard, and Spatie then looks a role's permission up as
+     * findByName(..., 'sanctum'), which throws for roles that exist only on
+     * the web guard. Real panel and Livewire requests run on web.
+     */
+    public static function useWebGuard(): void
+    {
+        Auth::shouldUse('web');
     }
 
     public static function flush(): void

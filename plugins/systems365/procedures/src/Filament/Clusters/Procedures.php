@@ -20,6 +20,10 @@ class Procedures extends Cluster
      * The company's grant, then read access in the current company.
      * ProceduresAccess is the one rule; a cluster has no Shield permission
      * of its own (it is excluded in config/filament-shield.php).
+     *
+     * And at least one page or resource inside it must be open to this
+     * person: otherwise /admin/procedures opens an empty cluster (today
+     * every resource inside refuses until Tasks 5 and 8).
      */
     public static function canAccess(): bool
     {
@@ -27,7 +31,8 @@ class Procedures extends Cluster
 
         return $user instanceof User
             && ProceduresAccess::enabledForCurrent()
-            && ProceduresAccess::mayRead($user, ProceduresAccess::currentCompanyId());
+            && ProceduresAccess::mayRead($user, ProceduresAccess::currentCompanyId())
+            && static::canAccessClusteredComponents();
     }
 
     public static function getNavigationLabel(): string

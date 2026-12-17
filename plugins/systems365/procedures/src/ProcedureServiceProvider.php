@@ -3,10 +3,14 @@
 namespace Systems365\Procedure;
 
 use Filament\Panel;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\PermissionRegistrar;
 use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\Security\Models\Role;
+use Systems365\Security\PermissionRegistrar as ForkPermissionRegistrar;
 
 /**
  * Procedures (plan 14, D-SOP-1): a per-company library of written
@@ -19,6 +23,17 @@ class ProcedureServiceProvider extends PackageServiceProvider
     public static string $name = 'procedures';
 
     public static string $viewNamespace = 'procedures';
+
+    /**
+     * The read permissions every existing role receives on the first install
+     * (D-SOP-14: readers are everyone, writers are few).
+     */
+    public const READ_PERMISSIONS = [
+        'view_any_procedure_procedure',
+        'view_procedure_procedure',
+    ];
+
+    protected static bool $firstInstall = false;
 
     public function configureCustomPackage(Package $package): void
     {
@@ -35,8 +50,14 @@ class ProcedureServiceProvider extends PackageServiceProvider
             ])
             ->hasInstallCommand(function (InstallCommand $command): void {
                 $command
+                    ->startWith(function (): void {
+                        static::rememberWhetherFirstInstall();
+                    })
                     ->installDependencies()
-                    ->runsMigrations();
+                    ->runsMigrations()
+                    ->endWith(function (): void {
+                        static::grantReadOnFirstInstall();
+                    });
             })
             ->hasUninstallCommand(function (UninstallCommand $command): void {
                 //
@@ -49,5 +70,89 @@ class ProcedureServiceProvider extends PackageServiceProvider
         Panel::configureUsing(function (Panel $panel): void {
             $panel->plugin(ProcedurePlugin::make());
         });
+    }
+
+    /**
+     * Read before the install command marks the plugin installed. This
+     * command also runs for an installed plugin (directly, and as a
+     * dependency of a later plugin), and granting on every run would undo a
+     * removal made on the Roles screen.
+     */
+    public static function rememberWhetherFirstInstall(): void
+    {
+        static::$firstInstall = ! Package::isPluginInstalled(static::$name);
+    }
+
+    public static function grantReadOnFirstInstall(): int
+    {
+        if (! static::$firstInstall) {
+            return 0;
+        }
+
+        static::$firstInstall = false;
+
+        return static::grantReadToExistingRoles();
+    }
+
+    /**
+     * Read access for the roles that exist when Procedures is first installed
+     * (D-SOP-14). New templates get it from RoleTemplateProvisioner::TEMPLATES.
+     *
+     * Why here and not in a deploy migration: until the plugin is installed
+     * the Roles screen shows no Procedures boxes, so saving any role in that
+     * window (EditRole::afterSave() -> syncPermissionsByNames()) deleted a
+     * grant written at deploy. Granting on the first install, as Deka AI
+     * does, leaves no such window; a re-install grants nothing, so a removal
+     * on the Roles screen survives. Adding only.
+     *
+     * System roles are installation staff (Admin gets every permission from
+     * erp:sync-permissions; the others bypass by role). The Company Admin
+     * role holds no business permission by design (CompanyAdminRoleProvisioner);
+     * administrators reach procedures through their business role and
+     * ProceduresAccess.
+     *
+     * The permission rows are created by name because the install command
+     * generates Shield permissions only after endWith; Shield finds them and
+     * adds none. Roles and permissions are installation rows written by query,
+     * so no company's data is touched and the read-only guard is not involved.
+     */
+    public static function grantReadToExistingRoles(): int
+    {
+        $roleIds = DB::table('roles')
+            ->where('guard_name', 'web')
+            ->whereNotIn(DB::raw('LOWER(name)'), Role::getSystemRoleNames())
+            ->whereRaw('LOWER(name) <> ?', [mb_strtolower(Role::COMPANY_ADMIN)])
+            ->pluck('id');
+
+        if ($roleIds->isEmpty()) {
+            return 0;
+        }
+
+        DB::table('permissions')->insertOrIgnore(array_map(fn (string $name): array => [
+            'name'       => $name,
+            'guard_name' => 'web',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], self::READ_PERMISSIONS));
+
+        $permissionIds = DB::table('permissions')
+            ->where('guard_name', 'web')
+            ->whereIn('name', self::READ_PERMISSIONS)
+            ->pluck('id');
+
+        $added = DB::table('role_has_permissions')->insertOrIgnore(
+            $roleIds->crossJoin($permissionIds)
+                ->map(fn (array $pair): array => ['role_id' => (int) $pair[0], 'permission_id' => (int) $pair[1]])
+                ->all()
+        );
+
+        // Two registrars keep separate caches (AGENTS.md): flush both.
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        if (app()->bound(ForkPermissionRegistrar::class)) {
+            app(ForkPermissionRegistrar::class)->forgetCachedPermissions();
+        }
+
+        return $added;
     }
 }

@@ -3362,6 +3362,15 @@ log named):
     stops at delete. Without this, five templates never reached a Company
     Admin's list (production check, 2026-11-14). Test: "keeps every template
     free of what a Company Admin may not hand out".
+  - *Widened 2026-12-17 (plan 14 D-SOP-14, "Company Admin gets all"):* the
+    business role also gets `RoleTemplateProvisioner::BUSINESS_ROLE_PLUGINS`
+    (today procedure FULL) beyond what the templates cover. Templates only
+    read procedures, so without it no Company Admin could edit, publish or
+    manage tracks, nor hand those rights to a role (they assign only what
+    they hold); the Company Admin role itself stays free of business
+    permissions. Adding only, like the rest. Test: procedures
+    `ProceduresModuleTest` "gives every role template read and the Company
+    Admin everything".
 
 • Country chart templates, 2026-11-14 (`docs/completed/accounting-plan.md`, A4):
   - A country with no template, or a company with no country, keeps the
