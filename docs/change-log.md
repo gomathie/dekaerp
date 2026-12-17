@@ -1,5 +1,25 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-17, Overview figure cards two per row on phones (mobile plan P8)
+
+**Why:** user, 2026-12-17: "yes do the phone pass now" (P7 and P8 of
+`docs/planned/mobile-view-plan.md`). On a phone each figure card took a full
+row, so the charts on a group tab were about four screens down. **How:** one
+media rule in invoices `overview-board-group.blade.php`: from 360px to 639px
+`.ovg-kpis` is two columns, the card padding is smaller, the sparkline sits
+under the amount at full width and the amount is 1.25rem. Below 360px the
+existing one-column layout stays, because a money amount would break into
+pieces in a 130px card. P7 (no empty image block on cards) was found already
+built in `topbar.blade.php`. **Benefit:** the figures fit on one screen and
+the charts are reachable. **Trade-off / risk:** CSS only; long amounts take
+two lines at 360px (they wrap, never cut, as before). **Verification:** the
+board's style block with five sample cards at 390, 360 and 320px in the
+browser: 2, 2 and 1 columns, no card clipped, no sideways scroll; invoices
+`Dashboard/OverviewTest` on `aureuserp_testing_topten`: 32 passed, 167
+assertions. Real
+iPhone and Android: not yet, after the next deploy. **Rollback:** remove the
+media rule.
+
 ## 2026-12-16, Integrations lists company connections
 
 **Why:** owner, 2026-12-16: keep a record of the outside services client

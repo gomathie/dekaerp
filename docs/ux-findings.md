@@ -1,5 +1,17 @@
 # UX findings
 
+## Overview figure cards on a phone (2026-12-17, mobile plan P8)
+
+- Before: one figure card per row on a phone, so a tab with five figures
+  pushed its charts about four screens down. Now two per row from 360px.
+- At 360px a long amount ("GH₵ 99,999.99") takes two lines, breaking after
+  the currency. That reads well; a shorter amount format on phones (as
+  `compact_money()` does from 100,000) would keep it on one line if people
+  find two lines busy.
+- An odd number of cards leaves the last one alone at half width. Acceptable;
+  stretching it would make one card look more important than the others.
+- Still to check on a real iPhone and Android phone after the next deploy.
+
 ## Six-month charts in production (2026-12-13, v1.21.12 check)
 
 - "My Company" shows one chart (Sales over time); purchases, transfers,

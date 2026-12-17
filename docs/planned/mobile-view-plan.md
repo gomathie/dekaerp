@@ -1,7 +1,8 @@
 # Mobile view — findings and proposed work
 
-Status: **proposal, 2026-11-10.** No layout code has been changed. Waiting for
-approval before implementation.
+Status: **P1 to P8 built (2026-12-17).** *Superseded:* "proposal,
+2026-11-10. No layout code has been changed." What remains is the check on a
+real iPhone (Safari) and Android phone, which the user does after a deploy.
 
 Looked at production (`https://cloud.dekaerp.com/admin`) signed in as the
 admin account named in the local env. The browser was set to a phone size of
@@ -344,6 +345,26 @@ Verification:
   modules.
 - Not yet done: a real iPhone (Safari) and Android phone after deploy. F1
   zoom happens only on a real iPhone.
+
+## Second pass — 2026-12-17 (Claude), user: "yes do the phone pass now"
+
+- **P7** was already built since this plan: the card image block is hidden
+  when a record has no image (`topbar.blade.php`, card-grid rules). Filament
+  stat widgets on dashboards were also already two per row under 640px.
+- **P8** built: the Overview's figure cards (`.ovg-kpis`, invoices
+  `overview-board-group.blade.php`) are two per row from 360px to 639px,
+  with the sparkline under the amount and a 1.25rem amount. Below 360px they
+  stay one per row, because a money amount in a 130px card would break into
+  pieces. Amounts still wrap, never cut (the 2026-12-07 rule).
+- Module cards (`.ov-mods`) stay one per row on phones: they are lists, and
+  two columns of lists would be too narrow to read.
+
+Verification: the board's own style block with five sample cards (longest
+amount GH₵ 99,999.99, one without a sparkline) at 390, 360 and 320px wide:
+2, 2 and 1 columns, no card wider than itself, no sideways page scroll. At
+360px the amount breaks only after the currency. Invoices `OverviewTest`
+renders the board: 32 passed, 167 assertions. Real phones: still to
+do, after the next deploy.
 
 ## Approval
 
