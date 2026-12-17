@@ -109,10 +109,16 @@ it('plans distances and arrival times with Geoapify', function () {
         ->and($trip->planned_duration_minutes)->toBe(30)
         ->and($trip->routing_source)->toBe(RoutingSource::GEOAPIFY);
 
-    Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://api.geoapify.com/v1/routing?')
-        && $request['apiKey'] === GEOAPIFY_TEST_KEY
-        && $request['mode'] === 'truck'
-        && $request['waypoints'] === '5.600000,-0.200000|5.610000,-0.190000');
+    // Read the query from the URL actually sent: $request['apiKey'] only sees
+    // the per-call query, not withQueryParameters(), where the key is set.
+    Http::assertSent(function (Request $request): bool {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+        return str_starts_with($request->url(), 'https://api.geoapify.com/v1/routing?')
+            && ($query['apiKey'] ?? null) === GEOAPIFY_TEST_KEY
+            && ($query['mode'] ?? null) === 'truck'
+            && ($query['waypoints'] ?? null) === '5.600000,-0.200000|5.610000,-0.190000';
+    });
 });
 
 it('orders stops from the Geoapify route matrix and treats a missing route as unknown', function () {
