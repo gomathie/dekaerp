@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -52,6 +53,16 @@ function procedureWriterData(Folder $folder, array $overrides = []): array
 }
 
 /**
+ * Read, create and update: what an editor's role holds.
+ *
+ * @return array<int, string>
+ */
+function procedureEditorPermissions(): array
+{
+    return [ProceduresAccess::READ_PERMISSION, ProceduresAccess::CREATE_PERMISSION, ProceduresAccess::EDIT_PERMISSION];
+}
+
+/**
  * The fields a refusal names.
  *
  * @return array<int, string>
@@ -76,7 +87,7 @@ it('saves a draft with its steps in order and its company from the folder', func
     $sharedProduct = ProcedureHelper::product($mine, shared: true);
 
     // A member of both companies, working in the other one right now.
-    $actor = ProcedureHelper::actingAsMember([$mine, $other], [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+    $actor = ProcedureHelper::actingAsMember([$mine, $other], procedureEditorPermissions());
     CompanyHelper::setActive([$other->id]);
     ProcedureHelper::flush();
 
@@ -138,7 +149,7 @@ it('refuses a product of another company, naming the field', function (): void {
     $ownProduct = ProcedureHelper::product($mine);
     $foreignProduct = ProcedureHelper::product($theirs);
 
-    $actor = ProcedureHelper::actingAsMember($mine, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+    $actor = ProcedureHelper::actingAsMember($mine, procedureEditorPermissions());
 
     $fields = procedureWriterErrors(fn () => app(ProcedureWriter::class)->save(null, procedureWriterData($folder, [
         'product_ids' => [$ownProduct->id, $foreignProduct->id],
@@ -163,7 +174,7 @@ it('refuses a folder or owner of another company', function (): void {
     $inactive = ProcedureHelper::member($mine);
     $inactive->forceFill(['is_active' => false])->saveQuietly();
 
-    $actor = ProcedureHelper::actingAsMember([$mine, $second], [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+    $actor = ProcedureHelper::actingAsMember([$mine, $second], procedureEditorPermissions());
     $writer = app(ProcedureWriter::class);
 
     // A folder of a company the actor is not a member of reads as missing.
@@ -228,10 +239,10 @@ it('creates tags per company, so the same name in two companies stays two tags',
 
     $writer = app(ProcedureWriter::class);
 
-    $traceActor = ProcedureHelper::actingAsMember($trace, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+    $traceActor = ProcedureHelper::actingAsMember($trace, procedureEditorPermissions());
     $traceProcedure = $writer->save(null, procedureWriterData($traceFolder, ['tags' => ['Hilux']]), $traceActor);
 
-    $hitraceActor = ProcedureHelper::actingAsMember($hitrace, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+    $hitraceActor = ProcedureHelper::actingAsMember($hitrace, procedureEditorPermissions());
     $hitraceProcedure = $writer->save(null, procedureWriterData($hitraceFolder, ['tags' => ['Hilux']]), $hitraceActor);
     // Typed again in another case: the company's own tag is reused.
     $again = $writer->save(null, procedureWriterData($hitraceFolder, ['title' => 'Second', 'tags' => ['HILUX']]), $hitraceActor);
@@ -281,7 +292,7 @@ it('refuses a reader without update permission, even a super admin acting in a c
 it('keeps a command exactly as typed, spaces included', function (): void {
     $company = ProcedureHelper::company();
     $folder = ProcedureHelper::folder($company);
-    $actor = ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+    $actor = ProcedureHelper::actingAsMember($company, procedureEditorPermissions());
 
     $procedure = app(ProcedureWriter::class)->save(null, procedureWriterData($folder, [
         'steps' => [
@@ -293,4 +304,139 @@ it('keeps a command exactly as typed, spaces included', function (): void {
 
     expect($step->command)->toBe('  setparam 2001:internet')
         ->and($step->body)->toBe("Line one\nLine two");
+});
+
+it('keeps what an update leaves out: refuses a save without its steps and keeps the owner and interval', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $owner = ProcedureHelper::member($company);
+    $actor = ProcedureHelper::actingAsMember($company, procedureEditorPermissions());
+    $writer = app(ProcedureWriter::class);
+
+    $procedure = $writer->save(null, procedureWriterData($folder, [
+        'owner_id'         => $owner->id,
+        'check_every_days' => 30,
+        'tags'             => ['Hilux'],
+        'steps'            => [['title' => 'One'], ['title' => 'Two']],
+    ]), $actor);
+
+    // A missing list is not an empty one: each is refused by name, and
+    // nothing stored changes.
+    foreach (['steps', 'tags', 'product_ids'] as $key) {
+        $data = procedureWriterData($folder, ['title' => 'Renamed']);
+        unset($data[$key]);
+
+        expect(procedureWriterErrors(fn () => $writer->save($procedure, $data, $actor)))->toBe([$key]);
+    }
+
+    expect(Step::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(2)
+        ->and($procedure->fresh()->title)->not->toBe('Renamed');
+
+    // A header save that sends the lists but no owner or interval keeps both.
+    $data = procedureWriterData($folder, [
+        'title' => 'Renamed',
+        'tags'  => ['Hilux'],
+        'steps' => $procedure->steps->map(fn (Step $step): array => ['id' => $step->id, 'title' => $step->title])->all(),
+    ]);
+    unset($data['owner_id'], $data['check_every_days']);
+
+    $saved = $writer->save($procedure, $data, $actor);
+
+    expect($saved->title)->toBe('Renamed')
+        ->and((int) $saved->owner_id)->toBe($owner->id)
+        ->and($saved->check_every_days)->toBe(30)
+        ->and($saved->steps)->toHaveCount(2)
+        ->and($saved->tags->pluck('name')->all())->toBe(['Hilux']);
+});
+
+it('reuses a tag that already exists in another case, and the database refuses a second one', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    $existing = CompanyHelper::asNobody(function () use ($company): Tag {
+        $tag = new Tag(['name' => 'hilux']);
+        $tag->forceFill(['company_id' => $company->id])->save();
+
+        return $tag;
+    });
+
+    $actor = ProcedureHelper::actingAsMember($company, procedureEditorPermissions());
+    $procedure = app(ProcedureWriter::class)->save(null, procedureWriterData($folder, ['tags' => ['Hilux']]), $actor);
+
+    expect($procedure->tags->pluck('id')->all())->toBe([$existing->id])
+        ->and(Tag::withoutGlobalScopes()->where('company_id', $company->id)->count())->toBe(1);
+
+    // The key itself ignores case, so a racing insert cannot add "HILUX".
+    expect(fn () => DB::transaction(fn () => DB::table('procedures_tags')->insert([
+        'company_id' => $company->id, 'name' => 'HILUX', 'created_at' => now(), 'updated_at' => now(),
+    ])))->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('shows a draft or archived procedure only to editors, and nothing to another company', function (): void {
+    $mine = ProcedureHelper::company();
+    $theirs = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($mine);
+    $theirFolder = ProcedureHelper::folder($theirs);
+
+    [$draft, $archived, $published, $theirPublished] = CompanyHelper::asNobody(fn (): array => [
+        Procedure::factory()->create(['folder_id' => $folder->id]),
+        Procedure::factory()->create(['folder_id' => $folder->id, 'state' => ProcedureState::ARCHIVED]),
+        Procedure::factory()->published()->create(['folder_id' => $folder->id]),
+        Procedure::factory()->published()->create(['folder_id' => $theirFolder->id]),
+    ]);
+
+    $reader = ProcedureHelper::actingAsMember($mine, [ProceduresAccess::READ_PERMISSION]);
+
+    expect($reader->can('view', $published))->toBeTrue()
+        ->and($reader->can('view', $draft))->toBeFalse()
+        ->and($reader->can('view', $archived))->toBeFalse()
+        ->and($reader->can('view', $theirPublished))->toBeFalse();
+
+    $editor = ProcedureHelper::actingAsMember($mine, procedureEditorPermissions());
+
+    expect($editor->can('view', $draft))->toBeTrue()
+        ->and($editor->can('view', $archived))->toBeTrue()
+        ->and($editor->can('view', $theirPublished))->toBeFalse();
+});
+
+it('writes nothing into a read-only company', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    // A trial that has ended makes the company read-only (platform billing).
+    DB::table('companies')->where('id', $company->id)->update([
+        'account_type' => 'test',
+        'test_ends_at' => now()->subDay(),
+    ]);
+
+    $actor = ProcedureHelper::actingAsMember($company, procedureEditorPermissions());
+
+    expect(procedureWriterErrors(fn () => app(ProcedureWriter::class)->save(null, procedureWriterData($folder, [
+        'tags' => ['Hilux'],
+    ]), $actor)))->toBe(['company_id'])
+        ->and(Procedure::withoutGlobalScopes()->where('company_id', $company->id)->count())->toBe(0)
+        ->and(Step::withoutGlobalScopes()->where('company_id', $company->id)->count())->toBe(0)
+        ->and(Tag::withoutGlobalScopes()->where('company_id', $company->id)->count())->toBe(0);
+});
+
+it('needs create for a new procedure and update for an existing one', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $writer = app(ProcedureWriter::class);
+
+    $updater = ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+
+    expect($updater->can('create', Procedure::class))->toBeFalse()
+        ->and(fn () => $writer->save(null, procedureWriterData($folder), $updater))->toThrow(AuthorizationException::class);
+
+    $creator = ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::CREATE_PERMISSION]);
+
+    expect($creator->can('create', Procedure::class))->toBeTrue();
+
+    $procedure = $writer->save(null, procedureWriterData($folder), $creator);
+
+    expect($creator->can('update', $procedure))->toBeFalse()
+        ->and(fn () => $writer->save($procedure, procedureWriterData($folder, ['title' => 'Changed']), $creator))->toThrow(AuthorizationException::class)
+        ->and($updater->can('update', $procedure))->toBeTrue()
+        ->and($writer->save($procedure, procedureWriterData($folder, ['title' => 'Changed']), $updater)->title)->toBe('Changed');
 });

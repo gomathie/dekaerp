@@ -28,6 +28,8 @@ class ProceduresAccess
 
     public const READ_PERMISSION = 'view_any_procedure_procedure';
 
+    public const CREATE_PERMISSION = 'create_procedure_procedure';
+
     public const EDIT_PERMISSION = 'update_procedure_procedure';
 
     public const DELETE_PERMISSION = 'delete_procedure_procedure';
@@ -84,6 +86,15 @@ class ProceduresAccess
     public static function mayRead(?User $user, ?int $companyId): bool
     {
         return static::allows($user, $companyId, static::READ_PERMISSION);
+    }
+
+    /**
+     * A new procedure needs create, not update: Shield generates both, and a
+     * role given only update must not start procedures (review 2026-12-17).
+     */
+    public static function mayCreate(?User $user, ?int $companyId): bool
+    {
+        return static::allows($user, $companyId, static::CREATE_PERMISSION);
     }
 
     public static function mayEdit(?User $user, ?int $companyId): bool

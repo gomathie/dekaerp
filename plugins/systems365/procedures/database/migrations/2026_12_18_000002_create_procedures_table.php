@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -47,6 +48,7 @@ return new class extends Migration
             $table->index(['company_id', 'state']);
             $table->index(['folder_id']);
             $table->index(['owner_id']);
+            $table->index(['creator_id']);
         });
 
         Schema::create('procedures_steps', function (Blueprint $table) {
@@ -71,9 +73,21 @@ return new class extends Migration
             $table->string('name', 100);
             $table->timestamps();
 
-            // Per company, like product and contact tags; never a global unique.
-            $table->unique(['company_id', 'name']);
         });
+
+        // Per company, like product and contact tags; never a global unique.
+        // Without regard to case (review 2026-12-17): ProcedureWriter matches
+        // tags on lower(name), so a case-sensitive key let "Hilux" and "hilux"
+        // become two tags, and two editors adding one at once raced to a 500.
+        // An expression index needs PostgreSQL (production and tests); other
+        // drivers keep the plain per-company key.
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('CREATE UNIQUE INDEX procedures_tags_company_lower_name_unique ON procedures_tags (company_id, lower(name))');
+        } else {
+            Schema::table('procedures_tags', function (Blueprint $table) {
+                $table->unique(['company_id', 'name']);
+            });
+        }
 
         Schema::create('procedures_procedure_tag', function (Blueprint $table) {
             $table->foreignId('procedure_id')->constrained('procedures_procedures')->cascadeOnDelete();
@@ -96,6 +110,7 @@ return new class extends Migration
     {
         Schema::dropIfExists('procedures_procedure_product');
         Schema::dropIfExists('procedures_procedure_tag');
+        // Dropping the table drops its unique index (expression or plain).
         Schema::dropIfExists('procedures_tags');
         Schema::dropIfExists('procedures_steps');
         Schema::dropIfExists('procedures_procedures');

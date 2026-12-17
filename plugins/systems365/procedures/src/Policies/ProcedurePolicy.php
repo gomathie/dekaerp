@@ -36,7 +36,7 @@ class ProcedurePolicy
 
     public function create(User $user): bool
     {
-        return ProceduresAccess::mayEdit($user, ProceduresAccess::currentCompanyId());
+        return ProceduresAccess::mayCreate($user, ProceduresAccess::currentCompanyId());
     }
 
     public function update(User $user, Procedure $procedure): bool

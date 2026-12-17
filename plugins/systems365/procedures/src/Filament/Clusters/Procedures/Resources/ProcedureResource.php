@@ -31,9 +31,9 @@ class ProcedureResource extends Resource
     protected static bool $isGloballySearchable = false;
 
     /**
-     * Refuses every visit until Task 5 builds the screens: the
-     * procedures_procedures table only exists from Task 2, so an open list
-     * would answer 500 instead of a refusal.
+     * Refuses every visit until Task 5 builds the screens. The table exists
+     * since Task 2, but the list, form and table here are empty stubs, and
+     * an open page would show readers drafts with no draft rule applied.
      */
     public static function canAccess(): bool
     {

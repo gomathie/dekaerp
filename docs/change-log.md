@@ -1,5 +1,39 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-17, Procedures: writer review fixes (plan 14 Task 2)
+
+**Why:** an independent review of the Task 2 commits found that an update
+missing `tags`, `product_ids` or `steps` was read as an empty list and
+deleted the stored ones, and one missing `owner_id` or `check_every_days`
+reset them to the actor and 90; that two people adding "Hilux" and "hilux"
+at once could create both tags (or one failed with a 500); that "create"
+reused the update permission; and that the policy and read-only refusals
+had no test. **How:** `ProcedureWriter::validated()` requires the three
+lists to be present on an update (`present` rule, refused by field name)
+and keeps the stored owner and interval when they are not sent; defaults
+apply only when creating. Tags: the unique index is now
+`(company_id, lower(name))` on PostgreSQL (`DB::statement` in migration
+`2026_12_18_000002`, edited in place because it has not shipped; other
+drivers keep the plain unique), and a new tag is inserted inside a
+savepoint, reading the existing row back after a unique conflict.
+`ProceduresAccess::mayCreate()` (`create_procedure_procedure`) decides new
+procedures in the writer and `ProcedurePolicy::create()`; updates keep
+`mayEdit()`. Index on `procedures_procedures.creator_id`. The stale
+`ProcedureResource::canAccess()` comment was corrected. *Superseded:* the
+Task 2 entry's "unique `company_id, name`" on tags. **Benefit:** a partial
+save can no longer wipe steps, tags or products, a tag cannot be doubled
+by case or by a race, and who may start a procedure is its own permission.
+**Trade-off / risk:** a caller (Task 5 screens) must always send the three
+lists on update. **Verification actually run:** database
+`aureuserp_testing_sop`, Sail image, `pest --compact` on procedures
+`ProcedureWriterTest.php`, `ProceduresModuleTest.php` and support
+`Plugins/MigrationRegistrationTest.php`: 21 passed, 200 assertions. New tests:
+"keeps what an update leaves out ...", "reuses a tag that already exists in
+another case ...", "shows a draft or archived procedure only to editors
+...", "writes nothing into a read-only company", "needs create for a new
+procedure and update for an existing one". **Rollback:** revert the
+commit; the migration has not run anywhere outside tests.
+
 ## 2026-12-17, Procedures: procedures, steps, tags, products and the writer (plan 14 Task 2)
 
 **Why:** plan `docs/planned/14-procedures-plan.md` Task 2 (D-SOP-3, D-SOP-5,

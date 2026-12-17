@@ -4,6 +4,7 @@ namespace Systems365\Procedure\Services;
 
 use BackedEnum;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -39,11 +40,19 @@ use Systems365\Support\Services\CompanyWrites;
  * $data = [
  *   'folder_id' => int, 'title' => string, 'summary' => ?string,
  *   'difficulty' => Difficulty|string, 'minutes' => ?int, 'tools' => ?string,
- *   'safety_note' => ?string, 'owner_id' => ?int (default: the actor),
- *   'check_every_days' => ?int (default 90, 0 = never), 'tags' => string[],
- *   'product_ids' => int[], 'steps' => list<['id' => ?int, 'title' => string,
- *   'body' => ?string, 'command' => ?string, 'photos' => list<array>]>,
+ *   'safety_note' => ?string, 'owner_id' => ?int, 'check_every_days' => ?int
+ *   (0 = never), 'tags' => string[], 'product_ids' => int[],
+ *   'steps' => list<['id' => ?int, 'title' => string, 'body' => ?string,
+ *   'command' => ?string, 'photos' => list<array>]>,
  * ]
+ *
+ * Defaults apply only when creating (owner: the actor; check every 90 days;
+ * no tags, products or steps). On an update a missing key never stands for
+ * "empty" (review 2026-12-17): `tags`, `product_ids` and `steps` must be
+ * sent, or the save is refused naming the field, and a missing `owner_id` or
+ * `check_every_days` keeps the stored value. Otherwise a header-only save,
+ * an API call or a restore would silently delete every step, drop the tags
+ * and products, reset the interval and change the owner.
  */
 class ProcedureWriter
 {
@@ -81,14 +90,26 @@ class ProcedureWriter
         ProceduresAccess::ensureEnabled($companyId);
 
         // Then the person, in that company. Repeated here because the
-        // super-admin Gate::before skips the policy.
-        if (! ProceduresAccess::mayEdit($actor, $companyId)) {
+        // super-admin Gate::before skips the policy. A new procedure needs
+        // create, an existing one update: two Shield permissions (D-SOP-14).
+        $allowed = $stored
+            ? ProceduresAccess::mayEdit($actor, $companyId)
+            : ProceduresAccess::mayCreate($actor, $companyId);
+
+        if (! $allowed) {
             throw new AuthorizationException(__('procedures::procedures.writer.not-allowed'));
         }
 
-        $clean = $this->validated($data);
+        $clean = $this->validated($data, isUpdate: $stored !== null);
 
-        $ownerId = $this->ownerFor($clean['owner_id'] ?? (int) $actor->getKey(), $companyId);
+        $ownerId = match (true) {
+            $clean['owner_id'] !== null => $this->ownerFor($clean['owner_id'], $companyId),
+            // Absent on an update: the stored owner stays (see the class note).
+            $stored !== null            => $stored->owner_id !== null ? (int) $stored->owner_id : null,
+            default                     => $this->ownerFor((int) $actor->getKey(), $companyId),
+        };
+
+        $clean['check_every_days'] ??= $stored ? (int) $stored->check_every_days : 90;
         $productIds = $this->productsFor($clean['product_ids'], $companyId);
         $tagNames = $this->tagNames($clean['tags']);
 
@@ -186,7 +207,7 @@ class ProcedureWriter
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    protected function validated(array $data): array
+    protected function validated(array $data, bool $isUpdate): array
     {
         $difficulty = $data['difficulty'] ?? null;
 
@@ -194,9 +215,15 @@ class ProcedureWriter
             $data['difficulty'] = $difficulty->value;
         }
 
-        $data['tags'] ??= [];
-        $data['product_ids'] ??= [];
-        $data['steps'] ??= [];
+        if (! $isUpdate) {
+            $data['tags'] ??= [];
+            $data['product_ids'] ??= [];
+            $data['steps'] ??= [];
+        }
+
+        // On an update the lists must be sent (an empty list is a choice; a
+        // missing one is not).
+        $list = $isUpdate ? ['present', 'array'] : ['array'];
 
         Validator::make($data, [
             'title'            => ['required', 'string', 'max:255'],
@@ -207,11 +234,11 @@ class ProcedureWriter
             'safety_note'      => ['nullable', 'string', 'max:5000'],
             'owner_id'         => ['nullable', 'integer'],
             'check_every_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
-            'tags'             => ['array', 'max:'.self::MAX_TAGS],
+            'tags'             => [...$list, 'max:'.self::MAX_TAGS],
             'tags.*'           => ['required', 'string', 'max:100'],
-            'product_ids'      => ['array', 'max:'.self::MAX_PRODUCTS],
+            'product_ids'      => [...$list, 'max:'.self::MAX_PRODUCTS],
             'product_ids.*'    => ['integer', 'distinct'],
-            'steps'            => ['array', 'max:'.self::MAX_STEPS],
+            'steps'            => [...$list, 'max:'.self::MAX_STEPS],
             'steps.*'          => ['array'],
             'steps.*.id'       => ['nullable', 'integer'],
             'steps.*.title'    => ['required', 'string', 'max:255'],
@@ -247,7 +274,8 @@ class ProcedureWriter
             'tools'            => $this->nullableText($data['tools'] ?? null),
             'safety_note'      => $this->nullableText($data['safety_note'] ?? null),
             'owner_id'         => isset($data['owner_id']) ? (int) $data['owner_id'] : null,
-            'check_every_days' => isset($data['check_every_days']) ? (int) $data['check_every_days'] : 90,
+            // Null here means "not sent": save() fills the default or keeps the stored value.
+            'check_every_days' => isset($data['check_every_days']) ? (int) $data['check_every_days'] : null,
             'tags'             => array_values($data['tags']),
             'product_ids'      => array_values(array_map('intval', $data['product_ids'])),
             'steps'            => $steps,
@@ -348,10 +376,23 @@ class ProcedureWriter
                 continue;
             }
 
-            $tag = new Tag(['name' => $name]);
-            $tag->forceFill(['company_id' => $companyId])->save();
+            // Two editors typing the same new tag at once: the unique index on
+            // (company_id, lower(name)) lets one insert win. The insert runs in
+            // a savepoint, so the loser's PostgreSQL transaction is not aborted,
+            // and it reads the winner's tag instead of answering 500.
+            try {
+                $ids[] = DB::transaction(function () use ($name, $companyId): int {
+                    $tag = new Tag(['name' => $name]);
+                    $tag->forceFill(['company_id' => $companyId])->save();
 
-            $ids[] = (int) $tag->getKey();
+                    return (int) $tag->getKey();
+                });
+            } catch (UniqueConstraintViolationException) {
+                $ids[] = (int) Tag::withoutGlobalScopes()
+                    ->where('company_id', $companyId)
+                    ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+                    ->value('id');
+            }
         }
 
         return $ids;
