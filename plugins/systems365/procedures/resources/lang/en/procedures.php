@@ -28,7 +28,11 @@ return [
         'owner-not-member'      => 'The owner must be an active member of this company.',
         'product-not-allowed'   => 'Choose products of this company only.',
         'step-not-found'        => 'This step does not belong to this procedure.',
-        'photos-not-available'  => 'Photos cannot be added to steps yet.',
+        'photo-not-stored'      => 'Upload this photo again: it was not stored for this company.',
+    ],
+
+    'files' => [
+        'path-not-stored' => 'This file was not stored by DEKA. Upload it again.',
     ],
 
     'folders' => [

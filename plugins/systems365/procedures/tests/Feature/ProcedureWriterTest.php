@@ -2,8 +2,10 @@
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Systems365\Procedure\Enums\Difficulty;
 use Systems365\Procedure\Enums\ProcedureState;
@@ -12,7 +14,9 @@ use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
 use Systems365\Procedure\Models\Step;
+use Systems365\Procedure\Models\StepPhoto;
 use Systems365\Procedure\Models\Tag;
+use Systems365\Procedure\Services\ProcedureFiles;
 use Systems365\Procedure\Services\ProcedureWriter;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\User;
@@ -196,10 +200,11 @@ it('refuses a folder or owner of another company', function (): void {
         ->and(procedureWriterErrors(fn () => $writer->save($procedure, procedureWriterData($folder, [
             'steps' => [['id' => $otherStep->id, 'title' => 'Stolen']],
         ]), $actor)))->toBe(['steps.0.id'])
-        // Photos arrive with Task 3's checked store; until then refused, not dropped.
+        // A typed path is refused naming the photo (Task 3 replaced the
+        // interim "no photos yet" refusal with the stored-path check).
         ->and(procedureWriterErrors(fn () => $writer->save($procedure, procedureWriterData($folder, [
             'steps' => [['title' => 'Photo', 'photos' => [['path' => '../../.env', 'caption' => null]]]],
-        ]), $actor)))->toBe(['steps.0.photos']);
+        ]), $actor)))->toBe(['steps.0.photos.0.path']);
 
     expect((int) $procedure->fresh()->folder_id)->toBe($folder->id)
         ->and((int) $otherStep->fresh()->procedure_id)->toBe($otherProcedure->id)
@@ -473,4 +478,63 @@ it('refuses an update that empties the owner, and keeps the stored one', functio
     expect(procedureWriterErrors(fn () => $writer->save($procedure, procedureWriterData($folder, ['owner_id' => null]), $actor)))
         ->toBe(['owner_id'])
         ->and((int) $procedure->fresh()->owner_id)->toBe($owner->id);
+});
+
+it('refuses a step photo path it did not store', function (): void {
+    Storage::fake('public');
+
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $actor = ProcedureHelper::actingAsMember($company, procedureEditorPermissions());
+    $writer = app(ProcedureWriter::class);
+
+    $stored = ProcedureFiles::storePhoto(UploadedFile::fake()->image('dash.jpg'), $company->id);
+
+    // The right shape, but never uploaded: refused naming the photo.
+    $neverStored = ProcedureFiles::PHOTO_DIRECTORY.'/'.str_repeat('a', 40).'.jpg';
+
+    foreach ([$neverStored, '../../.env', ProcedureFiles::ATTACHMENT_DIRECTORY.'/'.str_repeat('b', 40).'.pdf'] as $path) {
+        expect(procedureWriterErrors(fn () => $writer->save(null, procedureWriterData($folder, [
+            'steps' => [
+                ['title' => 'First'],
+                ['title' => 'Second', 'photos' => [['path' => $stored], ['path' => $path]]],
+            ],
+        ]), $actor)))->toBe(['steps.1.photos.1.path']);
+    }
+
+    expect(Procedure::withoutGlobalScopes()->count())->toBe(0)
+        ->and(StepPhoto::withoutGlobalScopes()->count())->toBe(0);
+
+    // A stored one is saved, with its caption and the step's company.
+    $procedure = $writer->save(null, procedureWriterData($folder, [
+        'steps' => [['title' => 'Behind the glovebox', 'photos' => [['path' => $stored, 'caption' => 'White wire']]]],
+    ]), $actor);
+
+    $step = Step::withoutGlobalScopes()->where('procedure_id', $procedure->id)->firstOrFail();
+    $photo = StepPhoto::withoutGlobalScopes()->where('step_id', $step->id)->firstOrFail();
+
+    expect($photo->path)->toBe($stored)
+        ->and($photo->caption)->toBe('White wire')
+        ->and((int) $photo->company_id)->toBe($company->id);
+
+    // A step sent without photos keeps them; an empty list removes them.
+    $writer->save($procedure, procedureWriterData($folder, [
+        'steps' => [['id' => $step->id, 'title' => 'Behind the glovebox']],
+    ]), $actor);
+
+    expect(StepPhoto::withoutGlobalScopes()->where('step_id', $step->id)->count())->toBe(1);
+
+    $writer->save($procedure, procedureWriterData($folder, [
+        'steps' => [['id' => $step->id, 'title' => 'Behind the glovebox', 'photos' => []]],
+    ]), $actor);
+
+    expect(StepPhoto::withoutGlobalScopes()->where('step_id', $step->id)->count())->toBe(0)
+        // The file stays: a published version may still show it.
+        ->and(Storage::disk('public')->exists($stored))->toBeTrue();
+
+    // The model refuses a typed path whichever code saves it.
+    $row = new StepPhoto(['path' => '../../.env', 'sort' => 1]);
+    $row->forceFill(['step_id' => $step->id]);
+
+    expect(fn () => $row->save())->toThrow(ValidationException::class);
 });

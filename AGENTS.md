@@ -1538,6 +1538,32 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• One rule for company files, 2026-12-17 (plan 14 Task 3, D-SOP-10;
+  `docs/change-log.md`): every upload a module keeps for a company goes
+  through `Support\Support\CompanyFiles::storeFile()`: type read from the
+  bytes (finfo), never the name or the browser; SVG, HTML, XML and scripts
+  refused even if a caller lists them (`FORBIDDEN_TYPES`); a random name
+  with our own extension; written under the record company's prefix
+  (`CompanyStorage::run`); and a stored path accepted back only by
+  `isStoredPath()` (one file, our folder, our extensions). Support names no
+  module: Fleet's `FleetFiles` and Procedures' `ProcedureFiles` extend or
+  call it, keep their own folders, types, sizes and messages, and repeat
+  their own module check (FleetAccess, ProceduresAccess). Do not copy the
+  finfo check into a module again; add types through the caller. Procedure
+  attachments are served only by route `procedures.attachment` (outside
+  `/admin`, web + `auth:web`): read past the scopes by id, judged by
+  `ProcedurePolicy::view()` called directly (Gate::before skips it), one
+  404 for every refusal, always `Content-Disposition: attachment`, named
+  from the sanitised upload name plus our own extension, `nosniff` and a
+  sandboxing CSP. Never serve an attachment inline. Step photo and
+  attachment rows refuse any other path in their own `saving` hook, and
+  `ProcedureWriter` takes a new photo path only if that company's disk
+  has it. Expense receipts (`ExpenseRecorder::storeReceipt()`) and booking
+  photos (`VehicleBookingService::storePhoto()`) still keep their own copy;
+  moving them is a separate change with their own tests. Tests: procedures
+  `ProcedureFilesTest`, `ProcedureWriterTest` "refuses a step photo path
+  it did not store"; fleet `VehicleDocumentsTest`, `VehicleLogTest`.
+
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
   scrollbar; every other scrollbar stays hidden (2026-11-15). Styled only in

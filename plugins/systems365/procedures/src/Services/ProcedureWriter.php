@@ -16,6 +16,7 @@ use Systems365\Procedure\Enums\ProcedureState;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Step;
+use Systems365\Procedure\Models\StepPhoto;
 use Systems365\Procedure\Models\Tag;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Product\Models\Product;
@@ -43,8 +44,12 @@ use Systems365\Support\Services\CompanyWrites;
  *   'safety_note' => ?string, 'owner_id' => ?int, 'check_every_days' => ?int
  *   (0 = never), 'tags' => string[], 'product_ids' => int[],
  *   'steps' => list<['id' => ?int, 'title' => string, 'body' => ?string,
- *   'command' => ?string, 'photos' => list<array>]>,
+ *   'command' => ?string, 'photos' => ?list<['path' => string,
+ *   'caption' => ?string]>]>,
  * ]
+ *
+ * A photo path must be one ProcedureFiles::storePhoto() wrote for this
+ * company (Task 3); a step sent without `photos` keeps the ones it has.
  *
  * Defaults apply only when creating (owner: the actor; check every 90 days;
  * no tags, products or steps). On an update a missing key never stands for
@@ -112,6 +117,7 @@ class ProcedureWriter
         $clean['check_every_days'] ??= $stored ? (int) $stored->check_every_days : 90;
         $productIds = $this->productsFor($clean['product_ids'], $companyId);
         $tagNames = $this->tagNames($clean['tags']);
+        $this->assertPhotosStored($clean['steps'], $companyId, $stored);
 
         return DB::transaction(function () use ($stored, $folder, $companyId, $clean, $ownerId, $productIds, $tagNames, $actor): Procedure {
             // The pivot writes below are queries; ask the read-only rule once
@@ -235,19 +241,22 @@ class ProcedureWriter
             // A procedure always has an owner, who gets its review reminders: an
             // update may leave the key out (the stored owner stays) but may not
             // send it empty. A new procedure without one is owned by its author.
-            'owner_id'         => $isUpdate ? ['sometimes', 'required', 'integer'] : ['nullable', 'integer'],
-            'check_every_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
-            'tags'             => [...$list, 'max:'.self::MAX_TAGS],
-            'tags.*'           => ['required', 'string', 'max:100'],
-            'product_ids'      => [...$list, 'max:'.self::MAX_PRODUCTS],
-            'product_ids.*'    => ['integer', 'distinct'],
-            'steps'            => [...$list, 'max:'.self::MAX_STEPS],
-            'steps.*'          => ['array'],
-            'steps.*.id'       => ['nullable', 'integer'],
-            'steps.*.title'    => ['required', 'string', 'max:255'],
-            'steps.*.body'     => ['nullable', 'string', 'max:20000'],
-            'steps.*.command'  => ['nullable', 'string', 'max:5000'],
-            'steps.*.photos'   => ['nullable', 'array', 'max:'.self::MAX_PHOTOS_PER_STEP],
+            'owner_id'                 => $isUpdate ? ['sometimes', 'required', 'integer'] : ['nullable', 'integer'],
+            'check_every_days'         => ['nullable', 'integer', 'min:0', 'max:3650'],
+            'tags'                     => [...$list, 'max:'.self::MAX_TAGS],
+            'tags.*'                   => ['required', 'string', 'max:100'],
+            'product_ids'              => [...$list, 'max:'.self::MAX_PRODUCTS],
+            'product_ids.*'            => ['integer', 'distinct'],
+            'steps'                    => [...$list, 'max:'.self::MAX_STEPS],
+            'steps.*'                  => ['array'],
+            'steps.*.id'               => ['nullable', 'integer'],
+            'steps.*.title'            => ['required', 'string', 'max:255'],
+            'steps.*.body'             => ['nullable', 'string', 'max:20000'],
+            'steps.*.command'          => ['nullable', 'string', 'max:5000'],
+            'steps.*.photos'           => ['nullable', 'array', 'max:'.self::MAX_PHOTOS_PER_STEP],
+            'steps.*.photos.*'         => ['array'],
+            'steps.*.photos.*.path'    => ['required', 'string', 'max:255'],
+            'steps.*.photos.*.caption' => ['nullable', 'string', 'max:255'],
         ])->validate();
 
         $steps = array_values(array_map(fn (array $step): array => [
@@ -255,17 +264,24 @@ class ProcedureWriter
             'title'   => trim((string) $step['title']),
             'body'    => $step['body'] ?? null,
             'command' => ($step['command'] ?? '') === '' ? null : $step['command'],
-            'photos'  => $step['photos'] ?? [],
+            // Null means "not sent": a kept step keeps its photos (the same
+            // rule as the lists above; a missing key never stands for empty).
+            'photos'  => isset($step['photos']) ? array_values(array_map(fn (array $photo): array => [
+                'path'    => (string) $photo['path'],
+                'caption' => $this->nullableText($photo['caption'] ?? null),
+            ], $step['photos'])) : null,
         ], $data['steps']));
 
         foreach ($steps as $index => $step) {
-            // Photos are stored only through ProcedureFiles (plan 14 Task 3),
-            // which checks each path it accepts. Until then a photo is refused,
-            // never dropped silently.
-            if ($step['photos'] !== []) {
-                throw ValidationException::withMessages([
-                    "steps.{$index}.photos" => __('procedures::procedures.writer.photos-not-available'),
-                ]);
+            // Only a path in exactly the shape ProcedureFiles writes (plan 14
+            // Task 3): a path typed into a request ("../../.env", another
+            // folder) is refused naming the photo, never stored or dropped.
+            foreach ($step['photos'] ?? [] as $photoIndex => $photo) {
+                if (! ProcedureFiles::isPath($photo['path'], ProcedureFiles::PHOTO)) {
+                    throw ValidationException::withMessages([
+                        "steps.{$index}.photos.{$photoIndex}.path" => __('procedures::procedures.writer.photo-not-stored'),
+                    ]);
+                }
             }
         }
 
@@ -417,7 +433,7 @@ class ProcedureWriter
      * field notes attached to it stay attached (Task 7); a step left out is
      * removed. A step id of another procedure is refused, never re-parented.
      *
-     * @param  list<array{id: ?int, title: string, body: ?string, command: ?string, photos: array}>  $steps
+     * @param  list<array{id: ?int, title: string, body: ?string, command: ?string, photos: ?array}>  $steps
      */
     protected function saveSteps(Procedure $procedure, array $steps): void
     {
@@ -467,6 +483,68 @@ class ProcedureWriter
                 'procedure_id' => $procedure->getKey(),
                 'company_id'   => $procedure->company_id,
             ])->save();
+
+            if ($step['photos'] !== null) {
+                $this->savePhotos($row, $step['photos']);
+            }
+        }
+    }
+
+    /**
+     * The step's photos become exactly the list given, in order. Rows are
+     * replaced; files are never deleted, because a published version (Task 4)
+     * may still show them.
+     *
+     * @param  list<array{path: string, caption: ?string}>  $photos
+     */
+    protected function savePhotos(Step $step, array $photos): void
+    {
+        StepPhoto::withoutGlobalScopes()->where('step_id', $step->getKey())->delete();
+
+        foreach ($photos as $index => $photo) {
+            $row = new StepPhoto([
+                'sort'    => $index + 1,
+                'path'    => $photo['path'],
+                'caption' => $photo['caption'],
+            ]);
+
+            $row->forceFill([
+                'step_id'    => $step->getKey(),
+                'company_id' => $step->company_id,
+            ])->save();
+        }
+    }
+
+    /**
+     * A new photo path must be a file stored for this company. A path the
+     * procedure already shows needs no second look (a save with 200 steps
+     * would otherwise ask the bucket hundreds of times); any other path is
+     * looked up under this company's prefix, so another company's file, or a
+     * well-shaped name never uploaded, is refused naming the photo.
+     *
+     * @param  list<array{photos: ?array}>  $steps
+     */
+    protected function assertPhotosStored(array $steps, int $companyId, ?Procedure $stored): void
+    {
+        $known = $stored
+            ? StepPhoto::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->whereIn('step_id', Step::withoutGlobalScopes()->where('procedure_id', $stored->getKey())->select('id'))
+                ->pluck('path')
+                ->flip()
+                ->all()
+            : [];
+
+        foreach ($steps as $index => $step) {
+            foreach ($step['photos'] ?? [] as $photoIndex => $photo) {
+                if (isset($known[$photo['path']]) || ProcedureFiles::photoExists($photo['path'], $companyId)) {
+                    continue;
+                }
+
+                throw ValidationException::withMessages([
+                    "steps.{$index}.photos.{$photoIndex}.path" => __('procedures::procedures.writer.photo-not-stored'),
+                ]);
+            }
         }
     }
 

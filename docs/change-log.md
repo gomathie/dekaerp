@@ -1,5 +1,67 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-17, Support: one rule for company files; Procedures photos and attachments (plan 14 Task 3)
+
+**Why:** plan 14 D-SOP-10 and Review Focus 3: procedures need step photos
+and attachments, and the file rule (type from the bytes, random name,
+company prefix, stored-path check) lived only in Fleet's `FleetFiles`;
+copying it a third time is how a corrected rule comes back wrong.
+**How:** new `Support\Support\CompanyFiles` holds FleetFiles' former body:
+`storeFile()` (reported size refused before the file is read, bytes
+measured again, finfo on the content, `FORBIDDEN_TYPES` (SVG, HTML, XML,
+scripts) refused even when a caller lists them, a caller's folder or
+extension that could leave the company prefix throws, random 40-character
+name with our extension, written through `CompanyStorage::run`),
+`isStoredPath()`, `urlFor()`; default messages in new
+`support::company-files` (7 locales). `storeFile()` takes an optional
+`$message` beyond the plan's signature, so Fleet keeps its own message.
+`FleetFiles` now extends it and delegates, keeping `TYPES`, `MAX_KB`, its
+message and `FleetAccess::ensureEnabled()`; Fleet behaviour unchanged.
+Procedures: `Services\ProcedureFiles` (`storePhoto` 10 MB jpg/png/webp in
+`procedures/photos`; `storeAttachment` 20 MB pdf, images, docx, xlsx,
+txt, csv, zip in `procedures/files`, where the upload name only chooses
+between harmless extensions for the same content (a zip named .docx,
+text named .csv); `isPath()`; `photoExists()`; `attach()` (grant and
+`mayEdit` repeated, procedure re-read past the scopes); `downloadResponse()`).
+Migration `2026_12_18_000003_create_procedures_photos_and_attachments_table`
+(listed in `hasMigrations`); models `StepPhoto` and `Attachment` (company
+from the parent, not fillable; a `saving` hook refuses any path not in
+ProcedureFiles' shape). `ProcedureWriter` now takes step photos
+(`{path, caption}`): a path in another shape or not on that company's disk
+is refused naming `steps.N.photos.M.path`; a step sent without `photos`
+keeps them; rows replaced, files never deleted (versions may show them).
+Route `procedures.attachment` (`routes/web.php`, `hasRoutes(['web'])`,
+`web` + `auth:web`, outside `/admin` so the refused-page redirect cannot
+turn its 404 into a redirect): attachment and procedure read past the
+scopes by id, `ProcedurePolicy::view()` called directly (drafts for
+editors only), one 404 for every refusal; response always
+`Content-Disposition: attachment`, name = sanitised upload name + our
+extension, type from our extension, `nosniff`, `default-src 'none';
+sandbox`, `private, no-store`. *Superseded:* the Task 2 interim refusal
+`writer.photos-not-available`; its assertion in `ProcedureWriterTest`
+now expects `steps.0.photos.0.path`. **Benefit:** one place decides which
+uploads are accepted; a script or SVG named .jpg, a 25 MB PDF and a
+typed path are refused before storage; attachments never render as a
+page of our domain. **Trade-off / risk:** attachments sit on the public
+disk like Fleet scans (random names; on tenant-s3 only reachable through
+signed-in routes); `CompanyStorage::run` refuses an actor who is not in
+that company (an `AuthorizationException`, by design). Expense receipts
+and booking photos still keep their own copies of the rule (separate
+change). Only English Procedures messages until Task 11. **Verification
+actually run:** database `aureuserp_testing_sop`, Sail image, pest.
+Run 1, procedures `ProcedureFilesTest` + `ProcedureWriterTest`, fleet
+`VehicleDocumentsTest`, `VehicleLogTest`, `VehicleBookingTest`, support
+`Plugins/MigrationRegistrationTest`: 62 passed, 3 failed (302 assertions);
+the three were in `ProcedureFilesTest` (two tests stored files with no
+member signed in, which `CompanyStorage::run` refuses; one download-name
+trim that dropped a trailing "_"); fleet and migration registration all
+passed. Run 2, the two procedures files: 21 passed, 1 failed (a test
+read a fake file after its temp file was gone). Run 3,
+`ProcedureFilesTest`: 7 passed, 70 assertions. No separate failing run
+before the code. `php -l` and Pint clean on every touched PHP file.
+**Rollback:** revert the commit; migration 000003 `down()` drops both
+tables (not released). Fleet returns to its own copy with the revert.
+
 ## 2026-12-17, Procedures: tag matching follow-up (plan 14 Task 2)
 
 **Why:** a second review found that both tag look-ups compared

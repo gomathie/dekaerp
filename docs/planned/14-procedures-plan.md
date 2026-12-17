@@ -214,17 +214,20 @@ Status 2026-12-17: **done** on `feature/procedures` (details in `docs/change-log
 - Produces: `CompanyFiles::storeFile(UploadedFile $file, int $companyId, string $directory, array $types, int $maxKb, string $field): string` (types = content type ⇒ our extension), `CompanyFiles::isStoredPath(mixed $path, string $directory, array $extensions): bool`, `CompanyFiles::urlFor(int $companyId, ?string $path): ?string`.
 - Produces: `ProcedureFiles::storePhoto(UploadedFile, int $companyId): string` (dir `procedures/photos`, 10240 KB, jpg/png/webp), `ProcedureFiles::storeAttachment(UploadedFile, int $companyId): string` (dir `procedures/files`, 20480 KB, D-SOP-10 list), `ProcedureFiles::isPath(mixed, string $kind): bool`, `ProcedureFiles::downloadResponse(Attachment): StreamedResponse` (always `Content-Disposition: attachment`, original name sanitised).
 
-- [ ] **Step 1: Write the failing tests:**
+Status 2026-12-17: **done** on `feature/procedures` (details in `docs/change-log.md`). As built: `CompanyFiles::storeFile()` has an optional last `?string $message` (Fleet keeps its own message) and refuses SVG/HTML/XML/scripts even if a caller lists them; `ProcedureFiles` adds `attach(Procedure, UploadedFile, User): Attachment` (the guarded write path the Task 5 editor calls) and `photoExists()`; `ProcedureWriter` now saves step photos (path shape and existence on that company's disk checked, `steps.N.photos.M.path`; a step sent without `photos` keeps them); the download route is `/procedures/attachments/{id}` (outside `/admin`) and judges with `ProcedurePolicy::view()` called directly, so a draft's attachment is a 404 for readers. Expense receipts and booking photos keep their own copies (separate change).
+
+- [x] **Step 1: Write the failing tests:**
   - `it('stores a real photo under the company prefix with a random name')`.
   - `it('refuses a script named photo.jpg and an svg')`.
   - `it('refuses an attachment over 20 MB')`.
   - `it('never accepts a stored path it did not write')` → `isPath('../../.env', 'photo')` false.
   - `it('serves an attachment as a download, never inline')`.
   - `it('refuses a download of another company\'s attachment with 404')`.
-- [ ] **Step 2:** run → FAIL.
-- [ ] **Step 3:** move FleetFiles' body into `CompanyFiles` (finfo on content, random name, `CompanyStorage::run`), make FleetFiles delegate; build `ProcedureFiles`; a download route `procedures.attachment` (web, auth, `ProceduresAccess::mayRead` on the attachment's company, else 404).
-- [ ] **Step 4:** run this file **and** fleet `VehicleDocumentsTest`, `VehicleLogTest`, `VehicleBookingTest` → PASS.
-- [ ] **Step 5:** commit "Support: one rule for company files; Procedures photos and attachments".
+  - Added: `it('downloads a text file named as HTML as text, under its own extension')`; in `ProcedureWriterTest`, `it('refuses a step photo path it did not store')`.
+- [x] **Step 2:** run → FAIL. *(Not run separately: tests written with the code; the first combined run had 3 test-side failures, fixed.)*
+- [x] **Step 3:** move FleetFiles' body into `CompanyFiles` (finfo on content, random name, `CompanyStorage::run`), make FleetFiles delegate; build `ProcedureFiles`; a download route `procedures.attachment` (web, auth, `ProceduresAccess::mayRead` on the attachment's company, else 404).
+- [x] **Step 4:** run this file **and** fleet `VehicleDocumentsTest`, `VehicleLogTest`, `VehicleBookingTest` → PASS.
+- [x] **Step 5:** commit "Support: one rule for company files; Procedures photos and attachments".
 
 ### Task 4: Publish, versions and restore
 

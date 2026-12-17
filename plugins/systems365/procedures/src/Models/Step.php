@@ -5,6 +5,7 @@ namespace Systems365\Procedure\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Systems365\Procedure\Database\Factories\StepFactory;
 use Systems365\Support\Traits\BelongsToCompany;
 use Systems365\Support\Traits\InheritsParentCompany;
@@ -46,6 +47,11 @@ class Step extends Model
     public function procedure(): BelongsTo
     {
         return $this->belongsTo(Procedure::class);
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(StepPhoto::class)->orderBy('sort')->orderBy('id');
     }
 
     protected static function newFactory(): StepFactory

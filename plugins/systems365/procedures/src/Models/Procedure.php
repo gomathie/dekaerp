@@ -110,6 +110,11 @@ class Procedure extends Model
         return $this->hasMany(Step::class)->orderBy('sort')->orderBy('id');
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class)->orderBy('id');
+    }
+
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class, 'procedures_procedure_tag', 'procedure_id', 'tag_id');

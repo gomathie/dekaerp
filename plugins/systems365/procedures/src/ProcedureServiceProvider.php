@@ -47,7 +47,9 @@ class ProcedureServiceProvider extends PackageServiceProvider
             ->hasMigrations([
                 '2026_12_18_000001_create_procedures_spaces_and_folders_table',
                 '2026_12_18_000002_create_procedures_table',
+                '2026_12_18_000003_create_procedures_photos_and_attachments_table',
             ])
+            ->hasRoutes(['web'])
             ->runsMigrations()
             ->hasDependencies([
                 'products',
