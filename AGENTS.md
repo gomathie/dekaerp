@@ -311,7 +311,7 @@ Current architecture:
 Plugin architecture: `plugins/systems365/<plugin>/`, each a `PackageServiceProvider` plus a Filament `Plugin` class, registered in `bootstrap/providers.php` and autoloaded via `wikimedia/composer-merge-plugin`. Multi-company scoping through `BelongsToCompany` → `CompanyScope` + `CompanyContext`. See "DEKA ERP — PROJECT MEMORY" at the end of this file.
 
 Current task:
-Logistics plugin (branch `feature/logistics`). The plan and status board live in `docs/planned/07-logistics-plan.md`.
+Logistics plugin (branch `feature/logistics`). The plan and status board live in `docs/completed/logistics-plan.md`.
 
 Project conventions:
 Follow sibling files. Standing instructions are in `docs/agent-reminders.md`. The user commits manually.
@@ -326,7 +326,7 @@ Authentication:
 Filament admin panel (`users`) with Shield roles and permissions (global roles, `permission.teams = false`); customer portal on the `customer` guard (`Partner`); API via Sanctum tokens with read/write abilities (`docs/api-access.md`).
 
 External services / APIs:
-Sentry, Supabase, Laravel Cloud, S3-compatible storage. Future telematics integration: PILOT (see `docs/planned/07-logistics-plan.md`).
+Sentry, Supabase, Laravel Cloud, S3-compatible storage. Future telematics integration: PILOT (see `docs/completed/logistics-plan.md`).
 
 Development documentation:
 Use Laravel Boost's `search-docs` first for Laravel ecosystem questions when it
@@ -1598,7 +1598,7 @@ log named):
   assistant `ToolsTest` "keeps a figure card ...", "links a step only ...",
   "keeps table rows for the person only ...", "charts only a measure ...".
 
-• Customer price lists, 2026-12-13 (plan 11 PL-1/PL-2, UF-010; unreleased,
+• Customer price lists, 2026-12-13 (plan 09 PL-1/PL-2, UF-010; unreleased,
   monthly release): `Product\Services\PriceResolver` is the only code that
   decides a sales line's starting price (typed, else the customer's list
   in the document's company, else the product price). Forms and APIs call
@@ -1609,7 +1609,7 @@ log named):
   list's company and refuse another company's product or contact. Do not
   put the customer's list on the contact row (PL-D6). Tests: products
   `Workflows/PriceResolverTest`, `Workflows/PriceListCompanyTest`.
-  *Widened 2026-12-14 (plan 11 PL-3..PL-8):* screens live on the products
+  *Widened 2026-12-14 (plan 09 PL-3..PL-8):* screens live on the products
   `PriceListResource` (menu hidden) and Sales/Invoices Configuration
   subclasses (menu shown). Assignment is `PartnerContributions` on the
   contact form. A draft customer or currency change does not rewrite
@@ -1711,7 +1711,7 @@ log named):
   list pages return no URL for View. Test: platform-billing
   `AdministrationScreensTest`.
 
-• Fleet is its own module, 2026-12-10 (plan `docs/planned/03-fleet-plan.md`
+• Fleet is its own module, 2026-12-10 (plan `docs/completed/fleet-plan.md`
   F0, VB10; user: "Fleet is included in every plan that has Logistics"):
   - Vehicles, vehicle types, drivers, GPS settings and the PILOT client
     live in `Systems365\Fleet`. Logistics declares `fleet` a dependency and
@@ -1734,12 +1734,12 @@ log named):
     `/admin/logistics/configurations/vehicle-types` addresses redirect
     (301) in `routes/web.php`.
   - Tests: fleet `FleetModuleTest`, logistics `Foundation/FleetHandoverTest`.
-  - *Widened 2026-12-14 (plan 03 B1, VB11):* which vehicles staff may
+  - *Widened 2026-12-14 (Fleet plan B1, VB11):* which vehicles staff may
     book is `is_bookable` read through `Vehicle::bookable()` (active and
     ticked). Hand-entered vehicles start bookable; the GPS sync creates
     them not bookable and never changes the flag. Do not let a sync set
     it. Test: fleet `BookableVehicleTest`.
-  - *Widened 2026-12-14 (plan 03 B2):* bookings are written only by
+  - *Widened 2026-12-14 (Fleet plan B2):* bookings are written only by
     `Fleet\Services\VehicleBookingService`, which repeats every check
     (membership first, Fleet on, permission in that company); the policy
     refuses update and delete. Whether a vehicle is free is only
@@ -1752,7 +1752,7 @@ log named):
     vehicle row before the booking, so one slot is granted once. Nobody
     approves their own booking unless they are the only approver
     (`self_approved` stored). Test: fleet `VehicleBookingTest`.
-  - *Widened 2026-12-14 (plan 03 B4):* pick-up and return go only through
+  - *Widened 2026-12-14 (Fleet plan B4):* pick-up and return go only through
     `checkOut()` / `checkIn()`, for the person who booked or a booking
     manager of that company (`mayHandOver()`, also behind the buttons).
     Pick-up opens 60 minutes before the start; an odometer below the
@@ -1761,7 +1761,7 @@ log named):
     maintenance request only in the booking's company, only when
     Maintenance is granted there and the vehicle is linked to its own
     equipment; never guess another team or company. Same test file.
-  - *Widened 2026-12-14 (plan 03 B5):* no-show and late-return are only
+  - *Widened 2026-12-14 (Fleet plan B5):* no-show and late-return are only
     `markNoShows()` / `reportLateReturns()` (command
     `fleet:booking-follow-up`, every 15 minutes): conditional query
     updates, because the run has no user and a pick-up at the same moment
@@ -1790,10 +1790,10 @@ log named):
     vehicle and refuses it only when the company's `off_road_check` is
     block (`logistics_company_settings`, never the fallback store). Fleet
     figures come only from `Logistics\Services\FleetKpis`. A future
-    booking (plan 03 B1) asks `VehicleAvailability::isOffTheRoad()`, never
+    booking (Fleet plan B1) asks `VehicleAvailability::isOffTheRoad()`, never
     a copy. Tests: fleet `VehicleDowntimeTest`, logistics
     `Dispatch/OffTheRoadDispatchTest`, `Reports/FleetUtilisationTest`.
-  - *Widened 2026-12-14 (plan 03 B6):* `FleetKpis` counts a picked-up
+  - *Widened 2026-12-14 (Fleet plan B6):* `FleetKpis` counts a picked-up
     booking's days as deployed and its odometer distance in km; booking
     km is never empty running (taken out of the gap between trips only
     when its readings sit inside it). Fleet's Overview card and attention
@@ -1803,7 +1803,7 @@ log named):
     show them to staff or count across companies. Tests: logistics
     `Reports/FleetUtilisationTest` "counts a picked-up booking day ...",
     fleet `VehicleBookingScreensTest` "shows requests waiting ...".
-  - *Widened 2026-12-15 (plan 03 T1-T6, VB12; owner decisions of
+  - *Widened 2026-12-15 (Fleet plan T1-T6, VB12; owner decisions of
     2026-12-10 and 2026-12-15):* GPS platforms go only through
     `Fleet\Contracts\TelematicsDriver`, chosen by
     `TelematicsDrivers::for()` (PILOT v2 or v3 by
@@ -1929,7 +1929,7 @@ log named):
     driver papers ...", logistics `Reports/VehicleCostsTest` "shows
     litres per 100 km ...".
 
-• Logistics customer notices, 2026-12-15 (plan 07 WP-16, D16, O9): every
+• Logistics customer notices, 2026-12-15 (Logistics plan WP-16, D16, O9): every
   rule is in `Logistics\Services\CustomerNotifications`, called only from
   `ShipmentWorkflow::transition()`. Notices go after commit
   (`DB::afterCommit`), only for the latest state, and a failure is reported
@@ -1964,7 +1964,7 @@ log named):
   incoterm in this codebase (only purchase orders and accounts moves), so
   `ShipmentFromOrder` copies nothing; do not invent one there.
 
-• Inventory deliveries in Logistics, 2026-12-15 (plan 07 WP-17, G4, O7): a
+• Inventory deliveries in Logistics, 2026-12-15 (Logistics plan WP-17, G4, O7): a
   shipment is made from an Inventory delivery only by
   `Logistics\Services\ShipmentFromDelivery`, a trip from several only by
   `TripFromDeliveries`. Both read the delivery past the scopes by key, then
@@ -1979,7 +1979,7 @@ log named):
   the delivery. Do not reuse the pick-batch tables as the trip. The loading
   order is the pivot `loading_sequence`, set only by `DispatchService::assign()`.
   Test: logistics `Inventory/DeliveryLinkTest`.
-• Route planning, 2026-12-15 (plan 07 WP-18, G5, D18): stops are reordered,
+• Route planning, 2026-12-15 (Logistics plan WP-18, G5, D18): stops are reordered,
   locked and measured only through `Logistics\Services\RoutePlanner`, which
   locks the trip row, refuses a locked or visited stop and a delivery
   before its own pickup, and works only on a planned to in-progress trip.
@@ -2014,7 +2014,7 @@ log named):
   "Powered by Geoapify" whenever Geoapify plans the company's routes or
   planned that trip (Geoapify's terms); do not remove it. Test: logistics
   `Routing/GeoapifyRoutingTest`.
-• Trailers, 2026-12-15 (plan 07 WP-22, G9): a trailer is a Fleet vehicle
+• Trailers, 2026-12-15 (Logistics plan WP-22, G9): a trailer is a Fleet vehicle
   whose type has `is_trailer`; Fleet never names Logistics. A trip's
   `trailer_id` adds its capacity to the vehicle's for the capacity warning.
   Dispatch refuses a trailer as the vehicle, and a trailer that is not an
@@ -2023,7 +2023,7 @@ log named):
   money-document layout, and prints a confidential shipment's cover
   description only. Test: logistics `Dispatch/TrailerTest`.
 
-• Logistics rate cards, 2026-12-15 (plan 07 WP-19, G6, D19, O6): a charge
+• Logistics rate cards, 2026-12-15 (Logistics plan WP-19, G6, D19, O6): a charge
   is priced from a rate card only by `Logistics\Services\RateCalculator`
   (`quote()` / `priceShipment()`), the one rule. It reads cards, lines and
   zones past the scopes filtered by the **shipment's** company, never the
@@ -2158,7 +2158,7 @@ log named):
     `PurchaseDashboardAgreementTest` "ranks the same ...".
   - Tests: assistant `AccessTest`, `AskingTest`, `ToolsTest`.
 
-• Zoho Books sync, 2026-12-07 (plan `docs/planned/04-zoho-books-sync-plan.md`,
+• Zoho Books sync, 2026-12-07 (plan `docs/planned/03-zoho-books-sync-plan.md`,
   ZS-D1..D14; `docs/change-log.md`): one way, DEKA to Zoho, through the
   outbox `sales_books_sync_items` only. Never send from inside the clerk's
   save: the listener only queues, inside a savepoint, and a failed send never
@@ -2173,7 +2173,7 @@ log named):
   read (`version`), never by time. Test: sales `BooksSync/BooksSyncTest`.
   *Superseded in part 2026-12-16 (owner: "I should be able to decide to
   pull items from zoho books and choose to not send deka over to zoho
-  books"; plan 04 §7b, ZS-D15..D19, not built):* each company gets two
+  books"; plan 03 §7b, ZS-D15..D19, not built):* each company gets two
   switches, send and pull, and picks per record type (items, contacts,
   invoices, bills, payments) whether Zoho or DEKA is where it is entered.
   DEKA sends only what it masters and pulls only what Zoho masters, so a
@@ -2854,7 +2854,7 @@ log named):
     failed with "550-From header sender domain not verified" for every tenant
     address (Sentry 158147606). The author is still the From **name**.
   - Tests: `chatter/tests/Feature/MailSenderTest.php`.
-  - *Protected decision (user decision D16, 2026-11-11; `docs/planned/07-logistics-plan.md`
+  - *Protected decision (user decision D16, 2026-11-11; `docs/completed/logistics-plan.md`
     §6a):* a Super Admin may give a company its own SMTP and SMS provider.
     Once set, all of that company's mail and SMS use it, chosen by
     the **record's** company. The From is then that company's configured
@@ -3224,7 +3224,7 @@ log named):
   (`Lot` scopes) for the list views and Needs attention. Test: inventories
   `Workflows/LotExpiryTest`.
 
-• Lot quality gate, 2026-12-14 (plan 13 WF-2): `LotQuality` is the only
+• Lot quality gate, 2026-12-14 (plan 11 WF-2): `LotQuality` is the only
   writer of `inventories_lots.quality_state`. Held and rejected lots are
   skipped by reservation even when named, and cannot leave internal stock.
   A rejected lot may leave only as scrap or a count write-off. Existing
@@ -3232,14 +3232,14 @@ log named):
   to the production location while none of it has left, so a submitted
   shift can be reversed. Test: inventories `Workflows/LotQualityTest`.
 
-• Water factory shift, 2026-12-14 (plan 13 WF-4/WF-5): submit goes through
+• Water factory shift, 2026-12-14 (plan 11 WF-4/WF-5): submit goes through
   `ShiftService` and `OrderWorkflow::complete()`. The same `submission_key`
   returns the stored shift. Reverse is refused when `LotQuality::hasLeftStock()`.
   Batch release calls `LotQuality`; checklist rows live in
   `water_factory_qc_results`. Tests: water-factory `ShiftProductionTest`,
   `BatchReleaseTest`.
 
-• Water factory roles and switch, 2026-12-14 (plan 13 WF-1; owner: do
+• Water factory roles and switch, 2026-12-14 (plan 11 WF-1; owner: do
   remaining plan items in code): `water-factory` is on
   `plugin-manager.switched_on_per_company`. Factory templates
   (Production operator, QC approver, Storekeeper, Dispatcher, Cashier,
@@ -3248,7 +3248,7 @@ log named):
   `SaaSAdministration/RoleTemplateTest`; plugin-manager
   `InstallInBackgroundTest`; water-factory `PilotChecklistTest`.
 
-• Water factory loading and closeout, 2026-12-14 (plan 13 WF-7..WF-12):
+• Water factory loading and closeout, 2026-12-14 (plan 11 WF-7..WF-12):
   stop lines are written only by `StopLoading`. A held lot cannot be
   loaded. POD quantities must add up to the loaded quantity; the
   delivery completes for the delivered quantity and Inventory leaves
@@ -3559,7 +3559,7 @@ log named):
     Confirm a dialog. Tests: accounts `InvoiceResourceTest` "posts a
     back-dated foreign invoice at the latest rate when that is chosen".
 
-• Customer page shipments, 2026-11-10 (`docs/planned/07-logistics-plan.md`, WP-9b, D11):
+• Customer page shipments, 2026-11-10 (`docs/completed/logistics-plan.md`, WP-9b, D11):
   - The customer infolist tab is `PartnerSchemaRegistry` slot `tabs.append`.
     Do not add a relation-manager slot, and do not edit `PartnerResource` or
     add `Partner::shipments()`. Logistics is optional; a core model must not
@@ -3918,7 +3918,7 @@ log named):
   let it fall back to an expense account, or the cost counts twice. Switching
   a company (`switchToPerpetual()`) is a production data change: ask the
   user first. Test: inventories `Workflows/StockValuationTest`.
-  *Widened 2026-12-14 (plan 13 WF-3, D-WF-3):* a manufacturing output
+  *Widened 2026-12-14 (plan 11 WF-3, D-WF-3):* a manufacturing output
   move is valued at the materials that order consumed, divided by the
   good quantity, not at the finished product's own average. Labour,
   power and overhead stay out. Do not value output at `product.cost`
@@ -4230,7 +4230,7 @@ REFERENCES
   Attendance, module dashboards, Company Admin, SaaS administration (merged:
   its remainder is CR-10 in docs/planned/01-comprehensive-review-plan.md),
   agent review 2026-11-11, Harness² assessment.
-• docs/planned/07-logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
+• docs/completed/logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
   packages, handoff log.
 • docs/completed/unified-product-resource-plan.md — cross-plugin product-resource plan.
 • docs/completed/landing-page-brief.md — public landing-page scope and constraints.

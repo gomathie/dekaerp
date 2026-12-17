@@ -15,7 +15,7 @@ use Systems365\WaterFactory\Services\ShiftService;
 require_once __DIR__.'/../Helpers/WaterFactoryHelper.php';
 
 /**
- * Batch release (plan 13 WF-5). Release needs every company QC check to
+ * Batch release (plan 11 WF-5). Release needs every company QC check to
  * pass. The maker may release; the service still records who made and who
  * released. Reject scraps the remaining stock of the lot.
  */

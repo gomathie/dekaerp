@@ -29,6 +29,6 @@ Route::name('admin.api.v1.products.')->prefix('admin/api/v1/products')->middlewa
 
     Route::apiResource('packagings', PackagingController::class);
 
-    // Read only (plan 11 PL-7 / PL-Q8). Create and update stay on the screens.
+    // Read only (plan 09 PL-7 / PL-Q8). Create and update stay on the screens.
     Route::apiResource('price-lists', PriceListController::class)->only(['index', 'show']);
 });

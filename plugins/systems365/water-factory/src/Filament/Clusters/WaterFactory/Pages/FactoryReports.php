@@ -20,7 +20,7 @@ use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
  * Production, yield, cost per bag, held lots, shortages and collections
- * (plan 13 WF-10). Figures are read from the same records the ledger uses.
+ * (plan 11 WF-10). Figures are read from the same records the ledger uses.
  */
 class FactoryReports extends Page
 {

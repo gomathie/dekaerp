@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Per-company Fleet switch and GPS settings (F0, docs/planned/03-fleet-plan.md).
+ * Per-company Fleet switch and GPS settings (F0, docs/completed/fleet-plan.md).
  *
  * Its own table, never the shared settings store: a company-aware settings
  * row falls back to the default company's values, which would switch Fleet on

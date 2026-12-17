@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 use Systems365\Logistics\Models\OfflineSubmission;
 
 /**
- * Duplicate-safe driver submissions (plan 13 WF-12 / plan 12 MA-D6).
+ * Duplicate-safe driver submissions (plan 11 WF-12 / plan 10 MA-D6).
  * The same client id returns the stored result. Mobile Money captured
  * this way stays pending; this service never verifies a payment.
  */

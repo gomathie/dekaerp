@@ -3,7 +3,7 @@
 namespace Systems365\Product\Services;
 
 /**
- * Plan 11: a line's starting price and where it came from.
+ * Plan 09: a line's starting price and where it came from.
  *
  * `reason` says why the customer's list was not used when one exists
  * (`other_currency`); `rateMissing` is true when the product price could not

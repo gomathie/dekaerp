@@ -19,7 +19,7 @@ use Systems365\Security\Models\User;
 use Systems365\Support\Services\CompanyContext;
 
 /**
- * Lot quality state and the dispatch gate (plan 13 WF-2).
+ * Lot quality state and the dispatch gate (plan 11 WF-2).
  *
  * The lot's quality_state is written only here. Screens and APIs call
  * hold/release/reject/holdAgain; reservation and completion call

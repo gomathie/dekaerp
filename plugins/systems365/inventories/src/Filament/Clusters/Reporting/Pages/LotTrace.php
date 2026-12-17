@@ -16,7 +16,7 @@ use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 
 /**
- * Backward and forward lot trace (plan 13 WF-6). Reads go through LotTrace,
+ * Backward and forward lot trace (plan 11 WF-6). Reads go through LotTrace,
  * which stays inside the lot's own company.
  */
 class LotTrace extends Page implements HasForms

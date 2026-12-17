@@ -19,7 +19,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
 require_once __DIR__.'/../../Helpers/InventoryHelper.php';
 
 /**
- * Lot quality state and the dispatch gate (plan 13 WF-2).
+ * Lot quality state and the dispatch gate (plan 11 WF-2).
  *
  * Existing lots stay `none` and behave as today. A held or rejected lot is
  * skipped by reservation even when named, and cannot leave internal stock.

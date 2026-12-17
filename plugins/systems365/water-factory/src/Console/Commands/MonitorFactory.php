@@ -11,7 +11,7 @@ use Systems365\WaterFactory\Models\Closeout;
 
 /**
  * Daily check of held lots older than a day and closeouts left open
- * (plan 13 WF-11). Logs ids only, never customer names.
+ * (plan 11 WF-11). Logs ids only, never customer names.
  */
 class MonitorFactory extends Command
 {

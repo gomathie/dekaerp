@@ -25,7 +25,7 @@ require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 require_once __DIR__.'/../../../../inventories/tests/Helpers/InventoryHelper.php';
 
 /**
- * Stop lines, loading and POD quantities (plan 13 WF-7). A held lot cannot
+ * Stop lines, loading and POD quantities (plan 11 WF-7). A held lot cannot
  * be loaded. Delivered, short, damaged and returned must add up to loaded.
  * Replaying the load key writes nothing twice.
  */

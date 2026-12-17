@@ -5,7 +5,7 @@ namespace Systems365\Product\Enums;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Plan 11: a price list either moves every product's sale price by a
+ * Plan 09: a price list either moves every product's sale price by a
  * percentage, or names a fixed price per product (with volume tiers).
  */
 enum PriceListKind: string implements HasLabel

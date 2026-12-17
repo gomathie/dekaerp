@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * One closeout per trip. A second submit with the same key returns the
- * stored row and posts nothing again (plan 13 WF-8).
+ * stored row and posts nothing again (plan 11 WF-8).
  */
 return new class extends Migration
 {

@@ -67,7 +67,7 @@ class PriceList extends Model implements Sortable
     }
 
     /**
-     * Plan 11: the per-product prices of a "price per product" list.
+     * Plan 09: the per-product prices of a "price per product" list.
      */
     public function items(): HasMany
     {
@@ -88,7 +88,7 @@ class PriceList extends Model implements Sortable
         });
 
         /*
-         * PL-D1 (plan 11): every price list belongs to one company. A list
+         * PL-D1 (plan 09): every price list belongs to one company. A list
          * with no company would be shared: CompanyScope shows null-company
          * rows to every company, so one client's prices would be offered to
          * all of them. Registered after BelongsToCompany's own creating hook,

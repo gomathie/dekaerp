@@ -19,7 +19,7 @@ use Systems365\Logistics\Support\LogisticsAccess;
 use Systems365\PluginManager\Support\PluginEntitlement;
 
 /**
- * A truck's own internal stock location (plan 13 WF-9). The mapping lives
+ * A truck's own internal stock location (plan 11 WF-9). The mapping lives
  * in Logistics so Fleet files are not edited. Only an internal location of
  * the vehicle's company is stored.
  */

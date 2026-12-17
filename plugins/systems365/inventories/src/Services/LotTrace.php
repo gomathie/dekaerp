@@ -11,7 +11,7 @@ use Systems365\Inventory\Models\MoveLine;
 use Systems365\PluginManager\Support\PluginEntitlement;
 
 /**
- * Backward and forward lot trace (plan 13 WF-6). Reads stay inside the
+ * Backward and forward lot trace (plan 11 WF-6). Reads stay inside the
  * lot's own company, past the scopes, so a job or another company's user
  * cannot follow a lot they should not see by guessing an id.
  */

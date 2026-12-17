@@ -11,7 +11,7 @@ use Systems365\Fleet\Models\Vehicle;
 require_once __DIR__.'/../Helpers/FleetHelper.php';
 
 /**
- * Plan 03 T2-T5 on Fleet settings: the PILOT version choice, a connection
+ * Fleet plan T2-T5 on Fleet settings: the PILOT version choice, a connection
  * test before a GPS connection is saved, the address rules, and "Sync now"
  * for every platform.
  */

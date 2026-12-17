@@ -9,7 +9,7 @@ use Systems365\Fleet\Exceptions\TelematicsException;
 use Systems365\Fleet\Models\Vehicle;
 
 /**
- * PILOT User API v2: today's PilotClient behind the contract (plan 03 T1),
+ * PILOT User API v2: today's PilotClient behind the contract (Fleet plan T1),
  * with no change in what is sent.
  *
  * Credentials on every request, no session: username, password and

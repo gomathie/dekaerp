@@ -37,7 +37,7 @@ use Systems365\Product\Services\PriceResolver;
 use Systems365\Support\Services\CompanyContext;
 
 /**
- * Van sales from a truck location (plan 13 WF-9). The invoice is made
+ * Van sales from a truck location (plan 11 WF-9). The invoice is made
  * through the same PriceResolver as every other sale. The delivery leaves
  * the truck, not the warehouse. A client id is replay-safe.
  */
@@ -202,7 +202,7 @@ class VanSaleService
             $paymentId = null;
 
             // A typed Mobile Money reference stays pending. This path never
-            // verifies a payment (plan 12 MA-D6, D-WF-7).
+            // verifies a payment (plan 10 MA-D6, D-WF-7).
             if (filled($momoReference)) {
                 $paymentId = app(DriverCollections::class)
                     ->collectPendingMomo($invoice, (float) $invoice->amount_total, $momoReference, 'van-'.$invoice->id)

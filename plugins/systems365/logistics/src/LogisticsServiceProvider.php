@@ -104,7 +104,7 @@ class LogisticsServiceProvider extends PackageServiceProvider
                 '2026_12_15_000302_create_logistics_rate_zones_table',
                 '2026_12_15_000303_create_logistics_rate_cards_table',
                 '2026_12_15_000304_create_logistics_rate_lines_table',
-                // Stop lines, van stock and offline capture (plan 13 WF-7/9/12).
+                // Stop lines, van stock and offline capture (plan 11 WF-7/9/12).
                 '2026_12_14_000001_create_logistics_loading_tables',
             ])
             ->runsMigrations()

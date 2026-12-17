@@ -20,7 +20,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../Helpers/SaleHelper.php';
 
 /**
- * Plan 11 PL-6: quotations and sales orders use PriceResolver. The old
+ * Plan 09 PL-6: quotations and sales orders use PriceResolver. The old
  * vendor-price branch must not open a sales line at the purchase price.
  */
 beforeEach(function () {

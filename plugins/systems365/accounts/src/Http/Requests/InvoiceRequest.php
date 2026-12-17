@@ -64,7 +64,7 @@ class InvoiceRequest extends FormRequest
             'invoice_lines.*.product_id'       => ['required', 'integer', 'exists:products_products,id'],
             'invoice_lines.*.quantity'         => ['required', 'numeric', 'min:0.0001'],
             'invoice_lines.*.uom_id'           => ['required', 'integer', 'exists:unit_of_measures,id'],
-            // Plan 11 PL-7: omitted means the customer's list or product price.
+            // Plan 09 PL-7: omitted means the customer's list or product price.
             // A sent price, including 0, is kept (PL-D3).
             'invoice_lines.*.price_unit'       => ['nullable', 'numeric'],
             'invoice_lines.*.discount'         => ['nullable', 'numeric', 'min:0', 'max:100'],

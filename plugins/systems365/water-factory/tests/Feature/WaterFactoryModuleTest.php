@@ -19,7 +19,7 @@ use Systems365\WaterFactory\Support\WaterFactoryAccess;
 require_once __DIR__.'/../Helpers/WaterFactoryHelper.php';
 
 /**
- * Water factory workspace skeleton (plan 13 WF-1).
+ * Water factory workspace skeleton (plan 11 WF-1).
  *
  * The grant and the company switch are both required. Enabling one
  * company leaves another company off. Setup is idempotent, and a user of

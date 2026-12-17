@@ -126,7 +126,7 @@ class InventoryServiceProvider extends PackageServiceProvider
                 '2026_12_03_000001_provision_locations_for_companies_without_them',
                 // "Head office" warehouse for companies with Inventory (2026-12-04).
                 '2026_12_04_000001_provision_head_office_warehouse_for_companies_with_inventory',
-                // Lot quality state and the dispatch gate (plan 13 WF-2, 2026-12-14).
+                // Lot quality state and the dispatch gate (plan 11 WF-2, 2026-12-14).
                 '2026_12_14_000001_add_lot_quality_state_to_inventories',
             ])
             ->runsMigrations()

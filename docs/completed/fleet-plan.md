@@ -1,6 +1,6 @@
 # Fleet: vehicles, drivers, GPS tracking and vehicle bookings
 
-Status: **planning**. Plan drafted 2026-12-05 (user: "this plugin should
+Status: **complete, moved to completed 2026-12-17.** F0, B0-B6 and T1-T6 are in production (v1.21.x to v1.23.0). Still open, outside the code: trying the GPS connectors against a real PILOT v3, Wialon and ProTrack365 account, vendor questions TQ1-TQ4, and offering iTrackCare once its HTTPS certificate is fixed. *Superseded:* "planning". Plan drafted 2026-12-05 (user: "this plugin should
 have its own plan"). The plugin's name (Fleet) and the booking decisions
 VB1-VB12 were decided the same day (user: "go with Fleet, use your
 recommendations"). The mockup is published for review. User, 2026-12-10: "build plan 2 and 5 in its

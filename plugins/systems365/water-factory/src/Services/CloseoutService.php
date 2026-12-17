@@ -22,7 +22,7 @@ use Systems365\WaterFactory\Models\Closeout;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
- * End-of-trip closeout (plan 13 WF-8). Stock returns, collections and the
+ * End-of-trip closeout (plan 11 WF-8). Stock returns, collections and the
  * cash handover commit together. The same submission key returns the
  * stored closeout. Shortage is the driver's, never the customer's.
  */

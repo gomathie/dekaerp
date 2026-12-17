@@ -20,7 +20,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../Helpers/AccountHelper.php';
 
 /**
- * Plan 11 PL-5: a customer invoice starts at the customer's list price.
+ * Plan 09 PL-5: a customer invoice starts at the customer's list price.
  * Changing the customer on a draft does not rewrite existing lines.
  * Apply is the only reprice. A posted invoice is not repriced.
  */

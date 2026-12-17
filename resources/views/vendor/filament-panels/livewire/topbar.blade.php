@@ -1184,7 +1184,7 @@
                        phone, list rows become cards - first value bold on its
                        own line, the rest wrapping under it, actions at the end.
                        Supersedes "Do not rebuild lists as cards" in
-                       docs/planned/mobile-view-plan.md. Display is not set on
+                       docs/completed/mobile-view-plan.md. Display is not set on
                        cells, so columns hidden by visibleFrom() stay hidden.
                        Totals rows are hidden: they have no place in a card. */
                     @media (max-width: 639px) {

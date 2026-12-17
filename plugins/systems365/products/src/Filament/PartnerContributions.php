@@ -11,7 +11,7 @@ use Systems365\Product\Models\PriceList;
 use Systems365\Product\Support\ProductsAccess;
 
 /**
- * Price list on the contact form (plan 11 PL-4 / PL-D6). Partners never
+ * Price list on the contact form (plan 09 PL-4 / PL-D6). Partners never
  * names Products. The assignment is per company, so a shared contact can
  * buy at a different list in each company.
  */

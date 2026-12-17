@@ -12,7 +12,7 @@ use Systems365\WaterFactory\Services\ShiftService;
 require_once __DIR__.'/../Helpers/WaterFactoryHelper.php';
 
 /**
- * Shift production (plan 13 WF-4). Submit creates one manufacturing order
+ * Shift production (plan 11 WF-4). Submit creates one manufacturing order
  * and one held lot. A second submit with the same key returns the stored
  * row. Reverse is refused once any of the lot has left stock.
  */

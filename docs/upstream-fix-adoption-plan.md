@@ -669,14 +669,14 @@ cherry-pick `fa033899f` alone.
 **Decision:** Optional feature, high business value, separate initiative  
 **Local state:** Product PriceList CRUD and company isolation exist. Sales
 order, invoice, quotation, contact assignment, API and guide are built on
-`feature/water-factory` (plan 11 PL-1..PL-8, uncommitted).  
+`feature/water-factory` (plan 09 PL-1..PL-8, uncommitted).  
 **Decided 2026-12-01 (user):** plan, then build. A design document first
 (production data inventory, per-company rules, confirmed orders never
 repriced, currency behaviour, rehearsed migrations), approved by the user
 before any code.
 **Decided 2026-12-11 (user):** write the design document now, alongside
 invoice parity plan IZ-8.
-**Approved 2026-12-11 (user):** `docs/planned/11-sales-price-lists-plan.md`,
+**Approved 2026-12-11 (user):** `docs/planned/09-sales-price-lists-plan.md`,
 all answers as recommended. Build after UF-042.
 
 [PR #1568](https://github.com/aureuserp/aureuserp/pull/1568) adds a substantial
@@ -850,7 +850,7 @@ tests.
 > `docs/upstream-fix-adoption-plan.md`, which record what happened rather than
 > what is.
 >
-> Also corrected while checking: `docs/planned/07-logistics-plan.md` listed `website` as one
+> Also corrected while checking: `docs/completed/logistics-plan.md` listed `website` as one
 > of three plugins that subclass `PartnerResource` to add a customer tab. It no
 > longer does — since the CMS removal it contributes only registry entries
 > (`plugins/systems365/website/src/PortalContributions.php`). The argument that table

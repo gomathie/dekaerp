@@ -19,7 +19,7 @@ use Systems365\Logistics\Services\DispatchService;
 require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 
 /**
- * WP-14 (docs/planned/07-logistics-plan.md, "WP-14 detail", D17): expired
+ * WP-14 (docs/completed/logistics-plan.md, "WP-14 detail", D17): expired
  * vehicle and driver papers warn by default and block only when the
  * company chooses; a trip's driver is the vehicle's open assignment (O4).
  */

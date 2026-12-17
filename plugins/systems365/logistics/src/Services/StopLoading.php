@@ -21,7 +21,7 @@ use Systems365\Logistics\Support\LogisticsAccess;
 use Systems365\PluginManager\Support\PluginEntitlement;
 
 /**
- * Load deliveries onto a trip and write stop lines (plan 13 WF-7).
+ * Load deliveries onto a trip and write stop lines (plan 11 WF-7).
  * Held or rejected lots are refused here, before any line is stored.
  * A second load with the same key returns the stored load.
  */

@@ -22,7 +22,7 @@ use Systems365\Fleet\Services\VehicleBookingService;
 require_once __DIR__.'/../Helpers/FleetHelper.php';
 
 /**
- * Plan 03 T1/T5 and VB12: D21's sync rules for every platform, the queued
+ * Fleet plan T1/T5 and VB12: D21's sync rules for every platform, the queued
  * sync, the stored positions and the "moved with no booking or trip"
  * warning.
  */

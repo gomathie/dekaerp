@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * One row per GPS sync run (plan 03 T1/T5, D21: "each run is recorded with
+ * One row per GPS sync run (Fleet plan T1/T5, D21: "each run is recorded with
  * counts and any error, without secrets"). Only a reason code and a safe
  * message are stored, never the platform's answer.
  */

@@ -14,7 +14,7 @@ require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 
 /**
  * Vehicles, drivers and GPS settings left Logistics for the Fleet module
- * (F0, docs/planned/03-fleet-plan.md; user, 2026-12-10).
+ * (F0, docs/completed/fleet-plan.md; user, 2026-12-10).
  */
 beforeEach(function () {
     LogisticsHelper::install();

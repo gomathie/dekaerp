@@ -1038,7 +1038,7 @@ class QuotationResource extends Resource
     }
 
     /**
-     * Plan 11 PL-6: the vendor-price branch opened a sales line at the
+     * Plan 09 PL-6: the vendor-price branch opened a sales line at the
      * purchase price when the customer was also a supplier. The starting
      * price comes only from PriceResolver.
      */

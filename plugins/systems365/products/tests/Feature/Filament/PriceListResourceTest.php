@@ -19,7 +19,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
 
 /**
- * Plan 11 PL-3: price list screens. The products base stays off the menu
+ * Plan 09 PL-3: price list screens. The products base stays off the menu
  * (PluginEntitlementTest pins that). Sales and Invoices show it under
  * Configuration.
  */

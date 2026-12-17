@@ -125,8 +125,8 @@ it('tells the user to switch on a plugin that has its own per-company switch', f
  *
  * Widened 2026-12-10 (Ask DEKA, plan 02): the assistant has its own
  * per-company switch, off by default, so it is named as a next step too.
- * Fleet the same day (F0, plan 03): its own switch, apart from Logistics.
- * Water factory 2026-12-14 (plan 13 WF-1): the grant is not the switch.
+ * Fleet the same day (F0, Fleet plan): its own switch, apart from Logistics.
+ * Water factory 2026-12-14 (plan 11 WF-1): the grant is not the switch.
  */
 it('lists the assistant, attendance, fleet, logistics and water factory, and no longer customer messages, as switched on per company', function (): void {
     expect(config('plugin-manager.switched_on_per_company'))->toBe(['assistant', 'attendances', 'fleet', 'logistics', 'water-factory']);

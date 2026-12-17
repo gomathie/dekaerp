@@ -6,7 +6,7 @@ use Carbon\CarbonInterface;
 use Systems365\Fleet\Models\Vehicle;
 
 /**
- * One GPS platform (and version), as Fleet sees it (plan 03 §5 T1).
+ * One GPS platform (and version), as Fleet sees it (Fleet plan §5 T1).
  *
  * A driver is built for one company's settings by TelematicsDrivers::for()
  * and only talks to that company's account. It never writes to the

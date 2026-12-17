@@ -1,6 +1,6 @@
 # Sales price lists (UF-010)
 
-Status: **built 2026-12-14, uncommitted** on `feature/water-factory`. Answers: PL-Q1 (b)
+Status: **built and merged into develop 2026-12-16** (552053728), unreleased: it ships with v1.24.0, held until the investor demo is over. *Superseded:* "built 2026-12-14, uncommitted on `feature/water-factory`". Move to completed once it is in production. Answers: PL-Q1 (b)
 invoices, quotations and sales orders, invoices first; PL-Q2 (a) a list in
 another currency is not used, the product price applies and the line says
 why; PL-Q4 (a) Company Admin and Sales Manager edit, everyone who sees

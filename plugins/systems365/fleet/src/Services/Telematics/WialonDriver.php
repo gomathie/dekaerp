@@ -8,7 +8,7 @@ use Systems365\Fleet\Exceptions\TelematicsException;
 use Systems365\Fleet\Models\Vehicle;
 
 /**
- * Wialon Hosting, Remote API (plan 03 T3; facts in the plan's 2026-12-15
+ * Wialon Hosting, Remote API (Fleet plan T3; facts in the plan's 2026-12-15
  * block, from sdk.wialon.com and help.wialon.com/en/api).
  *
  * - The company's access token sits in the encrypted password field; ask

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Plan 11 PL-D8: which list priced this quotation or order. Nullable.
+     * Plan 09 PL-D8: which list priced this quotation or order. Nullable.
      * Never filled from a request.
      */
     public function up(): void

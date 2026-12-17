@@ -13,7 +13,7 @@ use Systems365\Fleet\Services\VehicleLogService;
 require_once __DIR__.'/../Helpers/FleetHelper.php';
 
 /**
- * WP-15 (docs/planned/07-logistics-plan.md): fuel and service log (O2),
+ * WP-15 (docs/completed/logistics-plan.md): fuel and service log (O2),
  * odometer history (O3) and CO2 (O14), on Fleet's own. Booking the cost as
  * a Logistics expense is pinned in logistics Reports/VehicleCostsTest.
  */

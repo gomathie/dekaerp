@@ -44,7 +44,7 @@ use Systems365\PluginManager\Package;
  * Cost: a receipt is valued at the move's purchase price (company currency,
  * product unit, OrderLine::getInventoryMovePriceUnit()), else the product's
  * cost; manufacturing output at the materials the order consumed (WF-3,
- * plan 13 D-WF-3); everything else at the current average. Each valued receipt
+ * plan 11 D-WF-3); everything else at the current average. Each valued receipt
  * sets the product's `cost` to the new average (I1-D5), so reports that value
  * stock at cost stay right.
  *
@@ -471,7 +471,7 @@ class StockValuation
      * Unit cost of a manufacturing output move: materials already valued on
      * the order's consumed component moves, divided by the good quantity
      * coming into stock. Labour, power and overhead are not included
-     * (plan 13 D-WF-3). By-products take their cost_share of that total;
+     * (plan 11 D-WF-3). By-products take their cost_share of that total;
      * the finished product takes the rest.
      *
      * Falls back to $fallback when manufacturing is not installed, the

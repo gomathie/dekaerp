@@ -48,7 +48,7 @@ use Systems365\Logistics\Models\Trip;
  *    needs telematics, so this is trip time.
  *  - on time: the Delivery Performance rule, on time ÷ (on time + late),
  *    over shipments carried on the period's trips.
- *  - vehicle bookings (Fleet plan 03 B6): a day with a booking that was
+ *  - vehicle bookings (Fleet Fleet plan B6): a day with a booking that was
  *    picked up is deployed, like a trip day, and the booking's own distance
  *    (odometer in - out) is added to the km. Booking km is never empty
  *    running: it is taken out of the odometer gap between two trips. Booking

@@ -326,7 +326,7 @@ class StopLinkService
      * `onceUsingId` does not touch the session, so nothing about this request
      * stays logged in afterwards.
      *
-     * Public so the van-sale link (plan 13 WF-9) runs the same way: one rule
+     * Public so the van-sale link (plan 11 WF-9) runs the same way: one rule
      * for "a public link acts as its issuer, in the link's company".
      */
     public function asIssuer(StopLink|VanSaleLink $link, callable $callback): mixed

@@ -17,7 +17,7 @@ use Systems365\PluginManager\Support\PluginEntitlement;
 
 /**
  * Apply delivered, short, damaged and returned quantities at a stop
- * (plan 13 WF-7). The delivery is completed for the delivered quantity
+ * (plan 11 WF-7). The delivery is completed for the delivered quantity
  * only; Inventory creates the backorder. Damaged goods are scrapped.
  * The invoice is not touched.
  */

@@ -23,7 +23,7 @@ use Systems365\Support\Models\Company;
 require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 
 /**
- * Van sales from the truck (plan 13 WF-9). The token is stored as a hash.
+ * Van sales from the truck (plan 11 WF-9). The token is stored as a hash.
  * The same client id does not create a second invoice. A foreign customer
  * is refused.
  */

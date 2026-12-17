@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Lot quality state and its append-only decisions (plan 13 WF-2).
+ * Lot quality state and its append-only decisions (plan 11 WF-2).
  *
  * Existing lots stay `none`, which is today's behaviour. The hold applies
  * only after LotQuality writes a state. Decision rows take the lot's

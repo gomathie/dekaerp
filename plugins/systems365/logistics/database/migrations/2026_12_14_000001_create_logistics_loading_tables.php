@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Stop quantities for a loaded delivery (plan 13 WF-7), van stock locations
+ * Stop quantities for a loaded delivery (plan 11 WF-7), van stock locations
  * without touching Fleet files (A-WF-14), and duplicate-safe driver
  * submissions (WF-12).
  */

@@ -13,7 +13,7 @@ use Systems365\WaterFactory\Policies\ShiftPolicy;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
- * Optional water factory workspace (plan 13 WF-1). Generic lot hold and
+ * Optional water factory workspace (plan 11 WF-1). Generic lot hold and
  * output cost live in Inventory; this plugin only adds the company switch
  * and the setup screens.
  */

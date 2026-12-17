@@ -22,7 +22,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
 require_once __DIR__.'/../../Helpers/AccountHelper.php';
 
 /**
- * Delivery collections (plan 13 WF-8). Pending Mobile Money stays a draft
+ * Delivery collections (plan 11 WF-8). Pending Mobile Money stays a draft
  * and does not reduce the receivable. Only a cashier with
  * verify_mobile_money_account_payment can verify. The same reference
  * cannot be verified twice. A shortage is the driver's.

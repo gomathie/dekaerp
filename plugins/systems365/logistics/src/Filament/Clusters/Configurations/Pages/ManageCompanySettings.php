@@ -394,7 +394,7 @@ class ManageCompanySettings extends Page
 
     /**
      * A Geoapify key is saved only after one test call passes with it (the
-     * GPS rule, plan 03 §5): a key that fails saves nothing. The test runs
+     * GPS rule, Fleet plan §5): a key that fails saves nothing. The test runs
      * when the key, the vehicle type or the provider changes. The key is
      * stored encrypted; an empty field keeps the saved one, or uses the
      * platform's key when the company has none.

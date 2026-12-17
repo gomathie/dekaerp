@@ -632,7 +632,7 @@ class ProductQuantity extends Model
             ? Lot::withoutGlobalScopes()->whereIn('id', $stocks->pluck('lot_id')->filter()->unique())->expired()->pluck('id')->all()
             : [];
 
-        // WF-2 (plan 13): held and rejected lots are skipped even when named.
+        // WF-2 (plan 11): held and rejected lots are skipped even when named.
         // A named expired lot can still be reserved to scrap it; a held lot
         // must not leave until QC releases it.
         $blockedLotIds = $isReserving

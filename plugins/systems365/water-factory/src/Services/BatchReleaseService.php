@@ -21,7 +21,7 @@ use Systems365\WaterFactory\Models\QcResult;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
- * Batch release (plan 13 WF-5). LotQuality remains the only writer of the
+ * Batch release (plan 11 WF-5). LotQuality remains the only writer of the
  * lot state. Checklist values are stored on the decision and as child rows.
  * The maker may release (D-WF-5); the list flags when maker and releaser
  * are the same person.

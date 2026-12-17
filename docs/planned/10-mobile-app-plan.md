@@ -18,7 +18,7 @@ security) is unchanged. The Expo choice below is kept as the record of the
 The admin panel already works on a phone: one-column dashboards, a menu
 drawer, the 13 widest lists trimmed for narrow screens, an installable web
 app (manifest and icons), and the public proof-of-delivery page built for
-390 px (`docs/planned/mobile-view-plan.md`). A native app does not replace
+390 px (`docs/completed/mobile-view-plan.md`). A native app does not replace
 that. It earns its place only where the browser is weak:
 
 | Job | Why the browser is not enough |

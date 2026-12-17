@@ -24,7 +24,7 @@ use Systems365\Security\Models\Scopes\OwnershipScope;
 use Systems365\Support\Services\CompanyContext;
 
 /**
- * Cash and Mobile Money collected on a delivery (plan 13 WF-8).
+ * Cash and Mobile Money collected on a delivery (plan 11 WF-8).
  * Cash is posted into a per-driver in-transit journal. A Mobile Money
  * reference typed by the driver stays a draft until a cashier verifies it
  * (D-WF-7). Replay of the same key returns the stored payment.

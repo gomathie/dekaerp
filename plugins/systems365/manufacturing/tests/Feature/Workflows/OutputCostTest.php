@@ -15,7 +15,7 @@ require_once __DIR__.'/../../../../inventories/tests/Helpers/InventoryHelper.php
 require_once __DIR__.'/../../Helpers/ManufacturingHelper.php';
 
 /**
- * Manufacturing output cost from consumed materials (plan 13 WF-3, D-WF-3).
+ * Manufacturing output cost from consumed materials (plan 11 WF-3, D-WF-3).
  *
  * A perpetual company values finished goods at the value of the components
  * the order actually used, divided by the good quantity produced. Labour,

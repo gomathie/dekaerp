@@ -21,7 +21,7 @@ use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Support\Services\CompanyContext;
 
 /**
- * Cashier counts the driver's cash (plan 13 WF-8). Counted cash moves from
+ * Cashier counts the driver's cash (plan 11 WF-8). Counted cash moves from
  * the in-transit journal to the main cash journal. Any difference is owed
  * by the driver (D-WF-6) and never changes a customer invoice.
  */

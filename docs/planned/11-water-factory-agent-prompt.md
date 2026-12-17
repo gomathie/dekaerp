@@ -1,4 +1,4 @@
-# Prompt: start building the water factory plan (plan 13)
+# Prompt: start building the water factory plan (plan 11)
 
 Written 2026-12-14 for a second agent working alongside another agent.
 Paste everything below the line into the new session.
@@ -8,7 +8,7 @@ Paste everything below the line into the new session.
 You are a senior engineer on DEKA ERP, a production multi-tenant Laravel 13 /
 Filament 5 ERP (repository `gomathie/dekaerp`, public). Real client companies
 use it. Your task is to start implementing the water factory plan:
-`docs/planned/13-water-factory-plan.md`. The owner approved implementation on
+`docs/planned/11-water-factory-plan.md`. The owner approved implementation on
 2026-12-14. All decisions D-WF-1..9 are answered in its §14: delivery only, a
 standard QC list, cost from materials only, perpetual valuation for the pilot,
 the maker may release, driver shortage owed by the driver, the cashier
@@ -20,12 +20,12 @@ verifies Mobile Money by hand, no offline, film in kg.
    "MULTI-COMPANY FACTS THAT BITE" and the protected decisions on stock
    moves, perpetual stock valuation (I1, FIFO), lot expiry, Logistics and
    Fleet, and module switch boundaries.
-2. `docs/agent-reminders.md`, then the whole of plan 13.
+2. `docs/agent-reminders.md`, then the whole of plan 11.
 3. `docs/voice.md` before any screen text.
 
 ## Scope and order
 
-Follow plan 13 §12: **WF-2** (lot quality state and the gate on reservation
+Follow plan 11 §12: **WF-2** (lot quality state and the gate on reservation
 and completion, in Inventory), then **WF-3** (component-based output cost,
 materials only), then **WF-1** (the `water-factory` workspace plugin
 skeleton: per-company switch, Shield permissions, role templates, Setup
@@ -59,7 +59,7 @@ them.
   other work.
 - **Stay out of the files the other agent owns:** plugins `security`,
   `platform-billing`, `plugin-manager`, `assistant` and `fleet`, and the
-  docs `docs/planned/01-comprehensive-review-plan.md` and `03-fleet-plan.md`.
+  docs `docs/planned/01-comprehensive-review-plan.md` and `../completed/fleet-plan.md`.
   If WF-7 needs Logistics changes, stop before WF-7 and write what you need
   in the handoff.
 - **Generic rules go in their owning module.** The lot gate belongs in
@@ -91,6 +91,6 @@ them.
 
 ## Handoff when you stop
 
-Update plan 13 §15 with what is built, what was run (suites, database,
+Update plan 11 §15 with what is built, what was run (suites, database,
 pass/fail counts), what is left, and the owner's checklist for WF-0's
 production steps. Start your final message with "Mathias".

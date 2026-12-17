@@ -31,10 +31,10 @@ enum NavigationGroup: string implements HasIcon, HasLabel
     case Logistics = 'logistics';
 
     // Vehicles, drivers, GPS and bookings, sold apart from Logistics
-    // (docs/planned/03-fleet-plan.md, VB10).
+    // (docs/completed/fleet-plan.md, VB10).
     case Fleet = 'fleet';
 
-    // Optional water factory workspace (plan 13 WF-1).
+    // Optional water factory workspace (plan 11 WF-1).
     case WaterFactory = 'water-factory';
 
     case Barcode = 'barcode';
@@ -74,7 +74,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
         return match ($this) {
             self::Dashboard => null,
             // Contacts under its own heading (user, 2026-11-11), where a CRM
-            // module will join it (docs/planned/08-crm-plan.md).
+            // module will join it (docs/planned/06-crm-plan.md).
             self::Contact                                                                                        => 'contacts-crm',
             self::Sale, self::Purchase, self::Invoice, self::Expenditure                                         => 'sales-purchases',
             self::Accounting                                                                                     => 'finance',

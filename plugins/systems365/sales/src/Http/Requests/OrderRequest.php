@@ -50,7 +50,7 @@ class OrderRequest extends FormRequest
             'lines.*.product_qty'           => ['required', 'numeric', 'min:0', 'max:99999999999'],
             'lines.*.qty_delivered'         => ['nullable', 'numeric', 'min:0', 'max:99999999999'],
             'lines.*.product_packaging_qty' => ['nullable', 'numeric', 'min:0', 'max:99999999999'],
-            // Plan 11 PL-7: omitted means the resolver price. A sent price is kept.
+            // Plan 09 PL-7: omitted means the resolver price. A sent price is kept.
             'lines.*.price_unit'            => ['nullable', 'numeric', 'min:0', 'max:99999999999'],
             'lines.*.discount'              => ['nullable', 'numeric', 'min:0', 'max:100'],
             'lines.*.customer_lead'         => ['nullable', 'numeric', 'min:0', 'max:99999999999'],

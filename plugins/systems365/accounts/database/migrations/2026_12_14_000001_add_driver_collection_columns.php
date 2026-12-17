@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Delivery collections (plan 13 WF-8). Pending Mobile Money stays a draft
+ * Delivery collections (plan 11 WF-8). Pending Mobile Money stays a draft
  * payment, so it does not reduce the receivable until a cashier verifies it.
  */
 return new class extends Migration

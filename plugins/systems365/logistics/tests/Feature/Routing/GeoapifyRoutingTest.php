@@ -33,7 +33,7 @@ use Systems365\Support\Filament\Clusters\Settings\Pages\Integrations;
 require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 
 /**
- * Geoapify as a routing provider (2026-12-16, plan 07 "Geoapify routing
+ * Geoapify as a routing provider (2026-12-16, Logistics plan "Geoapify routing
  * option"): Routing for distances, the Route Matrix for stop order, the key
  * encrypted and never in a message, a connection test before saving, and
  * the OpenStreetMap and Geoapify credits on the Stops tab.

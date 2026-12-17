@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Per-company water factory switch (plan 13 WF-1).
+ * Per-company water factory switch (plan 11 WF-1).
  *
  * Its own table, never the shared settings store: a company-aware settings
  * row falls back to the default company's values, which would switch the

@@ -25,7 +25,7 @@ use Throwable;
 
 /**
  * Sending a company's confirmed work to its Zoho Books, one way
- * (docs/planned/04-zoho-books-sync-plan.md). Every rule is here: who may
+ * (docs/planned/03-zoho-books-sync-plan.md). Every rule is here: who may
  * connect, what is queued, how it is sent and what happens when it fails.
  *
  * Scoped per request (see SaleServiceProvider): it remembers which

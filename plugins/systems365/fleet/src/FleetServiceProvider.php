@@ -17,7 +17,7 @@ use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 
 /**
- * Fleet: vehicles, drivers, vehicle types and GPS (docs/planned/03-fleet-plan.md).
+ * Fleet: vehicles, drivers, vehicle types and GPS (docs/completed/fleet-plan.md).
  *
  * Extracted from Logistics in F0 (VB10 = C). The tables keep their
  * logistics_* names: the models set $table, so no data was copied, trips keep
@@ -58,7 +58,7 @@ class FleetServiceProvider extends PackageServiceProvider
                 '2026_12_14_000004_add_late_return_notified_at_to_logistics_vehicle_bookings_table',
                 // Pick-up and return photos (Fleet plan B5).
                 '2026_12_14_000005_add_photos_to_logistics_vehicle_bookings_table',
-                // GPS sync runs and position history (plan 03 T1/T5, VB12).
+                // GPS sync runs and position history (Fleet plan T1/T5, VB12).
                 '2026_12_15_000001_create_fleet_telematics_runs_table',
                 '2026_12_15_000002_create_fleet_vehicle_positions_table',
                 // Vehicle and driver documents, driver history, fuel and
@@ -106,7 +106,7 @@ class FleetServiceProvider extends PackageServiceProvider
                 ->withoutOverlapping()
                 ->when(fn (): bool => Package::isPluginInstalled(static::$name));
 
-            // Plan 03 T5 (TQ6, D21): the vehicle list once a day, positions
+            // Fleet plan T5 (TQ6, D21): the vehicle list once a day, positions
             // every 15 minutes; each queues one job per company.
             $schedule->command('fleet:telematics-sync')
                 ->dailyAt('02:30')
@@ -126,7 +126,7 @@ class FleetServiceProvider extends PackageServiceProvider
         // second boot replaces it).
         CompanyIntegrationRows::register();
 
-        // Plan 03 B6: requests waiting, vehicles out now and late returns on
+        // Fleet plan B6: requests waiting, vehicles out now and late returns on
         // the Overview, for booking reviewers of the current company only
         // (OverviewCard::visible()). Keyed, so a second boot replaces rather
         // than duplicates.

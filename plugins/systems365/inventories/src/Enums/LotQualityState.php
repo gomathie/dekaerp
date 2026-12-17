@@ -6,7 +6,7 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Current quality of a lot (plan 13 WF-2). `none` is every lot that existed
+ * Current quality of a lot (plan 11 WF-2). `none` is every lot that existed
  * before the gate: it behaves as today. Held and rejected lots never leave
  * internal stock except a rejected lot that is scrapped.
  */

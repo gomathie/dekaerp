@@ -18,7 +18,7 @@ use Systems365\PluginManager\Support\PluginAccess;
 require_once __DIR__.'/../Helpers/FleetHelper.php';
 
 /**
- * Fleet as its own module (F0, docs/planned/03-fleet-plan.md; user,
+ * Fleet as its own module (F0, docs/completed/fleet-plan.md; user,
  * 2026-12-10: sold apart from Logistics, included in every Logistics plan).
  */
 beforeEach(function () {
@@ -148,7 +148,7 @@ it('renders the vehicle types list for users with the fleet permission', functio
     Livewire::test(ManageVehicleTypes::class)->assertOk();
 });
 
-it('saves the company\'s booking rules from the settings page, within their limits (plan 03 B5)', function () {
+it('saves the company\'s booking rules from the settings page, within their limits (Fleet plan B5)', function () {
     $company = FleetHelper::enable(FleetHelper::company());
 
     FilamentHelper::actingAsCompanyUser($company, ['page_fleet_manage_settings']);

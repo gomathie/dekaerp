@@ -1,6 +1,6 @@
 # Water Factory: benchmark, audit and implementation plan
 
-Status: **code built 2026-12-14, uncommitted** on `feature/water-factory`.
+Status: **built, reviewed and merged into develop 2026-12-16** (5e9d40b74, 552053728), unreleased: it ships with v1.24.0, held until the investor demo is over. *Superseded:* "code built 2026-12-14, uncommitted on `feature/water-factory`".
 Decisions D-WF-1..9 answered by the user on 2026-12-14 (§14): delivery-only,
 materials-only cost, perpetual pilot, Mobile Money verified by a cashier by
 hand, the maker may release, shortages owed by the driver, standard QC list,
@@ -31,7 +31,7 @@ into the module that owns it:
 | Shipment stops carry delivered, short, damaged and returned quantities, linked to stock moves | Logistics (its WP-17 and WP-24) |
 | A vehicle can hold stock (van stock location) | Inventory + Fleet |
 | Driver cash handover with shortage, pending vs verified Mobile Money | Accounts |
-| Wholesale and volume prices | Products price lists (plan 11, PL-5/PL-6) |
+| Wholesale and volume prices | Products price lists (plan 09, PL-5/PL-6) |
 
 **Main gaps** (all code-confirmed, §4):
 
@@ -76,7 +76,7 @@ Nothing on the vendor side was tested by us.
 | --- | --- | --- | --- | --- | --- |
 | Setup, starter products | S1: "9 common sachet & bottled water items to tick" (e.g. "Sachet water (bag)", "(bag, wholesale)") | No starter set; Blue Springs Water has 0 products | runtime-verified (§9) | Build (setup step in the workspace) | P1 |
 | Bag/sachet units | Not documented | Units in one category convert (`UOM::computeQuantity`, factor stored as double); rounding defaults to UP | code-confirmed: `support/src/Models/UOM.php`, migration `2026_03_18_000001` | Configure (Bag = 30 Units); pass HALF-UP where we convert | P0 |
-| Wholesale prices | S1: "Yes, with wholesale prices"; tiers not documented | Plan 11 PL-3..PL-8 built on this branch: screens, contact assignment, invoice and quotation fill-in, API | code-confirmed: `PriceResolver`, `DocumentPriceList`, Sales/Invoices Configuration Price lists | Reuse (plan 11 finished) | P1 |
+| Wholesale prices | S1: "Yes, with wholesale prices"; tiers not documented | Plan 09 PL-3..PL-8 built on this branch: screens, contact assignment, invoice and quotation fill-in, API | code-confirmed: `PriceResolver`, `DocumentPriceList`, Sales/Invoices Configuration Price lists | Reuse (plan 09 finished) | P1 |
 | Film and packaging usage | S1: "Rolls and packaging off stock, bags on" | BOM lines and actual consumed quantity per component on the order | code-confirmed: `manufacturing/src/Models/BillOfMaterialLine.php`, `Order::setQuantities`, components repeater in `ManufacturingOrderResource` | Reuse; stock film in kg | P0 |
 | Partially used rolls | Not documented | Fractional consumption works within one unit category; roll→kg across categories throws | code-confirmed: `UOM::computeQuantity` | Configure (film in kg; a roll is a lot with its weight) | P0 |
 | Actual yield, rejects | S2: "Enter what was actually made… breakage included"; separate rejects not documented | Produced quantity editable; no scrap or reject on a manufacturing order | code-confirmed: `ProductionRecorder::record`; no MO scrap action | Extend (shift report records rejects; film consumed includes them) | P0 |
@@ -89,7 +89,7 @@ Nothing on the vendor side was tested by us.
 | Cash, MoMo, credit | S1: MoMo "through Paystack, plus cash, bank and customer credit, all in one sale"; S4: offline "record MoMo" | Cash, Bank, Mobile Money journals per company; MoMo is a reference only; statement import can match payments by amount | code-confirmed: `PaymentWaysProvisioner::MOBILE_MONEY_CODE`, `BankReconciliation::suggestions()` (reference not used to match) | Extend (pending vs verified) | P0 for van sales, P1 otherwise |
 | Distributor balances | S1: "Who owes, with reminders" | Aged receivable, partner ledger, reminders; `credit_limit` column unused (string) | code-confirmed: `accounting/.../AgedReceivable.php`, `accounts/src/Services/InvoiceReminders.php` | Reuse; credit limit later | P2 |
 | Van sales, closeout | Not documented (S1: drivers "record deliveries … by link") | None: no truck location, no driver cash | code-confirmed (searched van sale, truck stock, handover, shortage) | Build (branch) | P0 if van sales |
-| Offline | S4: till sales queue on the device, "each sale has its own ID, so it can never be saved twice"; credit, cash-up and signatures offline not documented | Online only; mobile app plan 12 plans offline POD later; no service worker | code-confirmed; `docs/planned/12-mobile-app-plan.md` | Defer | P3 |
+| Offline | S4: till sales queue on the device, "each sale has its own ID, so it can never be saved twice"; credit, cash-up and signatures offline not documented | Online only; mobile app plan 10 plans offline POD later; no service worker | code-confirmed; `docs/planned/10-mobile-app-plan.md` | Defer | P3 |
 
 Two things the benchmark does **not** show, and which we must not assume: that
 Smart POS Go's offline till covers driver signatures (S4 covers till sales
@@ -179,7 +179,7 @@ on the output, but nothing stops it from being sold before it is checked.
   records recipient, ID, photo, signature and GPS through
   `DeliveryService::completeDelivery()` and writes back to the stop and
   shipment (DELIVERED when no open delivery stop remains). **No quantities.**
-  Known open item: the token is in the URL path (plan 07, WP-5b correction).
+  Known open item: the token is in the URL path (Logistics plan, WP-5b correction).
 - `ShipmentFromOrder` creates a draft shipment only for logistics service
   lines; goods lines are not copied. Logistics never touches Inventory
   (WP-17, todo). Return shipments are WP-24 (todo).
@@ -272,7 +272,7 @@ module would have to re-build them or bypass them.
 Recommend **no offline in the pilot**. The proof-of-delivery link and closeout
 work online; Ghanaian routes around the factory are assumed to have mobile
 data most of the day (unverified; WP-0 asks). If the pilot shows dead zones,
-offline goes through plan 12 (mobile app), which already decides that money
+offline goes through plan 10 (mobile app), which already decides that money
 is never written offline (MA-D6). Then: a client-generated id per submission,
 unique per company; a visible "waiting to send" state; a server that answers
 an already-received id with the stored result; and Mobile Money captured
@@ -428,14 +428,14 @@ Estimates are agent-assisted developer days, including tests and docs.
 | WF-6 | Trace report backward/forward | WF-2 | Scenario A (trace part) | 2–3 | medium |
 | WF-7 | Stop lines, loading from deliveries, POD quantities, partial delivery, returns, damage (Logistics WP-17/24 subset) | WF-2 | Scenario B | 5–8 | medium-low |
 | WF-8 | Delivery-only closeout: cash in transit, pending MoMo with cashier verification, handover and driver shortage (owed by the driver), idempotency | WF-7 | Scenario C money part, on delivered invoices | 4–6 | medium |
-| WF-9 | Van sales: truck location, sales from truck by link, closeout of stock. D-WF-1 remains delivery-only as the shop-floor default; the owner later asked for the van-sales code as well. | WF-7, WF-8, plan 11 PL-6 | Scenario C in full | 8–12 | low-medium |
+| WF-9 | Van sales: truck location, sales from truck by link, closeout of stock. D-WF-1 remains delivery-only as the shop-floor default; the owner later asked for the van-sales code as well. | WF-7, WF-8, plan 09 PL-6 | Scenario C in full | 8–12 | low-medium |
 | WF-10 | Reports: production per shift, yield, cost per bag, held lots, driver shortages, collections | WF-4..8 | Figures match the ledger | 2–3 | medium |
 | WF-11 | Pilot rollout at Blue Springs Water, guide pages, monitoring | all above | Pilot checklist passed with the company's own role | 2–3 | medium |
 | WF-12 | Offline driver capture (via plan 12). D-WF-8 remains "data OK, no offline" as the shop-floor default; the owner later asked for the duplicate-safe client-id path as well. | WF-8/9 | Duplicate-safe sync, visible pending | 15–25 | low |
 
 Totals: **delivery-only ≈ 29–47 days** (WF-0..WF-8, WF-10, WF-11), the
 approved scope. Priced but not in scope: van sales +8–12, offline +15–25.
-Plan 11 PL-5/PL-6 (≈ 4–6) if wholesale prices must fill in by themselves.
+Plan 09 PL-5/PL-6 (≈ 4–6) if wholesale prices must fill in by themselves.
 
 **For the 2026-12-17 demo (configuration only, no code):** in a test company,
 products with a Bag unit, a BOM with film in kg, a manufacturing order that
@@ -559,7 +559,7 @@ All answered by the user on 2026-12-14.
 | A-WF-15 | The cashier ability is Shield's generated `verify_mobile_money_account_payment`. | Shield names custom resource abilities `{affix}_{plugin}_{model}`, the plugin part being the namespace segment (`Account`), not the folder (corrected 2026-12-16: `..._accounts_payment` was never generated). The short name in §6.3 is not generated. |
 | A-WF-16 | A pending Mobile Money payment cannot be posted. Confirm stays hidden. Only `DriverCollections::verifyMomo()` posts it, after the cashier check. | Confirm on a draft would otherwise settle the invoice without the cashier looking at the company's MoMo account (D-WF-7). |
 | A-WF-17 | Driver shortage is a general-journal entry debiting the driver's receivable and crediting cash in transit. | Cash journals refuse expense-style entries. The customer invoice is not touched (D-WF-6). |
-| A-WF-18 | Offline capture stores one row per `(company_id, client_id)` and returns the stored result. A Mobile Money reference captured this way is marked pending and is never verified. | Plan 12 MA-D6: money is never written as verified offline. |
+| A-WF-18 | Offline capture stores one row per `(company_id, client_id)` and returns the stored result. A Mobile Money reference captured this way is marked pending and is never verified. | Plan 10 MA-D6: money is never written as verified offline. |
 | A-WF-19 | Guide articles for the factory live in `guide-water-factory.json`, loaded by `GuideLibrary`. | A re-import of the generated guide must not drop them. Support is not on the A-WF-1 stay-out list. |
 
 ### WF-0 owner production checklist (do not do from this branch)
@@ -613,7 +613,7 @@ All answered by the user on 2026-12-14.
 
 ### WF-7 / WF-8 / WF-9 / WF-10 / WF-11 / WF-12 code written
 
-**Why.** The owner asked for the rest of plan 13 in code, including van sales and offline capture that D-WF-1 and D-WF-8 had left out of the first prompt. Loading, closeout, reports, the pilot guide and duplicate-safe driver writes were still missing.
+**Why.** The owner asked for the rest of plan 11 in code, including van sales and offline capture that D-WF-1 and D-WF-8 had left out of the first prompt. Loading, closeout, reports, the pilot guide and duplicate-safe driver writes were still missing.
 
 **How.** Logistics `StopLoading` writes stop lines from a delivery and refuses a held lot. The proof-of-delivery page shows delivered / short / damaged / returned. `DeliveryQuantities` completes the delivery for the delivered quantity and leaves a backorder. `CloseoutService` returns undelivered goods, records cash or pending Mobile Money, and hands cash over. `DriverCollections` keeps a typed MoMo reference as a draft until `verifyMomo`. Shortage is the driver's. Van sales use a hashed link, `PriceResolver`, and a truck location in `logistics_vehicle_locations`. `OfflineCapture` replays a client id. Factory reports read shifts, valuation layers, held lots, shortages and pending MoMo. The daily `water-factory:monitor` logs ids only. Guide articles are in `guide-water-factory.json`.
 
@@ -638,7 +638,7 @@ manually. No push, merge, deploy, or production query from this branch.
 
 Owner later asked to do every remaining plan item that can be coded,
 including factory roles, `water-factory` on `switched_on_per_company`,
-plan 11 PL-3..PL-8, driver replay notices, and a local WF-0/WF-11
+plan 09 PL-3..PL-8, driver replay notices, and a local WF-0/WF-11
 stand-in. A-WF-1 stay-out of security / plugin-manager is superseded for
 those files. Fleet files stay closed. WF-0 production proof and the Blue
 Springs Water shop-floor pilot stay owner-only.
@@ -683,7 +683,7 @@ Not run yet, one file at a time: `ShiftProductionTest`,
 in Sail, Pint `--dirty --format agent`, skills-library check.
 
 Handoff also in `docs/agent-reminders.md` (2026-12-15),
-`docs/change-log.md` (2026-12-15), plan 11 PL-3..PL-8 handoff, and
+`docs/change-log.md` (2026-12-15), plan 09 PL-3..PL-8 handoff, and
 `AGENTS.md` protected decisions for price lists PL-3..PL-8 and factory
 roles/switch. Skills-library contribution check still due.
 

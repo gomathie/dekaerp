@@ -1,9 +1,42 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-17, Plans housekeeping and the factory role test
+
+**Why:** owner, 2026-12-17: "do the test fix and docs housekeeping".
+(1) Security `RoleTemplateTest` "keeps factory templates narrow" failed on
+develop when its file ran alone: a template only receives permissions whose
+rows exist, and nothing in that run had installed Water factory (confirmed
+on develop by the Procedures Task 1 reviewer: 8 passed, 1 failed). (2) The
+Fleet and Logistics plans were finished and in production but still listed
+as planned, with status lines saying "planning" and "not started"; the
+mobile view plan was built. **How:** (1) the test installs Water factory
+first (`TestBootstrapHelper::ensurePluginInstalled('water-factory')`), with
+a why-comment; the assertions are unchanged. (2) `docs/planned/03-fleet-plan.md`,
+`07-logistics-plan.md` and `mobile-view-plan.md` moved to `docs/completed/`
+(`fleet-plan.md`, `logistics-plan.md`, `mobile-view-plan.md`); the rest
+renumbered in queue order (Zoho Books sync 03, GRA 04, ZRA 05, CRM 06, POS
+07, payroll 08, price lists 09, mobile app 10, water factory 11, procedures
+12). Every path and "plan NN" reference in AGENTS.md, live docs and plugin
+comments rewritten by one script: "plan 03" and "plan 07" now read "Fleet
+plan" and "Logistics plan"; "plan 10/11/12" only where the line names
+payroll, price lists or the mobile app, because older text uses those
+numbers for earlier plans. This change log and CHANGELOG.md keep their old
+numbers. Status lines of the Fleet, Logistics, price lists and water
+factory plans and both README indexes updated. **Benefit:** the queue shows
+only waiting work; the security suite no longer fails depending on which
+plugins an earlier test installed. **Trade-off / risk:** the Procedures
+branch still edits `docs/planned/14-procedures-plan.md`; git follows the
+rename when it is merged, and its "plan 14" comments are corrected then.
+**Verification:** `php -l` on every changed PHP file (Sail image): clean;
+a search for every old planned path outside this change log finds none;
+`RoleTemplateTest` on `aureuserp_testing_claude`: still running when this
+was committed; the result is added in a follow-up entry.
+**Rollback:** revert the commit (renames are plain `git mv`).
+
 ## 2026-12-17, Overview figure cards two per row on phones (mobile plan P8)
 
 **Why:** user, 2026-12-17: "yes do the phone pass now" (P7 and P8 of
-`docs/planned/mobile-view-plan.md`). On a phone each figure card took a full
+`docs/completed/mobile-view-plan.md`). On a phone each figure card took a full
 row, so the charts on a group tab were about four screens down. **How:** one
 media rule in invoices `overview-board-group.blade.php`: from 360px to 639px
 `.ovg-kpis` is two columns, the card padding is smaller, the sparkline sits

@@ -8,7 +8,7 @@ use Systems365\Support\Models\Company;
 use Systems365\Support\Traits\BelongsToCompany;
 
 /**
- * A driver write that arrived with a client id (plan 13 WF-12). The same
+ * A driver write that arrived with a client id (plan 11 WF-12). The same
  * id returns the stored result. Money captured this way is never marked
  * verified.
  */

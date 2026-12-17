@@ -6,7 +6,7 @@ use Systems365\Logistics\Services\OfflineCapture;
 require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 
 /**
- * Duplicate-safe driver submissions (plan 13 WF-12). The same client id
+ * Duplicate-safe driver submissions (plan 11 WF-12). The same client id
  * returns the stored result. Mobile Money captured this way stays pending.
  */
 beforeEach(function (): void {

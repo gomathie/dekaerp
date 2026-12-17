@@ -22,7 +22,7 @@ it('finds the models of this plugin that opt into company scoping', function () 
     // 13 since F0: Vehicle, Driver and VehicleType moved to Fleet, which has
     // its own invariants test. 14 since WP-16: TrackingLink (the public
     // tracking page's link, company of its shipment); 17 since WP-19:
-    // RateCard, RateLine and RateZone; 22 since plan 13: trip loads, stop
+    // RateCard, RateLine and RateZone; 22 since plan 11: trip loads, stop
     // lines, vehicle locations, van-sale links and offline submissions.
     expect(CompanyScopeHelper::companyModels($plugin))->toHaveCount(22);
 });

@@ -90,7 +90,7 @@ class SecurityServiceProvider extends PackageServiceProvider
                 '2026_12_11_000001_revoke_invitations_of_deleted_companies',
                 // The invitation's own language (U145).
                 '2026_12_14_000001_add_language_to_user_invitations_table',
-                // Existing Sales Manager roles edit price lists (plan 11 PL-Q4, 2026-12-14).
+                // Existing Sales Manager roles edit price lists (plan 09 PL-Q4, 2026-12-14).
                 '2026_12_14_000001_grant_sales_manager_price_list_permissions',
             ])
             ->hasSettings([

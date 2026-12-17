@@ -16,7 +16,7 @@ use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
- * Starter products for a water factory (plan 13 WF-1).
+ * Starter products for a water factory (plan 11 WF-1).
  *
  * Creates the sachet bag, film in kg, packing bag and label once per
  * company. A second run finds the same names and adds nothing, so Setup

@@ -8,7 +8,7 @@ use Systems365\Fleet\Exceptions\TelematicsException;
 use Systems365\Fleet\Models\CompanySetting;
 
 /**
- * Which driver talks to a company's GPS platform (plan 03 T1): from
+ * Which driver talks to a company's GPS platform (Fleet plan T1): from
  * `telematics_provider` and, for PILOT, `telematics_options.api_version`
  * (missing = v2, so every company set up before T2 keeps working).
  */

@@ -265,7 +265,7 @@ class Move extends Model implements Sortable
     }
 
     /**
-     * The customer's list that priced this document (plan 11 PL-D8).
+     * The customer's list that priced this document (plan 09 PL-D8).
      * Not fillable: only the form stamps it after save.
      */
     public function priceList(): BelongsTo

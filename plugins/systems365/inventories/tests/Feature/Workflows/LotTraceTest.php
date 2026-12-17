@@ -13,7 +13,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../../../water-factory/tests/Helpers/WaterFactoryHelper.php';
 
 /**
- * Lot trace (plan 13 WF-6). Backward shows the component lots of the
+ * Lot trace (plan 11 WF-6). Backward shows the component lots of the
  * manufacturing order. Forward shows quantity that left internal stock.
  * Reads stay inside the lot's company.
  */

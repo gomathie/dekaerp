@@ -14,7 +14,7 @@ use Systems365\Support\Traits\BelongsToCompany;
 use Systems365\Support\Traits\InheritsParentCompany;
 
 /**
- * Quantities loaded at a delivery stop (plan 13 WF-7). The four outcome
+ * Quantities loaded at a delivery stop (plan 11 WF-7). The four outcome
  * quantities always add up to what was loaded when the stop is submitted.
  */
 class StopLine extends Model

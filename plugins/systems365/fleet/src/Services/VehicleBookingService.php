@@ -298,7 +298,7 @@ class VehicleBookingService
     }
 
     /**
-     * Move a booking in time (plan 03 B5, calendar drag). Only someone who
+     * Move a booking in time (Fleet plan B5, calendar drag). Only someone who
      * manages bookings in that company, only while it is requested or
      * approved, and through the same period and clash rules as a new
      * booking, under the vehicle lock so a moved booking cannot land on one
@@ -346,7 +346,7 @@ class VehicleBookingService
     }
 
     /**
-     * Pick-up (plan 03 B4): the person who booked, or someone who manages
+     * Pick-up (Fleet plan B4): the person who booked, or someone who manages
      * bookings, records the odometer and fuel. Opens an hour before the
      * start, so a vehicle is never taken a day early.
      *
@@ -394,7 +394,7 @@ class VehicleBookingService
     }
 
     /**
-     * Return (plan 03 B4). Damage needs a note and, where the company has
+     * Return (Fleet plan B4). Damage needs a note and, where the company has
      * Maintenance and the vehicle is linked to equipment, opens a corrective
      * request there (VB8); the fleet keepers are told either way.
      *

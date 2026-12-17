@@ -30,7 +30,7 @@ use Systems365\WaterFactory\Models\Shift;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
- * Shift production (plan 13 WF-4).
+ * Shift production (plan 11 WF-4).
  *
  * Drafts write nothing to stock. Submit creates one manufacturing order,
  * sets actual component use, assigns a held lot and completes through

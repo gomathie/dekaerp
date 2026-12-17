@@ -1,7 +1,7 @@
 # Logistics Plugin — Implementation Plan
 
-Status: **Phase 1 complete (2026-11-10).** Phase 2 (WP-14 to WP-23, §6a,
-added 2026-11-11 from an ERPNext/Frappe comparison) is planned and not started.
+Status: **complete, moved to completed 2026-12-17.** Phase 1 (2026-11-10) and phase 2 (WP-14 to WP-22, WP-24, WP-25) are in production (WP-25 in v1.21.5, the rest in v1.22.4). WP-23 (carrier integration) is deferred; WP-26 and WP-27 moved to the [Fleet plan](fleet-plan.md). *Superseded:* "Phase 2 (WP-14 to WP-23, §6a,
+added 2026-11-11 from an ERPNext/Frappe comparison) is planned and not started."
 The line below describes phase 1.
 
 Every phase 1 package on the status board is done.
@@ -410,8 +410,8 @@ you claim a package, finish it, or get blocked.
 | WP-23 | Carrier integration contract (§6a) | — | — | deferred | |
 | WP-24 | Return shipments and incoterms (§6b O11, O12) | — | anything | done 2026-12-16, shipped in v1.22.4 (was: review 2026-12-15 (built; handoff in §7)) | Claude (agent), db `aureuserp_testing_lgnotify` |
 | WP-25 | Fleet utilisation KPIs (§6c) | — | WP-15, WP-18 (shares odometer/distance) | review 2026-12-11 (built; handoff in §7) | |
-| WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon | — | — | **moved to [03-fleet-plan.md](03-fleet-plan.md) (2026-12-05)** | |
-| WP-27 | Vehicle bookings | — | — | **moved to [03-fleet-plan.md](03-fleet-plan.md) (2026-12-05)** | |
+| WP-26 | Telematics providers: PILOT v2/v3, ProTrack365, Wialon | — | — | **moved to [fleet-plan.md](fleet-plan.md) (2026-12-05)** | |
+| WP-27 | Vehicle bookings | — | — | **moved to [fleet-plan.md](fleet-plan.md) (2026-12-05)** | |
 | WP-13 | Hardening and release | all | — (runs alone) | done (2,606/2,606 green; §4b rehearsal done; §0b resolved in code; §0c done; WP-5b done; Supabase Security + Performance advisors passed 2026-10-20) | Codex 2026-09-30 + Claude 2026-09-30 + Claude Sonnet 4.6 2026-10-20, db `aureuserp_testing_wp13_*` |
 
 **Promotions to `done` on 2026-09-29** (user: *"promote all green to done as
@@ -1584,7 +1584,7 @@ the same day; status review, handoff in §7.
 
 ## 6d. WP-26 and 6e. WP-27: moved to the Fleet plan (2026-12-05)
 
-*Moved 2026-12-05 (user: "this plugin should have its own plan").* The telematics providers (was WP-26, §6d) and vehicle bookings (was WP-27, §6e) now live in [03-fleet-plan.md](03-fleet-plan.md), with the extraction of the Fleet plugin from Logistics (F0). Vehicles, vehicle types, drivers, driver and vehicle documents (WP-14), off-the-road periods and the vehicle-only fleet figures of WP-25 move to Fleet in F0; Logistics keeps shipments, trips, charges, expenses, waybills and the shipment-based KPIs, and depends on Fleet.
+*Moved 2026-12-05 (user: "this plugin should have its own plan").* The telematics providers (was WP-26, §6d) and vehicle bookings (was WP-27, §6e) now live in [fleet-plan.md](fleet-plan.md), with the extraction of the Fleet plugin from Logistics (F0). Vehicles, vehicle types, drivers, driver and vehicle documents (WP-14), off-the-road periods and the vehicle-only fleet figures of WP-25 move to Fleet in F0; Logistics keeps shipments, trips, charges, expenses, waybills and the shipment-based KPIs, and depends on Fleet.
 
 
 ---
@@ -3645,7 +3645,7 @@ Files modified:
   lang `dispatch`, `exceptions`, `filament/widgets/fleet-stats`,
   `manage-company-settings`, `reports` (7 locales),
   `tests/Feature/Dashboard/WidgetsTest.php`.
-- Docs: this plan (status row, §6c status and K5-K10), `03-fleet-plan.md` (B1 row).
+- Docs: this plan (status row, §6c status and K5-K10), `fleet-plan.md` (B1 row).
 
 Migrations / tables:
 - `logistics_vehicle_downtimes` (Fleet): vehicle (cascade), company

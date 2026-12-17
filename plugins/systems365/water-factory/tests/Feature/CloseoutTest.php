@@ -13,7 +13,7 @@ use Systems365\WaterFactory\Services\CloseoutService;
 require_once __DIR__.'/../Helpers/WaterFactoryHelper.php';
 
 /**
- * Delivery-only closeout (plan 13 WF-8). The same key returns the stored
+ * Delivery-only closeout (plan 11 WF-8). The same key returns the stored
  * closeout. A trip of another company is not closed from this session.
  */
 beforeEach(function (): void {

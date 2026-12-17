@@ -11,7 +11,7 @@ use Throwable;
 
 /**
  * Road distance, travel time and a time matrix from Geoapify, a hosted
- * service on OpenStreetMap data (2026-12-16, plan 07 "Geoapify routing
+ * service on OpenStreetMap data (2026-12-16, Logistics plan "Geoapify routing
  * option").
  *
  * The host is fixed, so there is no address setting and no SSRF check to

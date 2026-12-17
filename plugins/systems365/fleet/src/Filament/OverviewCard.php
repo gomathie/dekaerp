@@ -17,7 +17,7 @@ use Systems365\Support\Filament\DashboardTrend;
 use Systems365\Support\Services\CompanyContext;
 
 /**
- * The Fleet card on the Overview and its Needs attention items (plan 03
+ * The Fleet card on the Overview and its Needs attention items (Fleet plan
  * B6): requests waiting, vehicles out now, late returns, and (VB12)
  * vehicles GPS saw moving with no booking or trip.
  *

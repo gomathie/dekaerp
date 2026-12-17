@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Plan 11 PL-D8: which list priced this invoice. Nullable; existing
+     * Plan 09 PL-D8: which list priced this invoice. Nullable; existing
      * documents stay blank. Never filled from a request.
      */
     public function up(): void

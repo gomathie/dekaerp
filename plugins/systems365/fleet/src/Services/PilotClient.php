@@ -9,7 +9,7 @@ use Systems365\Support\Models\Company;
 
 /**
  * The PILOT v2 entry points as they were before T1, kept so existing callers
- * and tests work unchanged (plan 03 T1: "nothing changes for a company on
+ * and tests work unchanged (Fleet plan T1: "nothing changes for a company on
  * PILOT v2"). The work is done by Telematics\PilotV2Driver and
  * TelematicsFleetSync; new code calls those through TelematicsDrivers::for().
  */

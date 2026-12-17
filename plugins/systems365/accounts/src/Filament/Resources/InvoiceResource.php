@@ -500,7 +500,7 @@ class InvoiceResource extends Resource
     }
 
     /**
-     * Plan 11 PL-D2: the invoice line's starting price comes only from
+     * Plan 09 PL-D2: the invoice line's starting price comes only from
      * PriceResolver. A private product-price lookup here would ignore
      * wholesale lists.
      */

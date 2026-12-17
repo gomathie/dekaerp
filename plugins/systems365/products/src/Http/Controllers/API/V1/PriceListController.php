@@ -17,7 +17,7 @@ use Systems365\Product\Http\Resources\V1\PriceListResource;
 use Systems365\Product\Models\PriceList;
 
 /**
- * Read-only price lists (plan 11 PL-7). Create and update stay on the
+ * Read-only price lists (plan 09 PL-7). Create and update stay on the
  * screens: PL-Q8 waits.
  */
 #[Group('Product API Management')]

@@ -134,6 +134,11 @@ it('keeps every template free of what a Company Admin may not hand out', functio
 });
 
 it('keeps factory templates narrow: the operator cannot reverse or release', function () {
+    // A template only receives permissions whose rows exist. Run on its own
+    // (or in a suite that never installed Water factory) this file had no
+    // factory rows, so the operator held nothing and the test failed.
+    TestBootstrapHelper::ensurePluginInstalled('water-factory');
+
     $provisioner = app(RoleTemplateProvisioner::class);
     $provisioner->provision();
 

@@ -74,7 +74,7 @@ class DocumentPriceList
     }
 
     /**
-     * API lines that omit a price take the resolver price (plan 11 PL-7).
+     * API lines that omit a price take the resolver price (plan 09 PL-7).
      * A sent price, including 0, is kept (PL-D3).
      *
      * @param  array<string, mixed>  $line
