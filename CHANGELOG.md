@@ -17,13 +17,18 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Help has a new Inventory article: how to set up a new warehouse or depot, choose how goods are received and delivered there, resupply it from your other warehouses and add shelves. Deka AI uses it to answer warehouse questions.
 - The side menus show a thin scrollbar again, so you can see there is more below. Other scrollbars stay hidden.
 
+### Features
+
+- Logistics: plan routes with Geoapify, a hosted map service, using only an API key (no map server of your own needed). Choose it under Logistics › Settings › Route planning, paste the key and the vehicle type; the key is checked before it is saved and is never shown again. Plan distances and Suggest stop order then work as with a routing server. A Super Admin can set DEKA's own Geoapify key on Settings → Integrations for companies without a key of their own.
+- **Customer price lists.** Pick a customer and the invoice or quotation line opens at that customer's price. You can still type another price. Lists are under Sales or Invoices Configuration, and can be given to a customer on the contact.
+- **Water factory workspace.** A company can switch the factory on, record a shift into a held lot, release the lot after QC, load a trip, close collections, and see factory reports. Driver pages remind you that sending again does not record a second sale.
+
 # CHANGELOG — v1.23.0 — 2026-12-16
 
 ### Features
 
 - Deka AI answers "who are my top customers this year?", "best selling products last month" or "top suppliers": it shows the top 10 with their totals, for this month, last month, this quarter, this year, last year or the last 12 months. Names are shown to you only; they are never sent to the AI service. Needs the company's permission to share figures, and the Sales or Purchases dashboard.
 - Help has a new Fleet section: how to book, pick up and return a company vehicle, and the booking settings for fleet managers. Deka AI uses it to answer booking questions.
-- Logistics: plan routes with Geoapify, a hosted map service, using only an API key (no map server of your own needed). Choose it under Logistics › Settings › Route planning, paste the key and the vehicle type; the key is checked before it is saved and is never shown again. Plan distances and Suggest stop order then work as with a routing server. A Super Admin can set DEKA's own Geoapify key on Settings → Integrations for companies without a key of their own.
 
 # CHANGELOG — v1.22.4 — 2026-12-16
 
@@ -157,8 +162,6 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Improvements
 
-- **Customer price lists.** Pick a customer and the invoice or quotation line opens at that customer's price. You can still type another price. Lists are under Sales or Invoices Configuration, and can be given to a customer on the contact.
-- **Water factory workspace.** A company can switch the factory on, record a shift into a held lot, release the lot after QC, load a trip, close collections, and see factory reports. Driver pages remind you that sending again does not record a second sale.
 - **Deka AI answers even without AI.** When no AI service is available, Deka AI now shows the steps from the guide section that covers your question, or a ready answer written by the DEKA team, instead of only a list of articles. Answers you mark Helpful may be read by the DEKA team to write better answers for everyone.
 
 # CHANGELOG — v1.21.15 — 2026-12-14
