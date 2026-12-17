@@ -440,3 +440,37 @@ it('needs create for a new procedure and update for an existing one', function (
         ->and($updater->can('update', $procedure))->toBeTrue()
         ->and($writer->save($procedure, procedureWriterData($folder, ['title' => 'Changed']), $updater)->title)->toBe('Changed');
 });
+
+it('reuses a non-ASCII tag typed again, matched by the database lower()', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    // PHP's mb_strtolower('İ') and PostgreSQL's lower('İ') differ; matching
+    // with PHP missed the stored tag and the insert then hit the index.
+    $existing = CompanyHelper::asNobody(fn (): array => collect(['İzmir', 'Évora'])->map(function (string $name) use ($company): int {
+        $tag = new Tag(['name' => $name]);
+        $tag->forceFill(['company_id' => $company->id])->save();
+
+        return $tag->id;
+    })->all());
+
+    $actor = ProcedureHelper::actingAsMember($company, procedureEditorPermissions());
+    $procedure = app(ProcedureWriter::class)->save(null, procedureWriterData($folder, ['tags' => ['İzmir', 'Évora']]), $actor);
+
+    expect($procedure->tags->pluck('id')->sort()->values()->all())->toBe(collect($existing)->sort()->values()->all())
+        ->and(Tag::withoutGlobalScopes()->where('company_id', $company->id)->count())->toBe(2);
+});
+
+it('refuses an update that empties the owner, and keeps the stored one', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $owner = ProcedureHelper::member($company);
+    $actor = ProcedureHelper::actingAsMember($company, procedureEditorPermissions());
+    $writer = app(ProcedureWriter::class);
+
+    $procedure = $writer->save(null, procedureWriterData($folder, ['owner_id' => $owner->id]), $actor);
+
+    expect(procedureWriterErrors(fn () => $writer->save($procedure, procedureWriterData($folder, ['owner_id' => null]), $actor)))
+        ->toBe(['owner_id'])
+        ->and((int) $procedure->fresh()->owner_id)->toBe($owner->id);
+});

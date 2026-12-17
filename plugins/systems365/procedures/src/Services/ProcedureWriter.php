@@ -232,7 +232,10 @@ class ProcedureWriter
             'minutes'          => ['nullable', 'integer', 'min:0', 'max:10000'],
             'tools'            => ['nullable', 'string', 'max:5000'],
             'safety_note'      => ['nullable', 'string', 'max:5000'],
-            'owner_id'         => ['nullable', 'integer'],
+            // A procedure always has an owner, who gets its review reminders: an
+            // update may leave the key out (the stored owner stays) but may not
+            // send it empty. A new procedure without one is owned by its author.
+            'owner_id'         => $isUpdate ? ['sometimes', 'required', 'integer'] : ['nullable', 'integer'],
             'check_every_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
             'tags'             => [...$list, 'max:'.self::MAX_TAGS],
             'tags.*'           => ['required', 'string', 'max:100'],
@@ -367,7 +370,10 @@ class ProcedureWriter
         foreach ($names as $name) {
             $existing = Tag::withoutGlobalScopes()
                 ->where('company_id', $companyId)
-                ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+                // PostgreSQL's lower() decides, the same function as the unique
+                // index: PHP's mb_strtolower() differs for letters such as "İ",
+                // and a mismatch here would miss a tag the index then refuses.
+                ->whereRaw('LOWER(name) = LOWER(?)', [$name])
                 ->value('id');
 
             if ($existing) {
@@ -387,15 +393,23 @@ class ProcedureWriter
 
                     return (int) $tag->getKey();
                 });
-            } catch (UniqueConstraintViolationException) {
-                $ids[] = (int) Tag::withoutGlobalScopes()
+            } catch (UniqueConstraintViolationException $exception) {
+                $winner = Tag::withoutGlobalScopes()
                     ->where('company_id', $companyId)
-                    ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+                    ->whereRaw('LOWER(name) = LOWER(?)', [$name])
                     ->value('id');
+
+                // Fail closed: a conflict with no row to reuse must not become
+                // tag id 0, which would fail later on the foreign key instead.
+                if (! $winner) {
+                    throw $exception;
+                }
+
+                $ids[] = (int) $winner;
             }
         }
 
-        return $ids;
+        return array_values(array_unique($ids));
     }
 
     /**

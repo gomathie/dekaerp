@@ -1,5 +1,30 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-17, Procedures: tag matching follow-up (plan 14 Task 2)
+
+**Why:** a second review found that both tag look-ups compared
+PostgreSQL's `LOWER(name)` with PHP's `mb_strtolower()`. The two disagree
+for some letters ("İ"), so a repeated "İzmir" missed the stored tag, the
+insert hit the unique index, the re-read found nothing, and `(int) null`
+became tag id 0, which failed on the foreign key (500). Also, an explicit
+`owner_id: null` on an update was read as "not sent" (coordinator decision:
+a procedure always has an owner, who gets the review reminders).
+**How:** `ProcedureWriter::tagIds()` matches with
+`LOWER(name) = LOWER(?)`, the same function as the index, in both
+look-ups; a unique conflict with no row to reuse rethrows instead of
+casting null; ids are de-duplicated. On an update `owner_id` is
+`sometimes|required|integer`: left out keeps the stored owner, sent empty
+is refused on `owner_id`. `Tag` docblock now says unique
+`(company_id, lower(name))` on PostgreSQL. **Benefit:** non-ASCII tags are
+reused instead of answering 500; an owner cannot be removed by an update.
+**Trade-off / risk:** none known; the conflict path now fails closed with
+the database error. **Verification actually run:** database
+`aureuserp_testing_sop`, Sail image, `pest --compact` on procedures
+`ProcedureWriterTest.php`: 14 passed, 86 assertions. New tests: "reuses a
+non-ASCII tag typed again, matched by the database lower()", "refuses an
+update that empties the owner, and keeps the stored one". **Rollback:**
+revert the commit.
+
 ## 2026-12-17, Procedures: writer review fixes (plan 14 Task 2)
 
 **Why:** an independent review of the Task 2 commits found that an update

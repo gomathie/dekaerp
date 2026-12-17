@@ -11,7 +11,8 @@ use Systems365\Support\Traits\BelongsToCompany;
 /**
  * A procedure tag (D-SOP-5), such as "Hilux" or "2016–2020".
  *
- * Per company: unique (company_id, name), like product and contact tags, so
+ * Per company: unique (company_id, lower(name)) on PostgreSQL, like product
+ * and contact tags per company, so "Hilux" and "hilux" are one tag and
  * two companies typing the same name keep two tags and a search in one never
  * reaches the other's procedures. company_id is not fillable; ProcedureWriter
  * sets it from the procedure's folder.
