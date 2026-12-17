@@ -184,6 +184,9 @@ class WorkOrdersTable
                     ->icon('heroicon-m-play-circle')
                     ->color('success')
                     ->size(Size::ExtraLarge)
+                    // UF-044c (upstream #1853): only someone who may update
+                    // work orders starts, pauses or finishes one.
+                    ->authorize('update')
                     ->visible(function (WorkOrder $record): bool {
                         $productionState = $record->manufacturingOrder?->state;
 
@@ -206,6 +209,9 @@ class WorkOrdersTable
                     ->icon('heroicon-m-pause-circle')
                     ->color('warning')
                     ->size(Size::ExtraLarge)
+                    // UF-044c (upstream #1853): only someone who may update
+                    // work orders starts, pauses or finishes one.
+                    ->authorize('update')
                     ->visible(function (WorkOrder $record): bool {
                         $productionState = $record->manufacturingOrder?->state;
 
@@ -227,6 +233,9 @@ class WorkOrdersTable
                     ->icon('heroicon-m-check-circle')
                     ->color('primary')
                     ->size(Size::ExtraLarge)
+                    // UF-044c (upstream #1853): only someone who may update
+                    // work orders starts, pauses or finishes one.
+                    ->authorize('update')
                     ->visible(function (WorkOrder $record): bool {
                         $productionState = $record->manufacturingOrder?->state;
 
