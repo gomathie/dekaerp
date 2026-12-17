@@ -35,6 +35,9 @@ class VehicleBookingsTable
     public static function configure(Table $table): Table
     {
         return $table
+            // U151: Filament's default read "No Vehicle bookings", capital mid-sentence.
+            ->emptyStateHeading(__(static::$lang.'.empty.heading'))
+            ->emptyStateDescription(__(static::$lang.'.empty.description'))
             ->columns([
                 // U147: the same layout as the booking notices, no seconds.
                 TextColumn::make('starts_at')

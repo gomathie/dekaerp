@@ -101,6 +101,15 @@ it('shows a staff member their own bookings only, with no approve button', funct
         ->assertDontSee($mine->starts_at->format('H:i:s'));
 });
 
+it('says there are no vehicle bookings yet in plain words when the list is empty (U151)', function () {
+    $company = FleetHelper::enable(FleetHelper::company());
+    FilamentHelper::actingAsCompanyUser([$company], STAFF_BOOKING_PERMISSIONS);
+
+    Livewire::test(ListVehicleBookings::class)
+        ->assertSee(__('fleet::bookings.empty.heading'))
+        ->assertDontSee('No Vehicle bookings');
+});
+
 it('lets an approver approve a request from the review list, and refuses a blank refusal reason', function () {
     $company = FleetHelper::enable(FleetHelper::company());
     $vehicle = Vehicle::factory()->create(['company_id' => $company->id]);

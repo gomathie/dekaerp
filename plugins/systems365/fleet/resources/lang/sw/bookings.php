@@ -4,6 +4,10 @@ return [
     'navigation' => [
         'title' => 'Uhifadhi wa magari',
     ],
+    'empty' => [
+        'heading'     => 'Bado hakuna uhifadhi wa magari',
+        'description' => 'Hifadhi gari na litaonekana hapa.',
+    ],
     'table' => [
         'vehicle'   => 'Gari',
         'requester' => 'Aliyeomba',

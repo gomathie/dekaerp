@@ -4,6 +4,10 @@ return [
     'navigation' => [
         'title' => 'Reservas de vehículos',
     ],
+    'empty' => [
+        'heading'     => 'Todavía no hay reservas de vehículos',
+        'description' => 'Reserve un vehículo y aparecerá aquí.',
+    ],
     'table' => [
         'vehicle'   => 'Vehículo',
         'requester' => 'Pedida por',

@@ -4,6 +4,10 @@ return [
     'navigation' => [
         'title' => 'Vehicle bookings',
     ],
+    'empty' => [
+        'heading'     => 'No vehicle bookings yet',
+        'description' => 'Book a vehicle and it appears here.',
+    ],
     'table' => [
         'vehicle'   => 'Vehicle',
         'requester' => 'Asked by',
