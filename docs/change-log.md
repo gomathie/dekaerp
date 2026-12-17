@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, API sign-in with a username
+
+**Why:** the mobile app signs in with "Email or username", like the web page (owner, 2026-12-18: "add the username login to the API"). The API took only `email` (`required|email`).
+
+**How:** `Security\Http\Controllers\API\V1\AuthController::login()` accepts `login` (email or username) or `email`; `login` goes through `Usernames::emailForLogin()`, the web sign-in's one rule, so an unknown username fails like a wrong password and the API does not reveal which usernames exist. The refusal is keyed on the field sent (`errors.login` or `errors.email`). The `login` rate limiter (`AppServiceProvider`) is keyed on `login`, else `email`, plus the address: keyed on `email` alone, a client sending only `login` shared one budget per address. Scribe `07.yaml` and `docs/api-access.md` updated by hand (no regeneration).
+
+**Benefit:** the app and integrations can sign in with a username; existing clients sending `email` are unchanged.
+
+**Trade-off / risk:** none known; the 422 message and inactive-user refusal are unchanged.
+
+**Verification actually run:** security `Authorization/UsernameLoginTest` 7 passed (33 assertions), database `aureuserp_testing_claude`; three new API cases (username, email as login, email; unknown username equals wrong password; neither field and inactive user). php -l and Pint clean.
+
+**Rollback:** revert the controller and limiter lines; `email` clients are unaffected either way.
+
 ## 2026-12-18, Hotfix v1.24.1: the company page shows what the company pays
 
 **Why:** second demo report (user, 2026-12-18): staff saw the seats and "Set seat limit" on the company page but no billing or price. Checked on production (company #10, test admin, read only): the Plan and billing tab showed only "Account, Trial ends, Seats used". The plan and price were only on Billing › Subscriptions, behind the company switcher (U139). User: "ship the billing changes as a hotfix".

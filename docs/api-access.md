@@ -22,7 +22,10 @@ granted by creating a user, not by creating a token.
    client needs.
 3. **Restrict its companies** if the client should only see one tenant.
 4. **Issue a token** by calling `login` as that user, scoping it to what the
-   integration actually does.
+   integration actually does. Send `login` (email or username, as on the
+   sign-in page; since 2026-12-18) or `email` (kept for existing
+   integrations). A wrong username or password answers 422 with the same
+   message; five attempts a minute per name and address.
 
 ```bash
 curl -X POST https://cloud.dekaerp.com/admin/api/v1/login \
