@@ -12,6 +12,7 @@ return [
         'inventory'     => 'Запасы',
         'logistics'     => 'Логистика',
         'fleet'         => 'Автопарк',
+        'water-factory' => 'Завод воды',
         'maintenance'   => 'Обслуживание',
         'manufacturing' => 'Производство',
         'project'       => 'Проекты',

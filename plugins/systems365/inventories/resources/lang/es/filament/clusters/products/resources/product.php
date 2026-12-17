@@ -34,6 +34,8 @@ return [
                             'reorder-minimum-help'         => 'Por debajo de esta cantidad el producto aparece en Reabastecimiento.',
                             'expiration-date'              => 'Fecha de vencimiento',
                             'expiration-date-hint-tooltip' => 'Si se selecciona, puede especificar fechas de vencimiento para el producto y sus lotes/números de serie asociados.',
+                            'requires-release'             => 'Requiere liberación',
+                            'requires-release-help'        => 'Un lote fabricado de este producto empieza en espera y no puede salir del stock hasta que se libere.',
                         ],
                     ],
 
@@ -97,7 +99,8 @@ return [
                         'entries' => [
                             'track-inventory' => 'Rastrear inventario',
                             'track-by'        => 'Rastrear por',
-                            'expiration-date' => 'Fecha de vencimiento',
+                            'expiration-date'  => 'Fecha de vencimiento',
+                            'requires-release' => 'Requiere liberación',
                         ],
                     ],
 

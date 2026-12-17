@@ -73,6 +73,32 @@ class RoleTemplateProvisioner
         // fleet: vehicles and drivers left Logistics in F0 (2026-12-10).
         'Logistics Manager' => ['logistics' => self::FULL, 'fleet' => self::FULL, 'contact' => self::VIEW, 'partner' => self::VIEW],
         'Standard Employee' => ['project' => self::VIEW, 'timesheet' => self::STANDARD, 'time_off' => self::VIEW],
+        // Plan 13 WF-1 (2026-12-14): factory roles. Drivers keep no login (D6).
+        // A new installation gets these when the template is first created.
+        // Deploy sync creates a missing template; an existing one is never reset.
+        'Production operator' => [
+            'water_factory' => self::VIEW, 'manufacturing' => self::VIEW,
+            'inventory'     => self::VIEW, 'product' => self::VIEW,
+        ],
+        'QC approver' => [
+            'water_factory' => self::VIEW, 'inventory' => self::VIEW, 'product' => self::VIEW,
+        ],
+        'Storekeeper' => [
+            'inventory'     => self::STANDARD, 'logistics' => self::VIEW,
+            'water_factory' => self::VIEW, 'product' => self::VIEW,
+        ],
+        'Dispatcher' => [
+            'logistics'     => self::STANDARD, 'fleet' => self::VIEW,
+            'water_factory' => self::VIEW, 'contact' => self::VIEW,
+        ],
+        'Cashier' => [
+            'invoice' => self::VIEW, 'account' => self::VIEW, 'water_factory' => self::VIEW,
+        ],
+        'Factory manager' => [
+            'water_factory' => self::STANDARD, 'manufacturing' => self::STANDARD,
+            'inventory'     => self::STANDARD, 'logistics' => self::STANDARD,
+            'invoice'       => self::VIEW, 'product' => self::VIEW, 'fleet' => self::VIEW,
+        ],
     ];
 
     /**
@@ -97,10 +123,36 @@ class RoleTemplateProvisioner
         'Accountant'        => ['page_assistant_ask_deka'],
         'HR Manager'        => ['page_assistant_ask_deka'],
         'Payroll Officer'   => ['page_assistant_ask_deka'],
-        'Sales Manager'     => ['create_invoice_payment', 'page_assistant_ask_deka'],
+        // Sales Manager edits price lists (plan 11 PL-Q4). Existing Sales
+        // Manager roles get them once, from the 2026-12-14 migration.
+        'Sales Manager'     => [
+            'create_invoice_payment', 'page_assistant_ask_deka',
+            'create_product_price::list', 'update_product_price::list',
+        ],
         'Inventory Manager' => ['page_assistant_ask_deka'],
         'Logistics Manager' => ['page_assistant_ask_deka'],
         'Standard Employee' => ['page_assistant_ask_deka'],
+        // Factory extras are the abilities VIEW does not give. Release and
+        // MoMo verify stay off the operator and the dispatcher on purpose.
+        'Production operator' => [
+            'create_water_factory_shift', 'update_water_factory_shift',
+            'submit_water_factory_shift', 'page_assistant_ask_deka',
+        ],
+        'QC approver' => ['release_inventory_lot', 'page_assistant_ask_deka'],
+        'Storekeeper' => ['page_water_factory_loading', 'page_assistant_ask_deka'],
+        'Dispatcher'  => [
+            'dispatch_logistics_trip', 'page_water_factory_loading', 'page_assistant_ask_deka',
+        ],
+        'Cashier' => [
+            'create_invoice_payment', 'verify_mobile_money_account_payment',
+            'close_water_factory_closeout', 'page_assistant_ask_deka',
+        ],
+        'Factory manager' => [
+            'submit_water_factory_shift', 'reverse_water_factory_shift',
+            'close_water_factory_closeout', 'release_inventory_lot',
+            'create_product_price::list', 'update_product_price::list',
+            'page_assistant_ask_deka',
+        ],
     ];
 
     /** Never granted by a template, whatever a plugin key happens to match. */

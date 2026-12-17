@@ -404,8 +404,8 @@ endpoints:
       'lines[].price_unit':
         custom: []
         name: 'lines[].price_unit'
-        description: 'Must be at least 0. Must not be greater than 99999999999.'
-        required: true
+        description: 'Optional. Omit to use the customer price list or product price. A sent price, including 0, is kept. Must be at least 0. Must not be greater than 99999999999.'
+        required: false
         example: 17
         type: number
         enumValues: []
@@ -887,8 +887,8 @@ endpoints:
       'lines[].price_unit':
         custom: []
         name: 'lines[].price_unit'
-        description: 'Must be at least 0. Must not be greater than 99999999999.'
-        required: true
+        description: 'Optional. Omit to use the customer price list or product price. A sent price, including 0, is kept. Must be at least 0. Must not be greater than 99999999999.'
+        required: false
         example: 17
         type: number
         enumValues: []

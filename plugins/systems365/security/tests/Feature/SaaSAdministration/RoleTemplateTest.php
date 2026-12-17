@@ -133,6 +133,23 @@ it('keeps every template free of what a Company Admin may not hand out', functio
         ->and($provisioner->grants(['account' => RoleTemplateProvisioner::FULL], 'delete_account_journal'))->toBeTrue();
 });
 
+it('keeps factory templates narrow: the operator cannot reverse or release', function () {
+    $provisioner = app(RoleTemplateProvisioner::class);
+    $provisioner->provision();
+
+    $operator = Role::query()->where('name', 'Production operator')->firstOrFail();
+    $qc = Role::query()->where('name', 'QC approver')->firstOrFail();
+    $cashier = Role::query()->where('name', 'Cashier')->firstOrFail();
+    $manager = Role::query()->where('name', 'Factory manager')->firstOrFail();
+
+    expect($operator->permissions()->pluck('name')->all())->toContain('submit_water_factory_shift')
+        ->and($operator->permissions()->pluck('name')->all())->not->toContain('reverse_water_factory_shift')
+        ->and($operator->permissions()->pluck('name')->all())->not->toContain('release_inventory_lot')
+        ->and($qc->permissions()->pluck('name')->all())->toContain('release_inventory_lot')
+        ->and($cashier->permissions()->pluck('name')->all())->toContain('verify_mobile_money_account_payment')
+        ->and($manager->permissions()->pluck('name')->all())->toContain('reverse_water_factory_shift');
+});
+
 it('is created by the deploy permission sync', function () {
     Role::query()->whereIn('name', array_keys(RoleTemplateProvisioner::TEMPLATES))->get()->each->delete();
 

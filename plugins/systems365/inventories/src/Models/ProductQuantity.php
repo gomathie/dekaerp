@@ -13,6 +13,7 @@ use Systems365\Inventory\Database\Factories\ProductQuantityFactory;
 use Systems365\Inventory\Enums\LocationType;
 use Systems365\Inventory\Enums\MoveState;
 use Systems365\Inventory\Enums\ProductTracking;
+use Systems365\Inventory\Services\LotQuality;
 use Systems365\Inventory\Settings\OperationSettings;
 use Systems365\Inventory\Support\PlannedReservation;
 use Systems365\Partner\Models\Partner;
@@ -138,6 +139,22 @@ class ProductQuantity extends Model
 
         static::saving(function (ProductQuantity $stock) {
             $stock->refreshCountSchedule();
+
+            // WF-2: applyCount() and a direct quantity write change the
+            // number first and only then record the adjustment move. The
+            // hold check in applyCountedDifference() is too late: the write
+            // has already happened. Refuse a decrease of a held or rejected
+            // lot before the row is saved.
+            // A stock move is not checked here: MoveCompleter already asks
+            // LotQuality::assertMayLeaveLine(), which knows the move's
+            // destination. Checking every decrease refused internal moves of
+            // a held lot and the shift reverse to Production (A-WF-11;
+            // review 2026-12-16).
+            if ($stock->exists && $stock->isDirty('quantity') && $stock->lot_id && static::$applyingMove === 0) {
+                $difference = (float) $stock->quantity - (float) $stock->getOriginal('quantity');
+
+                app(LotQuality::class)->assertMayAdjust($stock, $difference);
+            }
         });
 
         static::created(function (ProductQuantity $stock) {
@@ -202,6 +219,13 @@ class ProductQuantity extends Model
      */
     public function applyCount(): void
     {
+        // WF-2: refuse before the quantity is written. The updated hook
+        // runs after the new quantity is already on the row.
+        app(LotQuality::class)->assertMayAdjust(
+            $this,
+            (float) $this->counted_quantity - (float) $this->quantity,
+        );
+
         $this->update([
             'quantity'               => $this->counted_quantity,
             'counted_quantity'       => 0,
@@ -216,6 +240,10 @@ class ProductQuantity extends Model
         if (float_is_zero($difference, precisionRounding: $this->uom->rounding)) {
             return;
         }
+
+        // WF-2: a count that writes stock off is stock leaving. Held lots
+        // stay on the shelf until QC releases or rejects them.
+        app(LotQuality::class)->assertMayAdjust($this, (float) $difference);
 
         $adjustmentLocation = Location::query()
             ->where('type', LocationType::INVENTORY)
@@ -304,6 +332,11 @@ class ProductQuantity extends Model
         static::adjustStock($product, $location, reservedDelta: $delta, lot: $lot, package: $package);
     }
 
+    /**
+     * Nesting depth of stock-move writes; see the saving hook (WF-2).
+     */
+    protected static int $applyingMove = 0;
+
     public static function applyQuantityDelta(
         Product $product,
         Location $location,
@@ -312,7 +345,13 @@ class ProductQuantity extends Model
         ?Package $package = null,
         ?Carbon $incomingDate = null,
     ): array {
-        return static::adjustStock($product, $location, quantityDelta: $delta, lot: $lot, package: $package, incomingDate: $incomingDate);
+        static::$applyingMove++;
+
+        try {
+            return static::adjustStock($product, $location, quantityDelta: $delta, lot: $lot, package: $package, incomingDate: $incomingDate);
+        } finally {
+            static::$applyingMove--;
+        }
     }
 
     protected static function adjustStock(
@@ -593,11 +632,22 @@ class ProductQuantity extends Model
             ? Lot::withoutGlobalScopes()->whereIn('id', $stocks->pluck('lot_id')->filter()->unique())->expired()->pluck('id')->all()
             : [];
 
+        // WF-2 (plan 13): held and rejected lots are skipped even when named.
+        // A named expired lot can still be reserved to scrap it; a held lot
+        // must not leave until QC releases it.
+        $blockedLotIds = $isReserving
+            ? app(LotQuality::class)->blockedLotIds($stocks->pluck('lot_id')->all())
+            : [];
+
         $plan = [];
 
         foreach ($stocks as $stock) {
             if ($isReserving) {
                 if ($stock->lot_id && in_array($stock->lot_id, $expiredLotIds, true)) {
+                    continue;
+                }
+
+                if ($stock->lot_id && in_array((int) $stock->lot_id, $blockedLotIds, true)) {
                     continue;
                 }
 

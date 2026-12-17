@@ -128,3 +128,28 @@ it('shows a global user every invoice in the company', function () {
 
     expect(Move::query()->pluck('id'))->toContain($theirs->id);
 });
+
+it('lifts own-records visibility only inside suspendedWhile, and restores it after an error', function () {
+    $company = AccountHelper::company();
+
+    $colleague = SecurityHelper::authenticateWithPermissions([]);
+
+    $theirs = AccountHelper::invoice(MoveType::OUT_INVOICE, null, null, [
+        'company_id' => $company->id,
+        'creator_id' => $colleague->getKey(),
+    ]);
+
+    accountOwnershipActor($company, PermissionType::INDIVIDUAL);
+
+    $inside = Systems365\Security\Models\Scopes\OwnershipScope::suspendedWhile(fn () => Move::query()->pluck('id'));
+
+    expect($inside)->toContain($theirs->id);
+
+    try {
+        Systems365\Security\Models\Scopes\OwnershipScope::suspendedWhile(fn () => throw new RuntimeException('stop'));
+    } catch (RuntimeException) {
+    }
+
+    // A service that failed half way must not leave every later read unscoped.
+    expect(Move::query()->pluck('id'))->not->toContain($theirs->id);
+});

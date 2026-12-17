@@ -1,0 +1,64 @@
+[
+  {
+    "id": "water-factory",
+    "audience": "user",
+    "name": "Water factory",
+    "icon": "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3s6 6.2 6 10a6 6 0 1 1-12 0c0-3.8 6-10 6-10z\"></path></svg>",
+    "source": "authored",
+    "items": [
+      {
+        "id": "wf-shift",
+        "title": "Submit a shift",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "3 min read",
+        "summary": "A submitted shift makes one manufacturing order and one held lot. Sending the same form twice does not make a second lot.",
+        "toc": [
+          { "id": "before", "text": "Before you submit" },
+          { "id": "submit", "text": "Submit" }
+        ],
+        "htmlContent": "<h2 id=\"before\" class=\"doc-heading doc-heading--h2\">Before you submit<a class=\"doc-anchor\" href=\"#before\" aria-label=\"Link to Before you submit\">#</a></h2><p>The company must have the water factory workspace switched on. Film is recorded in kilograms, and each roll is a lot with its weight.</p><h2 id=\"submit\" class=\"doc-heading doc-heading--h2\">Submit<a class=\"doc-anchor\" href=\"#submit\" aria-label=\"Link to Submit\">#</a></h2><ol><li><p>Open <strong>Water factory → Shifts</strong> and enter the good bags, rejects and component lots.</p></li><li><p>Submit. The finished bags stay on hold until QC releases the lot.</p></li><li><p>If the network drops, submit again. The same form key returns the stored shift.</p></li></ol>"
+      },
+      {
+        "id": "wf-release",
+        "title": "Release a batch",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "2 min read",
+        "summary": "Held bags cannot leave the factory until every QC check on the company's list has passed.",
+        "toc": [
+          { "id": "checks", "text": "Checks" },
+          { "id": "release", "text": "Release or reject" }
+        ],
+        "htmlContent": "<h2 id=\"checks\" class=\"doc-heading doc-heading--h2\">Checks<a class=\"doc-anchor\" href=\"#checks\" aria-label=\"Link to Checks\">#</a></h2><p>Open <strong>Water factory → Batch release</strong>. Record each check. A held lot cannot be loaded onto a truck.</p><h2 id=\"release\" class=\"doc-heading doc-heading--h2\">Release or reject<a class=\"doc-anchor\" href=\"#release\" aria-label=\"Link to Release or reject\">#</a></h2><p>Release needs the release permission. Reject scraps the remaining bags. The maker of the shift may release; the list shows that.</p>"
+      },
+      {
+        "id": "wf-load-close",
+        "title": "Load a trip and close it",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "4 min read",
+        "summary": "Load released lots onto the trip, capture delivered quantities on the proof-of-delivery link, then close the trip with collections and the driver's cash.",
+        "toc": [
+          { "id": "load", "text": "Load" },
+          { "id": "deliver", "text": "Deliver" },
+          { "id": "close", "text": "Close out" }
+        ],
+        "htmlContent": "<h2 id=\"load\" class=\"doc-heading doc-heading--h2\">Load<a class=\"doc-anchor\" href=\"#load\" aria-label=\"Link to Load\">#</a></h2><p>Invoices are made first. On <strong>Water factory → Loading</strong>, pick the trip, the stop and the delivery. Only released lots can be loaded.</p><h2 id=\"deliver\" class=\"doc-heading doc-heading--h2\">Deliver<a class=\"doc-anchor\" href=\"#deliver\" aria-label=\"Link to Deliver\">#</a></h2><p>The proof-of-delivery link shows each loaded line. Delivered starts at the loaded quantity. Short, damaged and returned must add up with delivered to the loaded quantity. The invoice is not marked paid by the delivery.</p><h2 id=\"close\" class=\"doc-heading doc-heading--h2\">Close out<a class=\"doc-anchor\" href=\"#close\" aria-label=\"Link to Close out\">#</a></h2><p>On <strong>Water factory → Closeout</strong>, record cash, Mobile Money or credit. A Mobile Money reference stays pending until a cashier verifies it on the payment. Count the driver's cash. Any shortage is owed by the driver, never by the customer.</p>"
+      },
+      {
+        "id": "wf-momo",
+        "title": "Verify Mobile Money",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "2 min read",
+        "summary": "A cashier checks the company's Mobile Money account and verifies the payment by hand. The same reference cannot be verified twice in that company.",
+        "toc": [
+          { "id": "pending", "text": "Pending payments" },
+          { "id": "verify", "text": "Verify" }
+        ],
+        "htmlContent": "<h2 id=\"pending\" class=\"doc-heading doc-heading--h2\">Pending payments<a class=\"doc-anchor\" href=\"#pending\" aria-label=\"Link to Pending payments\">#</a></h2><p>A reference typed by the driver creates a draft payment. It does not reduce what the customer owes.</p><h2 id=\"verify\" class=\"doc-heading doc-heading--h2\">Verify<a class=\"doc-anchor\" href=\"#verify\" aria-label=\"Link to Verify\">#</a></h2><p>Open the payment and use <strong>Verify Mobile Money</strong>. You need the verify permission. Confirm stays hidden while the payment is pending.</p>"
+      }
+    ]
+  }
+]

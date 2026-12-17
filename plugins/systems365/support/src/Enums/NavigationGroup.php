@@ -34,6 +34,9 @@ enum NavigationGroup: string implements HasIcon, HasLabel
     // (docs/planned/03-fleet-plan.md, VB10).
     case Fleet = 'fleet';
 
+    // Optional water factory workspace (plan 13 WF-1).
+    case WaterFactory = 'water-factory';
+
     case Barcode = 'barcode';
 
     case Project = 'project';
@@ -75,7 +78,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Contact                                                                                        => 'contacts-crm',
             self::Sale, self::Purchase, self::Invoice, self::Expenditure                                         => 'sales-purchases',
             self::Accounting                                                                                     => 'finance',
-            self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Fleet, self::Barcode => 'operations',
+            self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Fleet, self::WaterFactory, self::Barcode => 'operations',
             self::Project                                                                                        => 'projects',
             self::Employee, self::TimeOff, self::Attendance, self::Recruitment                                   => 'human-resources',
             self::Plugin, self::Setting, self::Help                                                              => 'administration',
@@ -99,6 +102,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Inventory                    => 'inventories',
             self::Logistics                    => 'logistics',
             self::Fleet                        => 'fleet',
+            self::WaterFactory                 => 'water-factory',
             self::Barcode                      => 'barcode',
             self::Project                      => 'projects',
             self::Employee                     => 'employees',
@@ -128,6 +132,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Inventory     => 'icon-inventories',
             self::Logistics     => 'icon-logistics',
             self::Fleet         => 'heroicon-o-truck',
+            self::WaterFactory  => 'heroicon-o-beaker',
             self::Invoice       => 'icon-invoices',
             self::Expenditure   => 'heroicon-o-banknotes',
             self::Accounting    => 'icon-accounting',

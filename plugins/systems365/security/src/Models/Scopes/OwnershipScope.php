@@ -12,8 +12,34 @@ use Systems365\Security\Support\OwnerSource;
 
 class OwnershipScope implements Scope
 {
+    private static int $suspended = 0;
+
+    /**
+     * Runs the callback with "own records" visibility lifted; the company
+     * scope still applies. Only for a service that has already decided the
+     * acting user may do this to this record (permission, membership,
+     * module): accounting reads a document through relations deep inside
+     * posting and reconciliation, and for a cashier who does not own the
+     * invoice those reads returned null and the payment crashed (MoMo
+     * verify, review 2026-12-17). Never wrap a read whose result is shown.
+     */
+    public static function suspendedWhile(callable $callback): mixed
+    {
+        self::$suspended++;
+
+        try {
+            return $callback();
+        } finally {
+            self::$suspended--;
+        }
+    }
+
     public function apply(Builder $builder, Model $model): void
     {
+        if (self::$suspended > 0) {
+            return;
+        }
+
         /*
          * `&& ! runningUnitTests()` matches CompanyScope, CompaniesScope and
          * AllowedCompanyScope. Without it this scope was inert under `artisan

@@ -3,9 +3,11 @@
 namespace Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Schemas;
 
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Livewire;
@@ -19,6 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Systems365\Account\Models\PaymentTerm;
 use Systems365\Account\Services\SaleCurrencyQuestion;
 use Systems365\Account\Support\DocumentCurrency;
+use Systems365\Product\Support\DocumentPriceList;
 use Systems365\Field\Filament\Forms\Components\ProgressStepper as FormProgressStepper;
 use Systems365\Sale\Enums\OrderState;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\CustomerResource;
@@ -92,11 +95,35 @@ class QuotationForm
                                                     $set('currency_id', $currencyId);
                                                     QuotationResource::afterCurrencyUpdated($set, $get, $currencyId, $current, $livewire);
                                                 }
+
+                                                // PL-D7: existing lines keep their prices until Apply.
+                                                $hasPricedLines = collect($get('products') ?? [])
+                                                    ->contains(fn ($line): bool => filled($line['product_id'] ?? null));
+
+                                                if ($hasPricedLines) {
+                                                    Notification::make()
+                                                        ->warning()
+                                                        ->title(__('sales::filament/clusters/orders/resources/quotation.form.notifications.customer-changed.title'))
+                                                        ->body(__('sales::filament/clusters/orders/resources/quotation.form.notifications.customer-changed.body'))
+                                                        ->send();
+                                                }
                                             })
                                             ->disabled(fn ($record): bool => $record?->locked || in_array($record?->state, [OrderState::SALE, OrderState::CANCEL]))
                                             ->columnSpan(1)
                                             ->getOptionLabelFromRecordUsing(fn ($record): string => $record->name.($record->trashed() ? ' (Deleted)' : ''))
                                             ->disableOptionWhen(fn ($label) => str_contains($label, ' (Deleted)')),
+                                        Placeholder::make('prices_from')
+                                            ->hiddenLabel()
+                                            ->content(fn (Get $get): string => (string) DocumentPriceList::caption(
+                                                $get('company_id') ? (int) $get('company_id') : current_company_id(),
+                                                $get('partner_id') ? (int) $get('partner_id') : null,
+                                                $get('currency_id') ? (int) $get('currency_id') : null,
+                                            ))
+                                            ->visible(fn (Get $get): bool => filled(DocumentPriceList::caption(
+                                                $get('company_id') ? (int) $get('company_id') : current_company_id(),
+                                                $get('partner_id') ? (int) $get('partner_id') : null,
+                                                $get('currency_id') ? (int) $get('currency_id') : null,
+                                            ))),
                                     ]),
                                 DatePicker::make('validity_date')
                                     ->label(__('sales::filament/clusters/orders/resources/quotation.form.section.general.fields.expiration'))

@@ -36,6 +36,10 @@ return [
                 'title' => 'No exchange rate',
                 'body'  => 'There is no exchange rate between :from and :to, so prices were not converted. Add a rate under Configuration → Currencies, or enter the prices by hand.',
             ],
+            'customer-changed' => [
+                'title' => 'Prices were not changed',
+                'body'  => 'This invoice already has lines. Their prices stay as they are. Use Apply price list if the new customer should use their list.',
+            ],
         ],
 
         'tabs' => [
@@ -218,6 +222,7 @@ return [
                     'payment-term'     => 'Payment Term',
                     'journal'          => 'Journal',
                     'currency'         => 'Currency',
+                    'price-list'       => 'Price list',
                 ],
             ],
         ],

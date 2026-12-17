@@ -96,6 +96,8 @@ class SaleServiceProvider extends PackageServiceProvider
                 // Order rate kept to 12 decimals: weak company currencies (2026-12-04).
                 '2026_12_04_000001_widen_sales_orders_currency_rate_precision',
                 '2026_12_07_000001_create_sales_books_sync_tables',
+                // Which price list priced the quotation or order (plan 11 PL-D8).
+                '2026_12_14_000001_add_price_list_id_to_sales_orders',
             ])
             ->runsMigrations()
             ->hasSettings([

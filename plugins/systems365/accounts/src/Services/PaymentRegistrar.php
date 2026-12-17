@@ -315,6 +315,13 @@ class PaymentRegistrar
 
     public function postPayment(Payment $payment): Payment
     {
+        // A typed Mobile Money reference stays a draft until a cashier
+        // verifies it (D-WF-7). Confirm must not post it and reduce the
+        // receivable while the cashier has not checked the company's account.
+        if ($payment->verification_state === \Systems365\Account\Enums\PaymentVerificationState::PENDING) {
+            throw new Exception(__('accounts::collections.errors.pending-not-posted'));
+        }
+
         if ($payment->require_partner_bank_account && ! $payment->partnerBank->can_send_money) {
             throw new Exception(__(
                 'To record payments with :method_name, the recipient bank account must be manually validated. '.

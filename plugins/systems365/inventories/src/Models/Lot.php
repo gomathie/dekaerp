@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Systems365\Field\Traits\HasCustomFields;
 use Systems365\Inventory\Database\Factories\LotFactory;
 use Systems365\Inventory\Enums\LocationType;
+use Systems365\Inventory\Enums\LotQualityState;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\UOM;
@@ -43,6 +44,16 @@ class Lot extends Model
         'creator_id',
     ];
 
+    /**
+     * quality_state is written only by LotQuality. Leaving it off fillable
+     * stops a form or API payload from releasing a held lot.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'quality_state' => 'none',
+    ];
+
     protected $casts = [
         'properties'      => 'array',
         'expiry_reminded' => 'boolean',
@@ -50,6 +61,7 @@ class Lot extends Model
         'use_date'        => 'datetime',
         'removal_date'    => 'datetime',
         'alert_date'      => 'datetime',
+        'quality_state'   => LotQualityState::class,
     ];
 
     public function companyConsistentFields(): array
@@ -87,6 +99,11 @@ class Lot extends Model
     public function quantities(): HasMany
     {
         return $this->hasMany(ProductQuantity::class);
+    }
+
+    public function qualityDecisions(): HasMany
+    {
+        return $this->hasMany(LotQualityDecision::class);
     }
 
     public function getTotalQuantityAttribute()

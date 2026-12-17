@@ -34,6 +34,8 @@ return [
                             'reorder-minimum-help'         => 'Sous cette quantité, le produit apparaît dans Réapprovisionnement.',
                             'expiration-date'              => 'Date d\'expiration',
                             'expiration-date-hint-tooltip' => 'Si sélectionné, vous pouvez spécifier des dates d\'expiration pour le produit et ses numéros de lot/série associés.',
+                            'requires-release'             => 'Nécessite une libération',
+                            'requires-release-help'        => 'Un lot fabriqué de ce produit commence en attente et ne peut pas quitter le stock tant qu\'il n\'est pas libéré.',
                         ],
                     ],
 
@@ -97,7 +99,8 @@ return [
                         'entries' => [
                             'track-inventory' => 'Suivre l\'inventaire',
                             'track-by'        => 'Suivre par',
-                            'expiration-date' => 'Date d\'expiration',
+                            'expiration-date'  => 'Date d\'expiration',
+                            'requires-release' => 'Nécessite une libération',
                         ],
                     ],
 

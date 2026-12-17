@@ -77,8 +77,19 @@ class Payment extends Model
     protected $casts = [
         'date'         => 'date',
         'state'        => PaymentStatus::class,
-        'payment_type' => PaymentType::class,
+        'payment_type'         => PaymentType::class,
+        'verification_state'   => \Systems365\Account\Enums\PaymentVerificationState::class,
+        'verified_at'          => 'datetime',
     ];
+
+    /**
+     * A typed Mobile Money reference that a cashier has not verified yet
+     * (D-WF-7). Confirm stays hidden while this is true.
+     */
+    public function isPendingVerification(): bool
+    {
+        return $this->verification_state === \Systems365\Account\Enums\PaymentVerificationState::PENDING;
+    }
 
     public array $moveRelatedFields = [
         'partner_id',

@@ -27,6 +27,13 @@ return [
             ],
         ],
 
+        'notifications' => [
+            'customer-changed' => [
+                'title' => 'Prices were not changed',
+                'body'  => 'This quotation already has lines. Their prices stay as they are. Use Apply price list if the new customer should use their list.',
+            ],
+        ],
+
         'tabs' => [
             'order-line' => [
                 'title' => 'Order Line',
@@ -317,6 +324,7 @@ return [
                     'expiration'     => 'Expiration',
                     'quotation-date' => 'Quotation Date',
                     'payment-term'   => 'Payment Term',
+                    'price-list'     => 'Price list',
                 ],
             ],
         ],

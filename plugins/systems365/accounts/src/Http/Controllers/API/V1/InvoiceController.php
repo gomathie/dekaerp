@@ -128,6 +128,15 @@ class InvoiceController extends Controller
                 $taxes = $lineData['taxes'] ?? [];
                 unset($lineData['taxes']);
 
+                $lineData = \Systems365\Product\Support\DocumentPriceList::fillMissingLinePrice(
+                    $lineData,
+                    (int) $invoice->company_id,
+                    (int) $invoice->currency_id,
+                    $invoice->partner_id ? (int) $invoice->partner_id : null,
+                    'quantity',
+                    'uom_id',
+                );
+
                 $moveLine = $invoice->invoiceLines()->create($lineData);
 
                 if (! empty($taxes)) {
@@ -136,6 +145,8 @@ class InvoiceController extends Controller
             }
 
             $invoice = AccountFacade::computeAccountMove($invoice);
+
+            \Systems365\Product\Support\DocumentPriceList::remember($invoice);
 
             $invoice->load(['invoiceLines.product', 'invoiceLines.uom', 'invoiceLines.taxes']);
 
@@ -226,6 +237,8 @@ class InvoiceController extends Controller
             }
 
             $invoice = AccountFacade::computeAccountMove($invoice);
+
+            \Systems365\Product\Support\DocumentPriceList::remember($invoice);
 
             $invoice->load(['invoiceLines.product', 'invoiceLines.uom', 'invoiceLines.taxes']);
 
@@ -563,6 +576,15 @@ class InvoiceController extends Controller
         foreach ($linesData as $lineData) {
             $taxes = $lineData['taxes'] ?? [];
             unset($lineData['taxes']);
+
+            $lineData = \Systems365\Product\Support\DocumentPriceList::fillMissingLinePrice(
+                $lineData,
+                (int) $invoice->company_id,
+                (int) $invoice->currency_id,
+                $invoice->partner_id ? (int) $invoice->partner_id : null,
+                'quantity',
+                'uom_id',
+            );
 
             if (isset($lineData['id'])) {
                 $moveLine = $invoice->invoiceLines()->find($lineData['id']);

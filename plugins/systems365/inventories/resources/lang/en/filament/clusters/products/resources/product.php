@@ -34,6 +34,8 @@ return [
                             'reorder-minimum-help'         => 'Below this quantity the product shows in Replenishment.',
                             'expiration-date'              => 'Expiration Date',
                             'expiration-date-hint-tooltip' => 'If selected, you can specify expiration dates for the product and its associated lot/serial numbers.',
+                            'requires-release'             => 'Requires release',
+                            'requires-release-help'        => 'A manufactured lot of this product starts on hold and cannot leave stock until it is released.',
                         ],
                     ],
 
@@ -97,7 +99,8 @@ return [
                         'entries' => [
                             'track-inventory' => 'Track Inventory',
                             'track-by'        => 'Track By',
-                            'expiration-date' => 'Expiration Date',
+                            'expiration-date'   => 'Expiration Date',
+                            'requires-release'  => 'Requires release',
                         ],
                     ],
 

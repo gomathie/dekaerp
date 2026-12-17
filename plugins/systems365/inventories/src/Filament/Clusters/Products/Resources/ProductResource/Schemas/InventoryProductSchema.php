@@ -82,6 +82,13 @@ class InventoryProductSchema
                                     $set('use_expiration_date', false);
                                 }
                             }),
+                        // WF-2: manufactured lots of this product start held
+                        // until QC releases them. Off by default so existing
+                        // products keep today's behaviour.
+                        Toggle::make('requires_release')
+                            ->label(__('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.requires-release'))
+                            ->helperText(__('inventories::filament/clusters/products/resources/product.form.sections.inventory.fieldsets.tracking.fields.requires-release-help'))
+                            ->visible(fn (Get $get): bool => (bool) $get('is_storable') && $get('tracking') !== ProductTracking::QTY->value),
                         // Stock opens with Track inventory (TRACE365, user 2026-11-30):
                         // opening stock on a new product, stock and its value on an
                         // existing one, and a reorder minimum. Quantities go through
@@ -224,6 +231,10 @@ class InventoryProductSchema
 
                         IconEntry::make('use_expiration_date')
                             ->label(__('inventories::filament/clusters/products/resources/product.infolist.sections.inventory.fieldsets.tracking.entries.expiration-date'))
+                            ->boolean(),
+
+                        IconEntry::make('requires_release')
+                            ->label(__('inventories::filament/clusters/products/resources/product.infolist.sections.inventory.fieldsets.tracking.entries.requires-release'))
                             ->boolean(),
                     ]),
 

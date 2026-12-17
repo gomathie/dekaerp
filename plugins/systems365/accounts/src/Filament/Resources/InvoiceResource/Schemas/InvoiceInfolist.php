@@ -22,6 +22,7 @@ use Systems365\Account\Services\InvoiceFollowUps;
 use Systems365\Account\Support\InvoiceNextStep;
 use Systems365\Field\Filament\Infolists\Components\ProgressStepper as InfolistProgressStepper;
 use Systems365\Product\Settings\ProductSettings;
+use Systems365\Product\Support\DocumentPriceList;
 use Systems365\Support\Filament\Infolists\Components\RepeatableEntry;
 use Systems365\Support\Filament\Infolists\Components\Repeater\TableColumn as InfolistTableColumn;
 
@@ -120,6 +121,20 @@ class InvoiceInfolist
                                             ->label(__('accounts::filament/resources/invoice.infolist.section.general.entries.customer'))
                                             ->visible(fn ($record) => $record->partner_id === null)
                                             ->icon('heroicon-o-user'),
+                                        TextEntry::make('priceList.name')
+                                            ->placeholder('-')
+                                            ->label(__('accounts::filament/resources/invoice.infolist.section.general.entries.price-list'))
+                                            ->visible(fn ($record): bool => filled($record?->price_list_id) || filled(DocumentPriceList::caption(
+                                                $record?->company_id ? (int) $record->company_id : null,
+                                                $record?->partner_id ? (int) $record->partner_id : null,
+                                                $record?->currency_id ? (int) $record->currency_id : null,
+                                            )))
+                                            ->state(fn ($record): ?string => $record?->priceList?->name
+                                                ?: DocumentPriceList::caption(
+                                                    $record?->company_id ? (int) $record->company_id : null,
+                                                    $record?->partner_id ? (int) $record->partner_id : null,
+                                                    $record?->currency_id ? (int) $record->currency_id : null,
+                                                )),
                                         ...InvoiceSchemaRegistry::renderInfolist('general.after'),
                                     ]),
 

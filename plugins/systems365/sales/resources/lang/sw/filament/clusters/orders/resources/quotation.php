@@ -27,6 +27,13 @@ return [
             ],
         ],
 
+        'notifications' => [
+            'customer-changed' => [
+                'title' => 'Bei hazikubadilishwa',
+                'body'  => 'Nukuu hii tayari ina mistari. Bei zake zinabaki kama zilivyo. Tumia Tumia orodha ya bei ikiwa mteja mpya anapaswa kutumia orodha yake.',
+            ],
+        ],
+
         'tabs' => [
             'order-line' => [
                 'title' => 'Mistari ya oda',
@@ -317,6 +324,7 @@ return [
                     'expiration'     => 'Mwisho wa uhalali',
                     'quotation-date' => 'Tarehe ya nukuu',
                     'payment-term'   => 'Masharti ya malipo',
+                    'price-list'     => 'Orodha ya bei',
                 ],
             ],
         ],

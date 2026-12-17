@@ -19,6 +19,7 @@ use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Stop;
 use Systems365\Logistics\Models\StopLink;
 use Systems365\Logistics\Models\Trip;
+use Systems365\Logistics\Models\VanSaleLink;
 use Systems365\Logistics\Support\LogisticsAccess;
 use Systems365\Support\Services\CompanyContext;
 
@@ -234,7 +235,7 @@ class StopLinkService
     {
         $stop = Stop::withoutGlobalScopes()
             ->whereKey($link->stop_id)
-            ->with(['shipment:id,name,company_id,state,customer_reference'])
+            ->with(['shipment:id,name,company_id,state,customer_reference,is_confidential', 'lines.product', 'lines.lot'])
             ->first();
 
         if (! $stop || in_array($stop->state, [StopState::DEPARTED, StopState::SKIPPED], true)) {
@@ -274,6 +275,8 @@ class StopLinkService
             accuracyM: $podData->accuracyM,
             recipientIdReference: $podData->recipientIdReference,
             driverId: $this->driverIdFor($stop),
+            lines: $podData->lines,
+            clientSubmissionId: $podData->clientSubmissionId,
         );
 
         return $this->asIssuer($link, fn (): Shipment => DB::transaction(function () use ($link, $stop, $podData): Shipment {
@@ -322,8 +325,11 @@ class StopLinkService
      * user so every Gate check in DeliveryService has a real principal to judge.
      * `onceUsingId` does not touch the session, so nothing about this request
      * stays logged in afterwards.
+     *
+     * Public so the van-sale link (plan 13 WF-9) runs the same way: one rule
+     * for "a public link acts as its issuer, in the link's company".
      */
-    protected function asIssuer(StopLink $link, callable $callback): mixed
+    public function asIssuer(StopLink|VanSaleLink $link, callable $callback): mixed
     {
         if (! $link->created_by_id) {
             throw StopLinkUnavailable::make();

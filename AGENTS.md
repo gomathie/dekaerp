@@ -1609,6 +1609,17 @@ log named):
   list's company and refuse another company's product or contact. Do not
   put the customer's list on the contact row (PL-D6). Tests: products
   `Workflows/PriceResolverTest`, `Workflows/PriceListCompanyTest`.
+  *Widened 2026-12-14 (plan 11 PL-3..PL-8):* screens live on the products
+  `PriceListResource` (menu hidden) and Sales/Invoices Configuration
+  subclasses (menu shown). Assignment is `PartnerContributions` on the
+  contact form. A draft customer or currency change does not rewrite
+  existing line prices (PL-D7); Apply is the only reprice. Stamp
+  `price_list_id` after save with `DocumentPriceList::remember()`; never
+  fillable from a request (PL-D8). API `price_unit` is optional; a sent
+  price, including 0, is kept. Price lists API is read-only. Tests:
+  products `Filament/PriceListResourceTest`, `API/V1/PriceListTest`;
+  accounts `Workflows/InvoicePriceListTest`; sales
+  `Workflows/QuotationPriceListTest`.
 
 • Filament 5.12 follow-ups, 2026-12-12 (UF-042, hotfix v1.21.7;
   `docs/upstream-fix-adoption-plan.md`): no Livewire `dehydrate` hook may
@@ -3208,10 +3219,74 @@ log named):
 • Lot expiry, 2026-12-02 (I7, user): a product with expiry dates always
   goes out earliest-expiry first (`ProductQuantity::resolveRemovalStrategy()`),
   and automatic reservation skips lots past their removal date
-  (`planReservation()`, `Lot::scopeExpired()`); a lot named on purpose can
+  (  `planReservation()`, `Lot::scopeExpired()`); a lot named on purpose can
   still be reserved (scrap, return). Expiring/expired are one rule each
   (`Lot` scopes) for the list views and Needs attention. Test: inventories
   `Workflows/LotExpiryTest`.
+
+• Lot quality gate, 2026-12-14 (plan 13 WF-2): `LotQuality` is the only
+  writer of `inventories_lots.quality_state`. Held and rejected lots are
+  skipped by reservation even when named, and cannot leave internal stock.
+  A rejected lot may leave only as scrap or a count write-off. Existing
+  lots stay `none`. `quality_state` is not fillable. A held lot may return
+  to the production location while none of it has left, so a submitted
+  shift can be reversed. Test: inventories `Workflows/LotQualityTest`.
+
+• Water factory shift, 2026-12-14 (plan 13 WF-4/WF-5): submit goes through
+  `ShiftService` and `OrderWorkflow::complete()`. The same `submission_key`
+  returns the stored shift. Reverse is refused when `LotQuality::hasLeftStock()`.
+  Batch release calls `LotQuality`; checklist rows live in
+  `water_factory_qc_results`. Tests: water-factory `ShiftProductionTest`,
+  `BatchReleaseTest`.
+
+• Water factory roles and switch, 2026-12-14 (plan 13 WF-1; owner: do
+  remaining plan items in code): `water-factory` is on
+  `plugin-manager.switched_on_per_company`. Factory templates
+  (Production operator, QC approver, Storekeeper, Dispatcher, Cashier,
+  Factory manager) live in `RoleTemplateProvisioner`. Release and MoMo
+  verify stay off the operator and the dispatcher. Tests: security
+  `SaaSAdministration/RoleTemplateTest`; plugin-manager
+  `InstallInBackgroundTest`; water-factory `PilotChecklistTest`.
+
+• Water factory loading and closeout, 2026-12-14 (plan 13 WF-7..WF-12):
+  stop lines are written only by `StopLoading`. A held lot cannot be
+  loaded. POD quantities must add up to the loaded quantity; the
+  delivery completes for the delivered quantity and Inventory leaves
+  the backorder. Pending Mobile Money stays a draft and cannot be
+  posted; only `DriverCollections::verifyMomo()` verifies it, with
+  `verify_mobile_money_account_payment`. A shortage is the driver's,
+  never the customer's. Van stock mapping lives in Logistics so Fleet
+  files stay untouched. Offline writes replay on `(company_id, client_id)`
+  and never mark MoMo verified. Tests: logistics `Loading/StopLoadingTest`,
+  `Offline/OfflineCaptureTest`, `VanSale/VanSaleTest`; accounts
+  `Workflows/DriverCollectionsTest`; water-factory `CloseoutTest`.
+  *Tightened 2026-12-16 (review before merge; owner: "decisions are
+  yours"):* a driver's cash in hand sits on the driver's own in-transit
+  account (a copy of the till's cash account), never the till's, so a
+  handover moves it and a shortage reduces the driver's account, not the
+  till. A shortage receivable is found through `accounts_account_companies`
+  (accounts have no `company_id`). MoMo verify reads the invoice's lines
+  past the scopes (the cashier is often not its owner; its register is
+  refreshed without events) and posts inside
+  `OwnershipScope::suspendedWhile()` (own-records visibility only, after the
+  service's own checks; the company scope stays; never around a read that
+  is shown; test: accounts `OwnershipScopeTest` "lifts own-records
+  visibility only inside suspendedWhile ..."), the permission is Shield's generated
+  `verify_mobile_money_account_payment` (namespace segment, not folder),
+  locks the invoice,
+  finds the payment by what the call made, never "the latest", and the
+  pending row gives up its key and leaves the pending state. Closeout
+  replays per trip, makes no customer return (the delivery already
+  completed only what was delivered; returned goods stay on the backorder)
+  and settles only a posted invoice of a customer the trip delivered to, up
+  to what it still owes. A rejected lot is final. The van-sale link runs
+  as its issuer in the link's company (`StopLinkService`'s rule), only
+  while that issuer is active, a member and still allowed; it reserves on
+  the truck before invoicing; every refusal is one 404. Offline capture
+  claims `(company_id, client_id)` first, in the write's transaction
+  (`ON CONFLICT DO NOTHING`). A price-list fill-in prices only new lines
+  and only the document company's or shared products. Do not undo any of
+  these. Same tests, plus the "review 2026-12-16" cases in each.
 
 • Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
   `QuickPayment::withBankCharges()`. Only money received, only a payment
@@ -3843,6 +3918,11 @@ log named):
   let it fall back to an expense account, or the cost counts twice. Switching
   a company (`switchToPerpetual()`) is a production data change: ask the
   user first. Test: inventories `Workflows/StockValuationTest`.
+  *Widened 2026-12-14 (plan 13 WF-3, D-WF-3):* a manufacturing output
+  move is valued at the materials that order consumed, divided by the
+  good quantity, not at the finished product's own average. Labour,
+  power and overhead stay out. Do not value output at `product.cost`
+  again. Test: manufacturing `Workflows/OutputCostTest`.
   In a perpetual company a customer invoice with stocked goods always
   makes its sales order and delivery (Sales `InvoiceContributions`, box
   locked on, via `StockValuation::isPerpetual()`): the delivery books cost

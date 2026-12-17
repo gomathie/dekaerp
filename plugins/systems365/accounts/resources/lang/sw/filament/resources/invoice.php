@@ -36,6 +36,10 @@ return [
                 'title' => 'Hakuna kiwango cha ubadilishaji',
                 'body'  => 'Hakuna kiwango cha ubadilishaji kati ya :from na :to, kwa hiyo bei hazikubadilishwa. Ongeza kiwango chini ya Mipangilio → Sarafu, au weka bei kwa mkono.',
             ],
+            'customer-changed' => [
+                'title' => 'Bei hazikubadilishwa',
+                'body'  => 'Ankara hii tayari ina mistari. Bei zake zinabaki kama zilivyo. Tumia Tumia orodha ya bei ikiwa mteja mpya anapaswa kupata orodha yake.',
+            ],
         ],
 
         'tabs' => [
@@ -218,6 +222,7 @@ return [
                     'payment-term'     => 'Sharti la malipo',
                     'journal'          => 'Jarida',
                     'currency'         => 'Sarafu',
+                    'price-list'       => 'Orodha ya bei',
                 ],
             ],
         ],

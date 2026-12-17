@@ -71,6 +71,11 @@ class QuotationInfolist
                                     ->placeholder('-')
                                     ->label(__('sales::filament/clusters/orders/resources/quotation.infolist.section.general.entries.customer'))
                                     ->icon('heroicon-o-user'),
+                                TextEntry::make('priceList.name')
+                                    ->placeholder('-')
+                                    ->label(__('sales::filament/clusters/orders/resources/quotation.infolist.section.general.entries.price-list'))
+                                    ->icon('heroicon-o-tag')
+                                    ->visible(fn ($record): bool => filled($record?->price_list_id)),
                                 TextEntry::make('validity_date')
                                     ->placeholder('-')
                                     ->label(__('sales::filament/clusters/orders/resources/quotation.infolist.section.general.entries.expiration'))
