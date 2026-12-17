@@ -144,7 +144,7 @@ plugins/systems365/procedures/
   src/Filament/{OverviewCard,ProductContributions}.php
   tests/Feature/*.php, tests/Helpers/ProcedureHelper.php
 plugins/systems365/support/src/Support/CompanyFiles.php            (new, Task 3)
-plugins/systems365/fleet/src/Support/FleetFiles.php               (becomes a subclass, Task 3)
+plugins/systems365/fleet/src/Support/FleetFiles.php               (calls CompanyFiles, Task 3)
 plugins/systems365/assistant/src/Ai/Tools/{SearchProcedures,ReadProcedure}.php (Task 9)
 plugins/systems365/assistant/src/Ai/DekaAgent.php                  (Task 9)
 plugins/systems365/security/src/Services/RoleTemplateProvisioner.php (Task 1)
@@ -215,6 +215,8 @@ Status 2026-12-17: **done** on `feature/procedures` (details in `docs/change-log
 - Produces: `ProcedureFiles::storePhoto(UploadedFile, int $companyId): string` (dir `procedures/photos`, 10240 KB, jpg/png/webp), `ProcedureFiles::storeAttachment(UploadedFile, int $companyId): string` (dir `procedures/files`, 20480 KB, D-SOP-10 list), `ProcedureFiles::isPath(mixed, string $kind): bool`, `ProcedureFiles::downloadResponse(Attachment): StreamedResponse` (always `Content-Disposition: attachment`, original name sanitised).
 
 Status 2026-12-17: **done** on `feature/procedures` (details in `docs/change-log.md`). As built: `CompanyFiles::storeFile()` has an optional last `?string $message` (Fleet keeps its own message) and refuses SVG/HTML/XML/scripts even if a caller lists them; `ProcedureFiles` adds `attach(Procedure, UploadedFile, User): Attachment` (the guarded write path the Task 5 editor calls) and `photoExists()`; `ProcedureWriter` now saves step photos (path shape and existence on that company's disk checked, `steps.N.photos.M.path`; a step sent without `photos` keeps them); the download route is `/procedures/attachments/{id}` (outside `/admin`) and judges with `ProcedurePolicy::view()` called directly, so a draft's attachment is a 404 for readers. Expense receipts and booking photos keep their own copies (separate change).
+
+Review follow-up 2026-12-17: `FleetFiles` calls `CompanyFiles` instead of extending it (a subclass inherited a public `storeFile()` that skipped `FleetAccess`); a refused attachment insert deletes the stored file; tests added for CSP and Cache-Control on the download, a guest redirect with no file, a zip named `.docx`, and another company's photo path on the tenant disk (local stand-in with the tenant prefix rule; S3 is not used in tests). **Next step, separate later change:** attachments sit on the public disk, so on tenant-s3 `/secure-storage/...` serves one to any signed-in member of that company who knows its 40-character key, skipping the Procedures permission and the draft rule (no page shows the key; same exposure as Fleet scans). Moving attachments to a non-public disk closes that.
 
 - [x] **Step 1: Write the failing tests:**
   - `it('stores a real photo under the company prefix with a random name')`.

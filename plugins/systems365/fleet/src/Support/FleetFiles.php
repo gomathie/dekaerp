@@ -15,8 +15,13 @@ use Systems365\Support\Support\CompanyFiles;
  * so no path typed into a request is ever saved. This class keeps Fleet's
  * types, size and message, and the Fleet module check, which support cannot
  * make (support names no module).
+ *
+ * It calls CompanyFiles rather than extending it (review 2026-12-17): a
+ * subclass would also offer CompanyFiles::storeFile() as
+ * FleetFiles::storeFile(), a public way to store a fleet file that skips the
+ * FleetAccess check.
  */
-class FleetFiles extends CompanyFiles
+class FleetFiles
 {
     public const MAX_KB = 10240;
 
@@ -35,7 +40,7 @@ class FleetFiles extends CompanyFiles
         // A company without Fleet stores nothing, whoever acts.
         FleetAccess::ensureEnabled($companyId);
 
-        return static::storeFile(
+        return CompanyFiles::storeFile(
             $file,
             $companyId,
             $directory,
@@ -48,11 +53,11 @@ class FleetFiles extends CompanyFiles
 
     public static function isPath(mixed $path, string $directory): bool
     {
-        return static::isStoredPath($path, $directory, array_values(self::TYPES));
+        return CompanyFiles::isStoredPath($path, $directory, array_values(self::TYPES));
     }
 
     public static function url(int $companyId, ?string $path): ?string
     {
-        return static::urlFor($companyId, $path);
+        return CompanyFiles::urlFor($companyId, $path);
     }
 }

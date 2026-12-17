@@ -5,7 +5,9 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Systems365\Procedure\Enums\Difficulty;
 use Systems365\Procedure\Enums\ProcedureState;
@@ -537,4 +539,54 @@ it('refuses a step photo path it did not store', function (): void {
     $row->forceFill(['step_id' => $step->id]);
 
     expect(fn () => $row->save())->toThrow(ValidationException::class);
+});
+
+it('refuses a step photo path from another company\'s folder on the tenant disk', function (): void {
+    $root = storage_path('framework/testing/disks/tenant-'.Str::random(12));
+
+    // A local stand-in for the tenant-s3 driver with the same prefix rule
+    // (TenantFilesystemServiceProvider::tenantRoot()): the disk is rooted at
+    // companies/<current company>, computed when it is resolved. S3 itself
+    // is not available in tests; what is under test is that every read and
+    // write runs under the record company's prefix.
+    Storage::extend('tenant-s3', fn ($app, array $config) => $app->make('filesystem')->createLocalDriver([
+        'root' => $root.'/companies/'.(current_company_id() ?? '_system'),
+    ]));
+    config(['filesystems.disks.public.driver' => 'tenant-s3']);
+    Storage::forgetDisk('public');
+
+    try {
+        $mine = ProcedureHelper::company();
+        $theirs = ProcedureHelper::company();
+        $folder = ProcedureHelper::folder($mine);
+
+        // Even a member of both companies cannot carry a photo across.
+        $actor = ProcedureHelper::actingAsMember([$mine, $theirs], procedureEditorPermissions());
+        $writer = app(ProcedureWriter::class);
+
+        $theirPath = ProcedureFiles::storePhoto(UploadedFile::fake()->image('their-dash.jpg'), $theirs->id);
+        $myPath = ProcedureFiles::storePhoto(UploadedFile::fake()->image('my-dash.jpg'), $mine->id);
+
+        expect(is_file($root.'/companies/'.$theirs->id.'/'.$theirPath))->toBeTrue()
+            ->and(is_file($root.'/companies/'.$mine->id.'/'.$myPath))->toBeTrue()
+            ->and(is_file($root.'/companies/'.$mine->id.'/'.$theirPath))->toBeFalse();
+
+        expect(procedureWriterErrors(fn () => $writer->save(null, procedureWriterData($folder, [
+            'steps' => [
+                ['title' => 'First', 'photos' => [['path' => $myPath]]],
+                ['title' => 'Second', 'photos' => [['path' => $myPath], ['path' => $theirPath]]],
+            ],
+        ]), $actor)))->toBe(['steps.1.photos.1.path'])
+            ->and(Procedure::withoutGlobalScopes()->count())->toBe(0);
+
+        $procedure = $writer->save(null, procedureWriterData($folder, [
+            'steps' => [['title' => 'First', 'photos' => [['path' => $myPath]]]],
+        ]), $actor);
+
+        expect(StepPhoto::withoutGlobalScopes()->where('company_id', $mine->id)->pluck('path')->all())->toBe([$myPath])
+            ->and((int) $procedure->company_id)->toBe($mine->id);
+    } finally {
+        Storage::forgetDisk('public');
+        File::deleteDirectory($root);
+    }
 });

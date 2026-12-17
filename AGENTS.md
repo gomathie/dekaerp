@@ -1546,8 +1546,9 @@ log named):
   with our own extension; written under the record company's prefix
   (`CompanyStorage::run`); and a stored path accepted back only by
   `isStoredPath()` (one file, our folder, our extensions). Support names no
-  module: Fleet's `FleetFiles` and Procedures' `ProcedureFiles` extend or
-  call it, keep their own folders, types, sizes and messages, and repeat
+  module: Fleet's `FleetFiles` and Procedures' `ProcedureFiles` call it
+  (never extend it: a subclass inherits a public `storeFile()` that skips
+  the module check), keep their own folders, types, sizes and messages, and repeat
   their own module check (FleetAccess, ProceduresAccess). Do not copy the
   finfo check into a module again; add types through the caller. Procedure
   attachments are served only by route `procedures.attachment` (outside
@@ -1555,14 +1556,21 @@ log named):
   `ProcedurePolicy::view()` called directly (Gate::before skips it), one
   404 for every refusal, always `Content-Disposition: attachment`, named
   from the sanitised upload name plus our own extension, `nosniff` and a
-  sandboxing CSP. Never serve an attachment inline. Step photo and
-  attachment rows refuse any other path in their own `saving` hook, and
+  sandboxing CSP. Never serve an attachment inline. Known exposure: files
+  sit on the public disk, so on tenant-s3 `/secure-storage/...` serves an
+  attachment to any signed-in member of that company who knows its
+  40-character key, skipping the Procedures permission and the draft rule;
+  no page shows the key (the same exposure as Fleet scans). Moving
+  attachments to a non-public disk is a separate later change. Step photo
+  and attachment rows refuse any other path in their own `saving` hook,
   `ProcedureWriter` takes a new photo path only if that company's disk
-  has it. Expense receipts (`ExpenseRecorder::storeReceipt()`) and booking
+  has it, and a failed attachment insert deletes the stored file. Expense receipts (`ExpenseRecorder::storeReceipt()`) and booking
   photos (`VehicleBookingService::storePhoto()`) still keep their own copy;
   moving them is a separate change with their own tests. Tests: procedures
   `ProcedureFilesTest`, `ProcedureWriterTest` "refuses a step photo path
-  it did not store"; fleet `VehicleDocumentsTest`, `VehicleLogTest`.
+  it did not store", "refuses a step photo path from another company's
+  folder on the tenant disk" (local stand-in with the tenant prefix rule;
+  S3 is not used in tests); fleet `VehicleDocumentsTest`, `VehicleLogTest`.
 
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin

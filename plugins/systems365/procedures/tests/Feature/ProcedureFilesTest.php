@@ -209,6 +209,9 @@ it('serves an attachment as a download, never inline', function (): void {
 
     expect($response->headers->get('Content-Disposition'))->toStartWith('attachment;')
         ->toContain('Hilux wiring _v2_.pdf')
+        // Sandboxed if a browser opens it anyway, and never kept by a cache.
+        ->and($response->headers->get('Content-Security-Policy'))->toBe("default-src 'none'; sandbox")
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store')->toContain('private')
         ->and($response->streamedContent())->toStartWith('%PDF-1.4');
 
     // Attaching is for editors, repeated in the service (Gate::before skips
@@ -265,4 +268,64 @@ it('refuses a download of another company\'s attachment with 404', function (): 
     ProcedureHelper::flush();
 
     $this->actingAs($reader, 'web')->get(route('procedures.attachment', $attachment->id))->assertNotFound();
+});
+
+it('sends a guest to sign in and gives no file', function (): void {
+    $company = ProcedureHelper::company();
+
+    [, $attachment] = procedureWithAttachment($company, procedureFilesPdf('manual.pdf'));
+
+    $response = CompanyHelper::asNobody(fn () => $this->get(route('procedures.attachment', $attachment->id)));
+
+    $response->assertRedirect(route('login'));
+
+    expect($response->headers->get('Content-Disposition'))->toBeNull()
+        ->and((string) $response->getContent())->not->toContain('%PDF');
+});
+
+it('stores a zip named .docx as .docx, and a zip named .zip as .zip', function (): void {
+    $company = ProcedureHelper::company();
+    ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+
+    // A plain zip: older content readers report every Office file this way.
+    $zipPath = tempnam(sys_get_temp_dir(), 'sop');
+    $zip = new ZipArchive;
+    $zip->open($zipPath, ZipArchive::OVERWRITE);
+    $zip->addFromString('settings/apn.txt', "apn=internet\n");
+    $zip->close();
+    $bytes = (string) file_get_contents($zipPath);
+    unlink($zipPath);
+
+    $docx = ProcedureFiles::storeAttachment(UploadedFile::fake()->createWithContent('Wiring notes.docx', $bytes), $company->id);
+    $plain = ProcedureFiles::storeAttachment(UploadedFile::fake()->createWithContent('settings.zip', $bytes), $company->id);
+    // The name only picks among the content's own extensions: a zip named
+    // .pdf is still a zip.
+    $misnamed = ProcedureFiles::storeAttachment(UploadedFile::fake()->createWithContent('manual.pdf', $bytes), $company->id);
+
+    expect($docx)->toMatch('#^procedures/files/[A-Za-z0-9]{40}\.docx$#')
+        ->and($plain)->toMatch('#^procedures/files/[A-Za-z0-9]{40}\.zip$#')
+        ->and($misnamed)->toMatch('#^procedures/files/[A-Za-z0-9]{40}\.zip$#');
+});
+
+it('removes the stored file when the attachment row is refused', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $procedure = CompanyHelper::asNobody(fn (): Procedure => Procedure::factory()->published()->create(['folder_id' => $folder->id]));
+
+    // A trial that has ended makes the company read-only (platform billing):
+    // the file can be written, the row cannot.
+    DB::table('companies')->where('id', $company->id)->update([
+        'account_type' => 'test',
+        'test_ends_at' => now()->subDay(),
+    ]);
+
+    $editor = ProcedureHelper::actingAsMember($company, [
+        ProceduresAccess::READ_PERMISSION,
+        ProceduresAccess::CREATE_PERMISSION,
+        ProceduresAccess::EDIT_PERMISSION,
+    ]);
+
+    expect(fn () => ProcedureFiles::attach($procedure, procedureFilesPdf('manual.pdf'), $editor))->toThrow(ValidationException::class)
+        ->and(Attachment::withoutGlobalScopes()->count())->toBe(0)
+        ->and(Storage::disk('public')->allFiles())->toBe([]);
 });

@@ -1,5 +1,32 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-17, Procedures: file rule review follow-up (plan 14 Task 3)
+
+**Why:** fresh review of c1906da62 (passed, with follow-ups). **How:**
+`FleetFiles` calls `CompanyFiles` instead of extending it, so it no longer
+inherits a public `storeFile()` that skips `FleetAccess`; its own API is
+unchanged. `ProcedureFiles::attach()` deletes the stored file (under the
+company prefix) when the attachment insert is refused, then rethrows.
+Wording in this log and AGENTS.md now states the `/secure-storage`
+exposure exactly (below the Task 3 entry), and the plan records that a
+non-public disk for attachments is a separate later change. New tests:
+`ProcedureWriterTest` "refuses a step photo path from another company's
+folder on the tenant disk" (a local stand-in for the tenant-s3 driver with
+the same `companies/<current company>` prefix rule, since S3 is not
+available in tests); `ProcedureFilesTest` "sends a guest to sign in and
+gives no file", "stores a zip named .docx as .docx ...", "removes the
+stored file when the attachment row is refused", and CSP and
+Cache-Control asserted on the download. **Benefit:** the "another
+company's photo is refused" claim is now pinned on a prefixing disk; no
+fleet file can be stored past the Fleet check; no orphan file after a
+refused attachment. **Trade-off / risk:** the tenant test uses a local
+stand-in, not S3. **Verification actually run** (database `aureuserp_testing_sop`, one run
+at a time): procedures `ProcedureFilesTest` 10 passed (summary line lost:
+the docker client was stopped by a shell timeout after the file finished;
+every test printed ✓); `ProcedureWriterTest` plus fleet
+`VehicleDocumentsTest`, `VehicleLogTest`, `VehicleBookingTest` 57 passed,
+250 assertions, 0 failed. `php -l` and Pint clean. **Rollback:** revert the commit.
+
 ## 2026-12-17, Support: one rule for company files; Procedures photos and attachments (plan 14 Task 3)
 
 **Why:** plan 14 D-SOP-10 and Review Focus 3: procedures need step photos
@@ -15,7 +42,8 @@ name with our extension, written through `CompanyStorage::run`),
 `isStoredPath()`, `urlFor()`; default messages in new
 `support::company-files` (7 locales). `storeFile()` takes an optional
 `$message` beyond the plan's signature, so Fleet keeps its own message.
-`FleetFiles` now extends it and delegates, keeping `TYPES`, `MAX_KB`, its
+`FleetFiles` now delegates to it (*superseded the same day:* built as a
+subclass, changed to calling it; see the follow-up entry), keeping `TYPES`, `MAX_KB`, its
 message and `FleetAccess::ensureEnabled()`; Fleet behaviour unchanged.
 Procedures: `Services\ProcedureFiles` (`storePhoto` 10 MB jpg/png/webp in
 `procedures/photos`; `storeAttachment` 20 MB pdf, images, docx, xlsx,
@@ -43,8 +71,12 @@ now expects `steps.0.photos.0.path`. **Benefit:** one place decides which
 uploads are accepted; a script or SVG named .jpg, a 25 MB PDF and a
 typed path are refused before storage; attachments never render as a
 page of our domain. **Trade-off / risk:** attachments sit on the public
-disk like Fleet scans (random names; on tenant-s3 only reachable through
-signed-in routes); `CompanyStorage::run` refuses an actor who is not in
+disk like Fleet scans. On tenant-s3, `/secure-storage/...` serves an
+attachment to any signed-in member of that company who knows its
+40-character key, skipping the Procedures permission and the draft rule;
+no page shows the key (the same exposure as Fleet scans). Moving
+attachments to a non-public disk is a separate later change.
+`CompanyStorage::run` refuses an actor who is not in
 that company (an `AuthorizationException`, by design). Expense receipts
 and booking photos still keep their own copies of the rule (separate
 change). Only English Procedures messages until Task 11. **Verification

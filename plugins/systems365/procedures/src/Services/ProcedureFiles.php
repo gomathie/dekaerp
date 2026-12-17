@@ -14,6 +14,7 @@ use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\User;
 use Systems365\Support\Support\CompanyFiles;
 use Systems365\Support\Support\CompanyStorage;
+use Throwable;
 
 /**
  * Step photos and procedure attachments (plan 14 Task 3, D-SOP-10).
@@ -160,21 +161,32 @@ class ProcedureFiles
 
         $path = static::storeAttachment($file, $companyId);
 
-        return DB::transaction(function () use ($stored, $file, $path, $actor): Attachment {
-            $attachment = new Attachment([
-                'path'          => $path,
-                'original_name' => static::cleanName((string) $file->getClientOriginalName(), 255),
-                'size'          => (int) $file->getSize(),
-            ]);
+        try {
+            return DB::transaction(function () use ($stored, $file, $path, $actor): Attachment {
+                $attachment = new Attachment([
+                    'path'          => $path,
+                    'original_name' => static::cleanName((string) $file->getClientOriginalName(), 255),
+                    'size'          => (int) $file->getSize(),
+                ]);
 
-            $attachment->forceFill([
-                'procedure_id'   => $stored->getKey(),
-                'company_id'     => $stored->company_id,
-                'uploaded_by_id' => $actor->getKey(),
-            ])->save();
+                $attachment->forceFill([
+                    'procedure_id'   => $stored->getKey(),
+                    'company_id'     => $stored->company_id,
+                    'uploaded_by_id' => $actor->getKey(),
+                ])->save();
 
-            return $attachment;
-        });
+                return $attachment;
+            });
+        } catch (Throwable $exception) {
+            // The file is stored before the row (it must exist to be named),
+            // so a refused insert (read-only company, a procedure deleted
+            // meanwhile) would leave a file no row points to: unreachable,
+            // never cleaned up, and still counted against the company's
+            // storage. Remove it, then let the refusal through unchanged.
+            CompanyStorage::run($companyId, fn (): bool => Storage::disk('public')->delete($path));
+
+            throw $exception;
+        }
     }
 
     /**
