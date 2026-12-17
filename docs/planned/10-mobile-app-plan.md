@@ -279,3 +279,36 @@ User: "accept all as recommended".
   (Google Play organisation account, Apple organisation enrolment, which
   needs a D-U-N-S number; apply early, it can take weeks).
 - **MA-Q5** Owner dashboard: **later**, not in M1.
+
+## 10. Owner's answers, 2026-12-18
+
+Asked after the stack went back to Expo (user: "ask me questions about it
+and what I want before deciding what must be done or what should be in the
+app"). These supersede section 1's "work app for warehouse staff and
+drivers" and section 4's milestone order where they differ.
+
+- **MA-A1 Scope: everyday work, not administration.** Owners and managers,
+  sales and cashiers, warehouse staff and drivers. Settings, configuration,
+  setup, roles and full accounting reports stay on the web.
+- **MA-A2 Pilot: TRACE365** (replaces MA-Q2's HiTrace-first).
+- **MA-A3 Release 1: drivers and owners/managers.** Owners: today's
+  figures, needs attention, approvals (vehicle bookings, expenses,
+  purchase orders), push alerts. Drivers: today's trips and stops, proof of
+  delivery, report a problem, vehicle check and fuel. Release 2: sales and
+  cashiers. Release 3: warehouse.
+- **MA-A4 Offline: field work and draft sales.** Deliveries, problem
+  reports, vehicle checks, fuel and stock counts queue offline. Quotations
+  and invoices may be started offline as drafts; they are confirmed,
+  numbered and posted only online, by the server. Payments never offline
+  (MA-D6 unchanged for money).
+- **MA-A5 Languages:** English and French first, right-to-left ready; the
+  other five follow.
+- **MA-A6 Server endpoints are built here, in `dekaerp`,** one release
+  ahead of the app, with tests; the app agent only lists what it needs
+  (`docs/api-gaps.md` in the app repository).
+- **MA-A7 Stack fixed:** React Native with Expo; the app agent does not
+  reopen it.
+- **MA-A8 Distribution:** an Android test build from a link first (EAS
+  internal distribution); store listings later.
+- The app repository folder moved to `DEKA ERP/deka-mobile` (user,
+  2026-12-18).

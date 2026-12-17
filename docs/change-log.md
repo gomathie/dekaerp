@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Demo guide fixes: Billing, subscriptions, the plan price and Fleet's switch
+
+**Why:** the staff running the investor demo could not find four things (user, 2026-12-18): Billing under Settings, the subscription list, how to set how much a company pays, and "Switch Fleet on". All four are in production; the guide sent them the wrong way. Checked on production as the test admin (company #21, read only): Billing is a tab beside Settings at the top of the Settings pages, not an item in its list; Subscriptions lists only the switcher's company, and #21 has none; the amount is the plan's price (Add price, never edited); Switch Fleet on shows only with one company chosen and Fleet off.
+
+**How:** `docs/investor-demo.md` steps 5 and 8 corrected and an "After the demo" note added. Help: new Super Admin article `superadmin-billing` ("Plans, Subscriptions and What a Company Pays") in `support/resources/data/guide-superadmin.json`; a "Switch Fleet on" section in the Fleet booking article (`guide.json`). No code changed.
+
+**Benefit:** staff find Billing, subscriptions, prices and the Fleet switch from Help without asking.
+
+**Trade-off / risk:** none in code. The Subscriptions list still follows the company switcher (U139); a code change to say which company is shown remains open.
+
+**Verification actually run:** support `Feature/Guide` 21 passed (118 assertions), database `aureuserp_testing_topten`.
+
+**Rollback:** revert the two guide JSON files.
+
 ## 2026-12-18, Release v1.24.0
 
 **Why:** the investor demo is over (user, 2026-12-18: "release v1.24.0 now"), which lifts the hold on the work collected since v1.23.0.

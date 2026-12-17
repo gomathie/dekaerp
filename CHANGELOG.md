@@ -10,6 +10,11 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Improvements
+
+- Help has a new Super Admin article, "Plans, Subscriptions and What a Company Pays": where Billing is (the tab beside Settings), how to set a plan's price, how to give a company its subscription, and why the Subscriptions list can look empty.
+- The Fleet booking article now says where to switch Fleet on for a company and why the button can be missing.
+
 # CHANGELOG — v1.24.0 — 2026-12-18
 
 ### Improvements
