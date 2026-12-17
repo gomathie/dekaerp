@@ -1570,6 +1570,17 @@ log named):
   planning and GPS platform ...", sales `BooksSync/BooksSyncTest` "lists
   the company's Zoho Books connection ...".
 
+• Negative stock is a warning, not a refusal, 2026-12-17 (UF-044i,
+  upstream #1788; owner: "warn, still allow"; `docs/change-log.md`):
+  validating a transfer that ships more than its internal source location
+  holds shows a confirmation naming each product, what is shipped and what
+  is on hand, then validates if the person goes on. Stock may go below
+  zero: stock valuation handles negative stock on purpose, and water-factory
+  and van-sale flows depend on it. What is short is decided only by
+  `Inventory\Services\TransferValidator::shortfalls()`. Do not turn it into
+  a refusal in `MoveCompleter` or the validator without asking the owner.
+  Test: inventories `Workflows/NegativeStockWarningTest`.
+
 • Staff menu and report periods, 2026-12-14 (owner; U126, U112, U140;
   `docs/change-log.md`): staff keep every module in the menu (the Super
   Admin bypass in `SalesAccess`/`PurchasesAccess` stays), and a module the
