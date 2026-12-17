@@ -240,16 +240,18 @@ Review follow-up 2026-12-17: `FleetFiles` calls `CompanyFiles` instead of extend
 - Consumes: Task 2 draft columns.
 - Produces: `Publisher::publish(Procedure $p, User $actor, ?string $note, bool $askReread): Version`; `Publisher::restore(Version $v, User $actor): Procedure` (copies the snapshot into the draft, state stays as is); `Procedure::currentVersion(): ?Version` (highest number).
 
-- [ ] **Step 1: Write the failing tests:**
+Status 2026-12-18: **done** on `feature/procedures` (details in `docs/change-log.md`). As built: `Publisher` is resolved from the container; `procedures_versions` also carries `company_id` (every Procedures row does; `Version` takes it from its procedure through `InheritsParentCompany`); `procedure_id` has no ON DELETE action, so a procedure with versions cannot be hard-deleted while a company delete still cascades. Beyond the plan: publish refuses an archived procedure (`procedure`) and one with no steps (`steps`), and a note over 2,000 characters (`note`); `publish()` also fills `search_text` from the published text (title, summary, tools, safety note, step titles, bodies, commands) for Task 6. Restore brings back the content (header text, difficulty, tags, products, steps, photos) through `ProcedureWriter::save()`, so every draft check applies; it keeps the procedure's current folder, owner and check interval, keeps a step's row when that step still exists, and needs `update` (not publish). A product or photo no longer valid refuses the restore naming the field. `Procedure::currentVersion()` reads past the scopes by the procedure's key. The read page (Task 5) must show `currentVersion()->snapshot` to readers, never the draft columns.
+
+- [x] **Step 1: Write the failing tests:**
   - `it('publishes version 1, then 2, and readers see the newest')`.
   - `it('numbers a double publish once')` → two `publish()` calls inside the same second under a row lock give numbers 1 and 2, never 1 and 1; the unique key is the backstop.
   - `it('never edits a version: restore copies it into the draft')`.
   - `it('refuses publish without publish_procedure_procedure')`.
   - `it('keeps a published procedure readable while its draft changes')`.
-- [ ] **Step 2:** run → FAIL.
-- [ ] **Step 3:** `publish()` locks the procedure row, numbers `max+1`, snapshots header, steps, tags, product ids and photo paths, sets `state=published`, `published_at`; the read page reads the snapshot, not the draft columns.
-- [ ] **Step 4:** run → PASS.
-- [ ] **Step 5:** commit "Procedures: publish, versions and restore".
+- [x] **Step 2:** run → FAIL. *(Not run separately: tests written with the code; the first run passed.)*
+- [x] **Step 3:** `publish()` locks the procedure row, numbers `max+1`, snapshots header, steps, tags, product ids and photo paths, sets `state=published`, `published_at`; the read page reads the snapshot, not the draft columns.
+- [x] **Step 4:** run → PASS.
+- [x] **Step 5:** commit "Procedures: publish, versions and restore".
 
 ### Task 5: Library, read page and editor (Filament)
 

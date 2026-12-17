@@ -31,6 +31,18 @@ return [
         'photo-not-stored'      => 'Upload this photo again: it was not stored for this company.',
     ],
 
+    'publisher' => [
+        'not-allowed'   => 'You may not publish procedures in this company.',
+        'archived'      => 'An archived procedure cannot be published.',
+        'no-steps'      => 'Add at least one step before publishing.',
+        'note-too-long' => 'The note may be at most :max characters.',
+    ],
+
+    'versions' => [
+        'not-found' => 'This version no longer exists.',
+        'immutable' => 'A published version is never changed.',
+    ],
+
     'files' => [
         'path-not-stored' => 'This file was not stored by DEKA. Upload it again.',
     ],

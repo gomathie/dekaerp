@@ -115,6 +115,30 @@ class Procedure extends Model
         return $this->hasMany(Attachment::class)->orderBy('id');
     }
 
+    public function versions(): HasMany
+    {
+        return $this->hasMany(Version::class)->orderBy('number');
+    }
+
+    /**
+     * The newest published version: what readers see (D-SOP-4), whatever the
+     * draft columns say. Read past the scopes by this procedure's key: the
+     * version belongs to the procedure, so whoever was allowed to hold the
+     * procedure is judged already, and CompanyScope must not hide it from
+     * staff working in another of their companies.
+     */
+    public function currentVersion(): ?Version
+    {
+        if (! $this->exists) {
+            return null;
+        }
+
+        return Version::withoutGlobalScopes()
+            ->where('procedure_id', $this->getKey())
+            ->orderByDesc('number')
+            ->first();
+    }
+
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class, 'procedures_procedure_tag', 'procedure_id', 'tag_id');

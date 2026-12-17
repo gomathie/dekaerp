@@ -1572,6 +1572,21 @@ log named):
   folder on the tenant disk" (local stand-in with the tenant prefix rule;
   S3 is not used in tests); fleet `VehicleDocumentsTest`, `VehicleLogTest`.
 
+• Procedure versions, 2026-12-17 (plan 14 Task 4, D-SOP-4; Review Focus
+  4; `docs/change-log.md`): `procedures_versions` is written only by
+  `Procedure\Services\Publisher::publish()`, which repeats the grant,
+  membership and `publish_procedure_procedure` in the procedure's own
+  company (read past the scopes by key), locks the procedure row and
+  numbers max+1; unique `(procedure_id, number)` is the backstop. A
+  `Version` is immutable (its updating and deleting hooks throw): restore
+  (`Publisher::restore()`, editors) copies the snapshot into the draft
+  through `ProcedureWriter::save()` and never edits a version or changes
+  the state; folder, owner and check interval stay. Readers see
+  `Procedure::currentVersion()`'s snapshot, never the draft columns, and
+  `search_text` follows the published version. Do not let a version be
+  edited, renumbered or deleted, and do not publish without the lock.
+  Test: procedures `PublishingTest`.
+
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
   scrollbar; every other scrollbar stays hidden (2026-11-15). Styled only in

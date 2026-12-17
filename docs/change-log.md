@@ -1,5 +1,53 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Procedures: publish, versions and restore (plan 14 Task 4)
+
+**Why:** plan 14 D-SOP-4 and Review Focus 4. Readers must see only what
+was published, and an editor must be able to undo a wrong edit without
+losing the old text. A double click must not make two versions numbered 1.
+**How:** migration `2026_12_18_000004_create_procedures_versions_table`
+(listed in `hasMigrations`): `company_id`, `procedure_id` (no ON DELETE
+action, so a procedure with versions cannot be hard-deleted, while a
+company delete still cascades), `number`, `snapshot` jsonb,
+`published_by_id`, `published_at`, `note`, `asks_reread`, unique
+`(procedure_id, number)`. Model `Version`: company from its procedure
+(`InheritsParentCompany`), nothing fillable, its `updating` and `deleting`
+hooks throw `LogicException`. `Procedure::versions()` and
+`currentVersion()` (highest number, read past the scopes by the
+procedure's key). Service `Publisher`:
+`publish(Procedure, User, ?string $note, bool $askReread): Version`
+re-reads the procedure past the scopes, then checks the company's grant
+and `ProceduresAccess::mayPublish()` (membership first, then
+`publish_procedure_procedure`) in the procedure's own company. In one
+transaction it asks `CompanyWrites::assertAllowed()`, locks the procedure
+row (`lockForUpdate`), numbers max+1, snapshots the header, steps, tags,
+product ids and photo paths, and sets `state=published`, `published_at`
+and `search_text` (the published text, for Task 6). It refuses an
+archived procedure (`procedure`), one with no steps (`steps`) and a note
+over 2,000 characters (`note`). `restore(Version, User): Procedure` needs
+edit rights in the version's company. It copies the content into the
+draft through `ProcedureWriter::save()`, so the product, photo-path and
+step-id checks all apply. Folder, owner and check interval stay; a step
+that still exists keeps its row; the state and the version are not
+touched. Plan deviations: `company_id` on the table, plus the three extra
+refusals above.
+**Benefit:** one version per publish, numbered once even under a double
+click; history can be restored but never rewritten; the draft can change
+while readers keep the published text.
+**Trade-off / risk:** immutability is enforced by model hooks only, not a
+database trigger: a raw `DB::table()` update would still change a row (no
+code does). A restore whose product was deleted or moved since is refused
+naming `product_ids`, not partly applied. The read page (Task 5) must
+show `currentVersion()->snapshot`, not the draft columns.
+**Verification actually run** (database `aureuserp_testing_sop`, one run
+at a time): procedures `PublishingTest` 5 passed (57 assertions); support
+`Plugins/MigrationRegistrationTest` plus procedures `ProcedureWriterTest`
+18 passed (109 assertions), 0 failed. `php -l` and Pint clean on every
+changed PHP file.
+**Rollback:** revert the commit. On a database that has run the
+migration, also roll it back (drops `procedures_versions`; procedures
+then show their draft state only).
+
 ## 2026-12-17, Procedures: file rule review follow-up (plan 14 Task 3)
 
 **Why:** fresh review of c1906da62 (passed, with follow-ups). **How:**
