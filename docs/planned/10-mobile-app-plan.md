@@ -1,4 +1,4 @@
-# DEKA mobile app (Flutter)
+# DEKA mobile app (React Native with Expo)
 
 Status: **approved 2026-12-12** (user: "accept all as recommended"):
 MA-D1..D9 and MA-Q1..Q5 as answered in section 9. Nothing is built yet;
@@ -12,6 +12,13 @@ to use flutter"):* the app is built in **Flutter (Dart)**, not Expo. Every
 other decision (separate repository, one API, offline rules, pilots,
 security) is unchanged. The Expo choice below is kept as the record of the
 2026-12-12 comparison, marked superseded.
+
+*Stack changed back 2026-12-18 (user: "dont have all the tools for flutter so
+we rever back to react native and expo for mobile"):* the app is built in
+**React Native with Expo (TypeScript)**, the 2026-12-12 choice. The Flutter
+stack in this section is superseded; section 2 below is the stack in force.
+Every other decision stands. The agent brief is
+`docs/planned/10-mobile-app-agent-prompt.md`.
 
 ## 1. Why a native app, and why only for some jobs
 
@@ -33,6 +40,32 @@ plus notifications**. It is not a copy of the ERP. Accounting, settings,
 reports and configuration stay in the web panel.
 
 ## 2. Stack
+
+**In force from 2026-12-18 (user): React Native with Expo, TypeScript
+(strict), Expo Router, TanStack Query for server data, built with EAS Build
+and patched with EAS Update.** Use the Expo SDK current when the repository
+is created and check each package's current version and licence then.
+
+| Need | Package |
+| --- | --- |
+| Barcode scanning | `expo-camera` (barcode scanning built in) |
+| Token storage | `expo-secure-store` (Android Keystore, iOS Keychain) |
+| Offline queue and cached lists | `expo-sqlite` |
+| Push notifications | `expo-notifications` (FCM on Android, APNs on iOS) |
+| Photos, signature, GPS | `expo-image-picker`, `react-native-signature-canvas`, `expo-location` |
+| HTTP | `fetch` wrapper (one place adds the token and `X-Company-Id`) |
+| Errors | `@sentry/react-native` |
+| Languages | `i18next` + `react-i18next`, `expo-localization` (RTL for Arabic) |
+| Lint and tests | ESLint, `tsc --noEmit`, Jest with `jest-expo`, React Native Testing Library |
+
+EAS Update replaces only the JavaScript bundle and assets; native modules,
+permissions and the Expo SDK version need a store build. In the sections
+below, read Flutter package names as their Expo equivalents in this table
+(`flutter_secure_storage` = `expo-secure-store`, `sentry_flutter` =
+`@sentry/react-native`, Shorebird = EAS Update, `flutter test` /
+`flutter analyze` = Jest / ESLint + `tsc`).
+
+*Superseded 2026-12-18 (user went back to Expo), kept as the record:*
 
 **Flutter (Dart, stable channel), go_router, Riverpod for state, built and
 released with Codemagic or GitHub Actions; Shorebird for over-the-air
@@ -234,7 +267,9 @@ User: "accept all as recommended".
 
 - **MA-Q1** Expo and a separate `gomathie/deka-mobile` repository:
   **approved** (MA-D1, section 2). *Superseded in part 2026-12-16 (user):*
-  Flutter instead of Expo; the separate repository stands.
+  Flutter instead of Expo; the separate repository stands. *Reverted
+  2026-12-18 (user):* Expo again, because the Flutter tools were not all
+  available; the separate repository still stands.
 - **MA-Q2** First pilot: **HiTrace warehouse, M2 before M3**, because its
   API gap is smaller. TRACE365 drivers follow with M3.
 - **MA-Q3** App name in the stores: **"DEKA"**, the product name people
