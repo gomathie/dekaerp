@@ -23,6 +23,7 @@ use Systems365\PlatformBilling\Filament\Support\ReportsServiceFailure;
 use Systems365\PlatformBilling\Models\Price;
 use Systems365\PlatformBilling\Models\Subscription;
 use Systems365\PlatformBilling\Services\CompanyAccountType;
+use Systems365\PlatformBilling\Support\Money;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Services\PluginEntitlementService;
 use Systems365\Security\Filament\Resources\CompanyResource\Pages\ViewCompany;
@@ -149,7 +150,7 @@ class BillingCompanyContributions
             ->whereIn('status', ['active', 'draft'])
             ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
             ->orderByDesc('id')
-            ->get(['id', 'company_id', 'status', 'plan_name', 'interval_months', 'period_end_at', 'cancel_at_period_end'])
+            ->get(['id', 'company_id', 'status', 'plan_name', 'interval_months', 'period_end_at', 'cancel_at_period_end', 'amount_minor', 'currency', 'next_invoice_at'])
             ->unique('company_id')
             ->keyBy('company_id'));
     }
@@ -236,6 +237,11 @@ class BillingCompanyContributions
             ->visible(fn (?Company $record): bool => $record instanceof Company && $record->exists && static::maySee())
             ->schema([
                 Text::make(fn (?Company $record): string => static::summary($record)),
+                // Demo feedback (2026-12-18): staff saw the seats here but not
+                // what the company pays, and looked for it in vain. The plan,
+                // price and next invoice come from the same subscription read
+                // as the companies list, so the two never disagree.
+                Text::make(fn (?Company $record): string => static::subscriptionSummary($record)),
                 Actions::make([
                     Action::make('addTrialDays')
                         ->label(__(static::$lang.'.add-days'))
@@ -343,6 +349,44 @@ class BillingCompanyContributions
             'used'  => $used,
             'limit' => $limitText,
         ]);
+    }
+
+    /**
+     * What the company pays: plan, amount and interval from the subscription's
+     * own snapshot (a later price change does not rewrite it), its status and
+     * the next invoice or end date. Without one, where to start it.
+     */
+    protected static function subscriptionSummary(?Company $record): string
+    {
+        if (! $record instanceof Company || ! $record->exists) {
+            return '';
+        }
+
+        $subscription = static::listedSubscriptions()->get($record->getKey());
+
+        if (! $subscription instanceof Subscription) {
+            return $record->account_type === 'test'
+                ? __(static::$lang.'.no-subscription-test')
+                : __(static::$lang.'.no-subscription');
+        }
+
+        $line = __(static::$lang.'.subscription', [
+            'plan'     => $subscription->plan_name,
+            'amount'   => Money::of((int) $subscription->amount_minor, (string) $subscription->currency)->toDecimal(),
+            'currency' => $subscription->currency,
+            'interval' => PlanForm::intervals()[$subscription->interval_months] ?? '',
+            'status'   => __('platform-billing::filament/billing.subscriptions.statuses.'.$subscription->status),
+        ]);
+
+        if ($subscription->status === 'active' && $subscription->cancel_at_period_end && $subscription->period_end_at) {
+            return $line.' '.__(static::$lang.'.subscription-ends', ['date' => $subscription->period_end_at->translatedFormat('j M Y')]);
+        }
+
+        if ($subscription->status === 'active' && $subscription->next_invoice_at) {
+            return $line.' '.__(static::$lang.'.subscription-next', ['date' => $subscription->next_invoice_at->translatedFormat('j M Y')]);
+        }
+
+        return $line;
     }
 
     protected static function maySee(): bool

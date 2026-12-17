@@ -30,10 +30,10 @@ Times are targets; the dry run replaces them with measured ones.
 | 2 | The first administrator exists already | The company's edit page: "Administrators" shows the person, "Pending invitation" until they accept; "Users and logins" lists them | Automatic first Company Admin | 10 s |
 | 3 | The administrator signs in | Private window: open the invitation email, choose a password, land on the company's dashboard with its own menu | Company Admin can log in | 60 s |
 | 4 | The administrator invites a colleague | As the administrator: Settings → Users → Add user, choose a ready-made role (e.g. Accountant), send | Company Admin invites a user; seats counted | 45 s |
-| 5 | The subscription | Super Admin: Settings → Billing → Subscriptions, the demo company's row: plan, period, next invoice date, status. On the company page: Billing panel (test or commercial, seats used / limit) | Subscription assigned | 30 s |
+| 5 | The subscription | Super Admin: choose **All companies** in the company switcher, open Settings in the menu, press the **Billing** tab at the top of the page (beside the Settings tab), then Subscriptions: the demo company's row: plan, period, next invoice date, status. On the company page: Billing panel (test or commercial, seats used / limit). The amount comes from the plan's price (Billing → Plans → the plan → Add price); a new subscription is Billing → Subscriptions → New Subscription: company, plan price, billing anchor | Subscription assigned | 30 s |
 | 6 | Switch on one more module | Super Admin: the company's edit page, Modules: tick one not in the plan (e.g. Logistics), Save. The administrator's window: refresh, the new menu appears | Module enabled per company | 30 s |
 | 7 | Extra operating currencies | Company edit page: "Additional currencies", add USD (and ZAR or CDF), Save. As the administrator: New invoice offers exactly those currencies, with today's rate | Per-company currencies | 45 s |
-| 8 | Billing and payment status | As the administrator: Company billing (subscription and its status, seats used, unapplied credit, invoices). Then the Super Admin: Settings → Billing → Invoices and Payments, read only | Billing reviewed | 60 s |
+| 8 | Billing and payment status | As the administrator: Company billing (subscription and its status, seats used, unapplied credit, invoices). Then the Super Admin: Settings, the **Billing** tab at the top, Invoices and Payments, read only | Billing reviewed | 60 s |
 | 9 | Support access, with consent and a record | Super Admin: the company's edit page, Users and logins → the colleague from step 4 → Impersonate: own password and a reason, Start impersonation. A banner shows the end time; the menu is the colleague's own | Authorised impersonation | 45 s |
 | 10 | Back to the Super Admin, with an audit trail | Banner: End impersonation. Back on the Super Admin dashboard. In the administrator's window, Settings → Activity log shows: company created, administrator invited and accepted, user added, module granted, impersonation started and ended by name | Secure return; everything audited | 45 s |
 
@@ -97,6 +97,34 @@ Found in the dry run and fixed since (not demo blockers): a company without
 the Logistics or Attendance module saw their settings in its menu (fixed
 v1.21.0); the company Billing panel offered "Switch to commercial" on a
 company that already was (fixed v1.22.0). Details in `docs/ux-findings.md`.
+
+### After the demo, 2026-12-18 (staff feedback)
+
+The staff running the demo could not find four things. All four were in
+production; the guide sent them the wrong way. Checked on production as
+the test admin the same day (company #21):
+
+- **Billing is not inside the Settings list.** The menu's Settings opens
+  Companies; Billing is the second tab at the top of that page. The guide
+  wrote "Settings → Billing", which reads as an item in the Settings list.
+  Steps 5 and 8 now say "the Billing tab at the top".
+- **Subscriptions looked empty.** The list shows only the company in the
+  switcher. Blue Springs Water (#21) has no subscription, so it said "No
+  subscriptions". Choose **All companies** first (already a dry-run note,
+  now in step 5 itself).
+- **How much to pay.** The amount is not typed on a subscription. It is the
+  plan's price (Billing → Plans → the plan → Add price; a price cannot be
+  edited, only replaced and deactivated). New Subscription then picks the
+  company, the plan price and the billing anchor.
+- **"Switch Fleet on" was missing.** The button (Fleet → Configuration →
+  Settings, top right) shows only when one company is chosen in the
+  switcher, and only while Fleet is off. With All companies chosen there is
+  no company to switch; on company #10, Fleet was already on, so the button
+  read "Switch Fleet off".
+
+The Help guide now covers these: a Super Admin article "Plans,
+Subscriptions and What a Company Pays", and a "Switch Fleet on" section in
+the Fleet booking article.
 
 ## 4. What is not shown, and why
 

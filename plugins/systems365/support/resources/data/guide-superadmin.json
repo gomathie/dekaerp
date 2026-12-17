@@ -90,6 +90,33 @@
           { "id": "budgets", "text": "Budgets and pausing" }
         ],
         "htmlContent": "<h2 id=\"install\" class=\"doc-heading doc-heading--h2\">Install the module<a class=\"doc-anchor\" href=\"#install\" aria-label=\"Link to Install the module\">#</a></h2>\n<p>Deka AI is the <strong>Assistant</strong> module. Install it on the Plugins page like any other module (see <em>Installing and Removing Modules</em>). It is switched off in every company until that company's administrator switches it on.</p>\n<h2 id=\"ai-keys\" class=\"doc-heading doc-heading--h2\">Add the AI keys<a class=\"doc-anchor\" href=\"#ai-keys\" aria-label=\"Link to Add the AI keys\">#</a></h2>\n<p>Set at least one key in the server environment (Laravel Cloud). Deka AI tries them in this order and moves to the next when one is overloaded, rate-limited or out of credit:</p>\n<ol>\n<li><p><code>ANTHROPIC_API_KEY</code></p></li>\n<li><p><code>OPENAI_API_KEY</code></p></li>\n<li><p><code>GEMINI_API_KEY</code></p></li>\n<li><p><code>DEEPSEEK_API_KEY</code></p></li>\n</ol>\n<p>Never put a key in a company setting, a ticket or the code. With no key at all, Deka AI still works with the guide alone: it lists the guide articles that best match each question.</p>\n<h2 id=\"budgets\" class=\"doc-heading doc-heading--h2\">Budgets and pausing<a class=\"doc-anchor\" href=\"#budgets\" aria-label=\"Link to Budgets and pausing\">#</a></h2>\n<ul>\n<li><p><strong><span class=\"doc-path\">Settings &rarr; Deka AI use</span></strong> lists every company with its questions and tokens this month.</p></li>\n<li><p>Click <strong>Budget</strong> on a row to set that company's monthly allowance in tokens. Past it, the company gets guide articles only until the next month.</p></li>\n<li><p><strong>Pause for everyone</strong> stops Deka AI in every company at once, for example during a provider incident. <strong>Resume</strong> turns it back on.</p></li>\n</ul>"
+      },
+      {
+        "id": "superadmin-billing",
+        "title": "Plans, Subscriptions and What a Company Pays",
+        "group": null,
+        "module": "Installation",
+        "readTime": "3 min read",
+        "summary": "Where Billing is, how to set a plan’s price, how to give a company its subscription, and why the Subscriptions list can look empty.",
+        "toc": [
+          {
+            "id": "where",
+            "text": "Where Billing is"
+          },
+          {
+            "id": "price",
+            "text": "Set how much a company pays"
+          },
+          {
+            "id": "subscription",
+            "text": "Give a company its subscription"
+          },
+          {
+            "id": "list",
+            "text": "Why the Subscriptions list can look empty"
+          }
+        ],
+        "htmlContent": "<h2 id=\"where\" class=\"doc-heading doc-heading--h2\">Where Billing is<a class=\"doc-anchor\" href=\"#where\" aria-label=\"Link to Where Billing is\">#</a></h2>\n<p>Billing is not inside the Settings list. Open <strong><span class=\"doc-path\">Settings</span></strong> in the menu: the top of the page has two tabs, <strong>Settings</strong> and <strong>Billing</strong>. Press <strong>Billing</strong>. Its list on the left has <strong>Plans</strong>, <strong>Subscriptions</strong>, <strong>Invoices</strong>, <strong>Payments</strong>, <strong>Discount codes</strong> and <strong>Billing audit</strong>. Only a Super Admin sees it.</p>\n<h2 id=\"price\" class=\"doc-heading doc-heading--h2\">Set how much a company pays<a class=\"doc-anchor\" href=\"#price\" aria-label=\"Link to Set how much a company pays\">#</a></h2>\n<p>The amount is set on the plan, not typed on each subscription. Every company on the same plan and price pays the same.</p>\n<ol>\n<li><p>Go to <strong><span class=\"doc-path\">Settings &rarr; Billing &rarr; Plans</span></strong> and open the plan, or press <strong>New Plan</strong>.</p></li>\n<li><p>On a new plan, tick the modules it includes, set the <strong>Seat limit</strong> (empty means no limit), and enter the first <strong>Price</strong> in US dollars (for example 49.00) with its <strong>Billing interval</strong>: monthly, every 3 months, every 6 months or yearly.</p></li>\n<li><p>On an existing plan, press <strong>Add price</strong> to add another amount or interval. A price cannot be edited: to change one, add the new price and press <strong>Deactivate price</strong> on the old one. Companies already on the old price keep it.</p></li>\n</ol>\n<h2 id=\"subscription\" class=\"doc-heading doc-heading--h2\">Give a company its subscription<a class=\"doc-anchor\" href=\"#subscription\" aria-label=\"Link to Give a company its subscription\">#</a></h2>\n<ol>\n<li><p>The company must be <strong>Commercial</strong>. A test company has no subscription: use <strong>Switch to commercial</strong> on the company page, which asks for the plan price.</p></li>\n<li><p>Or go to <strong><span class=\"doc-path\">Settings &rarr; Billing &rarr; Subscriptions</span></strong> and press <strong>New Subscription</strong>.</p></li>\n<li><p>Choose the <strong>Company</strong>, then the <strong>Plan price</strong>: it names the plan, the amount and the interval the company pays. Set the <strong>Billing anchor</strong>: the period is counted from this moment.</p></li>\n<li><p>Press <strong>Create</strong>. The plan&rsquo;s modules and seat limit apply to the company.</p></li>\n</ol>\n<h2 id=\"list\" class=\"doc-heading doc-heading--h2\">Why the Subscriptions list can look empty<a class=\"doc-anchor\" href=\"#list\" aria-label=\"Link to Why the Subscriptions list can look empty\">#</a></h2>\n<p>The list shows only the company chosen in the company switcher at the top. If it says <strong>No subscriptions</strong>, that company has none yet: choose <strong>All companies</strong> in the switcher to see every company&rsquo;s subscription.</p>\n<p>The company&rsquo;s own page also has a <strong>Billing</strong> tab: test or commercial, plan, seats used and the limit.</p>\n"
       }
     ]
   }
