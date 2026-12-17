@@ -589,6 +589,18 @@ class ProductQuantity extends Model
     ): array {
         $rounding = $product->uom->rounding;
 
+        // UF-044h (upstream #1785): two people reserving the last units at
+        // the same moment both read the same free quantity and both got it.
+        // The matching quants are locked, in id order so two reservations
+        // cannot deadlock, before they are read; inside the caller's
+        // transaction (MoveReserver opens one) the second waits and then
+        // plans on what the first left.
+        static::query()
+            ->matching($product, $location, $lot, $package, $partner, $strict)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id');
+
         $stocks = static::findFor($product, $location, $lot, $package, $partner, $strict);
 
         $quantity = min($quantity, static::availableFor($product, $location, $lot, $package, $partner, $strict));

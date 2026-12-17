@@ -3,6 +3,7 @@
 namespace Systems365\Inventory\Services;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Systems365\Inventory\Enums\MoveState;
 use Systems365\Inventory\Enums\ProcureMethod;
 use Systems365\Inventory\Enums\ProductTracking;
@@ -21,6 +22,15 @@ class MoveReserver
             return;
         }
 
+        // UF-044h (upstream #1785): planReservation() locks the quants it
+        // reads, which only holds while a transaction is open. Every
+        // reservation runs in one (a savepoint when the caller already has
+        // one), so the lock lasts until the reserved lines are written.
+        DB::transaction(fn () => $this->reserveInTransaction($moves, $forceQty));
+    }
+
+    protected function reserveInTransaction(Collection $moves, mixed $forceQty): void
+    {
         $ledger = new ReservationLedger;
 
         $alreadyReserved = $moves->mapWithKeys(fn (Move $move) => [$move->id => $move->quantity]);
