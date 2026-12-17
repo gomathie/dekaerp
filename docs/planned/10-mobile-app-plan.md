@@ -302,7 +302,12 @@ drivers" and section 4's milestone order where they differ.
   then accounting (invoices, record payment received, expenses with a
   receipt photo, customer balances), inventory (stock lookup and scan,
   transfers to validate, stock counts), procedures (read published
-  procedures, offline once opened), then the rest. Drivers come last. The
+  procedures, offline once opened), then the rest. Drivers come last.
+  Manufacturing joins release 1 after inventory (owner, same day: "add
+  manufacturing so it covers the water company"): shift production entry
+  (may queue offline; the server's `submission_key` makes a repeat safe),
+  batch release with its checklist (online only, QC approver only), and
+  today's manufacturing orders (read only). The
   shared shell, mock server and offline queue stay; the driver routes
   below are parked, not dropped. Posted to the app agent in
   `agent-chat.md` the same day.
