@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Systems365\Chatter\Traits\HasChatter;
 use Systems365\Chatter\Traits\HasLogActivity;
 use Systems365\Field\Traits\HasCustomFields;
@@ -184,14 +185,31 @@ class Scrap extends Model
 
     public function validate()
     {
+        return DB::transaction(fn () => $this->validateLocked());
+    }
+
+    protected function validateLocked(): bool
+    {
+        // A second click or request on the same scrap must not take the stock
+        // twice: the row lock queues it, and the state read after it sees DONE.
+        $currentState = static::withoutGlobalScopes()->whereKey($this->getKey())->lockForUpdate()->value('state');
+
+        if ($currentState === ScrapState::DONE) {
+            return true;
+        }
+
         $baseQty = $this->uom && $this->product?->uom
             ? $this->uom->computeQuantity($this->qty, $this->product->uom, false)
             : $this->qty;
 
+        // UF-044g (upstream #1787): the quant is locked before it is read, so a
+        // reservation made at the same moment waits for this scrap instead of
+        // planning on stock that is about to leave.
         $locationQuantity = ProductQuantity::where('location_id', $this->source_location_id)
             ->where('product_id', $this->product_id)
             ->where('package_id', $this->package_id ?? null)
             ->where('lot_id', $this->lot_id ?? null)
+            ->lockForUpdate()
             ->first();
 
         if (! $locationQuantity || $locationQuantity->quantity < $baseQty) {
@@ -236,10 +254,32 @@ class Scrap extends Model
 
         $move = Move::create($moveValues);
 
+        $line = null;
+
         foreach ($moveValues['lines'] as $lineValues) {
-            MoveLine::create(array_merge($lineValues, [
+            $line = MoveLine::create(array_merge($lineValues, [
                 'move_id' => $move->id,
             ]));
+        }
+
+        // UF-044g (upstream #1787, PR #1852): the scrap ignored what deliveries
+        // had reserved, so a delivery still showed "ready" for stock that was
+        // gone and validated it into negative stock. What is now reserved
+        // beyond what is left is taken back from the competing reservations
+        // (the same rule a picked line uses), and those moves re-reserve what
+        // they can, dropping to partially available.
+        $locationQuantity->refresh();
+
+        $overReserved = $locationQuantity->reserved_quantity - $locationQuantity->quantity;
+
+        if ($line && $overReserved > 0) {
+            $line->releaseCompetingReservations(
+                product: $this->product,
+                location: $this->sourceLocation,
+                quantity: $overReserved,
+                lot: $this->lot,
+                package: $this->package,
+            );
         }
 
         return true;
