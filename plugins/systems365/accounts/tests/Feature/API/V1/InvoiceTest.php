@@ -7,6 +7,10 @@ use Systems365\Account\Models\Journal;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Models\Partner;
 use Systems365\Account\Models\Product;
+use Systems365\Product\Enums\PriceListKind;
+use Systems365\Product\Models\CustomerPriceList;
+use Systems365\Product\Models\PriceList;
+use Systems365\Product\Models\PriceListItem;
 use Systems365\Security\Enums\PermissionType;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
@@ -462,4 +466,108 @@ it('refuses to reverse into another company\'s journal', function () {
         ->assertJsonValidationErrors('journal_id');
 
     expect(Move::query()->withoutGlobalScopes()->where('reversed_entry_id', $invoiceId)->exists())->toBeFalse();
+});
+
+it('fills a missing line price from the customer\'s price list', function () {
+    actingAsInvoiceApiUser(['create_account_invoice']);
+
+    // The API files the invoice in the user's company as it was before
+    // invoicePayload() moved their default, so the list lives there.
+    $companyId = (int) auth()->user()->default_company_id;
+
+    $payload = invoicePayload();
+    unset($payload['invoice_lines'][0]['price_unit']);
+    $productId = $payload['invoice_lines'][0]['product_id'];
+    // The line's unit is a random factory unit; the product takes it, so the
+    // price is not converted between unit categories.
+    Systems365\Product\Models\Product::withoutGlobalScopes()->whereKey($productId)->update([
+        'price'      => 100,
+        'company_id' => $companyId,
+        'uom_id'     => $payload['invoice_lines'][0]['uom_id'],
+    ]);
+    // The customer must be the list's company's own (or shared): a list is
+    // never assigned to another company's contact.
+    Partner::withoutGlobalScopes()->whereKey($payload['partner_id'])->update([
+        'company_id' => $companyId,
+    ]);
+
+    $list = PriceList::factory()->create([
+        'company_id'  => $companyId,
+        'currency_id' => $payload['currency_id'],
+        'kind'        => PriceListKind::PER_ITEM,
+        'is_active'   => true,
+    ]);
+    CustomerPriceList::create([
+        'partner_id'    => $payload['partner_id'],
+        'price_list_id' => $list->id,
+    ]);
+    PriceListItem::create([
+        'price_list_id' => $list->id,
+        'product_id'    => $productId,
+        'min_quantity'  => 0,
+        'fixed_price'   => 80,
+    ]);
+
+    $response = $this->postJson(invoiceRoute('store'), $payload)->assertCreated();
+
+    $invoice = Move::query()->withoutGlobalScopes()->findOrFail($response->json('data.id'));
+
+    expect((float) $invoice->invoiceLines()->where('product_id', $productId)->value('price_unit'))->toBe(80.0)
+        ->and($invoice->price_list_id)->toBe($list->id)
+        ->and($response->json('data.price_list_id'))->toBe($list->id);
+});
+
+it('keeps a price that was sent', function () {
+    actingAsInvoiceApiUser(['create_account_invoice']);
+
+    $payload = invoicePayload();
+    $payload['invoice_lines'][0]['price_unit'] = 55;
+
+    $companyId = (int) auth()->user()->default_company_id;
+    $productId = $payload['invoice_lines'][0]['product_id'];
+    // The line's unit is a random factory unit; the product takes it, so the
+    // price is not converted between unit categories.
+    Systems365\Product\Models\Product::withoutGlobalScopes()->whereKey($productId)->update([
+        'price'      => 100,
+        'company_id' => $companyId,
+        'uom_id'     => $payload['invoice_lines'][0]['uom_id'],
+    ]);
+    // The customer must be the list's company's own (or shared): a list is
+    // never assigned to another company's contact.
+    Partner::withoutGlobalScopes()->whereKey($payload['partner_id'])->update([
+        'company_id' => $companyId,
+    ]);
+
+    $list = PriceList::factory()->create([
+        'company_id'  => $companyId,
+        'currency_id' => $payload['currency_id'],
+        'kind'        => PriceListKind::PER_ITEM,
+        'is_active'   => true,
+    ]);
+    CustomerPriceList::create([
+        'partner_id'    => $payload['partner_id'],
+        'price_list_id' => $list->id,
+    ]);
+    PriceListItem::create([
+        'price_list_id' => $list->id,
+        'product_id'    => $productId,
+        'min_quantity'  => 0,
+        'fixed_price'   => 80,
+    ]);
+
+    $response = $this->postJson(invoiceRoute('store'), $payload)->assertCreated();
+    $invoice = Move::query()->withoutGlobalScopes()->findOrFail($response->json('data.id'));
+
+    expect((float) $invoice->invoiceLines()->where('product_id', $productId)->value('price_unit'))->toBe(55.0);
+});
+
+it('ignores a price_list_id sent on create', function () {
+    actingAsInvoiceApiUser(['create_account_invoice']);
+
+    $payload = invoicePayload();
+    $payload['price_list_id'] = 999999;
+
+    $response = $this->postJson(invoiceRoute('store'), $payload)->assertCreated();
+
+    expect($response->json('data.price_list_id'))->not->toBe(999999);
 });

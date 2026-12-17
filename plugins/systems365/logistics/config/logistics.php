@@ -64,9 +64,14 @@ return [
     | public demo server (router.project-osrm.org) forbids production use and
     | is refused outside local and testing. Empty: companies type distances.
     |
+    | geoapify_key is DEKA's own Geoapify key, used by companies that chose
+    | Geoapify without a key of their own (2026-12-16). Set it only in the
+    | environment, never in code: the repository is public.
+    |
     */
 
     'routing' => [
-        'osrm_url' => env('LOGISTICS_OSRM_URL', ''),
+        'osrm_url'     => env('LOGISTICS_OSRM_URL', ''),
+        'geoapify_key' => env('LOGISTICS_GEOAPIFY_KEY', ''),
     ],
 ];

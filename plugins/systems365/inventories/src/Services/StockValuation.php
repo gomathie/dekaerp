@@ -43,9 +43,10 @@ use Systems365\PluginManager\Package;
  *
  * Cost: a receipt is valued at the move's purchase price (company currency,
  * product unit, OrderLine::getInventoryMovePriceUnit()), else the product's
- * cost; everything else at the current average. Each valued receipt sets the
- * product's `cost` to the new average (I1-D5), so reports that value stock at
- * cost stay right.
+ * cost; manufacturing output at the materials the order consumed (WF-3,
+ * plan 11 D-WF-3); everything else at the current average. Each valued receipt
+ * sets the product's `cost` to the new average (I1-D5), so reports that value
+ * stock at cost stay right.
  *
  * Everything is read and written for the move's own company, scope-free,
  * whoever completes it (AGENTS.md: a listener runs under whoever acted).
@@ -145,7 +146,12 @@ class StockValuation
                     // FIFO: goods a customer returns come back at the cost
                     // they went out at, so the return undoes that sale's cost.
                     $method === ValuationLayer::FIFO && $kind === ValuationLayer::RETURN_IN => $this->returnedUnitCost($move) ?? $average,
-                    default                                                                 => $average,
+                    // WF-3: a manufactured bag is worth the film and packing
+                    // the order actually used, not the bag's own previous
+                    // average. Using the average would leave "cost per bag"
+                    // as whatever the product card said.
+                    (bool) $move->order_id => $this->manufacturingOutputUnitCost($move, $quantity, $average),
+                    default                => $average,
                 };
 
                 $value = round($quantity * $unitCost, 4);
@@ -459,6 +465,80 @@ class StockValuation
             Product::query()->withoutGlobalScopes()->whereKey($productId)
                 ->update(['cost' => round((float) $open->value / (float) $open->quantity, 4)]);
         }
+    }
+
+    /**
+     * Unit cost of a manufacturing output move: materials already valued on
+     * the order's consumed component moves, divided by the good quantity
+     * coming into stock. Labour, power and overhead are not included
+     * (plan 11 D-WF-3). By-products take their cost_share of that total;
+     * the finished product takes the rest.
+     *
+     * Falls back to $fallback when manufacturing is not installed, the
+     * consumed layers have no value yet, or the move is not an output of a
+     * manufacturing order. Reads the order's company, scope-free.
+     */
+    protected function manufacturingOutputUnitCost(Move $move, float $quantity, float $fallback): float
+    {
+        if ($quantity <= 0 || ! $move->order_id) {
+            return $fallback;
+        }
+
+        if (! Schema::hasColumn('inventories_moves', 'order_id') || ! Schema::hasTable('manufacturing_orders')) {
+            return $fallback;
+        }
+
+        $orderId = (int) $move->order_id;
+        $companyId = (int) $move->company_id;
+
+        $consumedMoveIds = Move::query()->withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->where('raw_material_order_id', $orderId)
+            ->where('state', MoveState::DONE)
+            ->pluck('id');
+
+        if ($consumedMoveIds->isEmpty()) {
+            return $fallback;
+        }
+
+        $consumedValue = abs((float) ValuationLayer::query()->withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->whereIn('move_id', $consumedMoveIds)
+            ->sum('value'));
+
+        if ($consumedValue <= 0) {
+            return $fallback;
+        }
+
+        $byproductShare = min(100.0, max(0.0, (float) Move::query()->withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->where('order_id', $orderId)
+            ->whereNotNull('byproduct_id')
+            ->sum('cost_share'))) / 100.0;
+
+        if ($move->byproduct_id) {
+            $share = min(100.0, max(0.0, (float) $move->cost_share)) / 100.0;
+
+            return round(($consumedValue * $share) / $quantity, 6);
+        }
+
+        $otherFinishedIds = Move::query()->withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->where('order_id', $orderId)
+            ->whereNull('byproduct_id')
+            ->whereKeyNot($move->getKey())
+            ->pluck('id');
+
+        $alreadyFinishedValue = $otherFinishedIds->isEmpty()
+            ? 0.0
+            : (float) ValuationLayer::query()->withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->whereIn('move_id', $otherFinishedIds)
+                ->sum('value');
+
+        $remaining = max(0.0, ($consumedValue * (1.0 - $byproductShare)) - $alreadyFinishedValue);
+
+        return round($remaining / $quantity, 6);
     }
 
     /**

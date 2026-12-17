@@ -25,11 +25,17 @@ return [
         'signature-help'      => 'Pida al destinatario que firme en el recuadro.',
         'signature-clear'     => 'Borrar',
         'notes'               => 'Notas',
+        'loaded'              => 'Cargado',
+        'delivered'           => 'Entregado',
+        'short'               => 'Faltante',
+        'damaged'             => 'Dañado',
+        'returned'            => 'Devuelto',
         'location'            => 'Adjuntar mi ubicación',
         'location-attached'   => 'Ubicación adjuntada.',
         'location-failed'     => 'Ubicación no disponible. Aun así puede enviar.',
         'submit'              => 'Confirmar entrega',
         'submitting'          => 'Confirmando…',
+        'replay-notice'       => 'Si se cae la red, envíe de nuevo. El mismo formulario no registra una segunda entrega.',
     ],
 
     'done' => [

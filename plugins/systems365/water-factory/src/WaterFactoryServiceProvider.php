@@ -1,0 +1,123 @@
+<?php
+
+namespace Systems365\WaterFactory;
+
+use Filament\Panel;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Gate;
+use Systems365\PluginManager\Console\Commands\InstallCommand;
+use Systems365\PluginManager\Console\Commands\UninstallCommand;
+use Systems365\PluginManager\Package;
+use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\Security\Services\RoleTemplateProvisioner;
+use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
+use Systems365\WaterFactory\Console\Commands\MonitorFactory;
+use Systems365\WaterFactory\Filament\OverviewCard;
+use Systems365\WaterFactory\Models\Closeout;
+use Systems365\WaterFactory\Models\Shift;
+use Systems365\WaterFactory\Policies\CloseoutPolicy;
+use Systems365\WaterFactory\Policies\ShiftPolicy;
+use Systems365\WaterFactory\Support\WaterFactoryAccess;
+
+/**
+ * Optional water factory workspace (plan 11 WF-1). Generic lot hold and
+ * output cost live in Inventory; this plugin only adds the company switch
+ * and the setup screens.
+ */
+class WaterFactoryServiceProvider extends PackageServiceProvider
+{
+    public static string $name = 'water-factory';
+
+    public static string $viewNamespace = 'water-factory';
+
+    protected static bool $firstInstall = false;
+
+    /**
+     * Gives the factory role templates their Water factory permissions, once,
+     * on the plugin's first install. The deploy sync creates those templates
+     * before anyone installs the plugin, so they start without them, and a
+     * Production operator could not submit a shift (2026-12-17). A re-install
+     * grants nothing, so a removal on the Roles screen survives.
+     *
+     * @return int permissions added
+     */
+    public static function grantToRoleTemplates(): int
+    {
+        $provisioner = app(RoleTemplateProvisioner::class);
+
+        return collect(array_keys(RoleTemplateProvisioner::TEMPLATES))
+            ->sum(fn (string $template): int => $provisioner->addPluginPermissions($template, 'water_factory'));
+    }
+
+    public function configureCustomPackage(Package $package): void
+    {
+        $package->name(static::$name)
+            ->hasViews()
+            ->hasTranslations()
+            // A literal list: support's MigrationRegistrationTest reads it as
+            // text, and a constant would make it skip this plugin.
+            ->hasMigrations([
+                '2026_12_14_000001_create_water_factory_company_settings_table',
+                '2026_12_14_000002_add_factory_defaults_to_water_factory_company_settings',
+                '2026_12_14_000003_create_water_factory_shifts_table',
+                '2026_12_14_000004_create_water_factory_qc_results_table',
+                '2026_12_14_000005_create_water_factory_closeouts_table',
+            ])
+            ->runsMigrations()
+            ->hasCommands([MonitorFactory::class])
+            ->hasDependencies([
+                'manufacturing',
+                'inventories',
+                'logistics',
+                'fleet',
+                'sales',
+                'accounts',
+            ])
+            ->hasInstallCommand(function (InstallCommand $command): void {
+                $command
+                    ->startWith(function (): void {
+                        static::$firstInstall = ! Package::isPluginInstalled(static::$name);
+                    })
+                    ->installDependencies()
+                    ->runsMigrations()
+                    ->afterPermissions(function (): void {
+                        if (static::$firstInstall) {
+                            static::grantToRoleTemplates();
+                        }
+                    });
+            })
+            ->hasUninstallCommand(function (UninstallCommand $command): void {
+                //
+            })
+            ->icon('water-factory');
+    }
+
+    public function packageRegistered(): void
+    {
+        $this->app->scoped(WaterFactoryAccess::class);
+
+        Panel::configureUsing(function (Panel $panel): void {
+            $panel->plugin(WaterFactoryPlugin::make());
+        });
+    }
+
+    public function packageBooted(): void
+    {
+        Gate::policy(Shift::class, ShiftPolicy::class);
+        Gate::policy(Closeout::class, CloseoutPolicy::class);
+
+        DashboardCardRegistry::card(
+            'water-factory',
+            fn (): bool  => OverviewCard::visible(),
+            fn (): array => OverviewCard::data(),
+            sort: 15,
+        );
+
+        $this->app->booted(function (): void {
+            if ($this->app->runningInConsole() && $this->app->bound(Schedule::class) && ! $this->app->bound('water-factory.monitor.scheduled')) {
+                $this->app->instance('water-factory.monitor.scheduled', true);
+                $this->app->make(Schedule::class)->command('water-factory:monitor')->dailyAt('07:30')->withoutOverlapping();
+            }
+        });
+    }
+}

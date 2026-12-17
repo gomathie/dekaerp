@@ -9,7 +9,7 @@ use Systems365\Fleet\Exceptions\TelematicsException;
 use Systems365\Fleet\Models\Vehicle;
 
 /**
- * PILOT User API v3 (plan 03 T2; spec https://pilot-gps.com/doc/api/v3.en.yaml,
+ * PILOT User API v3 (Fleet plan T2; spec https://pilot-gps.com/doc/api/v3.en.yaml,
  * read 2026-12-14 and 2026-12-15).
  *
  * - Sign-in: POST /api/v3/auth/token {username, password, long_lived: true},

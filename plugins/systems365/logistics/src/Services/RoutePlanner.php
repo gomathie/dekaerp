@@ -155,13 +155,15 @@ class RoutePlanner
     {
         $this->guard($trip);
 
-        if (RoutingSettings::sourceFor((int) $trip->company_id) !== RoutingSource::OSRM) {
+        $source = RoutingSettings::sourceFor((int) $trip->company_id);
+
+        if ($source === RoutingSource::MANUAL) {
             throw RoutingRefused::because('manual-cannot-plan');
         }
 
         $provider = RoutingSettings::providerFor((int) $trip->company_id);
 
-        return DB::transaction(function () use ($trip, $optimise, $provider): Trip {
+        return DB::transaction(function () use ($trip, $optimise, $provider, $source): Trip {
             Trip::withoutGlobalScopes()->whereKey($trip->getKey())->lockForUpdate()->first();
 
             $ordered = $this->stops($trip)->values();
@@ -209,7 +211,7 @@ class RoutePlanner
             $trip->forceFill([
                 'planned_distance_km'      => round($distance, 2),
                 'planned_duration_minutes' => (int) round($minutes),
-                'routing_source'           => RoutingSource::OSRM->value,
+                'routing_source'           => $source->value,
             ])->save();
 
             return $trip;

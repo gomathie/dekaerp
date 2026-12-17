@@ -27,6 +27,13 @@ return [
             ],
         ],
 
+        'notifications' => [
+            'customer-changed' => [
+                'title' => 'Les prix n’ont pas changé',
+                'body'  => 'Ce devis a déjà des lignes. Leurs prix restent tels quels. Utilisez Appliquer la liste de prix si le nouveau client doit utiliser sa liste.',
+            ],
+        ],
+
         'tabs' => [
             'order-line' => [
                 'title' => 'Ligne de commande',
@@ -317,6 +324,7 @@ return [
                     'expiration'     => 'Expiration',
                     'quotation-date' => 'Date du devis',
                     'payment-term'   => 'Condition de paiement',
+                    'price-list'     => 'Liste de prix',
                 ],
             ],
         ],

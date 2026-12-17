@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * GPS position history (plan 03 T5), read by VB12 (movement with no booking
+ * GPS position history (Fleet plan T5), read by VB12 (movement with no booking
  * or trip). Kept 90 days (TelematicsPositions::RETENTION_DAYS) and then
  * pruned: positions say where people were, so they are not kept longer than
  * the warning needs.

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Systems365\Logistics\Http\Controllers\StopLinkController;
+use Systems365\Logistics\Http\Controllers\VanSaleController;
 use Systems365\Logistics\Http\Controllers\TrackingController;
 
 /*
@@ -48,4 +49,16 @@ Route::middleware(['throttle:logistics-tracking'])
 
         Route::post('/', [TrackingController::class, 'status'])
             ->name('logistics.tracking.status');
+    });
+
+Route::middleware(['web', 'throttle:logistics-stop-link'])
+    ->prefix('logistics/van')
+    ->group(function (): void {
+        Route::get('{token}', [VanSaleController::class, 'show'])
+            ->where('token', '[A-Za-z0-9]{32,128}')
+            ->name('logistics.van-sale.show');
+
+        Route::post('{token}', [VanSaleController::class, 'store'])
+            ->where('token', '[A-Za-z0-9]{32,128}')
+            ->name('logistics.van-sale.store');
     });

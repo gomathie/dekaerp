@@ -2,7 +2,10 @@
 
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
+use Systems365\Fleet\Enums\TelematicsProvider;
+use Systems365\Fleet\Models\CompanySetting as FleetSetting;
 use Systems365\Fleet\Models\Driver;
+use Systems365\Fleet\Models\TelematicsRun;
 use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Enums\RoutingSource;
 use Systems365\Logistics\Enums\ShipmentEventSource;
@@ -16,6 +19,7 @@ use Systems365\Logistics\Models\Trip;
 use Systems365\Logistics\Services\DispatchService;
 use Systems365\Logistics\Services\RoutePlanner;
 use Systems365\Logistics\Services\ShipmentWorkflow;
+use Systems365\Support\Filament\Clusters\Settings\Support\CompanyIntegrations;
 
 require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
 
@@ -95,4 +99,40 @@ it('lists a trip’s stops and moves one from the Stops tab', function () {
         ->assertNotified();
 
     expect(app(RoutePlanner::class)->stops($trip)->pluck('id')->take(2)->all())->toBe([$stops[0]->id, $stops[2]->id]);
+});
+
+it('lists the company\'s route planning and GPS platform on Settings › Integrations, with the GPS sync result and no secret', function () {
+    $setting = CompanySetting::forCompany($this->company->id);
+    $setting->forceFill(['routing_provider' => RoutingSource::OSRM, 'routing_options' => ['base_url' => 'https://93.184.216.34']])->save();
+
+    $gps = FleetSetting::forCompany($this->company->id);
+    $gps->forceFill([
+        'telematics_provider' => TelematicsProvider::WIALON,
+        'telematics_username' => 'fleet-user',
+        'telematics_password' => 'Synthetic-gps-secret',
+    ])->save();
+
+    TelematicsRun::withoutGlobalScopes()->create([
+        'company_id'   => $this->company->id,
+        'kind'         => TelematicsRun::KIND_FLEET,
+        'provider'     => TelematicsProvider::WIALON->value,
+        'status'       => TelematicsRun::STATUS_FAILED,
+        'error_reason' => 'refused',
+        'started_at'   => now()->subMinutes(5),
+        'finished_at'  => now()->subMinutes(4),
+    ]);
+
+    $rows = CompanyIntegrations::rows();
+
+    expect($rows->get('routing-'.$this->company->id))
+        ->toMatchArray(['provider' => RoutingSource::OSRM->getLabel(), 'status' => CompanyIntegrations::WORKING])
+        ->and($rows->get('gps-'.$this->company->id))
+        ->toMatchArray(['provider' => TelematicsProvider::WIALON->getLabel(), 'status' => CompanyIntegrations::FAILING])
+        ->and(json_encode($rows->values()))->not->toContain('Synthetic-gps-secret')
+        ->not->toContain('93.184.216.34');
+
+    // Typed kilometres are no connection.
+    $setting->forceFill(['routing_provider' => RoutingSource::MANUAL])->save();
+
+    expect(CompanyIntegrations::rows()->has('routing-'.$this->company->id))->toBeFalse();
 });

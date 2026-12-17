@@ -1,5 +1,17 @@
 # UX findings
 
+## Overview figure cards on a phone (2026-12-17, mobile plan P8)
+
+- Before: one figure card per row on a phone, so a tab with five figures
+  pushed its charts about four screens down. Now two per row from 360px.
+- At 360px a long amount ("GH₵ 99,999.99") takes two lines, breaking after
+  the currency. That reads well; a shorter amount format on phones (as
+  `compact_money()` does from 100,000) would keep it on one line if people
+  find two lines busy.
+- An odd number of cards leaves the last one alone at half width. Acceptable;
+  stretching it would make one card look more important than the others.
+- Still to check on a real iPhone and Android phone after the next deploy.
+
 ## Six-month charts in production (2026-12-13, v1.21.12 check)
 
 - "My Company" shows one chart (Sales over time); purchases, transfers,
@@ -570,7 +582,17 @@ Read-only crawl of 160 pages, five Deka AI questions, and one booking
 
 | # | What | Better | Size | State |
 |---|---|---|---|---|
-| U147 | Vehicle bookings list prints times with seconds ("14:52:00") | Show "16 Dec 2026, 14:52", as the notifications already do | S | Open |
-| U148 | At 1440 px the bookings list pushes Status off the right edge; the purpose text runs into it | Wrap the purpose under the badge or drop it below md, so Status stays visible | S | Open |
-| U149 | A reviewer who books for themselves lands on "To review", which never shows their own request, and the list looks empty | Open on "My bookings" right after creating a booking, or count the person's own pending request on the tab | S | Open |
+| U147 | Vehicle bookings list prints times with seconds ("14:52:00") | Show "16 Dec 2026, 14:52", as the notifications already do | S | Built 2026-12-17 (unreleased): "18 Dec 2026, 09:00" |
+| U148 | At 1440 px the bookings list pushes Status off the right edge; the purpose text runs into it | Wrap the purpose under the badge or drop it below md, so Status stays visible | S | Built 2026-12-17 (unreleased): the reason wraps under the purpose, cut at 60 characters; checked by test, not yet at 1440 px in a browser |
+| U149 | A reviewer who books for themselves lands on "To review", which never shows their own request, and the list looks empty | Open on "My bookings" right after creating a booking, or count the person's own pending request on the tab | S | Built 2026-12-17 (unreleased): after Book, the list opens on My bookings |
 | U150 | Deka AI cannot explain how to book and pick up a vehicle: the guide has no Fleet bookings article | Write the guide article (book, approve, pick up, return, damage) | S | Written 2026-12-16 (unreleased): Help › Fleet |
+
+## Production check (test admin, company #1, 2026-12-17, v1.22.4)
+
+View only: Overview (All), Fleet › Vehicle bookings, the customer invoices
+list and one invoice. No console errors, no Sentry issue in 24 hours.
+Settings › Integrations answers 404 as expected: it ships with v1.24.0.
+
+| # | What | Better | Size | State |
+|---|---|---|---|---|
+| U151 | The empty bookings list reads "No Vehicle bookings", with a capital V in the middle of the sentence | "No vehicle bookings yet", with a short line on what to do | S | Built 2026-12-17 (unreleased): "No vehicle bookings yet", in all seven languages |

@@ -19,7 +19,7 @@ use Systems365\Fleet\Services\Telematics\WialonDriver;
 require_once __DIR__.'/../Helpers/FleetHelper.php';
 
 /**
- * Plan 03 §5 T1-T4: one contract, one driver per platform and version, each
+ * Fleet plan §5 T1-T4: one contract, one driver per platform and version, each
  * pinned against Http::fake() answers copied from the documented shapes.
  */
 beforeEach(function () {

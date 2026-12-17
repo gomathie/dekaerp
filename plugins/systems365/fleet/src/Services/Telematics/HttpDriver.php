@@ -24,7 +24,7 @@ use Systems365\Fleet\Models\CompanySetting;
  * under a key made from the platform, the address and the account, never
  * the token itself. They are renewed by one request at a time under a lock:
  * ProTrack365 cancels the old token whenever a new one is made, so two
- * workers renewing at once would sign each other out (plan 03 §5).
+ * workers renewing at once would sign each other out (Fleet plan §5).
  */
 abstract class HttpDriver implements TelematicsDriver
 {

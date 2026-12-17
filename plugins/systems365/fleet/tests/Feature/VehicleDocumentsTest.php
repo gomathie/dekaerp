@@ -16,7 +16,7 @@ use Systems365\Fleet\Services\DocumentChecker;
 require_once __DIR__.'/../Helpers/FleetHelper.php';
 
 /**
- * WP-14 (docs/planned/07-logistics-plan.md, "WP-14 detail"): vehicle and
+ * WP-14 (docs/completed/logistics-plan.md, "WP-14 detail"): vehicle and
  * driver papers, contracts (O1) and the driver history (O4), on Fleet's own,
  * without Logistics. The dispatch side is pinned in logistics
  * Documents/DocumentCheckTest.

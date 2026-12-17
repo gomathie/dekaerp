@@ -311,7 +311,7 @@ Current architecture:
 Plugin architecture: `plugins/systems365/<plugin>/`, each a `PackageServiceProvider` plus a Filament `Plugin` class, registered in `bootstrap/providers.php` and autoloaded via `wikimedia/composer-merge-plugin`. Multi-company scoping through `BelongsToCompany` → `CompanyScope` + `CompanyContext`. See "DEKA ERP — PROJECT MEMORY" at the end of this file.
 
 Current task:
-Logistics plugin (branch `feature/logistics`). The plan and status board live in `docs/planned/07-logistics-plan.md`.
+Logistics plugin (branch `feature/logistics`). The plan and status board live in `docs/completed/logistics-plan.md`.
 
 Project conventions:
 Follow sibling files. Standing instructions are in `docs/agent-reminders.md`. The user commits manually.
@@ -326,7 +326,7 @@ Authentication:
 Filament admin panel (`users`) with Shield roles and permissions (global roles, `permission.teams = false`); customer portal on the `customer` guard (`Partner`); API via Sanctum tokens with read/write abilities (`docs/api-access.md`).
 
 External services / APIs:
-Sentry, Supabase, Laravel Cloud, S3-compatible storage. Future telematics integration: PILOT (see `docs/planned/07-logistics-plan.md`).
+Sentry, Supabase, Laravel Cloud, S3-compatible storage. Future telematics integration: PILOT (see `docs/completed/logistics-plan.md`).
 
 Development documentation:
 Use Laravel Boost's `search-docs` first for Laravel ecosystem questions when it
@@ -1538,6 +1538,38 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
+  side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
+  scrollbar; every other scrollbar stays hidden (2026-11-15). Styled only in
+  `filament/components/hidden-scrollbars.blade.php`; do not hide the
+  sidebars again or show the others without asking. Test: support
+  `Filament/SidebarScrollbarTest`.
+
+• Settings › Integrations, 2026-12-16 (owner; `docs/change-log.md`):
+  DEKA-wide service keys live only in `support_platform_integrations`,
+  written and read only through `Support\Services\PlatformIntegrations`
+  (encrypted, never sent back to a screen). Only an active Super Admin
+  manages them, re-checked in the service; the page is deliberately not a
+  Shield page, so no role reaches it. Do not widen it to Multi-Company
+  Admins or roles without asking. Modules add their section through
+  `IntegrationSchemaRegistry`; support never names a module. A module
+  tests a key before saving it. A company's own key stays on that
+  company's settings row. Test: support `PlatformIntegrationsTest`.
+  *Widened 2026-12-16 (owner: "the integrations name, and companies using
+  them"; "integrations pages is simply to track integrations and keep
+  records"):* below the DEKA keys, one read-only section per outside
+  service client companies have connected (email server, SMS, Zoho Books,
+  GPS, route planning), listing the companies using it, failing first.
+  Rows come only from `CompanyIntegrations` (support's email/SMS rows; each
+  module registers its own `CompanyIntegrationRows`): status and time only,
+  never a key, password, token or a platform's own error text. Setup does
+  not move here: a company's email server and SMS provider stay on its
+  company page (Email and SMS), and DEKA's own SMTP stays in the
+  environment (owner, same day). Tests: support `CompanyIntegrationsTest`,
+  logistics `Routing/RoutingScreensTest` "lists the company's route
+  planning and GPS platform ...", sales `BooksSync/BooksSyncTest` "lists
+  the company's Zoho Books connection ...".
+
 • Staff menu and report periods, 2026-12-14 (owner; U126, U112, U140;
   `docs/change-log.md`): staff keep every module in the menu (the Super
   Admin bypass in `SalesAccess`/`PurchasesAccess` stays), and a module the
@@ -1566,7 +1598,7 @@ log named):
   assistant `ToolsTest` "keeps a figure card ...", "links a step only ...",
   "keeps table rows for the person only ...", "charts only a measure ...".
 
-• Customer price lists, 2026-12-13 (plan 11 PL-1/PL-2, UF-010; unreleased,
+• Customer price lists, 2026-12-13 (plan 09 PL-1/PL-2, UF-010; unreleased,
   monthly release): `Product\Services\PriceResolver` is the only code that
   decides a sales line's starting price (typed, else the customer's list
   in the document's company, else the product price). Forms and APIs call
@@ -1577,6 +1609,17 @@ log named):
   list's company and refuse another company's product or contact. Do not
   put the customer's list on the contact row (PL-D6). Tests: products
   `Workflows/PriceResolverTest`, `Workflows/PriceListCompanyTest`.
+  *Widened 2026-12-14 (plan 09 PL-3..PL-8):* screens live on the products
+  `PriceListResource` (menu hidden) and Sales/Invoices Configuration
+  subclasses (menu shown). Assignment is `PartnerContributions` on the
+  contact form. A draft customer or currency change does not rewrite
+  existing line prices (PL-D7); Apply is the only reprice. Stamp
+  `price_list_id` after save with `DocumentPriceList::remember()`; never
+  fillable from a request (PL-D8). API `price_unit` is optional; a sent
+  price, including 0, is kept. Price lists API is read-only. Tests:
+  products `Filament/PriceListResourceTest`, `API/V1/PriceListTest`;
+  accounts `Workflows/InvoicePriceListTest`; sales
+  `Workflows/QuotationPriceListTest`.
 
 • Filament 5.12 follow-ups, 2026-12-12 (UF-042, hotfix v1.21.7;
   `docs/upstream-fix-adoption-plan.md`): no Livewire `dehydrate` hook may
@@ -1668,7 +1711,7 @@ log named):
   list pages return no URL for View. Test: platform-billing
   `AdministrationScreensTest`.
 
-• Fleet is its own module, 2026-12-10 (plan `docs/planned/03-fleet-plan.md`
+• Fleet is its own module, 2026-12-10 (plan `docs/completed/fleet-plan.md`
   F0, VB10; user: "Fleet is included in every plan that has Logistics"):
   - Vehicles, vehicle types, drivers, GPS settings and the PILOT client
     live in `Systems365\Fleet`. Logistics declares `fleet` a dependency and
@@ -1691,12 +1734,12 @@ log named):
     `/admin/logistics/configurations/vehicle-types` addresses redirect
     (301) in `routes/web.php`.
   - Tests: fleet `FleetModuleTest`, logistics `Foundation/FleetHandoverTest`.
-  - *Widened 2026-12-14 (plan 03 B1, VB11):* which vehicles staff may
+  - *Widened 2026-12-14 (Fleet plan B1, VB11):* which vehicles staff may
     book is `is_bookable` read through `Vehicle::bookable()` (active and
     ticked). Hand-entered vehicles start bookable; the GPS sync creates
     them not bookable and never changes the flag. Do not let a sync set
     it. Test: fleet `BookableVehicleTest`.
-  - *Widened 2026-12-14 (plan 03 B2):* bookings are written only by
+  - *Widened 2026-12-14 (Fleet plan B2):* bookings are written only by
     `Fleet\Services\VehicleBookingService`, which repeats every check
     (membership first, Fleet on, permission in that company); the policy
     refuses update and delete. Whether a vehicle is free is only
@@ -1709,7 +1752,7 @@ log named):
     vehicle row before the booking, so one slot is granted once. Nobody
     approves their own booking unless they are the only approver
     (`self_approved` stored). Test: fleet `VehicleBookingTest`.
-  - *Widened 2026-12-14 (plan 03 B4):* pick-up and return go only through
+  - *Widened 2026-12-14 (Fleet plan B4):* pick-up and return go only through
     `checkOut()` / `checkIn()`, for the person who booked or a booking
     manager of that company (`mayHandOver()`, also behind the buttons).
     Pick-up opens 60 minutes before the start; an odometer below the
@@ -1718,7 +1761,7 @@ log named):
     maintenance request only in the booking's company, only when
     Maintenance is granted there and the vehicle is linked to its own
     equipment; never guess another team or company. Same test file.
-  - *Widened 2026-12-14 (plan 03 B5):* no-show and late-return are only
+  - *Widened 2026-12-14 (Fleet plan B5):* no-show and late-return are only
     `markNoShows()` / `reportLateReturns()` (command
     `fleet:booking-follow-up`, every 15 minutes): conditional query
     updates, because the run has no user and a pick-up at the same moment
@@ -1747,10 +1790,10 @@ log named):
     vehicle and refuses it only when the company's `off_road_check` is
     block (`logistics_company_settings`, never the fallback store). Fleet
     figures come only from `Logistics\Services\FleetKpis`. A future
-    booking (plan 03 B1) asks `VehicleAvailability::isOffTheRoad()`, never
+    booking (Fleet plan B1) asks `VehicleAvailability::isOffTheRoad()`, never
     a copy. Tests: fleet `VehicleDowntimeTest`, logistics
     `Dispatch/OffTheRoadDispatchTest`, `Reports/FleetUtilisationTest`.
-  - *Widened 2026-12-14 (plan 03 B6):* `FleetKpis` counts a picked-up
+  - *Widened 2026-12-14 (Fleet plan B6):* `FleetKpis` counts a picked-up
     booking's days as deployed and its odometer distance in km; booking
     km is never empty running (taken out of the gap between trips only
     when its readings sit inside it). Fleet's Overview card and attention
@@ -1760,7 +1803,7 @@ log named):
     show them to staff or count across companies. Tests: logistics
     `Reports/FleetUtilisationTest` "counts a picked-up booking day ...",
     fleet `VehicleBookingScreensTest` "shows requests waiting ...".
-  - *Widened 2026-12-15 (plan 03 T1-T6, VB12; owner decisions of
+  - *Widened 2026-12-15 (Fleet plan T1-T6, VB12; owner decisions of
     2026-12-10 and 2026-12-15):* GPS platforms go only through
     `Fleet\Contracts\TelematicsDriver`, chosen by
     `TelematicsDrivers::for()` (PILOT v2 or v3 by
@@ -1886,7 +1929,7 @@ log named):
     driver papers ...", logistics `Reports/VehicleCostsTest` "shows
     litres per 100 km ...".
 
-• Logistics customer notices, 2026-12-15 (plan 07 WP-16, D16, O9): every
+• Logistics customer notices, 2026-12-15 (Logistics plan WP-16, D16, O9): every
   rule is in `Logistics\Services\CustomerNotifications`, called only from
   `ShipmentWorkflow::transition()`. Notices go after commit
   (`DB::afterCommit`), only for the latest state, and a failure is reported
@@ -1921,7 +1964,7 @@ log named):
   incoterm in this codebase (only purchase orders and accounts moves), so
   `ShipmentFromOrder` copies nothing; do not invent one there.
 
-• Inventory deliveries in Logistics, 2026-12-15 (plan 07 WP-17, G4, O7): a
+• Inventory deliveries in Logistics, 2026-12-15 (Logistics plan WP-17, G4, O7): a
   shipment is made from an Inventory delivery only by
   `Logistics\Services\ShipmentFromDelivery`, a trip from several only by
   `TripFromDeliveries`. Both read the delivery past the scopes by key, then
@@ -1936,7 +1979,7 @@ log named):
   the delivery. Do not reuse the pick-batch tables as the trip. The loading
   order is the pivot `loading_sequence`, set only by `DispatchService::assign()`.
   Test: logistics `Inventory/DeliveryLinkTest`.
-• Route planning, 2026-12-15 (plan 07 WP-18, G5, D18): stops are reordered,
+• Route planning, 2026-12-15 (Logistics plan WP-18, G5, D18): stops are reordered,
   locked and measured only through `Logistics\Services\RoutePlanner`, which
   locks the trip row, refuses a locked or visited stop and a delivery
   before its own pickup, and works only on a planned to in-progress trip.
@@ -1950,7 +1993,28 @@ log named):
   redirects are not followed. Do not name a column after a vendor, and do
   not let the browser pass a URL. Tests: logistics `Routing/RoutePlannerTest`,
   `Routing/RoutingScreensTest`.
-• Trailers, 2026-12-15 (plan 07 WP-22, G9): a trailer is a Fleet vehicle
+  *Widened 2026-12-16 (owner: "build the geoapify provider"):* Geoapify is
+  the third provider (`RoutingSource::GEOAPIFY`,
+  `Logistics\Routing\GeoapifyRoutingProvider`), fixed host
+  `https://api.geoapify.com`, redirects off. Its key lives only in
+  `routing_options.api_key`, encrypted with `Crypt::encryptString()`, read
+  only through `RoutingSettings::geoapifyKey()` (own key, else DEKA's key
+  from `RoutingSettings::platformGeoapifyKey()`: the one saved on Settings ›
+  Integrations, else `logistics.routing.geoapify_key` from
+  LOGISTICS_GEOAPIFY_KEY; the saved key wins, owner 2026-12-16; DEKA's key
+  is saved only through `IntegrationContributions::saveKey()`, Super Admin,
+  after a passing test call); never sent
+  to the browser (the form field starts empty, empty keeps the saved key),
+  and saved only after one test Routing call passes. The key travels in the
+  query string, so every failure becomes a translated `RoutingRefused`
+  reason: never the key, the URL or Geoapify's reply in a message, log or
+  Sentry. Stop order uses the Route Matrix (at most 31 stops, 1,000 pairs)
+  and DEKA's own optimiser; do not switch to `optimize_stops` until its
+  credit cost is known. The Stops tab credits OpenStreetMap and links
+  "Powered by Geoapify" whenever Geoapify plans the company's routes or
+  planned that trip (Geoapify's terms); do not remove it. Test: logistics
+  `Routing/GeoapifyRoutingTest`.
+• Trailers, 2026-12-15 (Logistics plan WP-22, G9): a trailer is a Fleet vehicle
   whose type has `is_trailer`; Fleet never names Logistics. A trip's
   `trailer_id` adds its capacity to the vehicle's for the capacity warning.
   Dispatch refuses a trailer as the vehicle, and a trailer that is not an
@@ -1959,7 +2023,7 @@ log named):
   money-document layout, and prints a confidential shipment's cover
   description only. Test: logistics `Dispatch/TrailerTest`.
 
-• Logistics rate cards, 2026-12-15 (plan 07 WP-19, G6, D19, O6): a charge
+• Logistics rate cards, 2026-12-15 (Logistics plan WP-19, G6, D19, O6): a charge
   is priced from a rate card only by `Logistics\Services\RateCalculator`
   (`quote()` / `priceShipment()`), the one rule. It reads cards, lines and
   zones past the scopes filtered by the **shipment's** company, never the
@@ -2094,7 +2158,7 @@ log named):
     `PurchaseDashboardAgreementTest` "ranks the same ...".
   - Tests: assistant `AccessTest`, `AskingTest`, `ToolsTest`.
 
-• Zoho Books sync, 2026-12-07 (plan `docs/planned/04-zoho-books-sync-plan.md`,
+• Zoho Books sync, 2026-12-07 (plan `docs/planned/03-zoho-books-sync-plan.md`,
   ZS-D1..D14; `docs/change-log.md`): one way, DEKA to Zoho, through the
   outbox `sales_books_sync_items` only. Never send from inside the clerk's
   save: the listener only queues, inside a savepoint, and a failed send never
@@ -2109,7 +2173,7 @@ log named):
   read (`version`), never by time. Test: sales `BooksSync/BooksSyncTest`.
   *Superseded in part 2026-12-16 (owner: "I should be able to decide to
   pull items from zoho books and choose to not send deka over to zoho
-  books"; plan 04 §7b, ZS-D15..D19, not built):* each company gets two
+  books"; plan 03 §7b, ZS-D15..D19, not built):* each company gets two
   switches, send and pull, and picks per record type (items, contacts,
   invoices, bills, payments) whether Zoho or DEKA is where it is entered.
   DEKA sends only what it masters and pulls only what Zoho masters, so a
@@ -2790,7 +2854,7 @@ log named):
     failed with "550-From header sender domain not verified" for every tenant
     address (Sentry 158147606). The author is still the From **name**.
   - Tests: `chatter/tests/Feature/MailSenderTest.php`.
-  - *Protected decision (user decision D16, 2026-11-11; `docs/planned/07-logistics-plan.md`
+  - *Protected decision (user decision D16, 2026-11-11; `docs/completed/logistics-plan.md`
     §6a):* a Super Admin may give a company its own SMTP and SMS provider.
     Once set, all of that company's mail and SMS use it, chosen by
     the **record's** company. The From is then that company's configured
@@ -3155,10 +3219,81 @@ log named):
 • Lot expiry, 2026-12-02 (I7, user): a product with expiry dates always
   goes out earliest-expiry first (`ProductQuantity::resolveRemovalStrategy()`),
   and automatic reservation skips lots past their removal date
-  (`planReservation()`, `Lot::scopeExpired()`); a lot named on purpose can
+  (  `planReservation()`, `Lot::scopeExpired()`); a lot named on purpose can
   still be reserved (scrap, return). Expiring/expired are one rule each
   (`Lot` scopes) for the list views and Needs attention. Test: inventories
   `Workflows/LotExpiryTest`.
+
+• Lot quality gate, 2026-12-14 (plan 11 WF-2): `LotQuality` is the only
+  writer of `inventories_lots.quality_state`. Held and rejected lots are
+  skipped by reservation even when named, and cannot leave internal stock.
+  A rejected lot may leave only as scrap or a count write-off. Existing
+  lots stay `none`. `quality_state` is not fillable. A held lot may return
+  to the production location while none of it has left, so a submitted
+  shift can be reversed. Test: inventories `Workflows/LotQualityTest`.
+
+• Water factory shift, 2026-12-14 (plan 11 WF-4/WF-5): submit goes through
+  `ShiftService` and `OrderWorkflow::complete()`. The same `submission_key`
+  returns the stored shift. Reverse is refused when `LotQuality::hasLeftStock()`.
+  Batch release calls `LotQuality`; checklist rows live in
+  `water_factory_qc_results`. Tests: water-factory `ShiftProductionTest`,
+  `BatchReleaseTest`.
+
+• Water factory roles and switch, 2026-12-14 (plan 11 WF-1; owner: do
+  remaining plan items in code): `water-factory` is on
+  `plugin-manager.switched_on_per_company`. Factory templates
+  (Production operator, QC approver, Storekeeper, Dispatcher, Cashier,
+  Factory manager) live in `RoleTemplateProvisioner`. Release and MoMo
+  verify stay off the operator and the dispatcher. Tests: security
+  `SaaSAdministration/RoleTemplateTest`; plugin-manager
+  `InstallInBackgroundTest`; water-factory `PilotChecklistTest`.
+  *Widened 2026-12-17:* the deploy sync creates the factory templates
+  before Water factory is installed, so its first install tops them up
+  (`grantToRoleTemplates()` through `RoleTemplateProvisioner::addPluginPermissions()`,
+  water_factory names only, adding only) from the install command's
+  `afterPermissions()` hook, which runs after Shield. Do not move it to
+  `endWith`: the permission rows do not exist yet there. Test:
+  `RoleTemplateTest` "tops up an existing factory template ...".
+
+• Water factory loading and closeout, 2026-12-14 (plan 11 WF-7..WF-12):
+  stop lines are written only by `StopLoading`. A held lot cannot be
+  loaded. POD quantities must add up to the loaded quantity; the
+  delivery completes for the delivered quantity and Inventory leaves
+  the backorder. Pending Mobile Money stays a draft and cannot be
+  posted; only `DriverCollections::verifyMomo()` verifies it, with
+  `verify_mobile_money_account_payment`. A shortage is the driver's,
+  never the customer's. Van stock mapping lives in Logistics so Fleet
+  files stay untouched. Offline writes replay on `(company_id, client_id)`
+  and never mark MoMo verified. Tests: logistics `Loading/StopLoadingTest`,
+  `Offline/OfflineCaptureTest`, `VanSale/VanSaleTest`; accounts
+  `Workflows/DriverCollectionsTest`; water-factory `CloseoutTest`.
+  *Tightened 2026-12-16 (review before merge; owner: "decisions are
+  yours"):* a driver's cash in hand sits on the driver's own in-transit
+  account (a copy of the till's cash account), never the till's, so a
+  handover moves it and a shortage reduces the driver's account, not the
+  till. A shortage receivable is found through `accounts_account_companies`
+  (accounts have no `company_id`). MoMo verify reads the invoice's lines
+  past the scopes (the cashier is often not its owner; its register is
+  refreshed without events) and posts inside
+  `OwnershipScope::suspendedWhile()` (own-records visibility only, after the
+  service's own checks; the company scope stays; never around a read that
+  is shown; test: accounts `OwnershipScopeTest` "lifts own-records
+  visibility only inside suspendedWhile ..."), the permission is Shield's generated
+  `verify_mobile_money_account_payment` (namespace segment, not folder),
+  locks the invoice,
+  finds the payment by what the call made, never "the latest", and the
+  pending row gives up its key and leaves the pending state. Closeout
+  replays per trip, makes no customer return (the delivery already
+  completed only what was delivered; returned goods stay on the backorder)
+  and settles only a posted invoice of a customer the trip delivered to, up
+  to what it still owes. A rejected lot is final. The van-sale link runs
+  as its issuer in the link's company (`StopLinkService`'s rule), only
+  while that issuer is active, a member and still allowed; it reserves on
+  the truck before invoicing; every refusal is one 404. Offline capture
+  claims `(company_id, client_id)` first, in the write's transaction
+  (`ON CONFLICT DO NOTHING`). A price-list fill-in prices only new lines
+  and only the document company's or shared products. Do not undo any of
+  these. Same tests, plus the "review 2026-12-16" cases in each.
 
 • Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
   `QuickPayment::withBankCharges()`. Only money received, only a payment
@@ -3431,7 +3566,7 @@ log named):
     Confirm a dialog. Tests: accounts `InvoiceResourceTest` "posts a
     back-dated foreign invoice at the latest rate when that is chosen".
 
-• Customer page shipments, 2026-11-10 (`docs/planned/07-logistics-plan.md`, WP-9b, D11):
+• Customer page shipments, 2026-11-10 (`docs/completed/logistics-plan.md`, WP-9b, D11):
   - The customer infolist tab is `PartnerSchemaRegistry` slot `tabs.append`.
     Do not add a relation-manager slot, and do not edit `PartnerResource` or
     add `Partner::shipments()`. Logistics is optional; a core model must not
@@ -3790,6 +3925,11 @@ log named):
   let it fall back to an expense account, or the cost counts twice. Switching
   a company (`switchToPerpetual()`) is a production data change: ask the
   user first. Test: inventories `Workflows/StockValuationTest`.
+  *Widened 2026-12-14 (plan 11 WF-3, D-WF-3):* a manufacturing output
+  move is valued at the materials that order consumed, divided by the
+  good quantity, not at the finished product's own average. Labour,
+  power and overhead stay out. Do not value output at `product.cost`
+  again. Test: manufacturing `Workflows/OutputCostTest`.
   In a perpetual company a customer invoice with stocked goods always
   makes its sales order and delivery (Sales `InvoiceContributions`, box
   locked on, via `StockValuation::isPerpetual()`): the delivery books cost
@@ -4097,7 +4237,7 @@ REFERENCES
   Attendance, module dashboards, Company Admin, SaaS administration (merged:
   its remainder is CR-10 in docs/planned/01-comprehensive-review-plan.md),
   agent review 2026-11-11, Harness² assessment.
-• docs/planned/07-logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
+• docs/completed/logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
   packages, handoff log.
 • docs/completed/unified-product-resource-plan.md — cross-plugin product-resource plan.
 • docs/completed/landing-page-brief.md — public landing-page scope and constraints.

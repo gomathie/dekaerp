@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Plan 11 PL-1 (UF-010, approved 2026-12-11): customer price lists.
+ * Plan 09 PL-1 (UF-010, approved 2026-12-11): customer price lists.
  *
  * - Price lists get a kind (a percentage of every product's sale price, or a
  *   fixed price per product) and soft deletes for archiving.

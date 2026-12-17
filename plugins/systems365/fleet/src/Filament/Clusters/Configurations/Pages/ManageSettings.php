@@ -112,7 +112,7 @@ class ManageSettings extends Page
                             ->color(fn (): string => $this->setting()?->is_enabled ? 'success' : 'gray'),
                     ]),
 
-                // Booking rules of this company (plan 03 B2/B5: VB2, VB6, VB7).
+                // Booking rules of this company (Fleet plan B2/B5: VB2, VB6, VB7).
                 Section::make(__(static::$lang.'.sections.bookings'))
                     ->icon('heroicon-o-calendar-days')
                     ->compact()
@@ -296,7 +296,7 @@ class ManageSettings extends Page
 
         $setting->fill(collect($data)->only(static::editableFields())->all());
 
-        // Plan 03 §5, Security: a changed GPS connection is saved only after
+        // Fleet plan §5, Security: a changed GPS connection is saved only after
         // its address passes the checks and a connection test passes; a
         // failed test changes nothing. Saving other settings never calls the
         // platform.

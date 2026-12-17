@@ -30,7 +30,9 @@ use Systems365\Inventory\Models\Warehouse;
 use Systems365\Inventory\Support\StockScope;
 use Systems365\PluginManager\Package;
 use Systems365\Product\Models\Packaging;
+use Systems365\Product\Services\PriceResolver;
 use Systems365\Product\Settings\ProductSettings;
+use Systems365\Product\Support\DocumentPriceList;
 use Systems365\Sale\Enums\OrderState;
 use Systems365\Sale\Enums\QtyDeliveredMethod;
 use Systems365\Sale\Filament\Clusters\Orders;
@@ -267,6 +269,41 @@ class QuotationResource extends Resource
                     ->getOptionLabelFromRecordUsing(function ($record): string {
                         return $record->name.($record->trashed() ? ' (Deleted)' : '');
                     })
+                    ->getSearchResultsUsing(function (string $search, Get $get): array {
+                        $companyId = $get('../../company_id');
+                        $currencyId = $get('../../currency_id');
+                        $customerId = $get('../../partner_id');
+                        $currency = $currencyId ? Currency::query()->whereKey($currencyId)->value('name') : null;
+                        $search = trim($search);
+
+                        return Product::query()
+                            ->withTrashed()
+                            ->whereNull('is_configurable')
+                            ->where(owned_by_company($companyId ?: null))
+                            ->when($search !== '', fn (Builder $query) => $query->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower($search).'%']))
+                            ->orderBy('name')
+                            ->limit(50)
+                            ->get()
+                            ->mapWithKeys(function (Product $product) use ($companyId, $currencyId, $customerId, $currency): array {
+                                $amount = (float) $product->price;
+
+                                if ($customerId && $companyId && $currencyId) {
+                                    $amount = app(PriceResolver::class)->resolve(
+                                        $product,
+                                        1,
+                                        $product->uom_id,
+                                        (int) $companyId,
+                                        (int) $currencyId,
+                                        (int) $customerId,
+                                    )->price;
+                                }
+
+                                return [
+                                    $product->getKey() => $product->name.($product->trashed() ? ' (Deleted)' : '').' · '.money($amount, $currency),
+                                ];
+                            })
+                            ->all();
+                    })
                     ->selectablePlaceholder(false)
                     ->searchable()
                     ->preload()
@@ -454,6 +491,8 @@ class QuotationResource extends Resource
                     ->afterStateUpdated(fn (Set $set, Get $get) => static::afterProductPackagingUpdated($set, $get))
                     ->visible(fn (ProductSettings $settings) => $settings->enable_packagings)
                     ->disableOptionWhen(fn ($value): bool => $record?->locked || in_array($record?->state, [OrderState::CANCEL])),
+                Hidden::make('resolved_price')
+                    ->dehydrated(false),
                 TextInput::make('price_unit')
                     ->label(__('sales::filament/clusters/orders/resources/quotation.form.tabs.order-line.repeater.products.fields.unit-price'))
                     ->numeric()
@@ -642,6 +681,10 @@ class QuotationResource extends Resource
                         }
 
                         $product = Product::withTrashed()->find($get('product_id'));
+
+                        if (! $product) {
+                            return;
+                        }
 
                         $set('name', $product->name);
                         $set('price_unit', $product->price);
@@ -832,15 +875,20 @@ class QuotationResource extends Resource
 
         $product = Product::withTrashed()->find($get('product_id'));
 
+        if (! $product) {
+            return;
+        }
+
         $set('product_uom_id', $product->uom_id);
 
         $uomQuantity = static::calculateUnitQuantity($product->uom_id, $get('product_qty'));
 
         $set('product_uom_qty', round($uomQuantity, 2));
 
-        $priceUnit = static::calculateUnitPrice($get);
+        $resolved = static::resolveLinePrice($get);
 
-        $set('price_unit', round($priceUnit, 2));
+        $set('price_unit', round($resolved->price, 2));
+        $set('resolved_price', round($resolved->price, 2));
 
         $set('taxes', TaxModel::forProduct($product, TypeTaxUse::SALE, $get('../../company_id')));
 
@@ -863,6 +911,10 @@ class QuotationResource extends Resource
 
         $product = Product::withTrashed()->find($get('product_id'));
 
+        if (! $product) {
+            return;
+        }
+
         $uomQuantity = static::calculateUnitQuantity($get('product_uom_id'), $get('product_qty'), $product->uom_id);
 
         $set('product_uom_qty', round($uomQuantity, 2));
@@ -872,6 +924,12 @@ class QuotationResource extends Resource
         $set('product_packaging_id', $packaging['packaging_id'] ?? null);
 
         $set('product_packaging_qty', $packaging['packaging_qty'] ?? null);
+
+        if (filled($get('resolved_price')) && abs((float) $get('price_unit') - (float) $get('resolved_price')) < 0.0001) {
+            $resolved = static::resolveLinePrice($get);
+            $set('price_unit', round($resolved->price, 2));
+            $set('resolved_price', round($resolved->price, 2));
+        }
 
         self::calculateLineTotals($set, $get);
     }
@@ -884,6 +942,10 @@ class QuotationResource extends Resource
 
         $product = Product::withTrashed()->find($get('product_id'));
 
+        if (! $product) {
+            return;
+        }
+
         $uomQuantity = static::calculateUnitQuantity($get('product_uom_id'), $get('product_qty'), $product->uom_id);
 
         $set('product_uom_qty', round($uomQuantity, 2));
@@ -894,9 +956,10 @@ class QuotationResource extends Resource
 
         $set('product_packaging_qty', $packaging['packaging_qty'] ?? null);
 
-        $priceUnit = static::calculateUnitPrice($get);
+        $resolved = static::resolveLinePrice($get);
 
-        $set('price_unit', round($priceUnit, 2));
+        $set('price_unit', round($resolved->price, 2));
+        $set('resolved_price', round($resolved->price, 2));
 
         $purchasePrice = static::calculatePurchasePrice($product, $get('product_uom_id'));
 
@@ -974,31 +1037,72 @@ class QuotationResource extends Resource
         return $fromUom->computeQuantity((float) ($quantity ?? 0), $toUom, false);
     }
 
-    private static function calculateUnitPrice($get)
+    /**
+     * Plan 09 PL-6: the vendor-price branch opened a sales line at the
+     * purchase price when the customer was also a supplier. The starting
+     * price comes only from PriceResolver.
+     */
+    private static function resolveLinePrice($get): \Systems365\Product\Services\ResolvedPrice
     {
         $product = Product::withTrashed()->find($get('product_id'));
 
-        $vendorPrices = $product->sellers->sortByDesc('sort');
-
-        if ($get('../../partner_id')) {
-            $vendorPrices = $vendorPrices->where('partner_id', $get('../../partner_id'));
+        if (! $product) {
+            return new \Systems365\Product\Services\ResolvedPrice(0, \Systems365\Product\Services\ResolvedPrice::SOURCE_PRODUCT);
         }
 
-        $vendorPrices = $vendorPrices->where('min_qty', '<=', $get('product_qty') ?? 1)->where('currency_id', $get('../../currency_id'));
+        $companyId = (int) ($get('../../company_id') ?: current_company_id());
+        $currencyId = (int) ($get('../../currency_id') ?: Company::query()->whereKey($companyId)->value('currency_id'));
+        $customerId = $get('../../partner_id') ? (int) $get('../../partner_id') : null;
 
-        if (! $vendorPrices->isEmpty()) {
-            $vendorPrice = $vendorPrices->first()->price;
-        } else {
-            $vendorPrice = $product->price ?? $product->cost;
+        // PriceResolver requires a Product. A missing product is handled by
+        // the caller; reaching here with null would TypeError the form.
+        return app(PriceResolver::class)->resolve(
+            $product,
+            (float) ($get('product_qty') ?? 1),
+            $get('product_uom_id') ? (int) $get('product_uom_id') : $product?->uom_id,
+            $companyId,
+            $currencyId,
+            $customerId,
+        );
+    }
+
+    /**
+     * @param  array<int|string, array<string, mixed>>  $products
+     * @return array<int|string, array<string, mixed>>
+     */
+    public static function applyListPrices(array $products, mixed $companyId, mixed $currencyId, mixed $partnerId): array
+    {
+        foreach ($products as $key => $line) {
+            if (blank($line['product_id'] ?? null)) {
+                continue;
+            }
+
+            $product = Product::withTrashed()->find($line['product_id']);
+
+            if (! $product) {
+                continue;
+            }
+
+            $resolved = app(PriceResolver::class)->resolve(
+                $product,
+                (float) ($line['product_qty'] ?? 1),
+                filled($line['product_uom_id'] ?? null) ? (int) $line['product_uom_id'] : $product->uom_id,
+                (int) $companyId,
+                (int) $currencyId,
+                $partnerId ? (int) $partnerId : null,
+            );
+
+            $line['price_unit'] = round($resolved->price, 2);
+            $line['resolved_price'] = $line['price_unit'];
+            $products[$key] = $line;
         }
 
-        if (! $get('product_uom_id') || ! $product->uom) {
-            return $vendorPrice;
-        }
+        return $products;
+    }
 
-        $uomQty = UOM::find($get('product_uom_id'))->computeQuantity(1, $product->uom, false);
-
-        return (float) ($vendorPrice * $uomQty);
+    public static function stampPriceList(Model $record): void
+    {
+        DocumentPriceList::remember($record);
     }
 
     private static function calculatePurchasePrice($product, $uomId): float

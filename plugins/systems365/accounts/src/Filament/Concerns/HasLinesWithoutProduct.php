@@ -14,6 +14,7 @@ use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Models\Journal;
 use Systems365\Account\Models\MoveLine;
 use Systems365\Account\Models\Product;
+use Systems365\Product\Services\PriceResolver;
 use Systems365\Support\Filament\Forms\Components\Repeater;
 use Systems365\Support\Filament\Forms\Components\Repeater\TableColumn;
 use Systems365\Support\Models\Currency;
@@ -73,10 +74,13 @@ trait HasLinesWithoutProduct
      *
      * @return array<int|string, string>
      */
-    public static function itemSearchResults(string $search, mixed $companyId, mixed $currencyId, string $priceColumn): array
+    public static function itemSearchResults(string $search, mixed $companyId, mixed $currencyId, string $priceColumn, mixed $customerId = null): array
     {
         $search = trim($search);
         $currency = $currencyId ? Currency::query()->whereKey($currencyId)->value('name') : null;
+        $resolver = $priceColumn === 'price' && $customerId && $companyId && $currencyId
+            ? app(PriceResolver::class)
+            : null;
 
         $options = Product::query()
             ->whereNull('is_configurable')
@@ -90,9 +94,26 @@ trait HasLinesWithoutProduct
             ->orderBy('name')
             ->limit(50)
             ->get()
-            ->mapWithKeys(fn (Product $product): array => [
-                $product->getKey() => $product->name.' · '.money((float) $product->{$priceColumn}, $currency),
-            ])
+            ->mapWithKeys(function (Product $product) use ($priceColumn, $currency, $resolver, $companyId, $currencyId, $customerId): array {
+                $amount = (float) $product->{$priceColumn};
+
+                // Sales search shows the customer's list price when one applies.
+                // Bills keep the product cost: a sales list is not a purchase price.
+                if ($resolver) {
+                    $amount = $resolver->resolve(
+                        $product,
+                        1,
+                        $product->uom_id,
+                        (int) $companyId,
+                        (int) $currencyId,
+                        (int) $customerId,
+                    )->price;
+                }
+
+                return [
+                    $product->getKey() => $product->name.' · '.money($amount, $currency),
+                ];
+            })
             ->all();
 
         if ($search !== '') {

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 use Systems365\Account\Models\FiscalPosition;
+use Systems365\Product\Models\PriceList;
 use Systems365\Account\Models\Journal;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Models\PaymentTerm;
@@ -189,6 +190,15 @@ class Order extends Model
     public function paymentTerm()
     {
         return $this->belongsTo(PaymentTerm::class);
+    }
+
+    /**
+     * The customer's list that priced this document (plan 09 PL-D8).
+     * Not fillable: only the form stamps it after save.
+     */
+    public function priceList()
+    {
+        return $this->belongsTo(PriceList::class, 'price_list_id');
     }
 
     public function currency()

@@ -1,5 +1,21 @@
 # Agent Reminders
 
+## 2026-12-15, water factory and price lists resume note
+
+Branch `feature/water-factory`, worktree
+`dekaerp/.claude/worktrees/water-factory`. Owner asked for remaining plan
+13 and plan 11 items in code. Uncommitted. Test database
+`aureuserp_testing_wf`. Do not share `aureuserp_testing_aiblocks`.
+
+Read `docs/planned/11-water-factory-plan.md` §15 "Continue from here"
+and `docs/planned/09-sales-price-lists-plan.md` handoff 2026-12-14/15.
+Code for WF-1..WF-12 and PL-3..PL-8 is in the tree. Verification is
+incomplete: VanSaleTest still unverified after two 300s PHP timeouts on
+`php artisan test`; run Pest directly with
+`php -d max_execution_time=0 vendor/bin/pest` (see plan 11 §15). Later
+files not run. WF-0 production and shop-floor pilot stay owner-only.
+User commits manually. No push, merge, or deploy.
+
 ## 2026-12-07, customer messages merged into Contacts
 
 **Requested (owner):** merge the `customer-messages` capability fully into
@@ -211,7 +227,7 @@ recorded in the plan's progress log.
 **Requested:** Look at production on a phone and write a plan to improve the
 mobile layout, for review before any code.
 
-**Decision:** Every recommendation is in `docs/planned/mobile-view-plan.md`
+**Decision:** Every recommendation is in `docs/completed/mobile-view-plan.md`
 (R1–R9). The first patch is the top bar and the scrolling tabs. Stat cards
 two-per-row, a list that has rows, cell wrapping, logical truncation, and
 a 320px check are the second pass. The module drawer stays. No layout code
@@ -240,7 +256,7 @@ relation-manager slot or edit `PartnerResource`. A shared contact shows only
 the company the viewer is working in.
 
 **Implementation and verification:** See the WP-9b handoff in
-`docs/planned/07-logistics-plan.md` and `docs/change-log.md`. Database
+`docs/completed/logistics-plan.md` and `docs/change-log.md`. Database
 `aureuserp_testing_logistics`. LogisticsFeature 201 passed (833 assertions).
 No browser smoke. No navigation change. PILOT was not started.
 
@@ -448,7 +464,7 @@ reachable (CI, cloud agents, another contributor), record that in the handoff
 and carry on. This standing instruction was added 2026-10-28 and is pointed to
 from `AGENTS.md` so every agent that loads that file sees it.
 
-**Logistics plugin** work follows `docs/planned/07-logistics-plan.md`: claim a package on
+**Logistics plugin** work follows `docs/completed/logistics-plan.md`: claim a package on
 its status board, touch only the files that package owns, and fill in the
 handoff log.
 
@@ -661,7 +677,7 @@ dirty Security, plugin-manager, or `docs/change-log.md` work.
   git-in-parallel lesson in `AGENTS.md`).
 - Fix the Plugins page "⋮" menu opening behind the next card.
 - Build a new plugin: review a Logistics prompt, produce a Phase 0 plan (page
-  and `docs/planned/07-logistics-plan.md`), split it into packages for several agents,
+  and `docs/completed/logistics-plan.md`), split it into packages for several agents,
   consider companies that adopt Logistics later, refine the recommendations
   with research, write prompts for a weaker agent (WP-1a, WP-12 enums, WP-12
   foundation), accept all decisions D1–D15, then build WP-1 Foundation.
@@ -682,7 +698,7 @@ dirty Security, plugin-manager, or `docs/change-log.md` work.
 
 **Open items:**
 - WP-1 regression runs (`SupportFeature`, `AccountFeature`) and the WP-1
-  handoff; see the status board in `docs/planned/07-logistics-plan.md`.
+  handoff; see the status board in `docs/completed/logistics-plan.md`.
 - The Logistics icon has never been rendered in the browser; check it on the
   Plugins page after installing.
 - The WP-12 foundation-slice translations were handed to the weaker agent.

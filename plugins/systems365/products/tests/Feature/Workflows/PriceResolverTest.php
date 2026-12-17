@@ -14,7 +14,7 @@ require_once __DIR__.'/../../../../support/tests/Helpers/CompanyHelper.php';
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
 
 /*
- * Plan 11 PL-2: the one rule for a sales line's starting price (PL-D2,
+ * Plan 09 PL-2: the one rule for a sales line's starting price (PL-D2,
  * PL-D3, PL-D5). Every document form and API calls PriceResolver.
  */
 beforeEach(function () {

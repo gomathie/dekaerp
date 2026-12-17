@@ -30,6 +30,7 @@ use Systems365\Sale\Console\Commands\ZohoCompare;
 use Systems365\Sale\Console\Commands\ZohoImport;
 use Systems365\Sale\Console\Commands\ZohoMap;
 use Systems365\Sale\Facades\SaleOrder as SaleOrderFacade;
+use Systems365\Sale\Filament\CompanyIntegrationRows;
 use Systems365\Sale\Filament\InvoiceContributions;
 use Systems365\Sale\Filament\Pages\SalesDashboard;
 use Systems365\Sale\Filament\Widgets\SaleHeadlineWidget;
@@ -95,6 +96,8 @@ class SaleServiceProvider extends PackageServiceProvider
                 // Order rate kept to 12 decimals: weak company currencies (2026-12-04).
                 '2026_12_04_000001_widen_sales_orders_currency_rate_precision',
                 '2026_12_07_000001_create_sales_books_sync_tables',
+                // Which price list priced the quotation or order (plan 09 PL-D8).
+                '2026_12_14_000001_add_price_list_id_to_sales_orders',
             ])
             ->runsMigrations()
             ->hasSettings([
@@ -136,6 +139,10 @@ class SaleServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        // Settings › Integrations lists this company connection (keyed: a
+        // second boot replaces it).
+        CompanyIntegrationRows::register();
+
         Livewire::component('quotation-summary', QuotationSummary::class);
 
         // The Sales section of the combined Overview dashboard (Invoices owns

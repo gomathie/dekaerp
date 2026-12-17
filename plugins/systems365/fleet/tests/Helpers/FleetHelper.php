@@ -12,7 +12,7 @@ require_once __DIR__.'/../../../support/tests/Helpers/SecurityHelper.php';
 
 /**
  * Fleet on its own, without Logistics: that is how an NGO with vehicles
- * only uses it (plan 03, VB10), so its tests must not need Logistics.
+ * only uses it (Fleet plan, VB10), so its tests must not need Logistics.
  */
 class FleetHelper
 {

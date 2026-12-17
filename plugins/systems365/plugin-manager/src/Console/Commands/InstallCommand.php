@@ -41,6 +41,13 @@ class InstallCommand extends Command
 
     public ?Closure $endWith = null;
 
+    /**
+     * Runs after Shield has generated the plugin's permissions. endWith runs
+     * before that, so a step that grants the plugin's own permissions to
+     * existing roles found no rows there (water-factory, 2026-12-17).
+     */
+    public ?Closure $afterPermissions = null;
+
     public $hidden = true;
 
     public function __construct(Package $package)
@@ -192,6 +199,10 @@ class InstallCommand extends Command
         }
 
         $this->regenerateAdminPanelPermissions();
+
+        if ($this->afterPermissions) {
+            ($this->afterPermissions)($this);
+        }
 
         $this->info('⚙️ Refreshing application caches so the plugin navigation is reflected...');
 
@@ -427,6 +438,13 @@ class InstallCommand extends Command
     public function endWith($callable): self
     {
         $this->endWith = $callable;
+
+        return $this;
+    }
+
+    public function afterPermissions(Closure $callable): self
+    {
+        $this->afterPermissions = $callable;
 
         return $this;
     }

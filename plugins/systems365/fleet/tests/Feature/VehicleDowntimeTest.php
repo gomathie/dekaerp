@@ -17,7 +17,7 @@ use Systems365\Fleet\Support\FleetAccess;
 require_once __DIR__.'/../Helpers/FleetHelper.php';
 
 /**
- * WP-25 (docs/planned/07-logistics-plan.md §6c, K3): off-the-road periods
+ * WP-25 (docs/completed/logistics-plan.md §6c, K3): off-the-road periods
  * are written only by VehicleDowntimeService and read only through
  * VehicleAvailability.
  */

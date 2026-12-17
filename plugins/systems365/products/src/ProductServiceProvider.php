@@ -11,6 +11,7 @@ use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Product\Console\Commands\ProductsCompanyBackfill;
 use Systems365\Product\Models\Category;
 use Systems365\Product\Models\Product;
+use Systems365\Product\Filament\PartnerContributions;
 use Systems365\Product\Observers\CompanyObserver;
 use Systems365\Product\Observers\UOMObserver;
 use Systems365\Support\Models\Company;
@@ -48,7 +49,7 @@ class ProductServiceProvider extends PackageServiceProvider
                 '2026_10_29_120000_add_company_id_to_products_categories_and_tags_tables',
                 // CR-6 repair: companies onboarded before v1.18.36 (2026-12-03).
                 '2026_12_03_000001_provision_root_category_for_companies_without_one',
-                // Plan 11 PL-1: customer price lists (UF-010).
+                // Plan 09 PL-1: customer price lists (UF-010).
                 '2026_12_13_000001_add_customer_price_lists',
             ])
             ->hasSeeder('Systems365\\Product\\Database\Seeders\\DatabaseSeeder')
@@ -79,6 +80,8 @@ class ProductServiceProvider extends PackageServiceProvider
         Company::observe(CompanyObserver::class);
 
         UOM::observe(UOMObserver::class);
+
+        PartnerContributions::register();
     }
 
     public function packageRegistered(): void

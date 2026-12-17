@@ -8,6 +8,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Controller;
 use Systems365\Logistics\Enums\ProofCaptureChannel;
 use Systems365\Logistics\Models\CompanySetting;
+use Systems365\Logistics\Services\OfflineCapture;
 use Systems365\Logistics\Services\PodData;
 use Systems365\Logistics\Services\StopLinkService;
 
@@ -51,12 +52,18 @@ class StopLinkController extends Controller
             'latitude'               => ['nullable', 'numeric', 'between:-90,90'],
             'longitude'              => ['nullable', 'numeric', 'between:-180,180'],
             'accuracy_m'             => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'client_id'              => ['nullable', 'string', 'max:64'],
+            'lines'                  => ['nullable', 'array'],
+            'lines.*.delivered'      => ['nullable', 'numeric', 'min:0'],
+            'lines.*.short'          => ['nullable', 'numeric', 'min:0'],
+            'lines.*.damaged'        => ['nullable', 'numeric', 'min:0'],
+            'lines.*.returned'       => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $signature = $this->signatureFile($validated['signature'] ?? null);
 
         try {
-            $this->links->capture($token, new PodData(
+            $pod = new PodData(
                 recipientName: $validated['recipient_name'],
                 receivedAt: now(),
                 notes: $validated['notes'] ?? null,
@@ -67,7 +74,26 @@ class StopLinkController extends Controller
                 latitude: isset($validated['latitude']) ? (float) $validated['latitude'] : null,
                 longitude: isset($validated['longitude']) ? (float) $validated['longitude'] : null,
                 accuracyM: isset($validated['accuracy_m']) ? (float) $validated['accuracy_m'] : null,
-            ));
+                lines: $validated['lines'] ?? null,
+                clientSubmissionId: $validated['client_id'] ?? null,
+            );
+
+            if (filled($pod->clientSubmissionId)) {
+                $link = $this->links->resolve($token);
+                app(OfflineCapture::class)->accept(
+                    (int) $link->company_id,
+                    $pod->clientSubmissionId,
+                    'pod',
+                    ['lines' => $pod->lines, 'momo_reference' => $pod->reference],
+                    function () use ($token, $pod): array {
+                        $shipment = $this->links->capture($token, $pod);
+
+                        return ['shipment_id' => $shipment->id];
+                    },
+                );
+            } else {
+                $this->links->capture($token, $pod);
+            }
         } finally {
             // The signature is decoded to a temp file, and storing it copies
             // rather than moves, so without this every capture leaves one

@@ -36,6 +36,10 @@ return [
                 'title' => 'Sem taxa de câmbio',
                 'body'  => 'Não há taxa de câmbio entre :from e :to, por isso os preços não foram convertidos. Adicione uma taxa em Configuração → Moedas ou informe os preços manualmente.',
             ],
+            'customer-changed' => [
+                'title' => 'Os preços não foram alterados',
+                'body'  => 'Esta fatura já tem linhas. Os preços delas permanecem. Use Aplicar lista de preços se o novo cliente deve usar a lista dele.',
+            ],
         ],
 
         'tabs' => [
@@ -218,6 +222,7 @@ return [
                     'payment-term'     => 'Condição de pagamento',
                     'journal'          => 'Diário',
                     'currency'         => 'Moeda',
+                    'price-list'       => 'Lista de preços',
                 ],
             ],
         ],

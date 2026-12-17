@@ -159,6 +159,10 @@ class AccountServiceProvider extends PackageServiceProvider
                 '2026_12_11_000002_add_write_off_account_to_accounts_company_settings',
                 // Invoice share links (invoice parity plan IZ-8).
                 '2026_12_11_000003_create_accounts_invoice_share_links_table',
+                // Driver collections, pending Mobile Money and cash handover (plan 11 WF-8).
+                '2026_12_14_000001_add_driver_collection_columns',
+                // Which price list priced the invoice (plan 09 PL-D8).
+                '2026_12_14_000002_add_price_list_id_to_accounts_account_moves',
             ])
             ->runsMigrations()
             ->hasCommands([SendInvoiceReminders::class, CheckTaxDistributionLines::class])

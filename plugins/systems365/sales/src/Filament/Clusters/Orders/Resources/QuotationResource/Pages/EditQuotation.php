@@ -2,6 +2,7 @@
 
 namespace Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Pages;
 
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -37,6 +38,28 @@ class EditQuotation extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('applyPriceList')
+                ->label(__('products::filament/resources/price-list.apply'))
+                ->visible(fn (): bool => $this->getRecord()->state === OrderState::DRAFT && ! $this->getRecord()->locked)
+                ->action(function (): void {
+                    $record = $this->getRecord();
+
+                    if ($record->state !== OrderState::DRAFT || $record->locked) {
+                        return;
+                    }
+
+                    $this->data['products'] = QuotationResource::applyListPrices(
+                        $this->data['products'] ?? [],
+                        $record->company_id,
+                        $this->data['currency_id'] ?? $record->currency_id,
+                        $this->data['partner_id'] ?? $record->partner_id,
+                    );
+
+                    Notification::make()
+                        ->success()
+                        ->title(__('products::filament/resources/price-list.applied'))
+                        ->send();
+                }),
             ChatterAction::make()
                 ->activityPlans($this->getRecord()->activityPlans())
                 ->resource($this->getResource()),
@@ -61,6 +84,8 @@ class EditQuotation extends EditRecord
 
     protected function afterSave(): void
     {
+        QuotationResource::stampPriceList($this->getRecord());
+
         try {
             SaleOrder::computeSaleOrder($this->getRecord());
 

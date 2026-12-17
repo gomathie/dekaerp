@@ -73,6 +73,32 @@ class RoleTemplateProvisioner
         // fleet: vehicles and drivers left Logistics in F0 (2026-12-10).
         'Logistics Manager' => ['logistics' => self::FULL, 'fleet' => self::FULL, 'contact' => self::VIEW, 'partner' => self::VIEW],
         'Standard Employee' => ['project' => self::VIEW, 'timesheet' => self::STANDARD, 'time_off' => self::VIEW],
+        // Plan 11 WF-1 (2026-12-14): factory roles. Drivers keep no login (D6).
+        // A new installation gets these when the template is first created.
+        // Deploy sync creates a missing template; an existing one is never reset.
+        'Production operator' => [
+            'water_factory' => self::VIEW, 'manufacturing' => self::VIEW,
+            'inventory'     => self::VIEW, 'product' => self::VIEW,
+        ],
+        'QC approver' => [
+            'water_factory' => self::VIEW, 'inventory' => self::VIEW, 'product' => self::VIEW,
+        ],
+        'Storekeeper' => [
+            'inventory'     => self::STANDARD, 'logistics' => self::VIEW,
+            'water_factory' => self::VIEW, 'product' => self::VIEW,
+        ],
+        'Dispatcher' => [
+            'logistics'     => self::STANDARD, 'fleet' => self::VIEW,
+            'water_factory' => self::VIEW, 'contact' => self::VIEW,
+        ],
+        'Cashier' => [
+            'invoice' => self::VIEW, 'account' => self::VIEW, 'water_factory' => self::VIEW,
+        ],
+        'Factory manager' => [
+            'water_factory' => self::STANDARD, 'manufacturing' => self::STANDARD,
+            'inventory'     => self::STANDARD, 'logistics' => self::STANDARD,
+            'invoice'       => self::VIEW, 'product' => self::VIEW, 'fleet' => self::VIEW,
+        ],
     ];
 
     /**
@@ -97,10 +123,36 @@ class RoleTemplateProvisioner
         'Accountant'        => ['page_assistant_ask_deka'],
         'HR Manager'        => ['page_assistant_ask_deka'],
         'Payroll Officer'   => ['page_assistant_ask_deka'],
-        'Sales Manager'     => ['create_invoice_payment', 'page_assistant_ask_deka'],
+        // Sales Manager edits price lists (plan 09 PL-Q4). Existing Sales
+        // Manager roles get them once, from the 2026-12-14 migration.
+        'Sales Manager'     => [
+            'create_invoice_payment', 'page_assistant_ask_deka',
+            'create_product_price::list', 'update_product_price::list',
+        ],
         'Inventory Manager' => ['page_assistant_ask_deka'],
         'Logistics Manager' => ['page_assistant_ask_deka'],
         'Standard Employee' => ['page_assistant_ask_deka'],
+        // Factory extras are the abilities VIEW does not give. Release and
+        // MoMo verify stay off the operator and the dispatcher on purpose.
+        'Production operator' => [
+            'create_water_factory_shift', 'update_water_factory_shift',
+            'submit_water_factory_shift', 'page_assistant_ask_deka',
+        ],
+        'QC approver' => ['release_inventory_lot', 'page_assistant_ask_deka'],
+        'Storekeeper' => ['page_water_factory_loading', 'page_assistant_ask_deka'],
+        'Dispatcher'  => [
+            'dispatch_logistics_trip', 'page_water_factory_loading', 'page_assistant_ask_deka',
+        ],
+        'Cashier' => [
+            'create_invoice_payment', 'verify_mobile_money_account_payment',
+            'close_water_factory_closeout', 'page_assistant_ask_deka',
+        ],
+        'Factory manager' => [
+            'submit_water_factory_shift', 'reverse_water_factory_shift',
+            'close_water_factory_closeout', 'release_inventory_lot',
+            'create_product_price::list', 'update_product_price::list',
+            'page_assistant_ask_deka',
+        ],
     ];
 
     /** Never granted by a template, whatever a plugin key happens to match. */
@@ -303,6 +355,59 @@ class RoleTemplateProvisioner
         if ($ids->isEmpty()) {
             return 0;
         }
+
+        $held = DB::table('role_has_permissions')->where('role_id', $roleId)->pluck('permission_id')->map(fn ($id): int => (int) $id);
+        $missing = $ids->diff($held)->values();
+
+        if ($missing->isEmpty()) {
+            return 0;
+        }
+
+        DB::table('role_has_permissions')->insertOrIgnore(
+            $missing->map(fn (int $id): array => ['permission_id' => $id, 'role_id' => (int) $roleId])->all()
+        );
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        if (app()->bound(ForkPermissionRegistrar::class)) {
+            app(ForkPermissionRegistrar::class)->forgetCachedPermissions();
+        }
+
+        return $missing->count();
+    }
+
+    /**
+     * Gives the existing role of a template what it should hold of one
+     * plugin's permissions, adding only. Called once, on that plugin's first
+     * install, after Shield has generated its rows.
+     *
+     * Why (2026-12-17): templates are created once, by the deploy sync. The
+     * factory templates come with v1.24.0, before anyone installs Water
+     * factory, so they were created without its permissions and nothing
+     * added them later: a Production operator could not submit a shift.
+     * Only names containing the plugin's fragment are added, so a removal of
+     * any other permission on the Roles screen stays removed.
+     *
+     * @return int permissions added
+     */
+    public function addPluginPermissions(string $template, string $fragment): int
+    {
+        $roleId = Role::query()
+            ->where('guard_name', 'web')
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($template)])
+            ->value('id');
+
+        if (! $roleId || ! isset(self::TEMPLATES[$template])) {
+            return 0;
+        }
+
+        $ids = Permission::query()
+            ->where('guard_name', 'web')
+            ->whereIn('id', $this->templatePermissionIds($template, self::TEMPLATES[$template])->all())
+            ->pluck('name', 'id')
+            ->filter(fn (string $name): bool => str_contains($name, $fragment))
+            ->keys()
+            ->map(fn ($id): int => (int) $id);
 
         $held = DB::table('role_has_permissions')->where('role_id', $roleId)->pluck('permission_id')->map(fn ($id): int => (int) $id);
         $missing = $ids->diff($held)->values();

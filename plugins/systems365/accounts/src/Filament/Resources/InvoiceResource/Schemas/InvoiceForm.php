@@ -4,8 +4,10 @@ namespace Systems365\Account\Filament\Resources\InvoiceResource\Schemas;
 
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
@@ -44,6 +46,7 @@ use Systems365\Account\Models\Partner;
 use Systems365\Account\Services\SaleCurrencyQuestion;
 use Systems365\Account\Settings\CustomerInvoiceSettings;
 use Systems365\Account\Support\DocumentCurrency;
+use Systems365\Product\Support\DocumentPriceList;
 use Systems365\Field\Filament\Forms\Components\ProgressStepper as FormProgressStepper;
 use Systems365\Partner\Models\Partner as BasePartner;
 use Systems365\Support\Filament\CompanyMembers;
@@ -156,8 +159,34 @@ class InvoiceForm
                                                 if ($livewire instanceof CreateInvoice) {
                                                     $livewire->changingSaleCurrency = false;
                                                 }
+
+                                                // PL-D7: existing lines keep their prices until the
+                                                // clerk asks. Changing the customer must not silently
+                                                // rewrite a typed or already filled price.
+                                                $hasPricedLines = collect($get('products') ?? [])
+                                                    ->contains(fn ($line): bool => filled($line['product_id'] ?? null));
+
+                                                if ($hasPricedLines) {
+                                                    Notification::make()
+                                                        ->warning()
+                                                        ->title(__('accounts::filament/resources/invoice.form.notifications.customer-changed.title'))
+                                                        ->body(__('accounts::filament/resources/invoice.form.notifications.customer-changed.body'))
+                                                        ->send();
+                                                }
                                             })
                                             ->disabled(fn ($record) => in_array($record?->state, [MoveState::POSTED, MoveState::CANCEL])),
+                                        Placeholder::make('prices_from')
+                                            ->hiddenLabel()
+                                            ->content(fn (Get $get): string => (string) DocumentPriceList::caption(
+                                                $get('company_id') ? (int) $get('company_id') : current_company_id(),
+                                                $get('partner_id') ? (int) $get('partner_id') : null,
+                                                $get('currency_id') ? (int) $get('currency_id') : null,
+                                            ))
+                                            ->visible(fn (Get $get): bool => filled(DocumentPriceList::caption(
+                                                $get('company_id') ? (int) $get('company_id') : current_company_id(),
+                                                $get('partner_id') ? (int) $get('partner_id') : null,
+                                                $get('currency_id') ? (int) $get('currency_id') : null,
+                                            ))),
                                         /*
                                          * Salesperson (user, 2026-11-20): shown next to the
                                          * customer and filled with whoever creates the invoice,

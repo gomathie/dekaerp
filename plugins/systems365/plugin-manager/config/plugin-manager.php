@@ -41,6 +41,9 @@ return [
         'attendances',
         'fleet',
         'logistics',
+        // Plan 11 WF-1: the grant is not the factory switch. A company turns
+        // the workspace on from its own settings, like Fleet and Logistics.
+        'water-factory',
     ],
 
     /*

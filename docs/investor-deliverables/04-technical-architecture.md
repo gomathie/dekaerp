@@ -359,4 +359,4 @@ Class, table and test names were checked against the repository on
 Production statements come from project records, not re-observed. Sources:
 `AGENTS.md`, `docs/planned/01-comprehensive-review-plan.md`,
 `docs/completed/saas-administration-billing-audit-plan.md`,
-`docs/planned/07-logistics-plan.md`.
+`docs/completed/logistics-plan.md`.

@@ -45,6 +45,12 @@ curl https://cloud.dekaerp.com/admin/api/v1/sales/orders \
 `Accept: application/json` matters: without it some framework-level errors
 render as HTML rather than JSON.
 
+Price lists are read-only: `GET /admin/api/v1/products/price-lists` and
+`GET /admin/api/v1/products/price-lists/{id}`. Creating or editing a list
+stays on the screens. On a sales order or customer invoice, a line may omit
+`price_unit`; the customer's list or the product price is filled in. A sent
+price is kept. The document returns `price_list_id`.
+
 ## Token scopes
 
 `abilities` accepts `read`, `write` and `*`, enforced by

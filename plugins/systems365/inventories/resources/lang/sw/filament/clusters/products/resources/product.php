@@ -34,6 +34,8 @@ return [
                             'reorder-minimum-help'         => 'Chini ya kiasi hiki bidhaa inaonekana kwenye Ujazaji upya.',
                             'expiration-date'              => 'Tarehe ya kuisha muda',
                             'expiration-date-hint-tooltip' => 'Ikichaguliwa, unaweza kuweka tarehe za kuisha muda kwa bidhaa na makundi/nambari zake za mfululizo.',
+                            'requires-release'             => 'Inahitaji kutolewa',
+                            'requires-release-help'        => 'Kundi lililotengenezwa la bidhaa hii linaanza limesimamishwa na haliwezi kutoka kwenye hisa hadi litolewe.',
                         ],
                     ],
 
@@ -97,7 +99,8 @@ return [
                         'entries' => [
                             'track-inventory' => 'Fuatilia bidhaa ghalani',
                             'track-by'        => 'Fuatilia kwa',
-                            'expiration-date' => 'Tarehe ya kuisha muda',
+                            'expiration-date'  => 'Tarehe ya kuisha muda',
+                            'requires-release' => 'Inahitaji kutolewa',
                         ],
                     ],
 

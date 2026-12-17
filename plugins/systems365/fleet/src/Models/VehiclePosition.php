@@ -8,7 +8,7 @@ use Systems365\Support\Traits\BelongsToCompany;
 use Systems365\Support\Traits\InheritsParentCompany;
 
 /**
- * A stored GPS position (plan 03 T5), kept for VB12 and pruned after
+ * A stored GPS position (Fleet plan T5), kept for VB12 and pruned after
  * TelematicsPositions::RETENTION_DAYS. Written only by TelematicsPositions;
  * the company is the vehicle's, never the session's.
  */

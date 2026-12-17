@@ -30,17 +30,23 @@ class VehicleBookingsTable
 {
     protected static string $lang = 'fleet::bookings';
 
+    public const DATE_TIME = 'd M Y, H:i';
+
     public static function configure(Table $table): Table
     {
         return $table
+            // U151: Filament's default read "No Vehicle bookings", capital mid-sentence.
+            ->emptyStateHeading(__(static::$lang.'.empty.heading'))
+            ->emptyStateDescription(__(static::$lang.'.empty.description'))
             ->columns([
+                // U147: the same layout as the booking notices, no seconds.
                 TextColumn::make('starts_at')
                     ->label(__(static::$lang.'.table.starts-at'))
-                    ->dateTime()
+                    ->dateTime(static::DATE_TIME)
                     ->sortable(),
                 TextColumn::make('ends_at')
                     ->label(__(static::$lang.'.table.ends-at'))
-                    ->dateTime()
+                    ->dateTime(static::DATE_TIME)
                     ->sortable(),
                 TextColumn::make('vehicle.registration_no')
                     ->label(__(static::$lang.'.table.vehicle'))
@@ -50,9 +56,12 @@ class VehicleBookingsTable
                 TextColumn::make('requester.name')
                     ->label(__(static::$lang.'.table.requester'))
                     ->searchable(),
+                // U148: the reason wraps under the purpose instead of running
+                // into Status, which slid off the right edge at 1440 px.
                 TextColumn::make('purpose')
                     ->label(__(static::$lang.'.table.purpose'))
-                    ->description(fn (VehicleBooking $record): string => str($record->reason)->limit(80)->toString())
+                    ->description(fn (VehicleBooking $record): string => str($record->reason)->limit(60)->toString())
+                    ->wrap()
                     ->badge(),
                 TextColumn::make('state')
                     ->label(__(static::$lang.'.table.state'))

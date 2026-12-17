@@ -27,6 +27,13 @@ return [
             ],
         ],
 
+        'notifications' => [
+            'customer-changed' => [
+                'title' => 'Os preços não foram alterados',
+                'body'  => 'Este orçamento já tem linhas. Os preços delas permanecem como estão. Use Aplicar lista de preços se o novo cliente deve usar a lista dele.',
+            ],
+        ],
+
         'tabs' => [
             'order-line' => [
                 'title' => 'Linha do pedido',
@@ -317,6 +324,7 @@ return [
                     'expiration'     => 'Expiração',
                     'quotation-date' => 'Data do orçamento',
                     'payment-term'   => 'Condição de pagamento',
+                    'price-list'     => 'Lista de preços',
                 ],
             ],
         ],

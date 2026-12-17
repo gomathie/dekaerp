@@ -19,7 +19,7 @@ use Systems365\Support\Services\CompanyContext;
 use Systems365\Support\Services\CompanyWrites;
 
 /**
- * One company's GPS sync, queued (plan 03 T5, D21): one job per company, so
+ * One company's GPS sync, queued (Fleet plan T5, D21): one job per company, so
  * a slow or failing platform holds up only its own company.
  *
  * Runs with no user, under the company's own context. A company that may

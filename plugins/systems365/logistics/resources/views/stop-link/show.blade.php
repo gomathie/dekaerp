@@ -30,6 +30,8 @@
               enctype="multipart/form-data"
               id="pod-form">
             @csrf
+            <input type="hidden" name="client_id" value="{{ old('client_id', (string) str()->uuid()) }}">
+            <p class="note" role="status">{{ __('logistics::stop-link.form.replay-notice') }}</p>
 
             <div class="card">
                 <div class="field">
@@ -80,6 +82,21 @@
                     </p>
                     <input type="hidden" name="signature" id="signature">
                 </div>
+
+                @foreach ($stop->lines ?? [] as $line)
+                    <div class="field">
+                        <label>{{ $line->product?->name }} · {{ $line->lot?->name }}</label>
+                        <p class="help">{{ __('logistics::stop-link.form.loaded') }}: {{ $line->loaded_qty }}</p>
+                        <label for="delivered-{{ $line->id }}">{{ __('logistics::stop-link.form.delivered') }}</label>
+                        <input type="number" step="0.0001" min="0" id="delivered-{{ $line->id }}" name="lines[{{ $line->id }}][delivered]" value="{{ old('lines.'.$line->id.'.delivered', $line->loaded_qty) }}">
+                        <label for="short-{{ $line->id }}">{{ __('logistics::stop-link.form.short') }}</label>
+                        <input type="number" step="0.0001" min="0" id="short-{{ $line->id }}" name="lines[{{ $line->id }}][short]" value="{{ old('lines.'.$line->id.'.short', 0) }}">
+                        <label for="damaged-{{ $line->id }}">{{ __('logistics::stop-link.form.damaged') }}</label>
+                        <input type="number" step="0.0001" min="0" id="damaged-{{ $line->id }}" name="lines[{{ $line->id }}][damaged]" value="{{ old('lines.'.$line->id.'.damaged', 0) }}">
+                        <label for="returned-{{ $line->id }}">{{ __('logistics::stop-link.form.returned') }}</label>
+                        <input type="number" step="0.0001" min="0" id="returned-{{ $line->id }}" name="lines[{{ $line->id }}][returned]" value="{{ old('lines.'.$line->id.'.returned', 0) }}">
+                    </div>
+                @endforeach
 
                 <div class="field">
                     <label for="notes">{{ __('logistics::stop-link.form.notes') }}</label>

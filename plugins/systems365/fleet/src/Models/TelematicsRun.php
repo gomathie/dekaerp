@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Systems365\Support\Traits\BelongsToCompany;
 
 /**
- * One GPS sync run of a company (plan 03 T1/T5; D21). Written only by
+ * One GPS sync run of a company (Fleet plan T1/T5; D21). Written only by
  * Fleet\Services\TelematicsFleetSync, with counts and a safe error message,
  * never the platform's answer or a credential.
  */

@@ -8,7 +8,7 @@ use Systems365\Fleet\Models\CompanySetting;
 use Systems365\Support\Services\CompanyMailer;
 
 /**
- * Where a company's GPS calls go, the one rule (plan 03 §5, Security).
+ * Where a company's GPS calls go, the one rule (Fleet plan §5, Security).
  *
  * The settings form would otherwise be a way to make DEKA call an address of
  * an attacker's choosing (server-side request forgery), with a company's

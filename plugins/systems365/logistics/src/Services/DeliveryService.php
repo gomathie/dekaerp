@@ -50,6 +50,14 @@ final readonly class PodData
          * from the request, so it cannot be claimed by whoever holds the link.
          */
         public ?int $driverId = null,
+        /**
+         * Delivered / short / damaged / returned per stop line id. Null keeps
+         * today's full-quantity delivery when the stop has no load lines.
+         *
+         * @var array<int, array{delivered?: mixed, short?: mixed, damaged?: mixed, returned?: mixed}>|null
+         */
+        public ?array $lines = null,
+        public ?string $clientSubmissionId = null,
     ) {}
 }
 
@@ -247,6 +255,8 @@ class DeliveryService
                     'actual_departure_at' => $stop->actual_departure_at ?? $occurredAt,
                 ])->save();
             }
+
+            app(DeliveryQuantities::class)->apply($stop, $podData?->lines);
 
             if ($podData) {
                 $settings = CompanySetting::forCompany((int) $shipment->company_id);

@@ -34,6 +34,8 @@ return [
                             'reorder-minimum-help'         => 'Abaixo desta quantidade o produto aparece em Reposição.',
                             'expiration-date'              => 'Data de validade',
                             'expiration-date-hint-tooltip' => 'Se selecionado, você pode informar datas de validade para o produto e seus lotes/números de série associados.',
+                            'requires-release'             => 'Exige liberação',
+                            'requires-release-help'        => 'Um lote fabricado deste produto começa retido e não pode sair do estoque até ser liberado.',
                         ],
                     ],
 
@@ -97,7 +99,8 @@ return [
                         'entries' => [
                             'track-inventory' => 'Rastrear estoque',
                             'track-by'        => 'Rastrear por',
-                            'expiration-date' => 'Data de validade',
+                            'expiration-date'  => 'Data de validade',
+                            'requires-release' => 'Exige liberação',
                         ],
                     ],
 

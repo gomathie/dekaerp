@@ -100,6 +100,12 @@ class MoveCompleter
                 continue;
             }
 
+            // WF-2: refuse before any quant is written. Reservation already
+            // skipped held lots; this is the second choke point for a line
+            // that was reserved before the lot was held, and for barcode/API
+            // completion that never went through reservation.
+            app(LotQuality::class)->assertMayLeaveLine($line, scrap: (bool) $line->move?->is_scraped || (bool) $line->move?->scrap_id);
+
             if ($line->product->tracking === ProductTracking::QTY) {
                 continue;
             }

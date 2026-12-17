@@ -623,18 +623,9 @@
                     padding: 0.5rem;
                 }
 
-                /* Sidebars still scroll (wheel, touch, keyboard) but show no
-                   scrollbar (user, 2026-11-11). */
-                .module-sidebar-nav,
-                .fi-sidebar-nav {
-                    scrollbar-width: none;
-                    -ms-overflow-style: none;
-                }
-
-                .module-sidebar-nav::-webkit-scrollbar,
-                .fi-sidebar-nav::-webkit-scrollbar {
-                    display: none;
-                }
+                /* Sidebar scrollbars: shown thin since 2026-12-16 (TRACE365),
+                   styled in filament/components/hidden-scrollbars.blade.php.
+                   Superseded: hidden (user, 2026-11-11). */
 
                 .module-sidebar-link {
                     display: flex;
@@ -1193,7 +1184,7 @@
                        phone, list rows become cards - first value bold on its
                        own line, the rest wrapping under it, actions at the end.
                        Supersedes "Do not rebuild lists as cards" in
-                       docs/planned/mobile-view-plan.md. Display is not set on
+                       docs/completed/mobile-view-plan.md. Display is not set on
                        cells, so columns hidden by visibleFrom() stay hidden.
                        Totals rows are hidden: they have no place in a card. */
                     @media (max-width: 639px) {

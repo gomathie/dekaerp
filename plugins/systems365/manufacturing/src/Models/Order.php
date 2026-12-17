@@ -1155,11 +1155,18 @@ class Order extends Model
     {
         $name = Lot::getNextSerial($this->company, $this->product);
 
+        $lot = Lot::create([
+            'product_id' => $this->product_id,
+            'name'       => $name,
+        ]);
+
+        // WF-2: a manufactured lot of a product that requires release starts
+        // held. The maker does not need the release ability for this: putting
+        // the lot on hold is the factory's default, not a QC decision.
+        app(\Systems365\Inventory\Services\LotQuality::class)->holdManufacturedLot($lot);
+
         $this->update([
-            'producing_lot_id' => Lot::create([
-                'product_id' => $this->product_id,
-                'name'       => $name,
-            ])->id,
+            'producing_lot_id' => $lot->id,
         ]);
 
         if ($this->product->tracking === ProductTracking::SERIAL) {

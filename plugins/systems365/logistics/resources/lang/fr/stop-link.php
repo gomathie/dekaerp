@@ -25,11 +25,17 @@ return [
         'signature-help'      => 'Demandez au destinataire de signer dans le cadre.',
         'signature-clear'     => 'Effacer',
         'notes'               => 'Notes',
+        'loaded'              => 'Chargé',
+        'delivered'           => 'Livré',
+        'short'               => 'Manquant',
+        'damaged'             => 'Abîmé',
+        'returned'            => 'Retourné',
         'location'            => 'Joindre ma position',
         'location-attached'   => 'Position jointe.',
         'location-failed'     => 'Position indisponible. Vous pouvez tout de même envoyer le formulaire.',
         'submit'              => 'Confirmer la livraison',
         'submitting'          => 'Confirmation…',
+        'replay-notice'       => 'Si le réseau coupe, renvoyez. Le même formulaire n’enregistre pas une seconde livraison.',
     ],
 
     'done' => [

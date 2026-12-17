@@ -667,15 +667,16 @@ cherry-pick `fa033899f` alone.
 ### UF-010 - Sales Order Price Lists
 
 **Decision:** Optional feature, high business value, separate initiative  
-**Local state:** Product PriceList CRUD and company isolation exist; Sales order
-integration does not  
+**Local state:** Product PriceList CRUD and company isolation exist. Sales
+order, invoice, quotation, contact assignment, API and guide are built on
+`feature/water-factory` (plan 09 PL-1..PL-8, uncommitted).  
 **Decided 2026-12-01 (user):** plan, then build. A design document first
 (production data inventory, per-company rules, confirmed orders never
 repriced, currency behaviour, rehearsed migrations), approved by the user
 before any code.
 **Decided 2026-12-11 (user):** write the design document now, alongside
 invoice parity plan IZ-8.
-**Approved 2026-12-11 (user):** `docs/planned/11-sales-price-lists-plan.md`,
+**Approved 2026-12-11 (user):** `docs/planned/09-sales-price-lists-plan.md`,
 all answers as recommended. Build after UF-042.
 
 [PR #1568](https://github.com/aureuserp/aureuserp/pull/1568) adds a substantial
@@ -849,7 +850,7 @@ tests.
 > `docs/upstream-fix-adoption-plan.md`, which record what happened rather than
 > what is.
 >
-> Also corrected while checking: `docs/planned/07-logistics-plan.md` listed `website` as one
+> Also corrected while checking: `docs/completed/logistics-plan.md` listed `website` as one
 > of three plugins that subclass `PartnerResource` to add a customer tab. It no
 > longer does — since the CMS removal it contributes only registry entries
 > (`plugins/systems365/website/src/PortalContributions.php`). The argument that table
@@ -1543,6 +1544,37 @@ structure snapshot fixtures, unchanged from 5.7.
 | - | #1759 | Payment-method lines on bank/cash journals | - | Already present (`2026_11_19_000001`) |
 | - | #1823, #1694, #1764, #1715, #1714, #1701, #1758 | CRM, POS, features, CI | - | Not applicable |
 
+### UF-044 - Upstream review 2026-12-17 (merged #1719; open issues and PRs #1787 to #1866)
+
+Upstream `master` at `e80dcb70c`: one PR merged since `69300d43f` (#1719).
+The rest are open issues and fix PRs, read through the GitHub API and checked
+against develop by two read-only reviewers (2026-12-17). Not built yet:
+waiting for the owner's go-ahead.
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-044a | #1816 | A view-only user can Confirm, Cancel, Reset to draft, Set as checked and Reverse invoices, bills, credit notes and journal entries, and Confirm, Cancel or Reset a payment, from the view pages; Print & Send also confirms a draft. Actions hide by state only; `MoveWorkflow` and `AccountManager` check nothing. The API already authorizes `update`; Pay is already gated (`QuickPayment::mayRecordPayment()`) | P1 security (same company) | To do: one rule (`Resource::canEdit($record)`, as sales `ConfirmAction::mayConfirm()`), Reverse also needs create on the credit note resource |
+| UF-044b | #1813 | Unlink and Add in the invoice totals box (`InvoiceSummary.php:72-103`) check no permission and take `partial_id` / `lineId` from the request without tying them to the invoice on screen; an unknown id gives a 500 | P1 | To do with UF-044a; accept only ids from the invoice's own reconciled / reconcilable lists |
+| UF-044c | #1853, PR #1858 | Manufacturing: a view-only user (the Production operator template holds manufacturing VIEW) can Confirm, Cancel, Plan, Unplan, Start and Done an order and Start, Pause, Done work orders | P1 security (same company) | To do: `authorize('update')` on each action, both in the view page and the inline form |
+| UF-044d | #1728 (UF-041) | Reversing a reconciled journal entry with cancel deletes partials bare (`MoveWorkflow::reverse()`), so the invoice stays Paid while the ledger says owed | P1 money | To do: `Reconciler::unReconcile()`, as `resetToDraft()` does |
+| UF-044e | #1791 (UF-041) | A tax saved through the form gets `price_include_override = DEFAULT`, which `Tax.php:137-141` reads as "excluded", ignoring the company's Tax included setting | P1 money for tax-included companies | To do: treat null and DEFAULT alike. Also check `TaxesSettings` resolves the tax's company, not the session's |
+| UF-044f | #1809, PR #1862 | New payment: Receive/Send toggle can be cleared; a payment with no type posts as a supplier entry of 0.00 | P1 money | To do: required type, `partner_type` set on create, refusal in `PaymentRegistrar::postPayment()` |
+| UF-044g | #1787, PR #1852 (UF-041) | Scrap takes stock reserved for a delivery (`Scrap.php:191-211` ignores `reserved_quantity`, no lock) | P1 stock | To do: lock the quant, then `MoveLine::releaseCompetingReservations()` |
+| UF-044h | #1785 (UF-041) | Two users reserving at once can both get the last units: `planReservation()` reads without a lock | P2 (P1 under load) | To do: lock before planning, inside the caller's transaction |
+| UF-044i | #1788 (UF-041) | Validating ships more than on hand, stock goes negative (`MoveCompleter.php:86-93`) | P2 | **Owner decision:** refuse, or keep allowing with a warning (valuation handles negative stock on purpose) |
+| UF-044j | #1802 (UF-041) | Changing the customer of a saved quotation keeps the old delivery and invoice addresses (`Order.php:289-309`) | P2 | To do: reset both addresses when `partner_id` changes on a draft or sent quotation |
+| UF-044k | #1866 | Choosing a customer clears a payment term (and salesperson) already picked on a new quotation; the required term then fails the save. Same pattern on invoice, bill and purchase order forms | P2 | To do: only set when the customer has one |
+| UF-044l | #1854 | A work order can start while the step before has not started | P2 | To do: refuse in `WorkOrder::start()` while pending, and hide Start |
+| UF-044m | #1810 (half) | Print & Send reports success when no recipient has an email, and on a draft still confirms it first | P2 | To do: check recipients first; no confirm, no chatter, a warning when nobody can be emailed. (Cancelled invoices already hidden, v1.18.41) |
+| UF-044n | #1865 | Default journals carry colour "11" / "0", so their edit form refuses to save, in every company | P2 | To do: seeder and factory hex or null; a query migration clearing invalid colours |
+| UF-044o | #1719 | Chatter slide-over has no close button and no phone back navigation | P3 (P2 on phones) | To do: the Blade change only, never upstream's rebuilt theme CSS. RTL stat-card padding already done here |
+| UF-044p | #1857 | Variant generation looks up each existing combination separately (n²) | P3 perf | Optional port |
+| UF-044q | - | Invoices "Not secured" tab filters on `inalterable_hash`, which nothing writes, so it is always empty | P3 | Owner: remove the tab or invert it |
+| - | #1806, #1864, #1737, #1730 | Overdue tab with partly paid; "Paid on" day; deleting a reconciled posted entry; a user manager making themselves Admin | - | Already fixed here |
+| - | #1860, #1855, #1856, #1851 | Plugin availability resolver (Octane), Point of Sale | - | Not applicable |
+
+UF-041 items still not checked: #1741-#1744, #1723/#1727/#1775/#1722, #1739/#1732, #1731.
+
 ## Already Present Locally
 
 The following upstream runtime work does not need to be reimplemented:
@@ -1686,7 +1718,8 @@ parallel isolation.
 > *not applicable* (this fork was never exposed; `ChatterEscapingTest` pins the
 > decision), UF-018/020/021/022/023 are fixed, UF-019/024 were already handled.
 > **No P0 or P1 is open.** Still live (UF-003 fixed locally 2026-12-01):
-> UF-009 (needs an install-flow decision), UF-010 (partial), plus UF-001 and
+> UF-009 (needs an install-flow decision), UF-010 (built on
+> `feature/water-factory`, unreleased), plus UF-001 and
 > UF-007 awaiting a remote CI run and browser execution respectively. The
 > restored-because-of-a-P0 rationale above is kept as the historical reason the
 > document survived deletion, not as a current risk statement.
@@ -1762,6 +1795,7 @@ They must not claim tests or production checks that were not executed.
 | 2026-11-30 | upstream `master` at `d1d5cbf43` (31 commits since `34bf04cb4`; six PRs merged 2026-11-30) | develop `cd0392260` | #1697 = UF-030 (done). New: UF-033 setup result (TRACE365 tax lines repaired in production), UF-034 workflows outside the panel (P2), UF-035 posting fixes (watch), UF-036 tooling (not adopted). Still open upstream: #1654 return guards (*adopted in part 2026-12-01*: done-only, no negative or empty return, API returns what is returnable; its two settings not adopted), #1658, #1655. | No cadence |
 | 2026-12-05 | upstream `master` at `37f02b974` (#1658, #1660, #1667, #1655, #1654 merged since `d1d5cbf43`); about 60 new issues and 30 open fix PRs read by title through the public GitHub API | develop `05ff7dcbb` | Four apply and are checked in code: UF-037 numbering restarts on a back-dated entry (P0 before 2027-01-01), UF-038 paid payments deletable (P1), UF-039 posted journal entries deletable (P1), UF-040 validate without edit right, panel and barcode (P1 security). UF-041 lists the rest, still to check. #1660 not applicable (no Octane). | No cadence |
 | 2026-12-11 | upstream `master` at `69300d43f` (18 PRs merged 2026-12-11) | develop `b8554fd7e` | Merged PRs since `37f02b974` read and checked in code: UF-043 (three P1 stock/sales bugs, a P2 tenant gap in the products API, and smaller items). | No cadence |
+| 2026-12-17 | upstream `master` at `e80dcb70c` (#1719 merged; open issues and PRs to #1866) | develop `fa7a9c793` | UF-044: four P1 security or money gaps on the view pages and in reversing, a P1 tax-included bug, three P1/P2 stock bugs, smaller items; #1788 needs the owner | No cadence |
 
 ## Completion Criteria for This Plan
 

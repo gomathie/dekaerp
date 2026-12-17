@@ -131,3 +131,22 @@ it('shows Deka AI in the top bar only, never as a floating button', function ():
         ->assertSee('Deka AI')
         ->assertSee(__('assistant::assistant.panel.try'));
 });
+
+/**
+ * Sentry DEKAERP-2S (2026-12-16): the open-conversation event arrived without
+ * an id and the page answered 500. A missing or malformed id is ignored.
+ */
+it('ignores an open-conversation event without a usable id', function (): void {
+    $company = AssistantHelper::enable(AssistantHelper::company());
+    AssistantHelper::user($company);
+
+    Livewire::test(AskDekaPanel::class)
+        ->dispatch('ask-deka-open')
+        ->assertSet('conversationId', null)
+        ->assertNotDispatched('open-modal')
+        ->dispatch('ask-deka-open', conversation: 'abc')
+        ->assertSet('conversationId', null)
+        ->dispatch('ask-deka-open', conversation: 7)
+        ->assertSet('conversationId', 7)
+        ->assertDispatched('open-modal', id: 'ask-deka');
+});

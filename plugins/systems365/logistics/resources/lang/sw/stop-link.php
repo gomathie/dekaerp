@@ -25,11 +25,17 @@ return [
         'signature-help'      => 'Mwombe mpokeaji asaini kwenye kisanduku.',
         'signature-clear'     => 'Futa',
         'notes'               => 'Vidokezo',
+        'loaded'              => 'Kilichopakiwa',
+        'delivered'           => 'Kilichowasilishwa',
+        'short'               => 'Kilichopungua',
+        'damaged'             => 'Kilichoharibika',
+        'returned'            => 'Kilichorudishwa',
         'location'            => 'Ambatisha mahali nilipo',
         'location-attached'   => 'Mahali pameambatishwa.',
         'location-failed'     => 'Mahali hapapatikani. Bado unaweza kuwasilisha.',
         'submit'              => 'Thibitisha uwasilishaji',
         'submitting'          => 'Inathibitisha…',
+        'replay-notice'       => 'Mtandao ukikatika, tuma tena. Fomu ile ile hairekodi uwasilishaji wa pili.',
     ],
 
     'done' => [

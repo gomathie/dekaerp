@@ -10,20 +10,42 @@ use Systems365\Product\Filament\Resources\PriceListResource\Pages\EditPriceList;
 use Systems365\Product\Filament\Resources\PriceListResource\Pages\ListPriceLists;
 use Systems365\Product\Filament\Resources\PriceListResource\Pages\ViewPriceList;
 use Systems365\Product\Filament\Resources\PriceListResource\Schemas\PriceListForm;
+use Systems365\Product\Filament\Resources\PriceListResource\Schemas\PriceListInfolist;
 use Systems365\Product\Filament\Resources\PriceListResource\Tables\PriceListsTable;
 use Systems365\Product\Models\PriceList;
+use Systems365\Support\Enums\NavigationGroup;
 
 class PriceListResource extends Resource
 {
     protected static ?string $model = PriceList::class;
 
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-list-bullet';
+
+    protected static ?int $navigationSort = 40;
+
+    // Sales and Invoices show the menu under their own Configuration
+    // clusters. The base resource stays registered so those pages can
+    // reuse it, and so a direct URL still opens with the Products grant.
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-list-bullet';
+    public static function getNavigationGroup(): ?string
+    {
+        return NavigationGroup::Sale->getLabel();
+    }
 
     public static function getNavigationLabel(): string
     {
-        return 'Price Lists';
+        return __('products::filament/resources/price-list.navigation');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('products::filament/resources/price-list.model');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('products::filament/resources/price-list.plural');
     }
 
     public static function form(Schema $schema): Schema
@@ -36,11 +58,14 @@ class PriceListResource extends Resource
         return PriceListsTable::configure($table);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return PriceListInfolist::configure($schema);
+    }
+
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array

@@ -51,6 +51,10 @@ class LotInfolist
                                             ->icon('heroicon-o-calculator')
                                             ->badge(),
 
+                                        TextEntry::make('quality_state')
+                                            ->label(__('inventories::filament/clusters/products/resources/lot.infolist.sections.general.entries.quality-state'))
+                                            ->badge(),
+
                                         TextEntry::make('company.name')
                                             ->label(__('inventories::filament/clusters/products/resources/lot.infolist.sections.general.entries.company'))
                                             ->icon('heroicon-o-building-office'),

@@ -73,6 +73,12 @@ class Invoicer
 
         $accountMove->save();
 
+        // PL-D8 / PL-6: the invoice made from the order keeps the order's list.
+        // price_list_id is not fillable, so it is stamped, never taken from a request.
+        if ($record->price_list_id) {
+            $accountMove->forceFill(['price_list_id' => $record->price_list_id])->saveQuietly();
+        }
+
         $record->accountMoves()->attach($accountMove->id);
 
         foreach ($record->lines as $line) {

@@ -47,7 +47,7 @@ foreach (['companies', 'users', 'shield/roles', 'teams', 'fields', 'sequences', 
 }
 
 // Vehicles, drivers and vehicle types moved from Logistics to the Fleet module
-// (F0, docs/planned/03-fleet-plan.md). Same pattern: plain segments only, and
+// (F0, docs/completed/fleet-plan.md). Same pattern: plain segments only, and
 // the target is always under /admin/fleet.
 foreach (['logistics/fleet' => 'fleet', 'logistics/configurations/vehicle-types' => 'fleet/configurations/vehicle-types'] as $oldPrefix => $newPrefix) {
     Route::get('/admin/'.$oldPrefix.'/{path?}', function (?string $path = null) use ($newPrefix) {

@@ -10,6 +10,24 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.24.0 — 2026-12-18
+
+### Improvements
+
+- Super Admins have a new Settings → Integrations page for the keys DEKA uses with outside services on behalf of every company. Keys are stored encrypted and are never shown again after saving.
+- Settings → Integrations also lists every outside service client companies have connected (email server, SMS, Zoho Books, GPS tracking, route planning), each with the companies using it and whether the connection works. It is a record only: connections are still set up where they were.
+- Help has a new Inventory article: how to set up a new warehouse or depot, choose how goods are received and delivered there, resupply it from your other warehouses and add shelves. Deka AI uses it to answer warehouse questions.
+- The side menus show a thin scrollbar again, so you can see there is more below. Other scrollbars stay hidden.
+- Vehicle bookings list: times read like "18 Dec 2026, 09:00" (no seconds), a long reason wraps under the purpose so the status stays in view, and after you book a vehicle the list opens on My bookings, where your new request is. An empty list now says "No vehicle bookings yet".
+- Deka AI no longer shows an error page when a conversation link is opened without a conversation.
+- On a phone, the Overview shows its figure cards two per row, so the charts are no longer four screens down. On very small screens (under 360 pixels wide) they stay one per row.
+
+### Features
+
+- Logistics: plan routes with Geoapify, a hosted map service, using only an API key (no map server of your own needed). Choose it under Logistics › Settings › Route planning, paste the key and the vehicle type; the key is checked before it is saved and is never shown again. Plan distances and Suggest stop order then work as with a routing server. A Super Admin can set DEKA's own Geoapify key on Settings → Integrations for companies without a key of their own.
+- **Customer price lists.** Pick a customer and the invoice or quotation line opens at that customer's price. You can still type another price. Lists are under Sales or Invoices Configuration, and can be given to a customer on the contact.
+- **Water factory workspace.** A company can switch the factory on, record a shift into a held lot, release the lot after QC, load a trip, close collections, and see factory reports. Driver pages remind you that sending again does not record a second sale.
+
 # CHANGELOG — v1.23.0 — 2026-12-16
 
 ### Features

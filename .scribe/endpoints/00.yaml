@@ -12808,8 +12808,8 @@ endpoints:
       'invoice_lines[].price_unit':
         custom: []
         name: 'invoice_lines[].price_unit'
-        description: ''
-        required: true
+        description: 'Optional. Omit to use the customer price list or product price. A sent price, including 0, is kept.'
+        required: false
         example: 4326.41688
         type: number
         enumValues: []
@@ -13263,8 +13263,8 @@ endpoints:
       'invoice_lines[].price_unit':
         custom: []
         name: 'invoice_lines[].price_unit'
-        description: ''
-        required: true
+        description: 'Optional. Omit to use the customer price list or product price. A sent price, including 0, is kept.'
+        required: false
         example: 4326.41688
         type: number
         enumValues: []
@@ -14405,8 +14405,8 @@ endpoints:
       'invoice_lines[].price_unit':
         custom: []
         name: 'invoice_lines[].price_unit'
-        description: ''
-        required: true
+        description: 'Optional. Omit to use the customer price list or product price. A sent price, including 0, is kept.'
+        required: false
         example: 4326.41688
         type: number
         enumValues: []
@@ -14860,8 +14860,8 @@ endpoints:
       'invoice_lines[].price_unit':
         custom: []
         name: 'invoice_lines[].price_unit'
-        description: ''
-        required: true
+        description: 'Optional. Omit to use the customer price list or product price. A sent price, including 0, is kept.'
+        required: false
         example: 4326.41688
         type: number
         enumValues: []
@@ -15906,8 +15906,8 @@ endpoints:
       'invoice_lines[].price_unit':
         custom: []
         name: 'invoice_lines[].price_unit'
-        description: ''
-        required: true
+        description: 'Optional. Omit to use the customer price list or product price. A sent price, including 0, is kept.'
+        required: false
         example: 4326.41688
         type: number
         enumValues: []
@@ -16373,8 +16373,8 @@ endpoints:
       'invoice_lines[].price_unit':
         custom: []
         name: 'invoice_lines[].price_unit'
-        description: ''
-        required: true
+        description: 'Optional. Omit to use the customer price list or product price. A sent price, including 0, is kept.'
+        required: false
         example: 4326.41688
         type: number
         enumValues: []
@@ -17527,8 +17527,8 @@ endpoints:
       'invoice_lines[].price_unit':
         custom: []
         name: 'invoice_lines[].price_unit'
-        description: ''
-        required: true
+        description: 'Optional. Omit to use the customer price list or product price. A sent price, including 0, is kept.'
+        required: false
         example: 4326.41688
         type: number
         enumValues: []
@@ -17994,8 +17994,8 @@ endpoints:
       'invoice_lines[].price_unit':
         custom: []
         name: 'invoice_lines[].price_unit'
-        description: ''
-        required: true
+        description: 'Optional. Omit to use the customer price list or product price. A sent price, including 0, is kept.'
+        required: false
         example: 4326.41688
         type: number
         enumValues: []

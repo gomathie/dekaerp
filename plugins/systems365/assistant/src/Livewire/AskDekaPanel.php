@@ -77,10 +77,20 @@ class AskDekaPanel extends Component
      * Opens one of this person's conversations from the history page. The id
      * is only a pointer: render() reads it through Conversation::ownedBy(), so
      * another person's id shows nothing.
+     *
+     * The event can arrive without an id or with text (Sentry DEKAERP-2S: a
+     * typed `int` parameter made the container fail and the page answered
+     * 500). Anything that is not a positive whole number is ignored.
      */
     #[On('ask-deka-open')]
-    public function openConversation(int $conversation): void
+    public function openConversation(mixed $conversation = null): void
     {
+        $conversation = filter_var($conversation, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($conversation === false) {
+            return;
+        }
+
         $this->conversationId = $conversation;
         $this->notice = null;
 

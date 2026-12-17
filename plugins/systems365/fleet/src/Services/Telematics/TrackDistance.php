@@ -3,14 +3,14 @@
 namespace Systems365\Fleet\Services\Telematics;
 
 /**
- * Distance along GPS points, for a platform with no mileage figure (plan 03
+ * Distance along GPS points, for a platform with no mileage figure (Fleet plan
  * §5: "GPS (from track)") and for VB12's "did this vehicle move".
  */
 class TrackDistance
 {
     /**
      * A jump faster than this between two points is a bad fix, not driving,
-     * and is left out (plan 03 §5: "jumps that are physically impossible").
+     * and is left out (Fleet plan §5: "jumps that are physically impossible").
      */
     public const MAX_PLAUSIBLE_KMH = 250;
 

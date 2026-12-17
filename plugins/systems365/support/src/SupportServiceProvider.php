@@ -113,6 +113,8 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_12_07_000001_move_sequences_to_the_modern_number_layout',
                 // 2026-12-10: the same for order counters still in the old SO/ and PO/ layout.
                 '2026_12_10_000001_move_slash_order_sequences_to_the_modern_number_layout',
+                // Settings › Integrations: DEKA-wide service keys (2026-12-16).
+                '2026_12_16_000001_create_support_platform_integrations_table',
             ])
             ->runsMigrations()
             ->hasSettings([

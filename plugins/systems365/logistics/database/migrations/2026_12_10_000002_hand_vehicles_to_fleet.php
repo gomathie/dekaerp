@@ -8,7 +8,7 @@ use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Hands vehicles, drivers and GPS settings from Logistics to the new Fleet
- * module (F0, docs/planned/03-fleet-plan.md; user, 2026-12-10: Fleet is its own
+ * module (F0, docs/completed/fleet-plan.md; user, 2026-12-10: Fleet is its own
  * module, every plan with Logistics includes it, Logistics depends on it).
  *
  * Why a Logistics migration does this: a plugin's migrations are loaded only

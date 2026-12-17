@@ -6,6 +6,7 @@ use Systems365\Security\Models\Role;
 use Systems365\Security\Models\User;
 use Systems365\Security\Services\MultiCompanyAdminService;
 use Systems365\Security\Services\RoleTemplateProvisioner;
+use Systems365\WaterFactory\WaterFactoryServiceProvider;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
 
@@ -131,6 +132,58 @@ it('keeps every template free of what a Company Admin may not hand out', functio
     expect($denied)->toBe([])
         ->and($provisioner->grants(['account' => RoleTemplateProvisioner::FULL], 'force_delete_any_account_journal'))->toBeFalse()
         ->and($provisioner->grants(['account' => RoleTemplateProvisioner::FULL], 'delete_account_journal'))->toBeTrue();
+});
+
+it('keeps factory templates narrow: the operator cannot reverse or release', function () {
+    // A template only receives permissions whose rows exist. Run on its own
+    // (or in a suite that never installed Water factory) this file had no
+    // factory rows, so the operator held nothing and the test failed.
+    TestBootstrapHelper::ensurePluginInstalled('water-factory');
+
+    $provisioner = app(RoleTemplateProvisioner::class);
+    $provisioner->provision();
+
+    // Production order: the deploy sync creates the templates before Water
+    // factory is installed, so they start without its permissions. An earlier
+    // test in this file does the same here. The first install tops them up.
+    WaterFactoryServiceProvider::grantToRoleTemplates();
+
+    $operator = Role::query()->where('name', 'Production operator')->firstOrFail();
+    $qc = Role::query()->where('name', 'QC approver')->firstOrFail();
+    $cashier = Role::query()->where('name', 'Cashier')->firstOrFail();
+    $manager = Role::query()->where('name', 'Factory manager')->firstOrFail();
+
+    expect($operator->permissions()->pluck('name')->all())->toContain('submit_water_factory_shift')
+        ->and($operator->permissions()->pluck('name')->all())->not->toContain('reverse_water_factory_shift')
+        ->and($operator->permissions()->pluck('name')->all())->not->toContain('release_inventory_lot')
+        ->and($qc->permissions()->pluck('name')->all())->toContain('release_inventory_lot')
+        ->and($cashier->permissions()->pluck('name')->all())->toContain('verify_mobile_money_account_payment')
+        ->and($manager->permissions()->pluck('name')->all())->toContain('reverse_water_factory_shift');
+});
+
+it('tops up an existing factory template with Water factory permissions only, keeping other removals', function () {
+    TestBootstrapHelper::ensurePluginInstalled('water-factory');
+
+    app(RoleTemplateProvisioner::class)->provision();
+    WaterFactoryServiceProvider::grantToRoleTemplates();
+
+    $operator = Role::query()->where('name', 'Production operator')->firstOrFail();
+    $factoryIds = $operator->permissions()->where('name', 'like', '%water_factory%')->pluck('id');
+    $otherId = $operator->permissions()->where('name', 'not like', '%water_factory%')->value('id');
+
+    // As created by the deploy sync before the install, and with one other
+    // permission taken away on the Roles screen.
+    DB::table('role_has_permissions')->where('role_id', $operator->id)
+        ->whereIn('permission_id', [...$factoryIds->all(), $otherId])->delete();
+
+    expect($factoryIds)->not->toBeEmpty()
+        ->and(WaterFactoryServiceProvider::grantToRoleTemplates())->toBe($factoryIds->count());
+
+    $held = DB::table('role_has_permissions')->where('role_id', $operator->id)->pluck('permission_id');
+
+    expect($held->intersect($factoryIds)->count())->toBe($factoryIds->count())
+        ->and($held->contains($otherId))->toBeFalse()
+        ->and(WaterFactoryServiceProvider::grantToRoleTemplates())->toBe(0);
 });
 
 it('is created by the deploy permission sync', function () {

@@ -14,7 +14,7 @@ use Systems365\Fleet\Services\Telematics\TelematicsDrivers;
 use Systems365\Fleet\Services\Telematics\TrackDistance;
 
 /**
- * Stored GPS positions (plan 03 T5) and VB12's warning: a vehicle that moved
+ * Stored GPS positions (Fleet plan T5) and VB12's warning: a vehicle that moved
  * while no booking or trip covered that time. A warning only, never a block
  * (decided 2026-12-15).
  *

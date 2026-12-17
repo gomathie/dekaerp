@@ -19,6 +19,8 @@ use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\Logistics\Console\Commands\PostDueContracts;
 use Systems365\Logistics\Enums\TripState;
 use Systems365\Logistics\Events\ShipmentDelivered;
+use Systems365\Logistics\Filament\CompanyIntegrationRows;
+use Systems365\Logistics\Filament\IntegrationContributions;
 use Systems365\Logistics\Filament\Pages\Dashboard as LogisticsDashboard;
 use Systems365\Logistics\Filament\PartnerContributions;
 use Systems365\Logistics\Listeners\BookVehicleCostAsExpense;
@@ -102,6 +104,8 @@ class LogisticsServiceProvider extends PackageServiceProvider
                 '2026_12_15_000302_create_logistics_rate_zones_table',
                 '2026_12_15_000303_create_logistics_rate_cards_table',
                 '2026_12_15_000304_create_logistics_rate_lines_table',
+                // Stop lines, van stock and offline capture (plan 11 WF-7/9/12).
+                '2026_12_14_000001_create_logistics_loading_tables',
             ])
             ->runsMigrations()
             ->hasCommand(PostDueContracts::class)
@@ -142,6 +146,10 @@ class LogisticsServiceProvider extends PackageServiceProvider
         // relation, used by the dispatch board and the fleet widget.
         Vehicle::resolveRelationUsing('trips', fn (Vehicle $vehicle) => $vehicle->hasMany(Trip::class));
         Driver::resolveRelationUsing('trips', fn (Driver $driver) => $driver->hasMany(Trip::class));
+
+        // Settings › Integrations lists this company connection (keyed: a
+        // second boot replaces it).
+        CompanyIntegrationRows::register();
         // The vehicle cost report (O5) reads a vehicle's expenses the same way.
         Vehicle::resolveRelationUsing('expenses', fn (Vehicle $vehicle) => $vehicle->hasMany(Expense::class));
 
@@ -218,6 +226,7 @@ class LogisticsServiceProvider extends PackageServiceProvider
         $this->registerStopLinkRateLimiter();
         $this->registerTrackingRateLimiter();
         PartnerContributions::register();
+        IntegrationContributions::register();
     }
 
     /**

@@ -50,7 +50,8 @@ class OrderRequest extends FormRequest
             'lines.*.product_qty'           => ['required', 'numeric', 'min:0', 'max:99999999999'],
             'lines.*.qty_delivered'         => ['nullable', 'numeric', 'min:0', 'max:99999999999'],
             'lines.*.product_packaging_qty' => ['nullable', 'numeric', 'min:0', 'max:99999999999'],
-            'lines.*.price_unit'            => ['required', 'numeric', 'min:0', 'max:99999999999'],
+            // Plan 09 PL-7: omitted means the resolver price. A sent price is kept.
+            'lines.*.price_unit'            => ['nullable', 'numeric', 'min:0', 'max:99999999999'],
             'lines.*.discount'              => ['nullable', 'numeric', 'min:0', 'max:100'],
             'lines.*.customer_lead'         => ['nullable', 'numeric', 'min:0', 'max:99999999999'],
             'lines.*.product_uom_id'        => ['nullable', 'integer', 'exists:unit_of_measures,id'],
@@ -134,7 +135,7 @@ class OrderRequest extends FormRequest
                 'example'     => 'Delivery within 7 business days.',
             ],
             'lines' => [
-                'description' => 'Array of order line items with writable fields from the quotation form.',
+                'description' => 'Array of order line items with writable fields from the quotation form. price_unit is optional: omit it to use the customer price list or the product price. A sent price, including 0, is kept. The response includes read-only price_list_id.',
                 'example'     => [
                     [
                         'product_id'            => 10,

@@ -22,7 +22,7 @@ use Systems365\Support\Services\CompanyContext;
 use Throwable;
 
 /**
- * Vehicles from a company's GPS platform, for every platform (plan 03 T1,
+ * Vehicles from a company's GPS platform, for every platform (Fleet plan T1,
  * D21). The drivers only read; every write is here.
  *
  * - Match on the platform's agent or device id first, then on the plate,
@@ -90,7 +90,7 @@ class TelematicsFleetSync
 
     /**
      * Kilometres the GPS platform says a vehicle drove in [from, until), or
-     * null when it cannot say (plan 03 T6, Logistics D18). Always the
+     * null when it cannot say (Fleet plan T6, Logistics D18). Always the
      * vehicle's own company's platform and account, never the caller's.
      * "Too frequent" is thrown so a queued caller can back off; any other
      * failure is "not measured", never 0 km.

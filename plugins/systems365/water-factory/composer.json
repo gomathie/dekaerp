@@ -1,0 +1,29 @@
+{
+    "name": "365systems/water-factory",
+    "description": "Optional water factory workspace: setup, shift production and batch release",
+    "version": "1.0.0",
+    "authors": [
+        {
+            "name": "DEKA ERP",
+            "email": "support@dekaerp.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Systems365\\WaterFactory\\WaterFactoryServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Systems365\\WaterFactory\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Systems365\\WaterFactory\\Tests\\": "tests/"
+        }
+    }
+}

@@ -49,7 +49,9 @@ return [
             MaterialRequestResource::class  => [...$basic, ...$delete, 'approve'],
             PickBatchResource::class        => [...$basic, ...$delete, 'validate'],
             PackageResource::class          => [...$basic, ...$delete],
-            LotResource::class              => [...$basic, ...$delete],
+            // Release is a separate ability from update: seeing or editing a
+            // lot is not the same as letting a held batch leave stock.
+            LotResource::class              => [...$basic, ...$delete, 'release'],
             WarehouseResource::class        => [...$basic, ...$delete, ...$restore, ...$forceDelete, ...$reorder],
             LocationResource::class         => [...$basic, ...$delete, ...$restore, ...$forceDelete],
             OperationTypeResource::class    => [...$basic, ...$delete, ...$restore, ...$forceDelete, ...$reorder],

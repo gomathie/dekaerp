@@ -27,6 +27,7 @@ use Systems365\Chatter\Traits\HasChatter;
 use Systems365\Chatter\Traits\HasLogActivity;
 use Systems365\Field\Traits\HasCustomFields;
 use Systems365\Partner\Models\BankAccount;
+use Systems365\Product\Models\PriceList;
 use Systems365\Security\Models\User;
 use Systems365\Security\Support\OwnerSource;
 use Systems365\Security\Traits\HasOwnershipScope;
@@ -261,6 +262,15 @@ class Move extends Model implements Sortable
     public function fiscalPosition()
     {
         return $this->belongsTo(FiscalPosition::class, 'fiscal_position_id');
+    }
+
+    /**
+     * The customer's list that priced this document (plan 09 PL-D8).
+     * Not fillable: only the form stamps it after save.
+     */
+    public function priceList(): BelongsTo
+    {
+        return $this->belongsTo(PriceList::class, 'price_list_id');
     }
 
     public function currency()

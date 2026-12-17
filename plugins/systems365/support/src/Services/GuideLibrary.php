@@ -35,6 +35,9 @@ class GuideLibrary
         'guide.json',
         'guide-admin.json',
         'guide-superadmin.json',
+        // Water factory pilot articles (plan 11 WF-11). Kept in their own
+        // file so a re-import of the generated guide cannot drop them.
+        'guide-water-factory.json',
     ];
 
     /**

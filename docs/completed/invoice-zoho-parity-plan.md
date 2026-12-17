@@ -135,7 +135,7 @@ On 2026-12-11 the user asked to "log onto Zoho Books, open an invoice, also
 open an unpaid invoice to see all that is on the flow ... on a paid invoice,
 click send email ... what shows when you click on share invoice ... and some
 nice to haves, then create a plan to implement them one by one". HiTrace runs
-Zoho and DEKA side by side (`docs/planned/04-zoho-books-sync-plan.md`), so
+Zoho and DEKA side by side (`docs/planned/03-zoho-books-sync-plan.md`), so
 whatever Zoho does on an invoice that DEKA does not is what that client
 notices first.
 

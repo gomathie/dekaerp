@@ -8,6 +8,9 @@ actions, UX findings, API access, running tests, Logistics) stay in `docs/`.
 
 | Plan | Completed | Notes |
 |---|---|---|
+| [Fleet](fleet-plan.md) | 2026-12-17 | F0, B0-B6 (vehicle bookings) and T1-T6 (GPS: PILOT v2/v3, Wialon, ProTrack365) in production, v1.21.x to v1.23.0. Open outside the code: real-account trials, vendor questions TQ1-TQ4, iTrackCare certificate. Was planned #3 |
+| [Logistics](logistics-plan.md) | 2026-12-17 | Phase 1 (WP-1 to WP-13) and phase 2 (WP-14 to WP-22, WP-24, WP-25) in production; WP-23 carrier integration deferred. Was planned #7 |
+| [Mobile view](mobile-view-plan.md) | 2026-12-17 | P1-P6 (2026-11-10) and P7-P8 (2026-12-17) built; P8 ships with v1.24.0. A check on a real iPhone and Android phone stays with the owner. Was unnumbered in planned |
 | [Invoice page: Zoho parity](invoice-zoho-parity-plan.md) | 2026-12-14 | IZ-1 to IZ-8 in production (payments on the invoice, status and next step, email layout, reminders menu, write off, More menu, share link). IZ-9 Pay now needs a payment gateway and its own plan |
 | [Rebrand Webkul → 365 Systems](rebrand-namespace-plan.md) | 2026-12-06 | Visible brand (A) 2026-11-13; namespace `Systems365\`, folder `plugins/systems365` and stored class names rewritten (B, RB-D7/RB-D8) in v1.19.0. `support/src/legacy-namespace.php` stays until a full release has no old-name hit. Was planned #2 |
 | [Dashboard improvements](dashboard-improvement-plan.md) | 2026-12-03 | DB-1 to DB-9 in production; DB-10 (Overview tabs) shipped v1.21.8–v1.21.13, closed 2026-12-14; DB-7 rules 4–6 in v1.18.32; DB-4 browser check passed on production 2026-12-03 (16 views, 1440/390 px, light/dark). U121, U122 carried to `docs/ux-findings.md`. Was planned #2 |

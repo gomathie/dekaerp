@@ -4,6 +4,10 @@ return [
     'navigation' => [
         'title' => 'حجوزات المركبات',
     ],
+    'empty' => [
+        'heading'     => 'لا توجد حجوزات مركبات بعد',
+        'description' => 'احجز مركبة وستظهر هنا.',
+    ],
     'table' => [
         'vehicle'   => 'المركبة',
         'requester' => 'طلبه',

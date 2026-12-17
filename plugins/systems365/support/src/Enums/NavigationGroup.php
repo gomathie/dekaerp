@@ -31,8 +31,11 @@ enum NavigationGroup: string implements HasIcon, HasLabel
     case Logistics = 'logistics';
 
     // Vehicles, drivers, GPS and bookings, sold apart from Logistics
-    // (docs/planned/03-fleet-plan.md, VB10).
+    // (docs/completed/fleet-plan.md, VB10).
     case Fleet = 'fleet';
+
+    // Optional water factory workspace (plan 11 WF-1).
+    case WaterFactory = 'water-factory';
 
     case Barcode = 'barcode';
 
@@ -71,11 +74,11 @@ enum NavigationGroup: string implements HasIcon, HasLabel
         return match ($this) {
             self::Dashboard => null,
             // Contacts under its own heading (user, 2026-11-11), where a CRM
-            // module will join it (docs/planned/08-crm-plan.md).
+            // module will join it (docs/planned/06-crm-plan.md).
             self::Contact                                                                                        => 'contacts-crm',
             self::Sale, self::Purchase, self::Invoice, self::Expenditure                                         => 'sales-purchases',
             self::Accounting                                                                                     => 'finance',
-            self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Fleet, self::Barcode => 'operations',
+            self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Fleet, self::WaterFactory, self::Barcode => 'operations',
             self::Project                                                                                        => 'projects',
             self::Employee, self::TimeOff, self::Attendance, self::Recruitment                                   => 'human-resources',
             self::Plugin, self::Setting, self::Help                                                              => 'administration',
@@ -99,6 +102,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Inventory                    => 'inventories',
             self::Logistics                    => 'logistics',
             self::Fleet                        => 'fleet',
+            self::WaterFactory                 => 'water-factory',
             self::Barcode                      => 'barcode',
             self::Project                      => 'projects',
             self::Employee                     => 'employees',
@@ -128,6 +132,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Inventory     => 'icon-inventories',
             self::Logistics     => 'icon-logistics',
             self::Fleet         => 'heroicon-o-truck',
+            self::WaterFactory  => 'heroicon-o-beaker',
             self::Invoice       => 'icon-invoices',
             self::Expenditure   => 'heroicon-o-banknotes',
             self::Accounting    => 'icon-accounting',

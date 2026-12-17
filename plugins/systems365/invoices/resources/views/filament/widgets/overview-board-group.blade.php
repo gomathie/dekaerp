@@ -56,6 +56,18 @@
     .ovg-row > * { grid-column: auto / span 1 !important; min-width: 0; }
     .ovg-row--single > * { grid-column: 1 / -1 !important; }
     @media (max-width: 1080px) { .ovg-row { grid-template-columns: minmax(0, 1fr); } .ovg-row > * { grid-column: 1 / -1 !important; } }
+    /* Phones (mobile plan P8, 2026-12-17): two figure cards per row, so the
+       charts are not four screens down. Below 360px they stay one per row:
+       a money amount in a 130px card would break into pieces. The sparkline
+       goes under the amount; amounts still wrap, never cut. */
+    @media (min-width: 360px) and (max-width: 639px) {
+        .ovg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
+        .ovg-kpi { gap: 0.625rem; padding: 0.875rem; }
+        .ovg-kpi__head { flex-wrap: wrap; row-gap: 0.25rem; }
+        .ovg-kpi__body { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+        .ovg-kpi__value { font-size: 1.25rem; }
+        .ovg-spark { width: 100%; height: 1.75rem; }
+    }
 </style>
 
 @php

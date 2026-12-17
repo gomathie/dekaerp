@@ -2,6 +2,7 @@
 
 namespace Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Pages;
 
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -38,7 +39,25 @@ class CreateQuotation extends CreateRecord
 
     protected function getHeaderActions(): array
     {
-        return [$this->saleCurrencyHeaderAction()];
+        return [
+            Action::make('applyPriceList')
+                ->label(__('products::filament/resources/price-list.apply'))
+                ->visible(fn (): bool => filled($this->data['partner_id'] ?? null))
+                ->action(function (): void {
+                    $this->data['products'] = QuotationResource::applyListPrices(
+                        $this->data['products'] ?? [],
+                        $this->data['company_id'] ?? current_company_id(),
+                        $this->data['currency_id'] ?? null,
+                        $this->data['partner_id'] ?? null,
+                    );
+
+                    Notification::make()
+                        ->success()
+                        ->title(__('products::filament/resources/price-list.applied'))
+                        ->send();
+                }),
+            $this->saleCurrencyHeaderAction(),
+        ];
     }
 
     protected function getRedirectUrl(): string
@@ -80,6 +99,8 @@ class CreateQuotation extends CreateRecord
 
     protected function afterCreate(): void
     {
+        QuotationResource::stampPriceList($this->getRecord());
+
         try {
             SaleOrder::computeSaleOrder($this->getRecord());
         } catch (\Exception $e) {

@@ -5,7 +5,7 @@ namespace Systems365\Fleet\Enums;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * The GPS platform a company connects (plan 03 §5). Vendor-agnostic: one
+ * The GPS platform a company connects (Fleet plan §5). Vendor-agnostic: one
  * enum plus `telematics_options`, never a column named after a vendor.
  *
  * ProTrack365 and iTrackCare are one platform family with one connector and

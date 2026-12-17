@@ -12,7 +12,7 @@ use Systems365\Support\Models\Scopes\CompanyScope;
 
 /**
  * Queues one GPS sync per company with Fleet on and a GPS platform set up
- * (plan 03 T5, TQ6): vehicles once a day, positions every 15 minutes. The
+ * (Fleet plan T5, TQ6): vehicles once a day, positions every 15 minutes. The
  * daily run also prunes positions past their retention.
  */
 class TelematicsSync extends Command

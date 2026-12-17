@@ -116,6 +116,8 @@ class OrderController extends Controller
 
             $order = SaleOrderFacade::computeSaleOrder($order->refresh());
 
+            \Systems365\Product\Support\DocumentPriceList::remember($order);
+
             $order->load(['partner', 'paymentTerm', 'currency', 'lines.product', 'lines.uom']);
 
             return (new OrderResource($order))
@@ -173,6 +175,8 @@ class OrderController extends Controller
             }
 
             $order = SaleOrderFacade::computeSaleOrder($order->refresh());
+
+            \Systems365\Product\Support\DocumentPriceList::remember($order);
 
             $order->load(['partner', 'paymentTerm', 'currency', 'lines.product', 'lines.uom']);
 
@@ -376,6 +380,15 @@ class OrderController extends Controller
             $product = isset($lineData['product_id'])
                 ? Product::withTrashed()->find($lineData['product_id'])
                 : null;
+
+            $lineData = \Systems365\Product\Support\DocumentPriceList::fillMissingLinePrice(
+                $lineData,
+                (int) $order->company_id,
+                (int) $order->currency_id,
+                $order->partner_id ? (int) $order->partner_id : null,
+                'product_qty',
+                'product_uom_id',
+            );
 
             $payload = array_merge([
                 'name'             => $product?->name ?? 'Line Item',
