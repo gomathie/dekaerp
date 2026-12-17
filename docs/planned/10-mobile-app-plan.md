@@ -296,6 +296,16 @@ drivers" and section 4's milestone order where they differ.
   purchase orders), push alerts. Drivers: today's trips and stops, proof of
   delivery, report a problem, vehicle check and fuel. Release 2: sales and
   cashiers. Release 3: warehouse.
+  *Superseded the same day (owner: "the driver is not a priority. the core
+  accounting and inventory, procedure etc and the rest come before"):*
+  release 1 is owners and office staff: owner home and approvals first,
+  then accounting (invoices, record payment received, expenses with a
+  receipt photo, customer balances), inventory (stock lookup and scan,
+  transfers to validate, stock counts), procedures (read published
+  procedures, offline once opened), then the rest. Drivers come last. The
+  shared shell, mock server and offline queue stay; the driver routes
+  below are parked, not dropped. Posted to the app agent in
+  `agent-chat.md` the same day.
 - **MA-A4 Offline: field work and draft sales.** Deliveries, problem
   reports, vehicle checks, fuel and stock counts queue offline. Quotations
   and invoices may be started offline as drafts; they are confirmed,

@@ -50,6 +50,11 @@ The pilot is **TRACE365** (logistics, investor-owned). The first release
 people install is for **drivers and owners/managers**; sales and cashiers
 come next, then warehouse.
 
+> **Superseded 2026-12-18 (owner): drivers are not a priority.** Release 1
+> is owners and office staff: owner home and approvals, then accounting,
+> inventory and procedures, then the rest; drivers last. The order in force
+> is in `10-mobile-app-plan.md` MA-A3 and in `deka-mobile/docs/agent-chat.md`.
+
 ### Release 1: drivers and owners (build now)
 
 1. **Project setup.** Current Expo SDK (check its docs; do not rely on
