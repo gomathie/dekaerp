@@ -2,23 +2,126 @@
 
 namespace Systems365\Procedure\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Systems365\Procedure\Database\Factories\ProcedureFactory;
+use Systems365\Procedure\Enums\Difficulty;
+use Systems365\Procedure\Enums\ProcedureState;
+use Systems365\Product\Models\Product;
+use Systems365\Security\Models\User;
+use Systems365\Support\Models\Company;
 use Systems365\Support\Traits\BelongsToCompany;
+use Systems365\Support\Traits\InheritsParentCompany;
 
 /**
- * A written procedure (plan 14, D-SOP-3).
+ * A written procedure (plan 14, D-SOP-3): a header and ordered steps.
  *
- * Task 1 declares only the class, so ProcedureResource can name it and
- * Shield generates the permission names the screens and ProceduresAccess
- * check. Its table, procedures_procedures, is created by Task 2's migration
- * 2026_12_18_000002; nothing reads or writes this model before then
- * (ProcedureResource refuses every visit).
+ * The columns here are the draft. Readers see only a published procedure,
+ * and from Task 4 its published version snapshot, never these columns while
+ * an editor is changing them (D-SOP-4).
+ *
+ * Its company is always its folder's (InheritsParentCompany), never the
+ * session's: a staff member working in another company, or an import, must
+ * not file a procedure under the wrong tenant. Only ProcedureWriter writes
+ * one, after repeating every guard; company_id, state, the dates and
+ * search_text are therefore not fillable.
+ *
+ * No OwnershipScope: everyone in the company with the read permission reads
+ * every published procedure (§4 Q3).
  */
 class Procedure extends Model
 {
     use BelongsToCompany;
+    use HasFactory;
+    use InheritsParentCompany;
 
     protected $table = 'procedures_procedures';
 
-    protected $fillable = [];
+    protected static string $parentCompanyModel = Folder::class;
+
+    protected static string $parentCompanyKey = 'folder_id';
+
+    protected $fillable = [
+        'folder_id',
+        'title',
+        'summary',
+        'difficulty',
+        'minutes',
+        'tools',
+        'safety_note',
+        'owner_id',
+        'check_every_days',
+    ];
+
+    protected $attributes = [
+        'state'            => 'draft',
+        'difficulty'       => 'easy',
+        'check_every_days' => 90,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'state'            => ProcedureState::class,
+            'difficulty'       => Difficulty::class,
+            'minutes'          => 'integer',
+            'check_every_days' => 'integer',
+            'checked_at'       => 'datetime',
+            'published_at'     => 'datetime',
+        ];
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('state'), ProcedureState::PUBLISHED->value);
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->state === ProcedureState::PUBLISHED;
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function folder(): BelongsTo
+    {
+        return $this->belongsTo(Folder::class);
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creator_id');
+    }
+
+    public function steps(): HasMany
+    {
+        return $this->hasMany(Step::class)->orderBy('sort')->orderBy('id');
+    }
+
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'procedures_procedure_tag', 'procedure_id', 'tag_id');
+    }
+
+    public function products(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class, 'procedures_procedure_product', 'procedure_id', 'product_id');
+    }
+
+    protected static function newFactory(): ProcedureFactory
+    {
+        return ProcedureFactory::new();
+    }
 }

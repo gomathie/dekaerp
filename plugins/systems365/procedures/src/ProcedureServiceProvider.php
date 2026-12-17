@@ -4,11 +4,14 @@ namespace Systems365\Procedure;
 
 use Filament\Panel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\PermissionRegistrar;
 use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\Procedure\Models\Procedure;
+use Systems365\Procedure\Policies\ProcedurePolicy;
 use Systems365\Security\Models\Role;
 use Systems365\Security\PermissionRegistrar as ForkPermissionRegistrar;
 
@@ -43,6 +46,7 @@ class ProcedureServiceProvider extends PackageServiceProvider
             // text, and a constant would make it skip this plugin.
             ->hasMigrations([
                 '2026_12_18_000001_create_procedures_spaces_and_folders_table',
+                '2026_12_18_000002_create_procedures_table',
             ])
             ->runsMigrations()
             ->hasDependencies([
@@ -70,6 +74,11 @@ class ProcedureServiceProvider extends PackageServiceProvider
         Panel::configureUsing(function (Panel $panel): void {
             $panel->plugin(ProcedurePlugin::make());
         });
+    }
+
+    public function packageBooted(): void
+    {
+        Gate::policy(Procedure::class, ProcedurePolicy::class);
     }
 
     /**

@@ -189,17 +189,20 @@ Status 2026-12-18: **done** on `feature/procedures` (minimal `ProcedureResource`
 - Produces: `ProcedureWriter::save(?Procedure $procedure, array $data, User $actor): Procedure` where `$data` = `{folder_id:int, title:string, summary:?string, difficulty:Difficulty, minutes:?int, tools:?string, safety_note:?string, owner_id:int, check_every_days:int, tags:string[], product_ids:int[], steps: list<{id:?int, title:string, body:string, command:?string, photos: list<{path:string, caption:?string}>}>}`. Always saves the **draft** (columns on `procedures_procedures` and `procedures_steps`); never touches a published version.
 - Produces: `Procedure::published()` scope (state published), `Procedure::currentVersion(): ?Version` (Task 4).
 
-- [ ] **Step 1: Write the failing tests:**
+Status 2026-12-17: **done** on `feature/procedures` (details in `docs/change-log.md`). As built: `ProcedureWriter` is resolved from the container (`app(ProcedureWriter::class)->save(...)`); `owner_id` defaults to the actor and `check_every_days` to 90; a non-empty `photos` list is refused (`steps.N.photos`) until Task 3 stores photos through `ProcedureFiles`, which replaces that refusal with the path check. Refusals: `folder_id` (missing, another company's, or moving a procedure to another company), `owner_id` (not an active member), `product_ids` (any id not the company's or shared), `steps.N.id` (another procedure's step), `AuthorizationException` (no edit permission), `ProceduresNotEnabledException` (no grant, Super Admin included). Migration 000002 also holds `state`, `published_at`, `checked_at`, `check_every_days` and `search_text`, so Tasks 4, 6 and 7 need no migration of this table. `Folder` refuses a parent in another space and a loop (`parent_id`); `Space.company_id` is no longer fillable. `ProcedurePolicy` (registered in the provider): a draft or archived procedure is visible only to editors. `currentVersion()` is left to Task 4.
+
+- [x] **Step 1: Write the failing tests:**
   - `it('saves a draft with its steps in order and its company from the folder')`.
   - `it('refuses a product of another company, naming the field')` → `ValidationException` with key `product_ids`.
   - `it('refuses a folder or owner of another company')` (the owner must be a member of the folder's company). Photo paths are checked in Task 3, which adds `it('refuses a step photo path it did not store')` to this file once `ProcedureFiles::isPath()` exists.
   - `it('creates tags per company, so the same name in two companies stays two tags')`.
   - `it('refuses a reader without update permission, even a super admin acting in a company without the grant')`.
   - `it('keeps a command exactly as typed, spaces included')` → `'  setparam 2001:internet'` round-trips.
-- [ ] **Step 2:** run → FAIL.
-- [ ] **Step 3:** implement `ProcedureWriter::save()` in one transaction: `ProceduresAccess::ensureEnabled`, `mayEdit`, every id re-read past the scopes and checked against the folder's company; steps replaced by sort order (existing ids kept so field notes stay attached); tags `firstOrCreate` by `(company_id, name)`.
-- [ ] **Step 4:** run → PASS.
-- [ ] **Step 5:** commit "Procedures: procedures, steps, tags and products".
+  - Added: `it('refuses a folder whose parent is in another space, or inside itself')`.
+- [x] **Step 2:** run → FAIL. *(Not run separately: the tests were written with the code, and their first run passed.)*
+- [x] **Step 3:** implement `ProcedureWriter::save()` in one transaction: `ProceduresAccess::ensureEnabled`, `mayEdit`, every id re-read past the scopes and checked against the folder's company; steps replaced by sort order (existing ids kept so field notes stay attached); tags `firstOrCreate` by `(company_id, name)`.
+- [x] **Step 4:** run → PASS.
+- [x] **Step 5:** commit "Procedures: procedures, steps, tags, products and the writer".
 
 ### Task 3: One rule for company files (photos and attachments)
 

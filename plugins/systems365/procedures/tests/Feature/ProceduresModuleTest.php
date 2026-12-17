@@ -200,7 +200,9 @@ it('files a folder under its space\'s company, whoever creates it', function ():
     // A member of both, working in the other company right now.
     CompanyHelper::actingAsCompanyUser([$owner, $other], [], [$other->id]);
 
-    $space = Space::query()->create(['company_id' => $owner->id, 'name' => 'Vehicle installs']);
+    // company_id is not fillable on a space: whoever files it sets it.
+    $space = tap(new Space(['name' => 'Vehicle installs']))->forceFill(['company_id' => $owner->id]);
+    $space->save();
     $folder = Folder::query()->create(['space_id' => $space->id, 'name' => 'Toyota']);
     $child = Folder::query()->create(['space_id' => $space->id, 'parent_id' => $folder->id, 'name' => 'Hilux']);
 

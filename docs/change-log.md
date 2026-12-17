@@ -1,5 +1,59 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-17, Procedures: procedures, steps, tags, products and the writer (plan 14 Task 2)
+
+**Why:** plan `docs/planned/14-procedures-plan.md` Task 2 (D-SOP-3, D-SOP-5,
+D-SOP-6; Review Focus 1 and 5). **How:** migration
+`2026_12_18_000002_create_procedures_table` (listed in `hasMigrations`):
+`procedures_procedures` (company, folder with restrict on delete, header,
+owner, `check_every_days` default 90, `checked_at`, `state` default draft,
+`published_at`, `search_text`, creator), `procedures_steps` (company,
+procedure, sort, title, body, command), `procedures_tags` (unique
+`company_id, name`), and the pivots `procedures_procedure_tag` and
+`procedures_procedure_product`. Columns later tasks read are here already, so
+Tasks 4, 6 and 7 add no migration to this table. Models `Procedure` (folder's
+company through `InheritsParentCompany`; company, state, dates and
+`search_text` not fillable; `published()` scope), `Step` (procedure's company),
+`Tag`; enums `ProcedureState` (draft, published, archived) and `Difficulty`;
+factories for Space, Folder, Procedure, Step. `Services\ProcedureWriter::save(?Procedure, array, User)`
+is the only writer of the draft. In order: the folder is read past the scopes
+and must be in a company the actor works in (`ProceduresAccess::worksIn()`,
+new: administers or member), else `folder_id` with the same answer as a
+missing folder; an existing procedure is re-read and may not move to another
+company's folder (`folder_id`); `ProceduresAccess::ensureEnabled()` (Super
+Admin included); `mayEdit()`, else `AuthorizationException`; then shape and
+lengths; the owner (default the actor) must be an active member read through
+`TenantRoleResolver::membershipIds()` (`owner_id`); every product must be the
+company's or shared and not deleted, one foreign id refuses the list
+(`product_ids`). Inside one transaction: `CompanyWrites::assertAllowed()` (the
+pivot syncs are query writes), the procedure row locked on edit,
+`company_id` forced from the folder, steps replaced in order keeping existing
+ids (so Task 7 field notes stay attached) and refusing another procedure's
+step id (`steps.N.id`), tags matched case-insensitively within the company
+and created there, then the pivots synced. The command is stored as typed. A
+non-empty step `photos` list is refused (`steps.N.photos`) until Task 3 stores
+photos through `ProcedureFiles`. `Folder` now refuses a parent in another
+space and a loop (`parent_id`), reading parents past the scopes; `Space.company_id`
+is no longer fillable (reviewer: a request field must not move a space).
+`ProcedurePolicy` registered in the provider: drafts and archived procedures
+only for editors; delete uses the new `ProceduresAccess::mayDelete()`.
+`ProcedureResource` still refuses every visit (screens in Task 5); Shield
+names are unchanged. **Benefit:** later tasks (publish, search, checks, the
+editor, the import) write through one guarded service; another company's id is
+refused by name, never stored or dropped. **Trade-off / risk:** nothing
+user-visible yet. Changing an existing folder's space while it has children is
+not refused yet (no screen can do it before Task 5's SpaceResource, which must
+keep a folder in its space or move its subtree). Only English messages; the
+other locales come in Task 11. **Verification:** database
+`aureuserp_testing_sop`, pest in the Sail image, one run of procedures
+`ProcedureWriterTest` (7 tests) and `ProceduresModuleTest` (7) plus support
+`Plugins/MigrationRegistrationTest` (2): 16 passed, 169 assertions. The
+writer tests were written with the code (no separate failing run). `php -l`
+and Pint clean on every touched PHP file; autoloader regenerated
+(`composer dump-autoload --no-scripts`, Sail image) for the factory namespace.
+**Rollback:** revert the commit; the migration's `down()` drops the five
+tables (no production data: the plugin is not released).
+
 ## 2026-12-17, Procedures: read granted on first install, Task 1 review follow-ups (plan 14)
 
 **Why:** the reviewer of plan 14 Task 1 found that existing roles could

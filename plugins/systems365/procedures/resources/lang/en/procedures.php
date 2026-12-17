@@ -20,4 +20,19 @@ return [
     'exceptions' => [
         'not-enabled' => 'Procedures are not part of company #:company\'s plan.',
     ],
+
+    'writer' => [
+        'not-allowed'           => 'You may not edit procedures in this company.',
+        'folder-not-found'      => 'Choose a folder of this company.',
+        'procedure-not-found'   => 'This procedure no longer exists.',
+        'owner-not-member'      => 'The owner must be an active member of this company.',
+        'product-not-allowed'   => 'Choose products of this company only.',
+        'step-not-found'        => 'This step does not belong to this procedure.',
+        'photos-not-available'  => 'Photos cannot be added to steps yet.',
+    ],
+
+    'folders' => [
+        'parent-not-in-space' => 'Choose a parent folder in the same space.',
+        'parent-loop'         => 'A folder cannot be placed inside itself.',
+    ],
 ];

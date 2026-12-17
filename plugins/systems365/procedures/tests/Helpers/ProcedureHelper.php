@@ -1,8 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 use Systems365\PluginManager\Support\PluginAccess;
+use Systems365\Procedure\Models\Folder;
+use Systems365\Procedure\Models\Space;
+use Systems365\Product\Models\Product;
 use Systems365\Security\Models\Role;
 use Systems365\Security\Models\User;
 use Systems365\Security\PermissionRegistrar as ForkPermissionRegistrar;
@@ -34,6 +38,48 @@ class ProcedureHelper
         PluginAccess::flush();
 
         return $company;
+    }
+
+    /**
+     * A folder in its own new space of the company, made as nobody (an
+     * installer would), so no acting user's company is involved.
+     */
+    public static function folder(Company $company, string $name = 'Toyota'): Folder
+    {
+        return CompanyHelper::asNobody(function () use ($company, $name): Folder {
+            $space = Space::factory()->company($company)->create(['name' => 'Vehicle installs']);
+
+            return Folder::query()->create(['space_id' => $space->id, 'name' => $name]);
+        });
+    }
+
+    /**
+     * A product of the company, or a shared one (company_id null). A shared
+     * row is written by query: BelongsToCompany stamps a company on a null
+     * value at create.
+     */
+    public static function product(Company $company, bool $shared = false): Product
+    {
+        $product = CompanyHelper::asNobody(fn (): Product => Product::factory()->create(['company_id' => $company->id]));
+
+        if ($shared) {
+            DB::table('products_products')->where('id', $product->id)->update(['company_id' => null]);
+        }
+
+        return $product;
+    }
+
+    /**
+     * An active user who is a member of the company, not signed in.
+     */
+    public static function member(Company $company): User
+    {
+        $user = User::withoutEvents(fn (): User => User::factory()->create(['default_company_id' => $company->id]));
+        $user->allowedCompanies()->sync([$company->id]);
+
+        static::flush();
+
+        return $user->fresh();
     }
 
     /**

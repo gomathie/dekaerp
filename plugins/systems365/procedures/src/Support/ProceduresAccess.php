@@ -30,6 +30,8 @@ class ProceduresAccess
 
     public const EDIT_PERMISSION = 'update_procedure_procedure';
 
+    public const DELETE_PERMISSION = 'delete_procedure_procedure';
+
     public const PUBLISH_PERMISSION = 'publish_procedure_procedure';
 
     public const MANAGE_TRACKS_PERMISSION = 'manage_procedure_track';
@@ -89,6 +91,11 @@ class ProceduresAccess
         return static::allows($user, $companyId, static::EDIT_PERMISSION);
     }
 
+    public static function mayDelete(?User $user, ?int $companyId): bool
+    {
+        return static::allows($user, $companyId, static::DELETE_PERMISSION);
+    }
+
     public static function mayPublish(?User $user, ?int $companyId): bool
     {
         return static::allows($user, $companyId, static::PUBLISH_PERMISSION);
@@ -97,6 +104,21 @@ class ProceduresAccess
     public static function mayManageTracks(?User $user, ?int $companyId): bool
     {
         return static::allows($user, $companyId, static::MANAGE_TRACKS_PERMISSION);
+    }
+
+    /**
+     * Whether the person works in that company at all: installation staff
+     * administering it, or a member. Used to tell a foreign id (a folder of
+     * another company) from one the person may be refused for lack of a
+     * permission. Answers nothing about permissions or the grant.
+     */
+    public static function worksIn(?User $user, ?int $companyId): bool
+    {
+        if (! $user instanceof User || ! $companyId) {
+            return false;
+        }
+
+        return static::administers($user, $companyId) || static::isMember($user, $companyId);
     }
 
     /**

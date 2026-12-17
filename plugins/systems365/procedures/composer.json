@@ -18,7 +18,8 @@
     },
     "autoload": {
         "psr-4": {
-            "Systems365\\Procedure\\": "src/"
+            "Systems365\\Procedure\\": "src/",
+            "Systems365\\Procedure\\Database\\Factories\\": "database/factories/"
         }
     },
     "autoload-dev": {

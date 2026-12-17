@@ -1,0 +1,296 @@
+<?php
+
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Systems365\Procedure\Enums\Difficulty;
+use Systems365\Procedure\Enums\ProcedureState;
+use Systems365\Procedure\Exceptions\ProceduresNotEnabledException;
+use Systems365\Procedure\Models\Folder;
+use Systems365\Procedure\Models\Procedure;
+use Systems365\Procedure\Models\Space;
+use Systems365\Procedure\Models\Step;
+use Systems365\Procedure\Models\Tag;
+use Systems365\Procedure\Services\ProcedureWriter;
+use Systems365\Procedure\Support\ProceduresAccess;
+use Systems365\Security\Models\User;
+
+require_once __DIR__.'/../Helpers/ProcedureHelper.php';
+
+/**
+ * ProcedureWriter (plan 14 Task 2, D-SOP-3, D-SOP-5, D-SOP-6; Review Focus
+ * 1 and 5): the only writer of a procedure's draft. The company comes from
+ * the folder; every id from another company is refused naming its field,
+ * never saved and never dropped; tags are per company; every guard is
+ * repeated because the super-admin Gate::before skips policies.
+ */
+beforeEach(function (): void {
+    ProcedureHelper::install();
+});
+
+/**
+ * @return array<string, mixed>
+ */
+function procedureWriterData(Folder $folder, array $overrides = []): array
+{
+    return array_merge([
+        'folder_id'        => $folder->id,
+        'title'            => 'Install a tracker in a Hilux',
+        'summary'          => 'Behind the glovebox, ignition on the white wire.',
+        'difficulty'       => Difficulty::MEDIUM,
+        'minutes'          => 45,
+        'tools'            => 'Multimeter, 10 mm socket',
+        'safety_note'      => 'Disconnect the battery first.',
+        'check_every_days' => 90,
+        'tags'             => [],
+        'product_ids'      => [],
+        'steps'            => [
+            ['title' => 'Open the glovebox', 'body' => 'Two clips at the back.'],
+        ],
+    ], $overrides);
+}
+
+/**
+ * The fields a refusal names.
+ *
+ * @return array<int, string>
+ */
+function procedureWriterErrors(callable $write): array
+{
+    try {
+        $write();
+    } catch (ValidationException $exception) {
+        return array_keys($exception->errors());
+    }
+
+    throw new RuntimeException('Expected a validation error.');
+}
+
+it('saves a draft with its steps in order and its company from the folder', function (): void {
+    $mine = ProcedureHelper::company();
+    $other = ProcedureHelper::company();
+
+    $folder = ProcedureHelper::folder($mine, 'Toyota');
+    $ownProduct = ProcedureHelper::product($mine);
+    $sharedProduct = ProcedureHelper::product($mine, shared: true);
+
+    // A member of both companies, working in the other one right now.
+    $actor = ProcedureHelper::actingAsMember([$mine, $other], [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+    CompanyHelper::setActive([$other->id]);
+    ProcedureHelper::flush();
+
+    $procedure = app(ProcedureWriter::class)->save(null, procedureWriterData($folder, [
+        'tags'        => ['Hilux', '2016–2020', ' hilux '],
+        'product_ids' => [$ownProduct->id, $sharedProduct->id],
+        'steps'       => [
+            ['title' => 'Open the glovebox', 'body' => 'Two clips at the back.'],
+            ['title' => 'Set the APN', 'body' => 'Send by SMS.', 'command' => 'setparam 2001:internet'],
+            ['title' => 'Test', 'body' => 'Ignition on, wait for the green light.'],
+        ],
+    ]), $actor);
+
+    $steps = Step::withoutGlobalScopes()->where('procedure_id', $procedure->id)->orderBy('sort')->get();
+
+    expect((int) $procedure->company_id)->toBe($mine->id)
+        ->and($procedure->state)->toBe(ProcedureState::DRAFT)
+        ->and($procedure->difficulty)->toBe(Difficulty::MEDIUM)
+        ->and((int) $procedure->owner_id)->toBe($actor->id)
+        ->and((int) $procedure->creator_id)->toBe($actor->id)
+        ->and($steps->pluck('title')->all())->toBe(['Open the glovebox', 'Set the APN', 'Test'])
+        ->and($steps->pluck('sort')->all())->toBe([1, 2, 3])
+        ->and($steps->pluck('company_id')->map(fn ($id): int => (int) $id)->unique()->all())->toBe([$mine->id])
+        // "Hilux" and " hilux " are one tag of this company.
+        ->and($procedure->tags->pluck('name')->sort()->values()->all())->toBe(['2016–2020', 'Hilux'])
+        ->and($procedure->tags->pluck('company_id')->map(fn ($id): int => (int) $id)->unique()->all())->toBe([$mine->id])
+        ->and($procedure->products->pluck('id')->sort()->values()->all())->toBe(collect([$ownProduct->id, $sharedProduct->id])->sort()->values()->all());
+
+    // Reorder, drop one, add one: kept steps keep their rows (field notes
+    // stay attached), the dropped one goes.
+    [$first, $second, $third] = $steps->all();
+
+    $edited = app(ProcedureWriter::class)->save($procedure, procedureWriterData($folder, [
+        'tags'        => ['Hilux'],
+        'product_ids' => [$ownProduct->id],
+        'steps'       => [
+            ['id' => $third->id, 'title' => 'Test', 'body' => 'Ignition on.'],
+            ['id'    => $first->id, 'title' => 'Open the glovebox', 'body' => 'Two clips.'],
+            ['title' => 'Close up', 'body' => 'Refit the glovebox.'],
+        ],
+    ]), $actor);
+
+    $after = Step::withoutGlobalScopes()->where('procedure_id', $procedure->id)->orderBy('sort')->get();
+
+    expect($edited->id)->toBe($procedure->id)
+        ->and($after->pluck('title')->all())->toBe(['Test', 'Open the glovebox', 'Close up'])
+        ->and($after[0]->id)->toBe($third->id)
+        ->and($after[1]->id)->toBe($first->id)
+        ->and(Step::withoutGlobalScopes()->whereKey($second->id)->exists())->toBeFalse()
+        ->and($edited->tags->pluck('name')->all())->toBe(['Hilux'])
+        ->and($edited->products->pluck('id')->all())->toBe([$ownProduct->id]);
+});
+
+it('refuses a product of another company, naming the field', function (): void {
+    $mine = ProcedureHelper::company();
+    $theirs = ProcedureHelper::company();
+
+    $folder = ProcedureHelper::folder($mine);
+    $ownProduct = ProcedureHelper::product($mine);
+    $foreignProduct = ProcedureHelper::product($theirs);
+
+    $actor = ProcedureHelper::actingAsMember($mine, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+
+    $fields = procedureWriterErrors(fn () => app(ProcedureWriter::class)->save(null, procedureWriterData($folder, [
+        'product_ids' => [$ownProduct->id, $foreignProduct->id],
+    ]), $actor));
+
+    expect($fields)->toBe(['product_ids'])
+        // Refused as a whole: the own product is not saved without the other.
+        ->and(Procedure::withoutGlobalScopes()->where('company_id', $mine->id)->count())->toBe(0)
+        ->and(DB::table('procedures_procedure_product')->count())->toBe(0);
+});
+
+it('refuses a folder or owner of another company', function (): void {
+    $mine = ProcedureHelper::company();
+    $second = ProcedureHelper::company();
+    $theirs = ProcedureHelper::company();
+
+    $folder = ProcedureHelper::folder($mine);
+    $secondFolder = ProcedureHelper::folder($second);
+    $foreignFolder = ProcedureHelper::folder($theirs);
+
+    $outsider = ProcedureHelper::member($theirs);
+    $inactive = ProcedureHelper::member($mine);
+    $inactive->forceFill(['is_active' => false])->saveQuietly();
+
+    $actor = ProcedureHelper::actingAsMember([$mine, $second], [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+    $writer = app(ProcedureWriter::class);
+
+    // A folder of a company the actor is not a member of reads as missing.
+    expect(procedureWriterErrors(fn () => $writer->save(null, procedureWriterData($foreignFolder), $actor)))->toBe(['folder_id'])
+        ->and(procedureWriterErrors(fn () => $writer->save(null, procedureWriterData($folder, ['folder_id' => 999999]), $actor)))->toBe(['folder_id'])
+        // The owner re-checks the procedure: an active member of its company.
+        ->and(procedureWriterErrors(fn () => $writer->save(null, procedureWriterData($folder, ['owner_id' => $outsider->id]), $actor)))->toBe(['owner_id'])
+        ->and(procedureWriterErrors(fn () => $writer->save(null, procedureWriterData($folder, ['owner_id' => $inactive->id]), $actor)))->toBe(['owner_id'])
+        ->and(Procedure::withoutGlobalScopes()->count())->toBe(0);
+
+    $procedure = $writer->save(null, procedureWriterData($folder), $actor);
+    $otherProcedure = $writer->save(null, procedureWriterData($folder, ['title' => 'Another']), $actor);
+    $otherStep = Step::withoutGlobalScopes()->where('procedure_id', $otherProcedure->id)->firstOrFail();
+
+    // Moving into a folder of another of the actor's companies would move
+    // the procedure under another tenant.
+    expect(procedureWriterErrors(fn () => $writer->save($procedure, procedureWriterData($secondFolder), $actor)))->toBe(['folder_id'])
+        // A step of another procedure is refused, never re-parented.
+        ->and(procedureWriterErrors(fn () => $writer->save($procedure, procedureWriterData($folder, [
+            'steps' => [['id' => $otherStep->id, 'title' => 'Stolen']],
+        ]), $actor)))->toBe(['steps.0.id'])
+        // Photos arrive with Task 3's checked store; until then refused, not dropped.
+        ->and(procedureWriterErrors(fn () => $writer->save($procedure, procedureWriterData($folder, [
+            'steps' => [['title' => 'Photo', 'photos' => [['path' => '../../.env', 'caption' => null]]]],
+        ]), $actor)))->toBe(['steps.0.photos']);
+
+    expect((int) $procedure->fresh()->folder_id)->toBe($folder->id)
+        ->and((int) $otherStep->fresh()->procedure_id)->toBe($otherProcedure->id)
+        ->and($otherStep->fresh()->title)->not->toBe('Stolen');
+});
+
+it('refuses a folder whose parent is in another space, or inside itself', function (): void {
+    $company = ProcedureHelper::company();
+
+    [$installs, $devices, $toyota, $hilux] = CompanyHelper::asNobody(function () use ($company): array {
+        $installs = Space::factory()->company($company)->create(['name' => 'Vehicle installs']);
+        $devices = Space::factory()->company($company)->create(['name' => 'Device setup']);
+        $toyota = Folder::query()->create(['space_id' => $installs->id, 'name' => 'Toyota']);
+        $hilux = Folder::query()->create(['space_id' => $installs->id, 'parent_id' => $toyota->id, 'name' => 'Hilux']);
+
+        return [$installs, $devices, $toyota, $hilux];
+    });
+
+    $elsewhere = fn () => CompanyHelper::asNobody(fn () => Folder::query()->create([
+        'space_id' => $devices->id, 'parent_id' => $toyota->id, 'name' => 'Teltonika',
+    ]));
+
+    expect(procedureWriterErrors($elsewhere))->toBe(['parent_id'])
+        ->and(procedureWriterErrors(fn () => $toyota->fresh()->update(['parent_id' => $hilux->id])))->toBe(['parent_id'])
+        ->and(procedureWriterErrors(fn () => $toyota->fresh()->update(['parent_id' => $toyota->id])))->toBe(['parent_id'])
+        ->and($toyota->fresh()->parent_id)->toBeNull()
+        ->and(Folder::withoutGlobalScopes()->where('name', 'Teltonika')->exists())->toBeFalse();
+});
+
+it('creates tags per company, so the same name in two companies stays two tags', function (): void {
+    $hitrace = ProcedureHelper::company();
+    $trace = ProcedureHelper::company();
+
+    // The same folder name in both companies: two independent folders.
+    $hitraceFolder = ProcedureHelper::folder($hitrace, 'Toyota');
+    $traceFolder = ProcedureHelper::folder($trace, 'Toyota');
+
+    $writer = app(ProcedureWriter::class);
+
+    $traceActor = ProcedureHelper::actingAsMember($trace, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+    $traceProcedure = $writer->save(null, procedureWriterData($traceFolder, ['tags' => ['Hilux']]), $traceActor);
+
+    $hitraceActor = ProcedureHelper::actingAsMember($hitrace, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+    $hitraceProcedure = $writer->save(null, procedureWriterData($hitraceFolder, ['tags' => ['Hilux']]), $hitraceActor);
+    // Typed again in another case: the company's own tag is reused.
+    $again = $writer->save(null, procedureWriterData($hitraceFolder, ['title' => 'Second', 'tags' => ['HILUX']]), $hitraceActor);
+
+    $tags = Tag::withoutGlobalScopes()->whereRaw('LOWER(name) = ?', ['hilux'])->get();
+
+    expect($tags)->toHaveCount(2)
+        ->and($tags->pluck('company_id')->map(fn ($id): int => (int) $id)->sort()->values()->all())
+        ->toBe(collect([$hitrace->id, $trace->id])->sort()->values()->all())
+        ->and((int) $hitraceProcedure->tags->first()->company_id)->toBe($hitrace->id)
+        ->and((int) $traceProcedure->tags->first()->company_id)->toBe($trace->id)
+        ->and($again->tags->first()->id)->toBe($hitraceProcedure->tags->first()->id)
+        ->and((int) $hitraceProcedure->company_id)->toBe($hitrace->id)
+        ->and((int) $traceProcedure->company_id)->toBe($trace->id);
+
+    // The other company's folder of the same name is not this actor's.
+    expect(procedureWriterErrors(fn () => $writer->save(null, procedureWriterData($traceFolder), $hitraceActor)))->toBe(['folder_id']);
+});
+
+it('refuses a reader without update permission, even a super admin acting in a company without the grant', function (): void {
+    $company = ProcedureHelper::company();
+    $ungranted = ProcedureHelper::company();
+
+    $folder = ProcedureHelper::folder($company);
+    $ungrantedFolder = ProcedureHelper::folder($ungranted);
+
+    $reader = ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION]);
+
+    expect(fn () => app(ProcedureWriter::class)->save(null, procedureWriterData($folder), $reader))
+        ->toThrow(AuthorizationException::class);
+
+    $pluginId = DB::table('plugins')->where('name', 'procedures')->value('id');
+    DB::table('company_plugin')->where('company_id', $ungranted->id)->where('plugin_id', $pluginId)->delete();
+
+    // The super-admin Gate::before skips policies; the writer still refuses.
+    $admin = User::query()->where('email', 'admin@example.com')->firstOrFail();
+    Auth::guard('web')->login($admin);
+    ProcedureHelper::useWebGuard();
+    ProcedureHelper::flush();
+
+    expect($admin->isSuperAdmin())->toBeTrue()
+        ->and(fn () => app(ProcedureWriter::class)->save(null, procedureWriterData($ungrantedFolder, ['owner_id' => $reader->id]), $admin))
+        ->toThrow(ProceduresNotEnabledException::class)
+        ->and(Procedure::withoutGlobalScopes()->count())->toBe(0);
+});
+
+it('keeps a command exactly as typed, spaces included', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $actor = ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+
+    $procedure = app(ProcedureWriter::class)->save(null, procedureWriterData($folder, [
+        'steps' => [
+            ['title' => 'Set the APN', 'body' => "Line one\nLine two", 'command' => '  setparam 2001:internet'],
+        ],
+    ]), $actor);
+
+    $step = Step::withoutGlobalScopes()->where('procedure_id', $procedure->id)->firstOrFail();
+
+    expect($step->command)->toBe('  setparam 2001:internet')
+        ->and($step->body)->toBe("Line one\nLine two");
+});
