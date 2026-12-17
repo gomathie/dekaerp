@@ -1,5 +1,38 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-17, Small items: DEKAERP-2S, booking list U147-U149, AQ7 and a GPS check
+
+**Why:** owner, 2026-12-17: "do the small items while procedures builds".
+(1) Sentry DEKAERP-2S (one event, 2026-12-16, a headless browser on company
+10): `AskDekaPanel::openConversation(int $conversation)` was reached by the
+`ask-deka-open` event without an id; the container could not fill the typed
+parameter and the Livewire request answered 500. (2) U147-U149 from the
+fleet booking check of 2026-12-16. (3) AQ7 was recorded as "not built".
+(4) Company #10's GPS set-up had never been checked. **How:** (1) the
+listener takes `mixed $conversation = null` and ignores anything that is
+not a positive whole number (`FILTER_VALIDATE_INT`, min 1); the id stays a
+pointer that `Conversation::ownedBy()` checks in render(), as before.
+(2) `VehicleBookingsTable`: start and end as `d M Y, H:i` (the notices'
+layout, `DATE_TIME`); the purpose column wraps and its reason is cut at 60
+characters; `CreateVehicleBooking::getRedirectUrl()` opens the list on
+`tab=mine`. (3) Nothing to build: a company without its own budget already
+gets `assistant.default_monthly_tokens` = 2,000,000 and guide answers past
+it; production (read-only) has no own budget for companies 2 and 10. The
+plan note is corrected; whether Laravel Cloud overrides
+`ASSISTANT_DEFAULT_MONTHLY_TOKENS` is for the owner to confirm. (4)
+Production read-only: company 10 has Fleet on but no GPS provider, server
+or sign-in saved, no sync runs and no vehicles; nothing to verify until its
+GPS is set up under Fleet › Settings. **Not done (not small):** U128 icon
+buttons app-wide (effort M) and AQ10 (French and Swahili guide, about 90
+articles). **Benefit:** no 500 from a malformed panel event; the bookings
+list reads cleanly and a reviewer sees their own new request.
+**Trade-off / risk:** UI only for (2); the 1440 px layout is checked by
+test output, not in a browser. **Verification:** Pint and `php -l` clean;
+assistant `AccessTest` "ignores an open-conversation event without a usable
+id" and fleet `VehicleBookingScreensTest` (redirect to My bookings, times
+without seconds) on `aureuserp_testing_topten`: 16 passed, 99 assertions.
+**Rollback:** revert the commit.
+
 ## 2026-12-17, Plans housekeeping and the factory role test
 
 **Why:** owner, 2026-12-17: "do the test fix and docs housekeeping".

@@ -4,6 +4,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Livewire;
 use Systems365\Fleet\Enums\BookingPurpose;
 use Systems365\Fleet\Enums\BookingState;
+use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleBookingResource;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleBookingResource\Pages\BookingCalendar;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleBookingResource\Pages\CreateVehicleBooking;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleBookingResource\Pages\ListVehicleBookings;
@@ -70,7 +71,9 @@ it('books a free vehicle from the form and never offers a taken one', function (
         'vehicle_id' => $free->id,
     ])
         ->call('create')
-        ->assertHasNoFormErrors();
+        ->assertHasNoFormErrors()
+        // U149: back on My bookings, where the new request is listed.
+        ->assertRedirect(VehicleBookingResource::getUrl('index', ['tab' => 'mine']));
 
     $booking = VehicleBooking::query()->where('vehicle_id', $free->id)->firstOrFail();
 
@@ -92,7 +95,10 @@ it('shows a staff member their own bookings only, with no approve button', funct
         ->assertCanSeeTableRecords([$mine])
         ->assertCanNotSeeTableRecords([$theirs])
         ->assertTableActionHidden('approve', $mine)
-        ->assertTableActionVisible('cancelBooking', $mine);
+        ->assertTableActionVisible('cancelBooking', $mine)
+        // U147: "18 Dec 2026, 09:00", as in the booking notices; no seconds.
+        ->assertSee($mine->starts_at->format('d M Y, H:i'))
+        ->assertDontSee($mine->starts_at->format('H:i:s'));
 });
 
 it('lets an approver approve a request from the review list, and refuses a blank refusal reason', function () {

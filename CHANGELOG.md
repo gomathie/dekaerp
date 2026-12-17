@@ -16,6 +16,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Settings → Integrations also lists every outside service client companies have connected (email server, SMS, Zoho Books, GPS tracking, route planning), each with the companies using it and whether the connection works. It is a record only: connections are still set up where they were.
 - Help has a new Inventory article: how to set up a new warehouse or depot, choose how goods are received and delivered there, resupply it from your other warehouses and add shelves. Deka AI uses it to answer warehouse questions.
 - The side menus show a thin scrollbar again, so you can see there is more below. Other scrollbars stay hidden.
+- Vehicle bookings list: times read like "18 Dec 2026, 09:00" (no seconds), a long reason wraps under the purpose so the status stays in view, and after you book a vehicle the list opens on My bookings, where your new request is.
+- Deka AI no longer shows an error page when a conversation link is opened without a conversation.
 - On a phone, the Overview shows its figure cards two per row, so the charts are no longer four screens down. On very small screens (under 360 pixels wide) they stay one per row.
 
 ### Features

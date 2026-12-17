@@ -582,7 +582,7 @@ Read-only crawl of 160 pages, five Deka AI questions, and one booking
 
 | # | What | Better | Size | State |
 |---|---|---|---|---|
-| U147 | Vehicle bookings list prints times with seconds ("14:52:00") | Show "16 Dec 2026, 14:52", as the notifications already do | S | Open |
-| U148 | At 1440 px the bookings list pushes Status off the right edge; the purpose text runs into it | Wrap the purpose under the badge or drop it below md, so Status stays visible | S | Open |
-| U149 | A reviewer who books for themselves lands on "To review", which never shows their own request, and the list looks empty | Open on "My bookings" right after creating a booking, or count the person's own pending request on the tab | S | Open |
+| U147 | Vehicle bookings list prints times with seconds ("14:52:00") | Show "16 Dec 2026, 14:52", as the notifications already do | S | Built 2026-12-17 (unreleased): "18 Dec 2026, 09:00" |
+| U148 | At 1440 px the bookings list pushes Status off the right edge; the purpose text runs into it | Wrap the purpose under the badge or drop it below md, so Status stays visible | S | Built 2026-12-17 (unreleased): the reason wraps under the purpose, cut at 60 characters; checked by test, not yet at 1440 px in a browser |
+| U149 | A reviewer who books for themselves lands on "To review", which never shows their own request, and the list looks empty | Open on "My bookings" right after creating a booking, or count the person's own pending request on the tab | S | Built 2026-12-17 (unreleased): after Book, the list opens on My bookings |
 | U150 | Deka AI cannot explain how to book and pick up a vehicle: the guide has no Fleet bookings article | Write the guide article (book, approve, pick up, return, damage) | S | Written 2026-12-16 (unreleased): Help › Fleet |

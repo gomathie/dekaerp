@@ -74,8 +74,13 @@ class CreateVehicleBooking extends CreateRecord
             ->title(__($approved ? 'fleet::bookings.create.approved' : 'fleet::bookings.create.sent'));
     }
 
+    /**
+     * U149: back on My bookings, where the new request is listed. A reviewer
+     * otherwise lands on To review, which never shows their own request, and
+     * the list looked empty.
+     */
     protected function getRedirectUrl(): string
     {
-        return $this->getResource()::getUrl('index');
+        return $this->getResource()::getUrl('index', ['tab' => 'mine']);
     }
 }
