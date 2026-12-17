@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Hotfix v1.24.1: the company page shows what the company pays
+
+**Why:** second demo report (user, 2026-12-18): staff saw the seats and "Set seat limit" on the company page but no billing or price. Checked on production (company #10, test admin, read only): the Plan and billing tab showed only "Account, Trial ends, Seats used". The plan and price were only on Billing › Subscriptions, behind the company switcher (U139). User: "ship the billing changes as a hotfix".
+
+**How:** `platform-billing` `BillingCompanyContributions::subscriptionSummary()` adds one line under the seats on the company's Plan and billing section (page tab and edit form): plan, amount and currency, interval, status, and the next invoice date or the end date when it cancels at period end. It reads the same `listedSubscriptions()` the companies list uses (active first, else the newest draft; one query per request), and the subscription's own snapshot (`amount_minor`, `currency`), so a later price change does not rewrite it. With no subscription it says where to start one (commercial) or that a test company has none. Same visibility as the section: active Super Admin or Multi-Company Admin. Seven languages. Ships with the Help article and Fleet section from the entry below.
+
+**Benefit:** staff see what a company pays where they already look.
+
+**Trade-off / risk:** display only; no write path changed. A Multi-Company Admin now sees the price line for companies they can open (they already saw the plan name on the companies list).
+
+**Verification actually run:** platform-billing `CompaniesListTest` (new test "shows the plan, the price and the status on the company's plan and billing tab"), database `aureuserp_testing_topten`: 6 passed (48 assertions). php -l clean on the class, the test and seven locale files; Pint applied.
+
+**Rollback:** redeploy v1.24.0 (ac9690558).
+
 ## 2026-12-18, Demo guide fixes: Billing, subscriptions, the plan price and Fleet's switch
 
 **Why:** the staff running the investor demo could not find four things (user, 2026-12-18): Billing under Settings, the subscription list, how to set how much a company pays, and "Switch Fleet on". All four are in production; the guide sent them the wrong way. Checked on production as the test admin (company #21, read only): Billing is a tab beside Settings at the top of the Settings pages, not an item in its list; Subscriptions lists only the switcher's company, and #21 has none; the amount is the plan's price (Add price, never edited); Switch Fleet on shows only with one company chosen and Fleet off.

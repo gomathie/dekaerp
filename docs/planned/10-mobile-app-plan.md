@@ -312,3 +312,14 @@ drivers" and section 4's milestone order where they differ.
   internal distribution); store listings later.
 - The app repository folder moved to `DEKA ERP/deka-mobile` (user,
   2026-12-18).
+- **Working with the app agent (user, 2026-12-18):** the app agent works
+  locally in `DEKA ERP/deka-mobile`; messages go through
+  `deka-mobile/docs/agent-chat.md`, and the lead (the agent in this
+  repository) answers there. First decisions posted that day: the API login
+  takes a `login` field (email or username; `email` keeps working), and
+  server routes live in the owning plugin (`/me`, `/me/devices`,
+  `/dashboard/today`, `/attention`, `/approvals`, `/logistics/trips`,
+  `/logistics/stops/{id}/proof` and `/problems`, trip `start`/`complete`
+  with odometer, `/fleet/fuel-entries`), provisional until each lands with
+  its tests. A mockup of the release 1 screens goes to the owner before
+  those screens are built.

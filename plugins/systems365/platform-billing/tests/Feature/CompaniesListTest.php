@@ -130,6 +130,33 @@ it('opens a company on tabs with its status under the name for installation staf
         ->assertSee('Commercial account. Nothing is invoiced until a plan starts.');
 });
 
+/**
+ * Demo feedback (2026-12-18): staff saw the seats on Plan and billing but not
+ * what the company pays. The tab names the plan, the amount, the interval and
+ * the status from the subscription, or says where to start one.
+ */
+it('shows the plan, the price and the status on the company\'s plan and billing tab', function () {
+    $admin = companiesListSuperAdmin();
+    $subscribed = companiesListCompany(['name' => 'Priced Co']);
+    $none = companiesListCompany(['name' => 'Unpriced Co']);
+
+    $plan = app(PlanCatalog::class)->createPlan($admin, [
+        'name'            => 'Growth Priced',
+        'code'            => 'growth-priced',
+        'amount'          => '49.00',
+        'interval_months' => 1,
+    ]);
+    app(SubscriptionDrafts::class)->create($admin, $subscribed, $plan->prices()->firstOrFail(), new DateTimeImmutable('2026-11-10T00:00:00Z'));
+
+    Livewire::test(ViewCompany::class, ['record' => $subscribed->getKey()])
+        ->assertOk()
+        ->assertSee('Plan: Growth Priced, 49.00 USD, Monthly. Status: Draft.');
+
+    Livewire::test(ViewCompany::class, ['record' => $none->getKey()])
+        ->assertOk()
+        ->assertSee('No subscription yet. Start one under Settings, the Billing tab, Subscriptions, New Subscription.');
+});
+
 it('changes a company\'s modules from its page through the grant service', function () {
     companiesListSuperAdmin();
     $company = companiesListCompany(['name' => 'Modules Co']);

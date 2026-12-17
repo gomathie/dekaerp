@@ -10,8 +10,11 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.24.1 — 2026-12-18
+
 ### Improvements
 
+- A company's page now shows what it pays on the Plan and billing tab: the plan, the amount and how often, the status and the next invoice date. A company with no subscription says where to start one.
 - Help has a new Super Admin article, "Plans, Subscriptions and What a Company Pays": where Billing is (the tab beside Settings), how to set a plan's price, how to give a company its subscription, and why the Subscriptions list can look empty.
 - The Fleet booking article now says where to switch Fleet on for a company and why the button can be missing.
 
