@@ -1,5 +1,36 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-17, Factory roles get their Water factory permissions on install
+
+**Why:** follow-up to "Plans housekeeping and the factory role test". With
+Water factory installed first, `RoleTemplateTest` still failed (6 passed,
+1 failed: the Production operator lacked `submit_water_factory_shift`). The
+cause is real, not only in the test: templates are created once, by the
+deploy sync, and an existing template is never reset. v1.24.0 creates the
+six factory templates on deploy, before anyone installs Water factory, so
+they would start without its permissions and nothing added them later. A
+Production operator at the pilot factory could not have submitted a shift.
+The install command's `endWith` could not fix it: Shield generates the
+plugin's permissions only after `endWith`.
+**How:** plugin-manager `InstallCommand` gains an `afterPermissions()` hook,
+run after Shield's permission generation. Water factory records whether
+this is its first install (`startWith`, as the assistant plugin does) and,
+only then, calls `WaterFactoryServiceProvider::grantToRoleTemplates()`,
+which runs the new `RoleTemplateProvisioner::addPluginPermissions($template,
+'water_factory')` for every template: it adds the template's permissions
+whose names contain `water_factory`, adding only. The test calls the same
+method after `provision()`, as production would.
+**Benefit:** the factory roles work as soon as Water factory is installed.
+**Trade-off / risk:** a re-install grants nothing (a removal on the Roles
+screen stays). Only `water_factory` names are added; a factory template's
+other permissions (manufacturing, inventory, MoMo verify) come from the
+deploy sync, because those plugins are installed before it.
+**Verification:** `php -l` and Pint on the four changed files; security
+`RoleTemplateTest` (two factory tests, one new: "tops up an existing
+factory template with Water factory permissions only, keeping other
+removals") on `aureuserp_testing_claude`: 8 passed, 41 assertions (this also settles the result the housekeeping entry left open).
+**Rollback:** revert the commit; the hook is unused elsewhere.
+
 ## 2026-12-17, Small items: DEKAERP-2S, booking list U147-U149, AQ7 and a GPS check
 
 **Why:** owner, 2026-12-17: "do the small items while procedures builds".

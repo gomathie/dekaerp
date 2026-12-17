@@ -376,6 +376,59 @@ class RoleTemplateProvisioner
         return $missing->count();
     }
 
+    /**
+     * Gives the existing role of a template what it should hold of one
+     * plugin's permissions, adding only. Called once, on that plugin's first
+     * install, after Shield has generated its rows.
+     *
+     * Why (2026-12-17): templates are created once, by the deploy sync. The
+     * factory templates come with v1.24.0, before anyone installs Water
+     * factory, so they were created without its permissions and nothing
+     * added them later: a Production operator could not submit a shift.
+     * Only names containing the plugin's fragment are added, so a removal of
+     * any other permission on the Roles screen stays removed.
+     *
+     * @return int permissions added
+     */
+    public function addPluginPermissions(string $template, string $fragment): int
+    {
+        $roleId = Role::query()
+            ->where('guard_name', 'web')
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($template)])
+            ->value('id');
+
+        if (! $roleId || ! isset(self::TEMPLATES[$template])) {
+            return 0;
+        }
+
+        $ids = Permission::query()
+            ->where('guard_name', 'web')
+            ->whereIn('id', $this->templatePermissionIds($template, self::TEMPLATES[$template])->all())
+            ->pluck('name', 'id')
+            ->filter(fn (string $name): bool => str_contains($name, $fragment))
+            ->keys()
+            ->map(fn ($id): int => (int) $id);
+
+        $held = DB::table('role_has_permissions')->where('role_id', $roleId)->pluck('permission_id')->map(fn ($id): int => (int) $id);
+        $missing = $ids->diff($held)->values();
+
+        if ($missing->isEmpty()) {
+            return 0;
+        }
+
+        DB::table('role_has_permissions')->insertOrIgnore(
+            $missing->map(fn (int $id): array => ['permission_id' => $id, 'role_id' => (int) $roleId])->all()
+        );
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        if (app()->bound(ForkPermissionRegistrar::class)) {
+            app(ForkPermissionRegistrar::class)->forgetCachedPermissions();
+        }
+
+        return $missing->count();
+    }
+
     /** @param  array<string, string>  $plugins */
     public function grants(array $plugins, string $permission): bool
     {

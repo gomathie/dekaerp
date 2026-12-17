@@ -3247,6 +3247,13 @@ log named):
   verify stay off the operator and the dispatcher. Tests: security
   `SaaSAdministration/RoleTemplateTest`; plugin-manager
   `InstallInBackgroundTest`; water-factory `PilotChecklistTest`.
+  *Widened 2026-12-17:* the deploy sync creates the factory templates
+  before Water factory is installed, so its first install tops them up
+  (`grantToRoleTemplates()` through `RoleTemplateProvisioner::addPluginPermissions()`,
+  water_factory names only, adding only) from the install command's
+  `afterPermissions()` hook, which runs after Shield. Do not move it to
+  `endWith`: the permission rows do not exist yet there. Test:
+  `RoleTemplateTest` "tops up an existing factory template ...".
 
 • Water factory loading and closeout, 2026-12-14 (plan 11 WF-7..WF-12):
   stop lines are written only by `StopLoading`. A held lot cannot be
