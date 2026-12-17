@@ -1,5 +1,50 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Procedures plugin skeleton, access and permissions (plan 14 Task 1)
+
+**Why:** plan `docs/planned/14-procedures-plan.md` Task 1 (D-SOP-1, D-SOP-2,
+D-SOP-14; owner approved the plan 2026-12-17). **How:** new plugin
+`plugins/systems365/procedures` (`Systems365\Procedure`, version 1.0.0,
+depends on products, registered in `bootstrap/providers.php`, suite
+`ProceduresFeature`). `Support\ProceduresAccess` is the one rule:
+`enabledFor()` is the company's grant only (no company switch, D-SOP-1);
+`mayRead/mayEdit/mayPublish/mayManageTracks` refuse an inactive user, no
+company and an ungranted company, admit installation staff and a member
+Company Admin, then require membership (`TenantRoleResolver::membershipIds()`)
+before `hasPermissionInCompany()`. Migration `2026_12_18_000001` creates
+`procedures_spaces` and `procedures_folders`; `Folder` takes its space's
+company (`InheritsParentCompany`). Permissions: Shield names resource
+permissions from registered resources, so a minimal `ProcedureResource`
+(view_any, view, create, update, delete, publish) and `TrackResource`
+(manage) are registered in a `Procedures` cluster; both refuse every visit
+(`canAccess()` false) and stay off the menu until their screens and tables
+exist (Tasks 5 and 8). `Procedure` and `Track` are class-only stubs whose
+tables Tasks 2 and 8 create. Security: every role template gets
+`'procedure' => VIEW`; `RoleTemplateProvisioner::BUSINESS_ROLE_PLUGINS`
+gives the administrators' business role procedure FULL through
+`coverBusinessRole()`; migration `2026_12_18_000001_grant_procedures_read_to_roles`
+gives existing non-system roles (not Company Admin) read once, creating the
+two permission rows by name because `migrate` runs before the plugin is
+installed. **Benefit:** later tasks build on one tested access rule and on
+generated permission names. **Trade-off / risk:** nothing user-visible yet
+(cluster and resources hidden). The business role receives edit, publish and
+track rights at the next `erp:sync-permissions` after install; until then a
+Company Admin is admitted by `ProceduresAccess` itself, so Task 5 screens
+must gate through `ProceduresAccess`, not a bare `can()`. Roles and
+permissions are installation rows written by query, so a read-only company
+is not involved. **Verification:** database `aureuserp_testing_sop`, pest in the
+Sail image: procedures `ProceduresModuleTest` 6 passed (109 assertions);
+security `RoleTemplateTest` plus support `Plugins/MigrationRegistrationTest`
+8 passed, 1 failed (35 assertions). The failure is "keeps factory templates
+narrow" (`submit_water_factory_shift` missing): run on this file alone, no
+water-factory permission row exists (checked in the database), so the
+factory extras cannot be attached; it does not touch procedure permissions
+and needs the full Security suite. `php -l` and Pint clean on every touched
+PHP file. **Rollback:** remove
+the plugin folder, its provider and suite lines, the `procedure` template
+entries and `BUSINESS_ROLE_PLUGINS`, and the security migration (its grants
+stay; remove them on the Roles screen if wanted).
+
 ## 2026-12-16, Integrations lists company connections
 
 **Why:** owner, 2026-12-16: keep a record of the outside services client

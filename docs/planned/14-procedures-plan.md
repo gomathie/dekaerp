@@ -166,16 +166,18 @@ bootstrap/providers.php, phpunit.xml, composer.json (merge-plugin include)
 - Produces: `ProceduresAccess::enabledFor(?int $companyId): bool` (grant only, `PluginEntitlement::enabledForCompany('procedures', $id)`), `enabledForCurrent(): bool`, `ensureEnabled(?int $companyId): void` (throws `ProceduresNotEnabledException`), `mayRead(User $user, int $companyId): bool` (membership first, read through `TenantRoleResolver::membershipIds()`, the one reader of memberships; a global role is true for every company id. Then `view_any_procedure_procedure`), `mayEdit(User, int): bool` (`update_procedure_procedure`), `mayPublish(User, int): bool`, `mayManageTracks(User, int): bool`.
 - Produces: models `Space` (`company_id`, `name`, `icon`, `sort`), `Folder` (`company_id`, `space_id`, `parent_id`, `name`, `sort`), both `BelongsToCompany`; `Folder` uses `InheritsParentCompany` from its space.
 
-- [ ] **Step 1: Write the failing tests** in `ProceduresModuleTest.php`:
+Status 2026-12-18: **done** on `feature/procedures` (minimal `ProcedureResource` and `TrackResource` registered only so Shield generates the names, both refusing every visit until Tasks 5 and 8; details in `docs/change-log.md`).
+
+- [x] **Step 1: Write the failing tests** in `ProceduresModuleTest.php`:
   - `it('is off for a company without the grant')` → `ProceduresAccess::enabledFor($company->id)` false after removing the `company_plugin` row.
   - `it('lets a member with the read permission read, and refuses a non-member holding the same role')`.
   - `it('generates the permissions the screens check')` → `FilamentShield` resources include `view_any_procedure_procedure`, `publish_procedure_procedure`, `manage_procedure_track`.
   - `it('gives every role template read and the Company Admin everything')`.
   - `it('files a folder under its space\'s company, whoever creates it')`.
-- [ ] **Step 2:** run `vendor/bin/pest plugins/systems365/procedures/tests/Feature/ProceduresModuleTest.php` → FAIL (class not found).
-- [ ] **Step 3:** build the skeleton by copying the shape of `water-factory` (provider with literal `hasMigrations`, install command `->installDependencies()->runsMigrations()`, dependencies `['products']`), `ProceduresAccess` as above, `RoleTemplateProvisioner`: add `'procedure' => self::VIEW` to every template and `self::FULL` to Company Admin's base; the security migration grants `view_any_procedure_procedure` and `view_procedure_procedure` once to existing tenant roles (idempotent, read-only company skipped and logged).
-- [ ] **Step 4:** regenerate the autoloader (`composer dump-autoload --no-scripts` in the Sail image), run the test file, plus security `RoleTemplateTest` and support `Plugins/MigrationRegistrationTest` → PASS.
-- [ ] **Step 5:** commit "Procedures: plugin skeleton, access and permissions".
+- [x] **Step 2:** run `vendor/bin/pest plugins/systems365/procedures/tests/Feature/ProceduresModuleTest.php` → FAIL (class not found).
+- [x] **Step 3:** build the skeleton by copying the shape of `water-factory` (provider with literal `hasMigrations`, install command `->installDependencies()->runsMigrations()`, dependencies `['products']`), `ProceduresAccess` as above, `RoleTemplateProvisioner`: add `'procedure' => self::VIEW` to every template and `self::FULL` to Company Admin's base; the security migration grants `view_any_procedure_procedure` and `view_procedure_procedure` once to existing tenant roles (idempotent, read-only company skipped and logged).
+- [x] **Step 4:** regenerate the autoloader (`composer dump-autoload --no-scripts` in the Sail image), run the test file, plus security `RoleTemplateTest` and support `Plugins/MigrationRegistrationTest` → PASS.
+- [x] **Step 5:** commit "Procedures: plugin skeleton, access and permissions".
 
 ### Task 2: Procedures, steps, tags, products and the writer
 
