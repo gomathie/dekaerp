@@ -1982,6 +1982,27 @@ log named):
   redirects are not followed. Do not name a column after a vendor, and do
   not let the browser pass a URL. Tests: logistics `Routing/RoutePlannerTest`,
   `Routing/RoutingScreensTest`.
+  *Widened 2026-12-16 (owner: "build the geoapify provider"):* Geoapify is
+  the third provider (`RoutingSource::GEOAPIFY`,
+  `Logistics\Routing\GeoapifyRoutingProvider`), fixed host
+  `https://api.geoapify.com`, redirects off. Its key lives only in
+  `routing_options.api_key`, encrypted with `Crypt::encryptString()`, read
+  only through `RoutingSettings::geoapifyKey()` (own key, else DEKA's key
+  from `RoutingSettings::platformGeoapifyKey()`: the one saved on Settings ›
+  Integrations, else `logistics.routing.geoapify_key` from
+  LOGISTICS_GEOAPIFY_KEY; the saved key wins, owner 2026-12-16; DEKA's key
+  is saved only through `IntegrationContributions::saveKey()`, Super Admin,
+  after a passing test call); never sent
+  to the browser (the form field starts empty, empty keeps the saved key),
+  and saved only after one test Routing call passes. The key travels in the
+  query string, so every failure becomes a translated `RoutingRefused`
+  reason: never the key, the URL or Geoapify's reply in a message, log or
+  Sentry. Stop order uses the Route Matrix (at most 31 stops, 1,000 pairs)
+  and DEKA's own optimiser; do not switch to `optimize_stops` until its
+  credit cost is known. The Stops tab credits OpenStreetMap and links
+  "Powered by Geoapify" whenever Geoapify plans the company's routes or
+  planned that trip (Geoapify's terms); do not remove it. Test: logistics
+  `Routing/GeoapifyRoutingTest`.
 • Trailers, 2026-12-15 (plan 07 WP-22, G9): a trailer is a Fleet vehicle
   whose type has `is_trailer`; Fleet never names Logistics. A trip's
   `trailer_id` adds its capacity to the vehicle's for the capacity warning.

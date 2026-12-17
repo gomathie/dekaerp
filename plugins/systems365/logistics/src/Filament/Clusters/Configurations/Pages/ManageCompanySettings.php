@@ -16,6 +16,7 @@ use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 use Systems365\Account\Enums\JournalType;
 use Systems365\Account\Models\Account;
@@ -28,6 +29,7 @@ use Systems365\Logistics\Exceptions\RoutingRefused;
 use Systems365\Logistics\Filament\Clusters\Configurations;
 use Systems365\Logistics\Models\CompanySetting;
 use Systems365\Logistics\Models\ServiceType;
+use Systems365\Logistics\Routing\GeoapifyRoutingProvider;
 use Systems365\Logistics\Routing\RoutingSettings;
 use Systems365\Logistics\Services\CompanyProvisioner;
 use Systems365\Logistics\Services\StopLinkService;
@@ -258,8 +260,29 @@ class ManageCompanySettings extends Page
                                 : 'https://')
                             ->url()
                             ->maxLength(255)
-                            ->visible(fn ($get): bool => $get('routing_provider') === RoutingSource::OSRM->value
-                                || $get('routing_provider') === RoutingSource::OSRM),
+                            ->visible(fn ($get): bool => static::routingProviderIs($get, RoutingSource::OSRM)),
+                        // The key is never sent back to the browser: the field
+                        // always starts empty, and empty keeps the saved key.
+                        TextInput::make('routing_options.api_key')
+                            ->label(__('logistics::routing.settings.geoapify-key'))
+                            ->helperText(fn (): string => __('logistics::routing.settings.geoapify-key-help'))
+                            ->placeholder(fn (): ?string => $this->hasOwnGeoapifyKey()
+                                ? __('logistics::routing.settings.geoapify-key-saved')
+                                : (RoutingSettings::platformGeoapifyKey() !== null ? __('logistics::routing.settings.geoapify-platform-key') : null))
+                            ->password()
+                            ->revealable()
+                            ->autocomplete('new-password')
+                            ->maxLength(128)
+                            ->visible(fn ($get): bool => static::routingProviderIs($get, RoutingSource::GEOAPIFY)),
+                        Select::make('routing_options.mode')
+                            ->label(__('logistics::routing.settings.geoapify-mode'))
+                            ->options(collect(GeoapifyRoutingProvider::MODES)
+                                ->mapWithKeys(fn (string $mode): array => [$mode => __('logistics::routing.settings.geoapify-modes.'.$mode)])
+                                ->all())
+                            ->default('drive')
+                            ->selectablePlaceholder(false)
+                            ->native(false)
+                            ->visible(fn ($get): bool => static::routingProviderIs($get, RoutingSource::GEOAPIFY)),
                     ]),
 
                 Section::make(__(static::$lang.'.sections.accounting'))
@@ -312,9 +335,9 @@ class ManageCompanySettings extends Page
 
         $data = $this->form->getState();
 
-        $data['routing_options'] = $this->routingOptions($data);
-
         $setting = CompanySetting::forCompany($company->id);
+
+        $data['routing_options'] = $this->routingOptions($data, $setting);
 
         $setting->fill(collect($data)->only(static::editableFields())->all());
         $setting->save();
@@ -330,14 +353,21 @@ class ManageCompanySettings extends Page
      * public host, never the public demo server in production. Choosing OSRM
      * with no address of its own needs the platform's server.
      *
+     * Switching to another provider drops the stored options, a Geoapify key
+     * included: no secret is kept for a service the company no longer uses.
+     *
      * @param  array<string, mixed>  $data
-     * @return array{base_url: ?string}
+     * @return array<string, ?string>
      */
-    protected function routingOptions(array $data): array
+    protected function routingOptions(array $data, CompanySetting $setting): array
     {
         $url = trim((string) ($data['routing_options']['base_url'] ?? ''));
         $provider = $data['routing_provider'] ?? null;
         $provider = $provider instanceof RoutingSource ? $provider : RoutingSource::tryFrom((string) $provider);
+
+        if ($provider === RoutingSource::GEOAPIFY) {
+            return $this->geoapifyOptions($data, $setting);
+        }
 
         if ($provider !== RoutingSource::OSRM) {
             return ['base_url' => null];
@@ -360,6 +390,78 @@ class ManageCompanySettings extends Page
         }
 
         return ['base_url' => rtrim($url, '/')];
+    }
+
+    /**
+     * A Geoapify key is saved only after one test call passes with it (the
+     * GPS rule, plan 03 §5): a key that fails saves nothing. The test runs
+     * when the key, the vehicle type or the provider changes. The key is
+     * stored encrypted; an empty field keeps the saved one, or uses the
+     * platform's key when the company has none.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{api_key: ?string, mode: string}
+     */
+    protected function geoapifyOptions(array $data, CompanySetting $setting): array
+    {
+        $typed = trim((string) ($data['routing_options']['api_key'] ?? ''));
+        $mode = (string) ($data['routing_options']['mode'] ?? 'drive');
+        $mode = in_array($mode, GeoapifyRoutingProvider::MODES, true) ? $mode : 'drive';
+
+        $stored = $setting->exists ? (array) ($setting->routing_options ?? []) : [];
+        $storedKey = $setting->routing_provider === RoutingSource::GEOAPIFY
+            ? RoutingSettings::decryptKey($stored['api_key'] ?? null)
+            : null;
+
+        if ($typed !== '' && ! preg_match('/^[A-Za-z0-9_-]{8,128}$/', $typed)) {
+            throw ValidationException::withMessages([
+                'data.routing_options.api_key' => __('logistics::routing.refusals.geoapify-key-format'),
+            ]);
+        }
+
+        $ownKey = $typed !== '' ? $typed : $storedKey;
+        $keyToUse = $ownKey ?? (string) RoutingSettings::platformGeoapifyKey();
+
+        if ($keyToUse === '') {
+            throw ValidationException::withMessages([
+                'data.routing_options.api_key' => __('logistics::routing.refusals.geoapify-needs-key'),
+            ]);
+        }
+
+        $changed = $typed !== ''
+            || $setting->routing_provider !== RoutingSource::GEOAPIFY
+            || ($stored['mode'] ?? 'drive') !== $mode;
+
+        if ($changed) {
+            try {
+                (new GeoapifyRoutingProvider($keyToUse, $mode))->testConnection();
+            } catch (RoutingRefused $e) {
+                throw ValidationException::withMessages([
+                    'data.routing_options.api_key' => __('logistics::routing.refusals.geoapify-test-failed', ['reason' => $e->getMessage()]),
+                ]);
+            }
+        }
+
+        return [
+            'api_key' => $ownKey === null ? null : ($typed !== '' ? Crypt::encryptString($typed) : $stored['api_key']),
+            'mode'    => $mode,
+        ];
+    }
+
+    protected function hasOwnGeoapifyKey(): bool
+    {
+        $setting = $this->setting();
+
+        return $setting?->exists
+            && $setting->routing_provider === RoutingSource::GEOAPIFY
+            && RoutingSettings::decryptKey($setting->routing_options['api_key'] ?? null) !== null;
+    }
+
+    protected static function routingProviderIs($get, RoutingSource $source): bool
+    {
+        $value = $get('routing_provider');
+
+        return $value === $source || $value === $source->value;
     }
 
     protected function getHeaderActions(): array
@@ -462,7 +564,7 @@ class ManageCompanySettings extends Page
             'working_days_per_week'     => 6,
             'working_hours_per_day'     => 10,
             'routing_provider'          => RoutingSource::MANUAL->value,
-            'routing_options'           => ['base_url' => null],
+            'routing_options'           => ['base_url' => null, 'api_key' => null, 'mode' => 'drive'],
             'overdue_grace_minutes'     => 30,
             'free_waiting_minutes'      => 60,
             'expense_approval_required' => true,
@@ -474,9 +576,19 @@ class ManageCompanySettings extends Page
             return $defaults;
         }
 
-        return array_merge($defaults, collect($setting->only(static::editableFields()))
+        $values = array_merge($defaults, collect($setting->only(static::editableFields()))
             ->map(fn ($value) => $value instanceof BackedEnum ? $value->value : $value)
             ->all());
+
+        // The encrypted Geoapify key never goes to the browser, not even as
+        // ciphertext.
+        $values['routing_options'] = array_merge(
+            $defaults['routing_options'],
+            (array) ($values['routing_options'] ?? []),
+            ['api_key' => null],
+        );
+
+        return $values;
     }
 
     /**

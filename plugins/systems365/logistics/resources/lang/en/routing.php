@@ -63,12 +63,26 @@ return [
     ],
 
     'settings' => [
-        'section'         => 'Route planning',
-        'description'     => 'Stops can always be ordered and measured by hand. A routing server adds planned distances, arrival times and a suggested stop order.',
-        'provider'        => 'Route planning',
-        'osrm-url'        => 'Routing server address',
-        'osrm-url-help'   => 'An HTTPS address of your own OSRM server. Leave empty to use the platform\'s server, if one is set.',
-        'platform-server' => 'The platform\'s routing server is used.',
+        'section'               => 'Route planning',
+        'description'           => 'Stops can always be ordered and measured by hand. A routing server adds planned distances, arrival times and a suggested stop order.',
+        'provider'              => 'Route planning',
+        'osrm-url'              => 'Routing server address',
+        'osrm-url-help'         => 'An HTTPS address of your own OSRM server. Leave empty to use the platform\'s server, if one is set.',
+        'platform-server'       => 'The platform\'s routing server is used.',
+        'geoapify-key'          => 'Geoapify API key',
+        'geoapify-key-help'     => 'Create a key at geoapify.com. It is stored encrypted and never shown again. Leave empty to keep the saved key.',
+        'geoapify-key-saved'    => 'A key is saved. Type a new one to replace it.',
+        'geoapify-platform-key' => 'The platform\'s Geoapify key is used.',
+        'geoapify-mode'         => 'Vehicle type for routes',
+        'geoapify-modes'        => [
+            'drive'                 => 'Car or van',
+            'light_truck'           => 'Light truck (3.5 t)',
+            'medium_truck'          => 'Medium truck (7.5 t)',
+            'truck'                 => 'Truck (22 t)',
+            'heavy_truck'           => 'Heavy truck (40 t)',
+            'long_truck'            => 'Long truck (34 m)',
+            'truck_dangerous_goods' => 'Truck with dangerous goods',
+        ],
     ],
 
     'refusals' => [
@@ -92,5 +106,29 @@ return [
         'url-demo-server'         => 'The public OSRM demo server is not for production use. Use your own server.',
         'url-not-public'          => 'The routing server address must be a public internet address.',
         'osrm-needs-url'          => 'Enter the routing server address.',
+        'geoapify-needs-key'      => 'Enter the Geoapify API key.',
+        'geoapify-key-format'     => 'A Geoapify API key has only letters, digits, dashes and underscores.',
+        'geoapify-test-failed'    => 'The key could not be checked with Geoapify, so nothing was saved. :reason',
+        'geoapify-key-refused'    => 'Geoapify refused the API key. Check the key and your Geoapify plan.',
+    ],
+
+    'integration' => [
+        'title'              => 'Geoapify (route planning)',
+        'description'        => 'DEKA\'s own Geoapify key, used by every company that plans routes with Geoapify and has no key of its own.',
+        'status'             => 'Key',
+        'status-saved'       => 'Saved here',
+        'status-environment' => 'From the server environment',
+        'status-none'        => 'Not set',
+        'tested-at'          => 'Last checked',
+        'key'                => 'Geoapify API key',
+        'key-help'           => 'The key is checked with one call to Geoapify before it is saved. It is stored encrypted and never shown again.',
+        'saved'              => 'Geoapify key checked and saved',
+        'removed'            => 'Geoapify key removed',
+
+        'actions' => [
+            'set'                => 'Set key',
+            'remove'             => 'Remove key',
+            'remove-description' => 'Companies without their own key fall back to the server environment key, or to hand planning if there is none.',
+        ],
     ],
 ];

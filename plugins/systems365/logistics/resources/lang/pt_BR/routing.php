@@ -63,12 +63,26 @@ return [
     ],
 
     'settings' => [
-        'section'         => 'Planejamento de rotas',
-        'description'     => 'As paradas sempre podem ser ordenadas e medidas à mão. Um servidor de rotas adiciona distâncias planejadas, horários de chegada e uma ordem de paradas sugerida.',
-        'provider'        => 'Planejamento de rotas',
-        'osrm-url'        => 'Endereço do servidor de rotas',
-        'osrm-url-help'   => 'Endereço HTTPS do seu próprio servidor OSRM. Deixe vazio para usar o servidor da plataforma, se houver.',
-        'platform-server' => 'O servidor de rotas da plataforma é usado.',
+        'section'               => 'Planejamento de rotas',
+        'description'           => 'As paradas sempre podem ser ordenadas e medidas à mão. Um servidor de rotas adiciona distâncias planejadas, horários de chegada e uma ordem de paradas sugerida.',
+        'provider'              => 'Planejamento de rotas',
+        'osrm-url'              => 'Endereço do servidor de rotas',
+        'osrm-url-help'         => 'Endereço HTTPS do seu próprio servidor OSRM. Deixe vazio para usar o servidor da plataforma, se houver.',
+        'platform-server'       => 'O servidor de rotas da plataforma é usado.',
+        'geoapify-key'          => 'Chave de API do Geoapify',
+        'geoapify-key-help'     => 'Crie uma chave em geoapify.com. Ela é guardada criptografada e nunca mais é exibida. Deixe vazio para manter a chave salva.',
+        'geoapify-key-saved'    => 'Há uma chave salva. Digite uma nova para substituí-la.',
+        'geoapify-platform-key' => 'A chave Geoapify da plataforma é usada.',
+        'geoapify-mode'         => 'Tipo de veículo para as rotas',
+        'geoapify-modes'        => [
+            'drive'                 => 'Carro ou van',
+            'light_truck'           => 'Caminhão leve (3,5 t)',
+            'medium_truck'          => 'Caminhão médio (7,5 t)',
+            'truck'                 => 'Caminhão (22 t)',
+            'heavy_truck'           => 'Caminhão pesado (40 t)',
+            'long_truck'            => 'Caminhão longo (34 m)',
+            'truck_dangerous_goods' => 'Caminhão de cargas perigosas',
+        ],
     ],
 
     'refusals' => [
@@ -92,5 +106,29 @@ return [
         'url-demo-server'         => 'O servidor público de demonstração do OSRM não é para produção. Use seu próprio servidor.',
         'url-not-public'          => 'O endereço do servidor de rotas deve ser um endereço público da internet.',
         'osrm-needs-url'          => 'Informe o endereço do servidor de rotas.',
+        'geoapify-needs-key'      => 'Informe a chave de API do Geoapify.',
+        'geoapify-key-format'     => 'Uma chave de API do Geoapify tem apenas letras, dígitos, hífens e sublinhados.',
+        'geoapify-test-failed'    => 'Não foi possível verificar a chave com o Geoapify, então nada foi salvo. :reason',
+        'geoapify-key-refused'    => 'O Geoapify recusou a chave de API. Verifique a chave e seu plano Geoapify.',
+    ],
+
+    'integration' => [
+        'title'              => 'Geoapify (planejamento de rotas)',
+        'description'        => 'A chave Geoapify da DEKA, usada por todas as empresas que planejam rotas com Geoapify sem chave própria.',
+        'status'             => 'Chave',
+        'status-saved'       => 'Salva aqui',
+        'status-environment' => 'Do ambiente do servidor',
+        'status-none'        => 'Não definida',
+        'tested-at'          => 'Última verificação',
+        'key'                => 'Chave de API Geoapify',
+        'key-help'           => 'A chave é verificada com uma chamada à Geoapify antes de ser salva. Ela é guardada criptografada e nunca mais é exibida.',
+        'saved'              => 'Chave Geoapify verificada e salva',
+        'removed'            => 'Chave Geoapify removida',
+
+        'actions' => [
+            'set'                => 'Definir chave',
+            'remove'             => 'Remover chave',
+            'remove-description' => 'Empresas sem chave própria usarão a chave do ambiente do servidor, ou o planejamento manual se não houver nenhuma.',
+        ],
     ],
 ];

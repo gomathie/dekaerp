@@ -50,6 +50,33 @@ admin page render): 9 passed, 78 assertions, database
 `aureuserp_testing_topten`. **Rollback:** remove the sidebar block from
 `hidden-scrollbars.blade.php`.
 
+## 2026-12-16, Geoapify on Settings › Integrations
+
+**Why:** owner, 2026-12-16 ("Geoapify should be able to be added in
+superadmin side in integrations"; after the cost was shown: "keep it").
+**How:** Logistics adds a section through `IntegrationSchemaRegistry`
+(`Logistics\Filament\IntegrationContributions`): status (saved, from the
+environment, or none), last checked, Set key, Remove key. `saveKey()` is the
+one path: Super Admin, key format, one test Routing call, then
+`PlatformIntegrations::save('geoapify', ...)`. `RoutingSettings::geoapifyKey()`
+reads the company's own key, then `platformGeoapifyKey()` (saved key, else
+LOGISTICS_GEOAPIFY_KEY); the company settings hint and the company save use
+the same. **Benefit:** DEKA's key is set and replaced without a deploy and
+never sits in Laravel Cloud's environment screen. **Trade-off / risk:** as
+for Integrations (readable with APP_KEY and the database). The environment
+key keeps working, so nothing changes until a key is saved.
+**Verification:** logistics `GeoapifyRoutingTest` "saves DEKA's Geoapify key
+on Integrations only after a test call passes ..." and "saves no DEKA
+Geoapify key when the test call fails ..." Run 2026-12-17 on
+`aureuserp_testing_geoapify`: Routing folder, `PlatformIntegrationsTest` and
+`MigrationRegistrationTest`, 42 tests. One test fix: the request assertion
+read `$request['apiKey']`, which sees only the per-call query, not
+`withQueryParameters()`; it now reads the sent URL. The other four failures
+were a root-owned compiled-view folder in the worktree, not code; after
+`chown` the two files passed again (18 passed, 82 assertions).
+**Rollback:** remove the class and its registration; keys fall back to the
+environment.
+
 ## 2026-12-16, Settings › Integrations for DEKA-wide service keys
 
 **Why:** owner, 2026-12-16: "Geoapify should be able to be added in
@@ -149,6 +176,51 @@ documentation. **Risk:** Dart is a second language, so the app repository
 needs lint and tests in CI from day one. Nothing is built; the plan stays on
 hold until the user starts the app repository. **Verification:** document
 change only. **Rollback:** revert the two plan files.
+
+## 2026-12-16, Logistics: Geoapify routing provider (unreleased)
+
+**Why:** owner, 2026-12-16: "build the geoapify provider after the top 10
+answers". Plan 07 "Geoapify routing option" (D18): a hosted map service
+that needs only an API key, for companies that cannot run their own OSRM
+server. Terms checked: storing distance and time on our records is allowed;
+OpenStreetMap attribution is always required, and a "Powered by Geoapify"
+link is required on the Free plan.
+
+**How:** `Logistics\Routing\GeoapifyRoutingProvider` implements the existing
+`RoutingProvider`: the Routing API gives leg distance and time, and the
+Route Matrix gives the drive times that `RoutePlanner`'s existing optimiser
+orders stops with (`optimize_stops` is not called; its credit cost is
+unverified). The host is fixed (`https://api.geoapify.com/v1`), redirects
+are refused, and every HTTP failure becomes a translated `RoutingRefused`
+reason, so the key never reaches a message, a log or Sentry. The key is
+the company's own, typed on Logistics settings and stored encrypted inside
+`routing_options`, or the platform key `LOGISTICS_GEOAPIFY_KEY`. A changed
+key, provider or vehicle is saved only after a test route succeeds. The
+key field always reopens empty and `CompanySetting` hides `routing_options`.
+More than 31 stops (1,000 matrix pairs) is refused before any call. A key
+that no longer decrypts falls back to hand planning. `RoutePlanner` now
+stores the provider actually used as the trip's `routing_source`. The Stops
+tab credits Geoapify and OpenStreetMap whenever Geoapify is in use.
+Translations in all 7 locales.
+
+**Benefit:** route planning without hosting a map server; one key per
+company or one for the platform.
+
+**Trade-off / risk:** the Free plan's 3,000 credits a day are shared by
+every company on the platform key. The 100-point cap on a Routing call is
+kept from OSRM; Geoapify's own waypoint limit was not verified. No
+migration: rows saved before this change are untouched.
+
+**Verification actually run:** `php -l` on every touched PHP and locale
+file (no errors); Pint on the touched files. Logistics `Routing/*` with
+`GeoapifyRoutingTest` (10 tests, `Http::fake`, no real calls) on database
+`aureuserp_testing_geoapify`: see the handoff for the result; my own run
+was stopped (exit 137) when the coordinator started its run on the same
+database.
+
+**Rollback:** set each company's routing back to manual or OSRM and revert
+the files listed in plan 07's handoff "Geoapify routing provider". No
+schema change to undo.
 
 ## 2026-12-16, Deka AI top 10 answers and the Fleet bookings guide article (unreleased)
 

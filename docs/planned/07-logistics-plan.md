@@ -1031,7 +1031,7 @@ without approval.
 | --- | --- | --- |
 | D16 | Customer notification channels | **Answered (user, 2026-11-11), applies app-wide, not only Logistics.** See "D16: per-company email and SMS" below |
 | D17 | An expired vehicle or driver document at dispatch: warn or block? | **Answered (user, 2026-11-11): warn and allow.** Per-company setting `document_check`, default `warn`, switchable to `block`, as `capacity_check` does |
-| D18 | Routing provider for distance and ETA | **Answered (user, 2026-11-11): distance typed by hand, plus a free map service (OSRM), plus the GPS tracking platform.** `RoutingProvider` has three sources. (1) Manual entry is always available. (2) OSRM gives planned distance, ETA and stop order. The public OSRM demo server forbids production use, so it needs a self-hosted or hosted instance, with its URL as a setting. (3) Telematics (PILOT) gives the **actual** distance driven, from odometer or GPS track, for completed trips. Planned and actual distance are stored separately, so fuel and cost per km use actual figures when present. Vendor-agnostic: a provider enum plus an options bag. *Option documented 2026-12-16 (owner): Geoapify as a hosted provider, see "Geoapify routing option" at the end of this plan; not built.* |
+| D18 | Routing provider for distance and ETA | **Answered (user, 2026-11-11): distance typed by hand, plus a free map service (OSRM), plus the GPS tracking platform.** `RoutingProvider` has three sources. (1) Manual entry is always available. (2) OSRM gives planned distance, ETA and stop order. The public OSRM demo server forbids production use, so it needs a self-hosted or hosted instance, with its URL as a setting. (3) Telematics (PILOT) gives the **actual** distance driven, from odometer or GPS track, for completed trips. Planned and actual distance are stored separately, so fuel and cost per km use actual figures when present. Vendor-agnostic: a provider enum plus an options bag. *Option documented 2026-12-16 (owner): Geoapify as a hosted provider, see "Geoapify routing option" at the end of this plan; built 2026-12-16.* |
 | D19 | Rate card scope | **Answered (user, 2026-11-11): standard prices.** Service type × zone × band (weight, volume or flat), per company, with validity dates. No customer-specific cards in the first version |
 | D20 | Import sources | **Answered (user, 2026-11-11): all three.** ERPNext export files, a DEKA template, and Odoo export files. One import service per record type. Each source is a column mapping onto the same definition |
 
@@ -4174,7 +4174,51 @@ Verification:
   logistics `Reports/VehicleCostsTest` (1 new). 21 passed (87 assertions),
   database `aureuserp_testing_fueldocs`.
 
-### Geoapify routing option - documented 2026-12-16 - not built
+### Geoapify routing provider - 2026-12-16 - Claude
+
+- **Created:** `src/Routing/GeoapifyRoutingProvider.php` (implements
+  `RoutingProvider`: Routing API for leg distance and time, Route Matrix for
+  stop order; fixed host `https://api.geoapify.com/v1`, no redirects, 15 s
+  timeout), `tests/Feature/Routing/GeoapifyRoutingTest.php`.
+- **Modified:** `Enums/RoutingSource.php` (case `geoapify`),
+  `Routing/RoutingSettings.php` (`geoapifyKey()`, `geoapifyMode()`,
+  `decryptKey()`), `Services/RoutePlanner.php` (stores the provider actually
+  used as `routing_source`, no longer always OSRM),
+  `Models/CompanySetting.php` (`routing_options` hidden),
+  `config/logistics.php` (`routing.geoapify_key` from
+  `LOGISTICS_GEOAPIFY_KEY`), `ManageCompanySettings.php` (key and vehicle
+  fields, connection test on save), `StopsRelationManager.php` (Geoapify
+  and OpenStreetMap credit), `routing.php` and `enums/routing-source.php` in
+  all 7 locales.
+- **Migrations:** none. The key is stored encrypted as a value inside the
+  existing `routing_options` JSON.
+- **Reused:** `RoutingProvider`, the OSRM provider shape, `RoutePlanner`'s
+  optimiser (unchanged; a null matrix cell is already "no route"),
+  `RoutingRefused` for every refusal.
+- **Rules:** the key never reaches the browser (field always reopens empty,
+  model hides the options), an error message, a log or Sentry: HTTP
+  failures become `provider-unreachable`, `provider-failed` or
+  `geoapify-key-refused`. A changed key, provider or vehicle is saved only
+  after a test route succeeds. More than 31 stops is refused before any
+  call (1,000 matrix pairs). A key that no longer decrypts (APP_KEY
+  rotated) falls back to hand planning. `optimize_stops` is not called.
+- **Tests:** see the change log for the run actually done.
+- **Risks:** the 100-point limit on the Routing call is kept from OSRM;
+  Geoapify's own waypoint limit was not verified. The Free plan's 3,000
+  credits a day are shared by every company on the platform key.
+
+### Geoapify routing option - documented 2026-12-16 - built 2026-12-16
+
+*Built 2026-12-16 (owner: "build the geoapify provider"); see the handoff
+"Geoapify routing provider" just above. Deviations from the text below: the
+key is encrypted as a value inside `routing_options` (`api_key`), so the
+column, its `array` cast and existing OSRM rows are untouched and no
+migration was needed; the refusal class is the existing `RoutingRefused`
+(there is no `RoutingUnavailable`); the "Powered by Geoapify" link is always
+shown with Geoapify, with no switch to hide it (owner's instruction: show
+both credits whenever Geoapify is the provider); `optimize_stops` is not
+used. Terms checked 2026-12-16: storing distances and times on our records
+is not forbidden; OpenStreetMap credit is always required.*
 
 Owner, 2026-12-16: "document this for use https://apidocs.geoapify.com/".
 Today a company can plan routes only with an OSRM server address (WP-18).
