@@ -3,9 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 Status: **planned 2026-12-17**, mockup approved by the owner the same day
-("mock up approved. create the plan"). Not started. Questions in §4 are open
-with a recommended default; the plan builds the default unless the owner
-answers otherwise.
+("mock up approved. create the plan"). Not started. Q1-Q3 answered the same
+day (§4): staff only, every plan, no private spaces. Built one task at a
+time, each checked by a fresh reviewer.
 
 **Goal:** a per-company library of written procedures (how a device is
 configured, how a tracker is installed in a given vehicle, how the company
@@ -91,7 +91,9 @@ change (§4).
 - Read page: as mockup 2. Share link is **not** built in v1 (§4 Q1); its button is left out.
 - Words: the mockup's copy; "Procedures" is the menu name (not "SOP").
 
-## 4. Open questions for the owner (default built unless answered)
+## 4. Questions for the owner (answered 2026-12-17)
+
+Answered by the owner on 2026-12-17: Q1 staff only, Q2 every plan, Q3 no private spaces (all three as recommended). Build method: one agent per task with a fresh reviewer before the next task.
 
 - **Q1. Customers:** should customers ever see a procedure (a share link or a print sent with an invoice)? *Default: staff only in v1.* If yes later, reuse the share-link pattern of `InvoiceShareLinks` (hashed token, expiry, noindex, one 404).
 - **Q2. Plans:** which billing plans include Procedures? *Default: every plan* (granted on first install like other modules).
