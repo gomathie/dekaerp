@@ -20,7 +20,7 @@
 
 **How:** everything under "## Unreleased" in CHANGELOG.md moved under v1.24.0. Plugins bumped one minor each: accounts 1.34.0, assistant 1.4.0, fleet 1.3.0, inventories 1.30.0, invoices 1.30.0, logistics 1.15.0, manufacturing 1.12.0, plugin-manager 1.15.0, products 1.12.0, sales 1.34.0, security 1.23.0, support 1.34.0; water-factory ships at 1.0.0. Production commit built from develop with the temporary-index procedure. Laravel Cloud runs `migrate` and `erp:sync-permissions` on deploy.
 
-**Verification actually run:** each change was tested when it landed (see its own entry). Production checked after deploy as the test admin, and Sentry before and after (recorded below once done).
+**Verification actually run:** each change was tested when it landed (see its own entry). Production checked after deploy as the test admin (2026-12-18): Overview, What's New (shows v1.24.0), Plugins and Settings › Integrations open with no page errors. Sentry before and after: no new issues; one N+1 performance note on the company page (DEKAERP-2T, from 2026-12-17) stays open.
 
 **Rollback:** redeploy v1.23.0 (production commit 66834a7c4) on Laravel Cloud. The new migrations add tables and columns only.
 
