@@ -149,11 +149,22 @@ class MoveWorkflow
     public function reverse(Collection $moves, array $defaultValuesPerMove = [], bool $cancel = false): Collection
     {
         if ($cancel) {
-            $moves->flatMap(fn (AccountMove $move) => $move->lines)->each(function (MoveLine $line) {
-                $line->matchedDebits->each(fn ($partial) => $partial->delete());
+            // UF-044d (upstream #1728): unreconcile through the Reconciler, as
+            // resetToDraft() does. Deleting the partials bare left the other
+            // side's residual and "reconciled" flag untouched, so an invoice
+            // paid by a reversed entry stayed Paid while the ledger said the
+            // customer still owed it.
+            $reconciler = app(Reconciler::class);
 
-                $line->matchedCredits->each(fn ($partial) => $partial->delete());
+            $moves->flatMap(fn (AccountMove $move) => $move->lines)->each(function (MoveLine $line) use ($reconciler) {
+                $line->matchedDebits->each(fn ($partial) => $reconciler->unReconcile($partial));
+
+                $line->matchedCredits->each(fn ($partial) => $reconciler->unReconcile($partial));
             });
+
+            // The reversal copies these lines; read them again after the
+            // unreconcile restored their residuals.
+            $moves->each(fn (AccountMove $move) => $move->load('lines'));
         }
 
         $reversals = collect();
@@ -165,8 +176,16 @@ class MoveWorkflow
         foreach ($reversals as $reversal) {
             foreach ($reversal->lines as $line) {
                 if ($reversal->move_type === MoveType::ENTRY || $line->display_type === DisplayType::COGS) {
+                    // Debit and credit swap with the balance (UF-044d,
+                    // 2026-12-17). On a journal entry MoveLine::computeBalance()
+                    // recomputes balance as debit - credit when the reversal is
+                    // posted, so flipping the balance alone was undone: the
+                    // "reversal" of a payment entry posted the same amounts
+                    // again and the customer's account was credited twice.
                     $line->update([
                         'balance'         => -$line->balance,
+                        'debit'           => $line->credit,
+                        'credit'          => $line->debit,
                         'amount_currency' => -$line->amount_currency,
                     ]);
                 }
