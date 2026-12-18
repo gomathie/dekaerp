@@ -141,7 +141,10 @@ class InvoiceForm
 
                                                 $set('preferred_payment_method_line_id', $partner?->property_inbound_payment_method_line_id);
 
-                                                $set('invoice_payment_term_id', $partner?->property_payment_term_id);
+                                                // UF-044k (upstream #1866): no term on the customer keeps the one chosen.
+                                                if ($partner?->property_payment_term_id) {
+                                                    $set('invoice_payment_term_id', $partner->property_payment_term_id);
+                                                }
 
                                                 // The customer's own currency wins, with lines converted
                                                 // as for a manual switch; without one, the currency

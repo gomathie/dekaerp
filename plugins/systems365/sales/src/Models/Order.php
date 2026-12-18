@@ -308,6 +308,39 @@ class Order extends Model
         }
     }
 
+    /**
+     * UF-044j (upstream #1802): changing the customer of a saved quotation
+     * kept the first customer's delivery and invoice addresses, so the
+     * goods and the invoice went to the wrong customer. While the quotation
+     * is still a draft or sent, both follow the new customer unless the same
+     * save sets them. A confirmed or cancelled order keeps its addresses.
+     */
+    public function resetAddressesForNewCustomer(): void
+    {
+        if (! $this->exists || ! $this->isDirty('partner_id') || ! $this->partner_id) {
+            return;
+        }
+
+        $state = $this->state instanceof OrderState ? $this->state : OrderState::tryFrom((string) $this->state);
+
+        if (! in_array($state, [OrderState::DRAFT, OrderState::SENT], true)) {
+            return;
+        }
+
+        // The customer is the parent data here; a scoped read in this hook
+        // would return null for an actor outside its company and blank both
+        // addresses (AGENTS.md: never read a parent through a scoped relation).
+        $partnerId = Partner::withoutGlobalScopes()->whereKey($this->partner_id)->value('id');
+
+        if (! $this->isDirty('partner_shipping_id')) {
+            $this->partner_shipping_id = $partnerId;
+        }
+
+        if (! $this->isDirty('partner_invoice_id')) {
+            $this->partner_invoice_id = $partnerId;
+        }
+    }
+
     protected static function boot()
     {
         parent::boot();
@@ -330,6 +363,8 @@ class Order extends Model
                 $order->currency_rate_source = null;
                 $order->currency_rate_confirmed_by = null;
             }
+
+            $order->resetAddressesForNewCustomer();
 
             $order->updateName();
 
