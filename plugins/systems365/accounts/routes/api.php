@@ -47,6 +47,7 @@ Route::name('admin.api.v1.accounts.')->prefix('admin/api/v1/accounts')->middlewa
     Route::softDeletableApiResource('products.variants', ProductVariantController::class);
 
     Route::softDeletableApiResource('customers', CustomerController::class);
+    Route::get('customers/{id}/balance', [CustomerController::class, 'balance'])->name('customers.balance');
 
     Route::softDeletableApiResource('vendors', VendorController::class);
 
