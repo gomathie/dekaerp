@@ -37,6 +37,10 @@
         </div>
     @endif
 
+    @if ($current === $total && $this->trainingState() === 'confirm')
+        <div class="sop-no-print" data-training-read>{{ $this->confirmReadAction }}</div>
+    @endif
+
     <div class="sop-sbs__nav">
         <button type="button" class="sop-btn" wire:click="previousStep" @disabled($current <= 1)>
             {{ __('procedures::procedures.read.back') }}

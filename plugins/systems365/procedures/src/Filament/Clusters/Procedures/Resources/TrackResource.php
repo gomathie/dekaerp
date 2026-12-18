@@ -2,20 +2,28 @@
 
 namespace Systems365\Procedure\Filament\Clusters\Procedures\Resources;
 
+use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Systems365\Procedure\Filament\Clusters\Procedures;
+use Systems365\Procedure\Filament\Clusters\Procedures\Resources\TrackResource\Pages\CreateTrack;
+use Systems365\Procedure\Filament\Clusters\Procedures\Resources\TrackResource\Pages\EditTrack;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\TrackResource\Pages\ListTracks;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\TrackResource\Schemas\TrackForm;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\TrackResource\Tables\TracksTable;
 use Systems365\Procedure\Models\Track;
+use Systems365\Procedure\Support\ProceduresAccess;
+use Systems365\Security\Models\User;
 
 /**
- * Registered in Task 1 so Shield generates manage_procedure_track, the one
- * permission for training tracks (D-SOP-14). Readers see their own tracks
- * through ProceduresAccess::mayRead, not through this resource. The track
- * screens arrive in plan 14 Task 8.
+ * Training tracks (plan 14 Task 8, D-SOP-9, D-SOP-14). One permission,
+ * manage_procedure_track (Shield affix "manage"), for the people who build
+ * tracks and follow their team's progress. Readers never open this
+ * resource: their tracks reach them in the Library through
+ * Training::tracksFor(). Every save and delete goes through Training, which
+ * repeats the checks.
  */
 class TrackResource extends Resource
 {
@@ -25,18 +33,35 @@ class TrackResource extends Resource
 
     protected static ?string $slug = 'tracks';
 
-    protected static bool $shouldRegisterNavigation = false;
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-academic-cap';
+
+    protected static ?int $navigationSort = 4;
 
     protected static bool $isGloballySearchable = false;
 
     /**
-     * Refuses every visit until Task 8 builds the screens: the
-     * procedures_tracks table only exists from Task 8, so an open list would
-     * answer 500 instead of a refusal.
+     * The module, then manage_procedure_track in the current company.
+     * Explicit, because the super-admin Gate::before would answer the policy
+     * for anyone, and a role is true for every company id.
      */
     public static function canAccess(): bool
     {
-        return false;
+        $user = auth()->user();
+
+        return $user instanceof User
+            && ProceduresAccess::enabledForCurrent()
+            && ProceduresAccess::mayManageTracks($user, ProceduresAccess::currentCompanyId());
+    }
+
+    /**
+     * The current company's tracks only, even in "All companies" mode: a
+     * track names a company's people and roles.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes()
+            ->where('company_id', ProceduresAccess::currentCompanyId());
     }
 
     public static function getModelLabel(): string
@@ -47,6 +72,11 @@ class TrackResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('procedures::procedures.resources.track.plural-label');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('procedures::training.navigation');
     }
 
     public static function form(Schema $schema): Schema
@@ -62,7 +92,9 @@ class TrackResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListTracks::route('/'),
+            'index'  => ListTracks::route('/'),
+            'create' => CreateTrack::route('/create'),
+            'edit'   => EditTrack::route('/{record}/edit'),
         ];
     }
 }

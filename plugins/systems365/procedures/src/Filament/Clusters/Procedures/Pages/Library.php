@@ -12,14 +12,17 @@ use Systems365\Procedure\Enums\NoteState;
 use Systems365\Procedure\Enums\ProcedureState;
 use Systems365\Procedure\Filament\Clusters\Procedures;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\ProcedureResource;
+use Systems365\Procedure\Filament\Clusters\Procedures\Resources\TrackResource;
 use Systems365\Procedure\Models\FieldNote;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
+use Systems365\Procedure\Models\Track;
 use Systems365\Procedure\Models\Version;
 use Systems365\Procedure\Services\ProcedureChecks;
 use Systems365\Procedure\Services\ProcedureFiles;
 use Systems365\Procedure\Services\ProcedureSearch;
+use Systems365\Procedure\Services\Training;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\User;
 
@@ -545,6 +548,81 @@ class Library extends Page
 
             return array_values($items);
         });
+    }
+
+    /**
+     * "Your training" (Task 8): the tracks of the current company that are
+     * for this person, with how far they have got and the next procedure to
+     * read (named by its published title). Training::tracksFor() requires
+     * reading in that company.
+     *
+     * @return list<array{name: string, done: int, total: int, next_title: ?string, next_url: ?string}>
+     */
+    public function yourTraining(): array
+    {
+        return once(function (): array {
+            $user = auth()->user();
+            $companyId = $this->companyId();
+
+            if (! $user instanceof User || $companyId === null) {
+                return [];
+            }
+
+            $training = app(Training::class);
+            $rows = [];
+
+            foreach ($training->tracksFor($user, $companyId)->take(20) as $track) {
+                $progress = $training->progress($track, $user);
+                $next = $progress['next'];
+
+                $rows[] = [
+                    'name'       => (string) $track->name,
+                    'done'       => $progress['done'],
+                    'total'      => $progress['total'],
+                    'next_title' => $next ? (string) ($next->currentVersion()?->snapshot['title'] ?? $next->title) : null,
+                    'next_url'   => $next ? ReadProcedure::getUrl(['procedure' => $next->id]) : null,
+                ];
+            }
+
+            return $rows;
+        });
+    }
+
+    /**
+     * "Team training" (Task 8), for someone who may manage tracks in the
+     * current company only (TrackResource::canAccess()): each track with the
+     * number of people it is for and a link to its progress.
+     *
+     * @return list<array{name: string, people: int, url: string}>
+     */
+    public function teamTraining(): array
+    {
+        return once(function (): array {
+            $user = auth()->user();
+
+            if (! $user instanceof User || ! TrackResource::canAccess()) {
+                return [];
+            }
+
+            $training = app(Training::class);
+
+            return Track::withoutGlobalScopes()
+                ->where('company_id', $this->companyId())
+                ->orderBy('name')
+                ->limit(10)
+                ->get()
+                ->map(fn (Track $track): array => [
+                    'name'   => (string) $track->name,
+                    'people' => $training->assignedCount($track, $user),
+                    'url'    => TrackResource::getUrl('edit', ['record' => $track->getKey()]),
+                ])
+                ->all();
+        });
+    }
+
+    public function tracksUrl(): ?string
+    {
+        return TrackResource::canAccess() ? TrackResource::getUrl() : null;
     }
 
     public function spacesUrl(): ?string

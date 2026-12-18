@@ -83,6 +83,50 @@
                     </ul>
                 </div>
             @endif
+
+            @php($yourTraining = $this->yourTraining())
+            @if ($yourTraining !== [])
+                <div class="sop-card sop-panel" data-your-training>
+                    <h2>{{ __('procedures::training.library.your-training') }}</h2>
+                    <ul style="display: flex; flex-direction: column; gap: 0.625rem;">
+                        @foreach ($yourTraining as $item)
+                            <li>
+                                <div style="font-weight: 600;">{{ $item['name'] }}</div>
+                                <div class="sop-muted" style="font-size: 0.75rem;">
+                                    {{ __('procedures::training.library.progress', ['done' => $item['done'], 'total' => $item['total']]) }}
+                                </div>
+                                <div role="progressbar" aria-valuemin="0" aria-valuemax="{{ $item['total'] }}" aria-valuenow="{{ $item['done'] }}" style="height: 0.375rem; border-radius: 9999px; background: rgb(229 231 235); overflow: hidden; margin-block: 0.25rem;">
+                                    <div style="height: 100%; width: {{ $item['total'] > 0 ? (int) round($item['done'] * 100 / $item['total']) : 0 }}%; background: rgb(22 163 74);"></div>
+                                </div>
+                                @if ($item['next_url'])
+                                    <a class="sop-link" style="font-size: 0.8125rem;" href="{{ $item['next_url'] }}">{{ __('procedures::training.library.next', ['title' => $item['next_title']]) }}</a>
+                                @elseif ($item['total'] > 0)
+                                    <div class="sop-muted" style="font-size: 0.8125rem;">{{ __('procedures::training.library.finished') }}</div>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            @php($teamTraining = $this->teamTraining())
+            @php($tracksUrl = $this->tracksUrl())
+            @if ($tracksUrl)
+                <div class="sop-card sop-panel" data-team-training>
+                    <h2>{{ __('procedures::training.library.team-training') }}</h2>
+                    @if ($teamTraining !== [])
+                        <ul style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            @foreach ($teamTraining as $item)
+                                <li>
+                                    <a class="sop-link" href="{{ $item['url'] }}">{{ $item['name'] }}</a>
+                                    <div class="sop-muted" style="font-size: 0.75rem;">{{ trans_choice('procedures::training.library.people', $item['people'], ['count' => $item['people']]) }}</div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    <div class="sop-tree__foot"><a href="{{ $tracksUrl }}">{{ __('procedures::training.library.manage') }}</a></div>
+                </div>
+            @endif
         </aside>
 
         <section class="sop-library__main" aria-labelledby="sop-library-heading">

@@ -162,6 +162,19 @@
                             <p>{{ __($isEditor ? $lang.'.no-steps.body-editor' : $lang.'.no-steps.body') }}</p>
                         </div>
                     @endforelse
+
+                    @if ($trainingState = $this->trainingState())
+                        <div class="sop-card sop-panel sop-no-print" data-training-read style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+                            @if ($trainingState === 'confirm')
+                                {{ $this->confirmReadAction }}
+                            @else
+                                <div class="sop-panel__text" style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <x-filament::icon icon="heroicon-o-check-circle" style="width: 1.25rem; height: 1.25rem; color: rgb(22 163 74);" />
+                                    {{ __('procedures::training.read.already') }}
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 </div>
 
                 <aside class="sop-read__aside">

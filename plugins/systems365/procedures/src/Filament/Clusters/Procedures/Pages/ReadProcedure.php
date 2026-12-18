@@ -30,6 +30,7 @@ use Systems365\Procedure\Services\FieldNotes;
 use Systems365\Procedure\Services\ProcedureChecks;
 use Systems365\Procedure\Services\ProcedureFiles;
 use Systems365\Procedure\Services\Publisher;
+use Systems365\Procedure\Services\Training;
 use Systems365\Procedure\Support\ProcedureDocument;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\User;
@@ -390,6 +391,58 @@ class ReadProcedure extends Page
                 }
 
                 Notification::make()->success()->title(__('procedures::checks-and-notes.checks.marked'))->send();
+
+                $this->redirect($this->previewUrl(false));
+            });
+    }
+
+    /**
+     * Where this person stands with the procedure for their training
+     * (Task 8, D-SOP-9): 'confirm' when it is in one of their tracks and the
+     * published version still needs their read, 'read' when it does not,
+     * null when it is in none of their tracks or this is a draft preview.
+     */
+    public function trainingState(): ?string
+    {
+        return once(function (): ?string {
+            $user = auth()->user();
+            $record = $this->record();
+
+            if (! $user instanceof User || $this->source() !== 'version' || ! $record->isPublished()) {
+                return null;
+            }
+
+            $training = app(Training::class);
+
+            if (! $training->isAssigned($user, $record)) {
+                return null;
+            }
+
+            return $training->hasRead($user, $record) ? 'read' : 'confirm';
+        });
+    }
+
+    /**
+     * "I have read this" at the end of the procedure (Task 8). Training
+     * repeats every check: the module, reading in that company, published,
+     * and the procedure in one of the person's tracks.
+     */
+    public function confirmReadAction(): Action
+    {
+        return Action::make('confirmRead')
+            ->label(__('procedures::training.read.confirm'))
+            ->icon('heroicon-o-check-circle')
+            ->visible(fn (): bool => $this->trainingState() === 'confirm')
+            ->action(function (): void {
+                try {
+                    app(Training::class)->confirmRead($this->record(), auth()->user());
+                } catch (ValidationException|AuthorizationException|ProceduresNotEnabledException) {
+                    Notification::make()->danger()->title(__('procedures::training.errors.not-in-track'))->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title(__('procedures::training.read.confirmed'))->send();
 
                 $this->redirect($this->previewUrl(false));
             });

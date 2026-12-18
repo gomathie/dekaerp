@@ -15,8 +15,10 @@ use Systems365\Procedure\Filament\OverviewCard;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
+use Systems365\Procedure\Models\Track;
 use Systems365\Procedure\Policies\ProcedurePolicy;
 use Systems365\Procedure\Policies\SpacePolicy;
+use Systems365\Procedure\Policies\TrackPolicy;
 use Systems365\Security\Models\Role;
 use Systems365\Security\PermissionRegistrar as ForkPermissionRegistrar;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
@@ -59,6 +61,7 @@ class ProcedureServiceProvider extends PackageServiceProvider
                 '2026_12_18_000005_make_procedures_versions_immutable',
                 '2026_12_18_000006_create_procedures_field_notes_table',
                 '2026_12_18_000007_add_checked_by_to_procedures_table',
+                '2026_12_18_000008_create_procedures_tracks_table',
             ])
             ->hasRoutes(['web'])
             ->runsMigrations()
@@ -94,6 +97,7 @@ class ProcedureServiceProvider extends PackageServiceProvider
         Gate::policy(Procedure::class, ProcedurePolicy::class);
         Gate::policy(Space::class, SpacePolicy::class);
         Gate::policy(Folder::class, SpacePolicy::class);
+        Gate::policy(Track::class, TrackPolicy::class);
 
         // Plan 14 Task 7: checks overdue, due soon and field notes to review
         // on the Overview, for editors of the current company only
