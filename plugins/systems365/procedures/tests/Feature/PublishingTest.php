@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -69,6 +70,23 @@ function procedurePublishingData(Folder $folder, array $overrides = []): array
     ], $overrides);
 }
 
+/**
+ * The refusal as field => first message; an empty array if nothing was
+ * refused.
+ *
+ * @return array<string, string>
+ */
+function procedurePublishErrors(callable $call): array
+{
+    try {
+        $call();
+    } catch (ValidationException $exception) {
+        return array_map(fn (array $messages): string => $messages[0], $exception->errors());
+    }
+
+    return [];
+}
+
 it('publishes version 1, then 2, and readers see the newest', function (): void {
     Storage::fake('public');
 
@@ -134,20 +152,39 @@ it('numbers a double publish once', function (): void {
     $procedure = app(ProcedureWriter::class)->save(null, procedurePublishingData($folder), $actor);
 
     // A double click: two calls holding the same stale copy, in the same
-    // second. The row lock makes the second number after the first.
+    // second. The second waits on the row lock, then finds nothing new and
+    // gets the first call's version: one version, numbered once.
     $click = Procedure::withoutGlobalScopes()->findOrFail($procedure->id);
 
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
     $one = app(Publisher::class)->publish($click, $actor, null, false);
+
+    $queries = array_column(DB::getQueryLog(), 'query');
+    DB::disableQueryLog();
+
     $two = app(Publisher::class)->publish($click, $actor, null, false);
 
-    expect([$one->number, $two->number])->toBe([1, 2]);
+    expect($one->number)->toBe(1)
+        ->and($two->is($one))->toBeTrue()
+        ->and(Version::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(1);
+
+    // The lock is taken before the number is read; read first, two clicks
+    // would both see "no version yet" and both pick 1.
+    $lockAt = collect($queries)->search(fn (string $sql): bool => str_contains($sql, 'from "procedures_procedures"') && str_contains($sql, 'for update'));
+    $numberAt = collect($queries)->search(fn (string $sql): bool => str_contains($sql, 'max("number")') && str_contains($sql, 'from "procedures_versions"'));
+
+    expect($lockAt)->toBeInt()
+        ->and($numberAt)->toBeInt()
+        ->and($lockAt)->toBeLessThan($numberAt);
 
     // The backstop: the database refuses a second version with a number
     // already taken (in a savepoint, so the test's transaction survives).
     expect(fn () => DB::transaction(fn () => DB::table('procedures_versions')->insert([
         'company_id'   => $company->id,
         'procedure_id' => $procedure->id,
-        'number'       => 2,
+        'number'       => 1,
         'snapshot'     => json_encode(['title' => 'Copy']),
         'published_at' => now(),
         'asks_reread'  => false,
@@ -155,7 +192,141 @@ it('numbers a double publish once', function (): void {
         'updated_at'   => now(),
     ])))->toThrow(UniqueConstraintViolationException::class);
 
-    expect(Version::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(2);
+    expect(Version::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(1);
+});
+
+it('gives number 2 to a second publish after the draft changed', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $actor = ProcedureHelper::actingAsMember($company, procedurePublisherPermissions());
+    $writer = app(ProcedureWriter::class);
+
+    $procedure = $writer->save(null, procedurePublishingData($folder), $actor);
+    $one = app(Publisher::class)->publish($procedure, $actor, null, false);
+
+    $writer->save($procedure, procedurePublishingData($folder, ['summary' => 'Under the dashboard.']), $actor);
+    $two = app(Publisher::class)->publish($procedure, $actor, null, false);
+
+    // Nothing changed, but a note (or asking for a re-read) is a deliberate
+    // publish: it always makes a version.
+    $three = app(Publisher::class)->publish($procedure, $actor, 'Checked again', false);
+
+    expect([$one->number, $two->number, $three->number])->toBe([1, 2, 3])
+        ->and($two->snapshot['summary'])->toBe('Under the dashboard.')
+        ->and($procedure->fresh()->currentVersion()->is($three))->toBeTrue();
+});
+
+it('refuses a query-builder change or delete of a version, but lets a deleted publisher be cleared', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $actor = ProcedureHelper::actingAsMember($company, procedurePublisherPermissions());
+
+    $procedure = app(ProcedureWriter::class)->save(null, procedurePublishingData($folder), $actor);
+    $version = app(Publisher::class)->publish($procedure, $actor, null, false);
+
+    // Query-builder writes skip the model's hooks; the database trigger
+    // refuses them (each in a savepoint, so the test's transaction survives).
+    expect(fn () => DB::transaction(fn () => DB::table('procedures_versions')->where('id', $version->id)->update(['note' => 'Edited'])))
+        ->toThrow(QueryException::class)
+        ->and(fn () => DB::transaction(fn () => DB::table('procedures_versions')->where('id', $version->id)->update(['number' => 7, 'published_by_id' => null])))
+        ->toThrow(QueryException::class)
+        ->and(fn () => DB::transaction(fn () => DB::table('procedures_versions')->where('id', $version->id)->delete()))
+        ->toThrow(QueryException::class);
+
+    // What the users foreign key does when a publisher is deleted (SET NULL).
+    DB::table('procedures_versions')->where('id', $version->id)->update(['published_by_id' => null]);
+
+    $stored = Version::withoutGlobalScopes()->findOrFail($version->id);
+
+    expect($stored->published_by_id)->toBeNull()
+        ->and($stored->number)->toBe(1)
+        ->and($stored->note)->toBeNull()
+        ->and($stored->snapshot['title'])->toBe('Install a tracker in a Hilux');
+});
+
+it('refuses publish in a read-only company, of an archived procedure, and with a note that is too long', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $actor = ProcedureHelper::actingAsMember($company, procedurePublisherPermissions());
+    $writer = app(ProcedureWriter::class);
+
+    $archived = $writer->save(null, procedurePublishingData($folder), $actor);
+    DB::table('procedures_procedures')->where('id', $archived->id)->update(['state' => ProcedureState::ARCHIVED->value]);
+
+    $noted = $writer->save(null, procedurePublishingData($folder), $actor);
+    $locked = $writer->save(null, procedurePublishingData($folder), $actor);
+
+    expect(procedurePublishErrors(fn () => app(Publisher::class)->publish($archived, $actor, null, false)))
+        ->toBe(['procedure' => __('procedures::procedures.publisher.archived')])
+        ->and(procedurePublishErrors(fn () => app(Publisher::class)->publish($noted, $actor, str_repeat('a', Publisher::MAX_NOTE + 1), false)))
+        ->toBe(['note' => __('procedures::procedures.publisher.note-too-long', ['max' => Publisher::MAX_NOTE])]);
+
+    // A trial that has ended makes the company read-only (platform billing).
+    DB::table('companies')->where('id', $company->id)->update([
+        'account_type' => 'test',
+        'test_ends_at' => now()->subDay(),
+    ]);
+
+    expect(array_keys(procedurePublishErrors(fn () => app(Publisher::class)->publish($locked, $actor, null, false))))
+        ->toBe(['company_id'])
+        ->and(Version::withoutGlobalScopes()->count())->toBe(0)
+        ->and($archived->fresh()->state)->toBe(ProcedureState::ARCHIVED)
+        ->and($noted->fresh()->state)->toBe(ProcedureState::DRAFT)
+        ->and($locked->fresh()->state)->toBe(ProcedureState::DRAFT)
+        ->and($locked->fresh()->published_at)->toBeNull();
+});
+
+it('refuses a restore of a missing version, and one whose product was deleted since', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $product = ProcedureHelper::product($company);
+    $actor = ProcedureHelper::actingAsMember($company, procedurePublisherPermissions());
+    $writer = app(ProcedureWriter::class);
+
+    $procedure = $writer->save(null, procedurePublishingData($folder, ['product_ids' => [$product->id]]), $actor);
+    $version = app(Publisher::class)->publish($procedure, $actor, null, false);
+
+    $writer->save($procedure, procedurePublishingData($folder, ['title' => 'Changed', 'product_ids' => []]), $actor);
+
+    $missing = (new Version)->forceFill(['id' => $version->id + 1000]);
+
+    expect(procedurePublishErrors(fn () => app(Publisher::class)->restore($missing, $actor)))
+        ->toBe(['version' => __('procedures::procedures.versions.not-found')]);
+
+    DB::table('products_products')->where('id', $product->id)->update(['deleted_at' => now()]);
+
+    expect(array_keys(procedurePublishErrors(fn () => app(Publisher::class)->restore($version, $actor))))
+        ->toBe(['product_ids'])
+        ->and($procedure->fresh()->title)->toBe('Changed')
+        ->and($procedure->fresh()->products()->allRelatedIds()->all())->toBe([])
+        ->and(Version::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(1);
+});
+
+it('answers someone of another company as if the procedure or version did not exist', function (): void {
+    $company = ProcedureHelper::company();
+    $other = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $actor = ProcedureHelper::actingAsMember($company, procedurePublisherPermissions());
+
+    $procedure = app(ProcedureWriter::class)->save(null, procedurePublishingData($folder), $actor);
+    $version = app(Publisher::class)->publish($procedure, $actor, null, false);
+
+    app(ProcedureWriter::class)->save($procedure, procedurePublishingData($folder, ['title' => 'Changed']), $actor);
+
+    // A publisher and editor in their own company only.
+    $outsider = ProcedureHelper::actingAsMember($other, procedurePublisherPermissions());
+
+    $notFound = ['procedure' => __('procedures::procedures.writer.procedure-not-found')];
+    $ghost = (new Procedure)->forceFill(['id' => $procedure->id + 1000]);
+    $ghost->exists = true;
+
+    // The same answer for an existing id of another company as for none.
+    expect(procedurePublishErrors(fn () => app(Publisher::class)->publish($procedure, $outsider, null, false)))->toBe($notFound)
+        ->and(procedurePublishErrors(fn () => app(Publisher::class)->publish($ghost, $outsider, null, false)))->toBe($notFound)
+        ->and(procedurePublishErrors(fn () => app(Publisher::class)->restore($version, $outsider)))
+        ->toBe(['version' => __('procedures::procedures.versions.not-found')])
+        ->and(Version::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(1)
+        ->and($procedure->fresh()->title)->toBe('Changed');
 });
 
 it('never edits a version: restore copies it into the draft', function (): void {
@@ -243,11 +414,12 @@ it('refuses publish without publish_procedure_procedure', function (): void {
     expect(fn () => app(Publisher::class)->publish($procedure, $editor, null, false))
         ->toThrow(AuthorizationException::class);
 
-    // A publisher of another company only: membership comes first.
+    // A publisher of another company only: membership comes first, and the
+    // answer does not even admit the procedure exists.
     $outsider = ProcedureHelper::actingAsMember($other, procedurePublisherPermissions());
 
-    expect(fn () => app(Publisher::class)->publish($procedure, $outsider, null, false))
-        ->toThrow(AuthorizationException::class);
+    expect(array_keys(procedurePublishErrors(fn () => app(Publisher::class)->publish($procedure, $outsider, null, false))))
+        ->toBe(['procedure']);
 
     // A publisher of this company still needs a procedure with steps.
     $publisher = ProcedureHelper::actingAsMember($company, procedurePublisherPermissions());

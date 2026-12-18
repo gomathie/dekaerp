@@ -1578,14 +1578,21 @@ log named):
   membership and `publish_procedure_procedure` in the procedure's own
   company (read past the scopes by key), locks the procedure row and
   numbers max+1; unique `(procedure_id, number)` is the backstop. A
-  `Version` is immutable (its updating and deleting hooks throw): restore
-  (`Publisher::restore()`, editors) copies the snapshot into the draft
-  through `ProcedureWriter::save()` and never edits a version or changes
-  the state; folder, owner and check interval stay. Readers see
-  `Procedure::currentVersion()`'s snapshot, never the draft columns, and
-  `search_text` follows the published version. Do not let a version be
-  edited, renumbered or deleted, and do not publish without the lock.
-  Test: procedures `PublishingTest`.
+  publish that would repeat the newest version (same snapshot, no note,
+  no re-read request) returns that version: a double click makes one.
+  Someone outside the company gets the not-found answer
+  (`ProceduresAccess::worksIn()` first). A `Version` is immutable: its
+  updating and deleting hooks throw, and the PostgreSQL trigger
+  `procedures_versions_immutable` (migration 000005) refuses query-builder
+  writes too, except clearing `published_by_id` (users SET NULL) and a
+  company cascade delete. Restore (`Publisher::restore()`, editors) copies
+  the snapshot into the draft through `ProcedureWriter::save()` and never
+  edits a version or changes the state; folder, owner and check interval
+  stay. Readers must see `Procedure::currentVersion()`'s snapshot, never
+  the draft columns: nothing displays it yet, and the read page (Task 5)
+  must read the snapshot. `search_text` follows the published version. Do
+  not let a version be edited, renumbered or deleted, and do not publish
+  without the lock. Test: procedures `PublishingTest`.
 
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin

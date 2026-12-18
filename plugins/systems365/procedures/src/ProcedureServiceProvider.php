@@ -49,6 +49,7 @@ class ProcedureServiceProvider extends PackageServiceProvider
                 '2026_12_18_000002_create_procedures_table',
                 '2026_12_18_000003_create_procedures_photos_and_attachments_table',
                 '2026_12_18_000004_create_procedures_versions_table',
+                '2026_12_18_000005_make_procedures_versions_immutable',
             ])
             ->hasRoutes(['web'])
             ->runsMigrations()

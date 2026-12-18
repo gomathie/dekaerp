@@ -1,5 +1,66 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Procedures: publish review follow-up (plan 14 Task 4)
+
+**Why:** fresh review of 666b2165c (FIX NEEDED, no leak). A double click
+made two versions (Review Focus 4 asks for one). The concurrency test
+could not fail. Immutability rested on model hooks only. `publish()` and
+`restore()` answered an outsider differently for an existing id than for a
+missing one.
+**How:** inside the row lock, `Publisher::publish()` now returns the newest
+version, without inserting, when the procedure is already published, the
+new snapshot `==` that version's snapshot (as arrays, since jsonb reorders
+keys), no note was sent and no re-read was asked. A note or a re-read
+request always makes a new version. Both methods ask
+`ProceduresAccess::worksIn()` first and answer the not-found message for a
+company the actor does not work in, as `ProcedureWriter::folderFor()`
+does. New migration `2026_12_18_000005_make_procedures_versions_immutable`
+(in `hasMigrations`): PostgreSQL function and trigger
+`procedures_versions_are_immutable()` / `procedures_versions_immutable`.
+The function is dropped before it is created, because `migrate:fresh`
+leaves it behind. The trigger refuses every UPDATE except clearing
+`published_by_id` alone (the users foreign key's SET NULL), and every
+DELETE sent directly. A DELETE fired by the company cascade passes,
+because it runs inside the foreign key's trigger: `pg_trigger_depth()` is
+2 or more there and 1 for a direct DELETE. This was checked first with
+temporary tables on the local PostgreSQL 17. Tests in `PublishingTest`:
+- "numbers a double publish once" now asserts one version, and asserts
+  from the query log that the `for update` on `procedures_procedures`
+  runs before `max("number")` on `procedures_versions`.
+- New: "gives number 2 to a second publish after the draft changed"
+  (a note also makes a new version).
+- New: "refuses a query-builder change or delete of a version, but lets a
+  deleted publisher be cleared".
+- New: "refuses publish in a read-only company, of an archived
+  procedure, and with a note that is too long".
+- New: "refuses a restore of a missing version, and one whose product was
+  deleted since".
+- New: "answers someone of another company as if the procedure or
+  version did not exist".
+- The outsider assertion in "refuses publish without
+  publish_procedure_procedure" now expects the not-found refusal instead of
+  `AuthorizationException`.
+
+The plan and the AGENTS.md decision now say that nothing displays the
+snapshot yet: Task 5's read page must. The hard company delete finding is
+recorded in the plan's Task 4 notes: Force delete exists on the Archived
+tab and catches `QueryException`, so no code change was needed.
+**Benefit:** one version per double click; a version cannot be rewritten
+even by a raw query; another tenant's ids reveal nothing.
+**Trade-off / risk:** publishing an unchanged procedure with no note
+creates nothing, so a deliberate "publish again" needs a note. The
+trigger's cascade exception relies on `pg_trigger_depth()`; a future user
+trigger that deletes versions would also pass it (there is none).
+**Verification actually run:** one run on database `aureuserp_testing_sop`,
+alone on that database. Procedures `PublishingTest` (10 tests) and
+`ProcedureWriterTest`, plus support `Plugins/MigrationRegistrationTest`:
+28 passed, 199 assertions, 0 failed (5,336 s). `php -l` and Pint clean on
+every changed PHP file. The trigger's cascade rule was also checked by
+hand with temporary tables on the local PostgreSQL 17: a direct DELETE was
+refused at depth 1, and a cascade DELETE passed.
+**Rollback:** revert the commit and roll back migration 000005 (drops the
+trigger and function).
+
 ## 2026-12-18, Procedures: publish, versions and restore (plan 14 Task 4)
 
 **Why:** plan 14 D-SOP-4 and Review Focus 4. Readers must see only what
@@ -31,12 +92,14 @@ step-id checks all apply. Folder, owner and check interval stay; a step
 that still exists keeps its row; the state and the version are not
 touched. Plan deviations: `company_id` on the table, plus the three extra
 refusals above.
-**Benefit:** one version per publish, numbered once even under a double
-click; history can be restored but never rewritten; the draft can change
-while readers keep the published text.
+**Benefit:** one version per publish, numbered once; history can be
+restored but never rewritten; the draft can change while readers keep the
+published text. *(Corrected by the review follow-up below: as first built,
+a double click made versions 1 and 2, not one version.)*
 **Trade-off / risk:** immutability is enforced by model hooks only, not a
 database trigger: a raw `DB::table()` update would still change a row (no
-code does). A restore whose product was deleted or moved since is refused
+code does). *(Superseded by the follow-up: migration 000005 adds the
+trigger.)* A restore whose product was deleted or moved since is refused
 naming `product_ids`, not partly applied. The read page (Task 5) must
 show `currentVersion()->snapshot`, not the draft columns.
 **Verification actually run** (database `aureuserp_testing_sop`, one run

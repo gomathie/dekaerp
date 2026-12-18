@@ -39,10 +39,10 @@ class Publisher
      */
     public function publish(Procedure $procedure, User $actor, ?string $note = null, bool $askReread = false): Version
     {
-        $stored = $this->storedProcedure($procedure);
+        $stored = $this->storedProcedure($procedure, $actor);
         $companyId = (int) $stored->company_id;
 
-        // The company's grant first: a company without Procedures publishes
+        // Then the company's grant: a company without Procedures publishes
         // nothing, whoever acts (a Super Admin included).
         ProceduresAccess::ensureEnabled($companyId);
 
@@ -89,6 +89,20 @@ class Publisher
                 throw ValidationException::withMessages([
                     'steps' => __('procedures::procedures.publisher.no-steps'),
                 ]);
+            }
+
+            // A double click (Review Focus 4): the second call waited on the
+            // lock above and now finds nothing new to publish. It gets the
+            // version the first call made, not a copy numbered after it.
+            // Compared with ==, as arrays: jsonb stores object keys in its own
+            // order. A note or "ask everyone to read it again" is a deliberate
+            // new publish, so either one always makes a new version.
+            if ($locked->state === ProcedureState::PUBLISHED && $note === null && ! $askReread) {
+                $current = $locked->currentVersion();
+
+                if ($current && (array) $current->snapshot == $snapshot) {
+                    return $current;
+                }
             }
 
             $number = (int) Version::withoutGlobalScopes()
@@ -144,8 +158,11 @@ class Publisher
             : null;
 
         // A version is only ever restored into its own procedure, in its own
-        // company; anything else is answered as if it did not exist.
-        if (! $stored || ! $procedure || (int) $stored->company_id !== (int) $procedure->company_id) {
+        // company, by someone who works there; anything else is answered as
+        // if it did not exist, so another tenant's version ids reveal nothing.
+        if (! $stored || ! $procedure
+            || (int) $stored->company_id !== (int) $procedure->company_id
+            || ! ProceduresAccess::worksIn($actor, (int) $procedure->company_id)) {
             throw ValidationException::withMessages([
                 'version' => __('procedures::procedures.versions.not-found'),
             ]);
@@ -202,15 +219,17 @@ class Publisher
 
     /**
      * The stored row, not the caller's copy: a stale or forged model must not
-     * decide which company is asked.
+     * decide which company is asked. A procedure of a company the actor does
+     * not work in gets the same answer as a missing one (as
+     * ProcedureWriter::folderFor() does), so its existence is not revealed.
      */
-    protected function storedProcedure(Procedure $procedure): Procedure
+    protected function storedProcedure(Procedure $procedure, User $actor): Procedure
     {
         $stored = $procedure->exists
             ? Procedure::withoutGlobalScopes()->whereKey($procedure->getKey())->first()
             : null;
 
-        if (! $stored) {
+        if (! $stored || ! ProceduresAccess::worksIn($actor, (int) $stored->company_id)) {
             throw ValidationException::withMessages([
                 'procedure' => __('procedures::procedures.writer.procedure-not-found'),
             ]);
