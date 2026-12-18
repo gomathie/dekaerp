@@ -14,6 +14,8 @@ return [
         'marked'           => 'Marcado como ainda correto.',
         'not-allowed'      => 'Somente o responsável ou um editor pode marcar este procedimento como verificado.',
         'not-published'    => 'Somente um procedimento publicado pode ser verificado.',
+        'checked-by'       => 'Verificado por :name em :date',
+        'checked-on'       => 'Verificado em :date',
     ],
 
     'notes' => [
@@ -25,6 +27,7 @@ return [
         'photo'           => 'Foto (opcional)',
         'sent'            => 'Obrigado. Os editores verão sua nota.',
         'not-allowed'     => 'Você não pode adicionar notas a este procedimento.',
+        'archived'        => 'Este procedimento está arquivado e não aceita mais notas.',
         'not-editor'      => 'Somente um editor desta empresa pode tratar as notas de campo.',
         'not-found'       => 'Esta nota não existe mais.',
         'already-handled' => 'Esta nota já foi tratada.',

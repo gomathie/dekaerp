@@ -409,6 +409,8 @@ class ReadProcedure extends Page
             ->icon('heroicon-o-chat-bubble-bottom-center-text')
             ->link()
             ->size('sm')
+            // FieldNotes refuses an archived procedure; do not offer it.
+            ->visible(fn (): bool => $this->record()->state !== ProcedureState::ARCHIVED)
             ->modalHeading(__('procedures::checks-and-notes.notes.add-heading'))
             ->modalDescription(__('procedures::checks-and-notes.notes.add-description'))
             ->modalSubmitActionLabel(__('procedures::checks-and-notes.notes.send'))

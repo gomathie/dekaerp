@@ -58,6 +58,7 @@ class ProcedureServiceProvider extends PackageServiceProvider
                 '2026_12_18_000004_create_procedures_versions_table',
                 '2026_12_18_000005_make_procedures_versions_immutable',
                 '2026_12_18_000006_create_procedures_field_notes_table',
+                '2026_12_18_000007_add_checked_by_to_procedures_table',
             ])
             ->hasRoutes(['web'])
             ->runsMigrations()

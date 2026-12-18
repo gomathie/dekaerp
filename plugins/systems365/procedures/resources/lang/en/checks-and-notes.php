@@ -14,6 +14,8 @@ return [
         'marked'           => 'Marked as still correct.',
         'not-allowed'      => 'Only the owner or an editor may mark this procedure as checked.',
         'not-published'    => 'Only a published procedure can be checked.',
+        'checked-by'       => 'Checked by :name on :date',
+        'checked-on'       => 'Checked on :date',
     ],
 
     'notes' => [
@@ -25,6 +27,7 @@ return [
         'photo'           => 'Photo (optional)',
         'sent'            => 'Thank you. The editors will see your note.',
         'not-allowed'     => 'You may not add notes to this procedure.',
+        'archived'        => 'This procedure is archived and no longer takes notes.',
         'not-editor'      => 'Only an editor of this company may handle field notes.',
         'not-found'       => 'This note no longer exists.',
         'already-handled' => 'This note was already handled.',

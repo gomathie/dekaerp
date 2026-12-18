@@ -1673,10 +1673,15 @@ log named):
   third time. "Mark as still correct" is only
   `ProcedureChecks::markChecked()`: the owner while still a reader of that
   company, or an editor of that company (`mayMarkChecked()`, also behind
-  the button), only on a published procedure. Notes are only
-  `FieldNotes`: added by anyone `ProcedurePolicy::view` allows, on a step
+  the button), only on a published procedure; it alone writes
+  `checked_by_id` (not fillable; the read page shows "Checked by X on
+  <date>"). Notes are only
+  `FieldNotes`: added by anyone `ProcedurePolicy::view` allows, never on an
+  archived procedure, on a step
   re-read as that procedure's own (never an id from the page as given),
-  body 1-2000 characters, 30 per person per hour; used or dismissed only
+  body 1-2000 characters, 30 per person per hour through one
+  `RateLimiter::attempt()` (a refused photo or insert uses no slot; do not
+  split it back into check-then-hit); used or dismissed only
   by an editor of the note's company, once (row locked). Readers never see
   open notes. A note's body is printed escaped only. Its photo lives on
   the private company disk (`ProcedureFiles::storeNotePhoto()`, saved only

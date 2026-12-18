@@ -70,7 +70,9 @@ class ProcedureChecks
             }
 
             // A model save, so the read-only guard and the company stamp run.
-            $stored->forceFill(['checked_at' => now()])->save();
+            // Who checked is set here only (not fillable): the read page
+            // names them beside the date.
+            $stored->forceFill(['checked_at' => now(), 'checked_by_id' => $actor->getKey()])->save();
 
             return $stored;
         });

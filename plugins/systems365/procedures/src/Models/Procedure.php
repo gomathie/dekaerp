@@ -157,6 +157,15 @@ class Procedure extends Model
         return $this->belongsTo(User::class, 'owner_id');
     }
 
+    /**
+     * Who last confirmed the procedure still correct; written only by
+     * ProcedureChecks::markChecked() (not fillable).
+     */
+    public function checkedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'checked_by_id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creator_id');

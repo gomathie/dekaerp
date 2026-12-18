@@ -49,6 +49,28 @@ files; Pint clean (it reformatted `ProcedureServiceProvider.php`).
 `procedures_field_notes`). Stored note photos under `procedures/notes`
 on the private disk can be deleted.
 
+**Review follow-up (same day, coordinator decisions 1-3, findings L1-L3):**
+*Superseded:* "No `checked_by` column: who checked is not recorded."
+Migration 000007 adds `procedures_procedures.checked_by_id` (nullable,
+users, null on delete). Only `ProcedureChecks::markChecked()` sets it
+(not fillable), and the read page shows "Checked by X on <date>". L1:
+page tests send `dismissNote`/`useNote` with a note id of a sibling
+procedure and of another company (refused with "not found", nothing
+changes), and another company's editor cannot confirm a check. L2: the
+notes limit is one `RateLimiter::attempt()` around the photo store and
+insert, so a refused photo or a failed insert uses no slot. L3:
+`FieldNotes::add()` refuses an archived procedure (translated
+`notes.archived`), and the Add note button is hidden there.
+**Verification actually run:** database `aureuserp_testing_sop`, one
+container: `ChecksAndNotesTest` and support
+`Plugins/MigrationRegistrationTest`: 15 passed, 1 failed (147
+assertions), 1791 s. The one failure is MigrationRegistrationTest naming
+the Task 8 migration file 000008, which was on disk but not yet
+registered while this run was going; it is registered in the Task 8
+commit and the test is re-run there. `php -l` and Pint clean.
+**Rollback:** revert the commit; roll back migration 000007 (drops the
+column).
+
 ## 2026-12-18, Procedures: search by product, make, model and year (plan 14 Task 6)
 
 **Why:** plan 14 Task 6 (D-SOP-5, Review Focus 5). The Library filtered on

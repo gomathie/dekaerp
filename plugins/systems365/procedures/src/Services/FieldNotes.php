@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Systems365\Procedure\Enums\NoteState;
+use Systems365\Procedure\Enums\ProcedureState;
 use Systems365\Procedure\Models\FieldNote;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Step;
@@ -67,6 +68,15 @@ class FieldNotes
             throw new AuthorizationException(__('procedures::checks-and-notes.notes.not-allowed'));
         }
 
+        // An archived procedure is out of use (review L3): an editor may
+        // still open it, but nobody is meant to act on it, so a note there
+        // would wait for a review that never comes.
+        if ($stored->state === ProcedureState::ARCHIVED) {
+            throw ValidationException::withMessages([
+                'procedure' => __('procedures::checks-and-notes.notes.archived'),
+            ]);
+        }
+
         $stepId = null;
 
         if ($step !== null) {
@@ -93,15 +103,28 @@ class FieldNotes
             ]);
         }
 
-        $limiterKey = 'procedures-field-notes:'.$actor->getKey();
+        // One call (review L2): RateLimiter::attempt() counts a slot only
+        // after the callback returns, so a refused photo or insert, which
+        // throws, does not use up one of the person's notes for the hour.
+        $note = RateLimiter::attempt(
+            'procedures-field-notes:'.$actor->getKey(),
+            self::PER_HOUR,
+            fn (): FieldNote => $this->store($stored, $stepId, $body, $photo, $actor),
+            3600,
+        );
 
-        if (RateLimiter::tooManyAttempts($limiterKey, self::PER_HOUR)) {
+        if (! $note instanceof FieldNote) {
             throw ValidationException::withMessages([
                 'body' => __('procedures::checks-and-notes.notes.too-many'),
             ]);
         }
 
-        RateLimiter::hit($limiterKey, 3600);
+        return $note;
+    }
+
+    protected function store(Procedure $stored, ?int $stepId, string $body, ?UploadedFile $photo, User $actor): FieldNote
+    {
+        $companyId = (int) $stored->company_id;
 
         $path = $photo !== null ? ProcedureFiles::storeNotePhoto($photo, $companyId) : null;
 

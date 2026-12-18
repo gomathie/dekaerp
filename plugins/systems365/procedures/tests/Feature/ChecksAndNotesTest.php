@@ -440,3 +440,114 @@ it('shows the overview card only to editors of the current company', function ()
         ->assertSee('Overdue')
         ->assertSee(trans_choice('procedures::checks-and-notes.review.notes', 1, ['count' => 1]));
 });
+
+it('records who confirmed a check and shows it beside the date', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    $editor = checksEditor($company);
+    $procedure = checksProcedure($folder);
+    checksAge($procedure, 91);
+
+    // Not fillable: a writer save cannot set it.
+    expect(in_array('checked_by_id', $procedure->getFillable(), true))->toBeFalse();
+
+    app(ProcedureChecks::class)->markChecked($procedure, $editor);
+
+    $fresh = $procedure->fresh();
+
+    expect($fresh->checked_by_id)->toBe($editor->id);
+
+    Livewire::withQueryParams(['procedure' => $procedure->id])
+        ->test(ReadProcedure::class)
+        ->assertOk()
+        ->assertSeeHtml('data-checked-by')
+        ->assertSee(__('procedures::checks-and-notes.checks.checked-by', [
+            'name' => $editor->name,
+            'date' => $fresh->checked_at->translatedFormat('j M Y'),
+        ]));
+});
+
+it('refuses on the page a note id of another procedure or another company, and a check by another company\'s editor', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $elsewhere = ProcedureHelper::company();
+    $foreignFolder = ProcedureHelper::folder($elsewhere);
+
+    checksEditor($elsewhere);
+    $foreignProcedure = checksProcedure($foreignFolder);
+    $foreignReader = checksReader($elsewhere);
+    $foreignNote = app(FieldNotes::class)->add($foreignProcedure, null, 'Their note', null, $foreignReader);
+
+    checksEditor($company);
+    $procedure = checksProcedure($folder);
+    $sibling = checksProcedure($folder, ['title' => 'Reset a handset']);
+    $reader = checksReader($company);
+    $siblingNote = app(FieldNotes::class)->add($sibling, null, 'Sibling note', null, $reader);
+
+    checksEditor($company);
+
+    foreach ([$siblingNote, $foreignNote] as $note) {
+        Livewire::withQueryParams(['procedure' => $procedure->id])
+            ->test(ReadProcedure::class)
+            ->callAction('dismissNote', arguments: ['note' => $note->id])
+            ->assertNotified(__('procedures::checks-and-notes.notes.not-found'));
+
+        Livewire::withQueryParams(['procedure' => $procedure->id])
+            ->test(ReadProcedure::class)
+            ->callAction('useNote', arguments: ['note' => $note->id])
+            ->assertNotified(__('procedures::checks-and-notes.notes.not-found'))
+            ->assertNoRedirect();
+
+        expect($note->fresh()->state)->toBe(NoteState::OPEN)
+            ->and($note->fresh()->handled_by_id)->toBeNull();
+    }
+
+    // Another company's editor may not confirm this company's procedure.
+    $foreignEditor = checksEditor($elsewhere);
+    checksAge($procedure, 91);
+
+    expect(fn () => app(ProcedureChecks::class)->markChecked($procedure, $foreignEditor))
+        ->toThrow(AuthorizationException::class, __('procedures::checks-and-notes.checks.not-allowed'))
+        ->and($procedure->fresh()->checked_at)->toBeNull()
+        ->and($procedure->fresh()->checked_by_id)->toBeNull();
+});
+
+it('does not use up a note slot when the photo is refused', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    checksEditor($company);
+    $procedure = checksProcedure($folder);
+    $reader = checksReader($company);
+    $key = 'procedures-field-notes:'.$reader->id;
+    RateLimiter::clear($key);
+
+    expect(fn () => app(FieldNotes::class)->add(
+        $procedure,
+        null,
+        'A note with a bad photo',
+        UploadedFile::fake()->createWithContent('clip.jpg', 'not an image at all'),
+        $reader,
+    ))->toThrow(ValidationException::class);
+
+    expect(RateLimiter::attempts($key))->toBe(0)
+        ->and(FieldNote::withoutGlobalScopes()->count())->toBe(0);
+
+    app(FieldNotes::class)->add($procedure, null, 'A plain note', null, $reader);
+
+    expect(RateLimiter::attempts($key))->toBe(1);
+});
+
+it('refuses a note on an archived procedure', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    $editor = checksEditor($company);
+    $procedure = checksProcedure($folder);
+    DB::table('procedures_procedures')->where('id', $procedure->id)->update(['state' => 'archived']);
+
+    expect(fn () => app(FieldNotes::class)->add($procedure, null, 'Too late', null, $editor))
+        ->toThrow(ValidationException::class, __('procedures::checks-and-notes.notes.archived'))
+        ->and(FieldNote::withoutGlobalScopes()->count())->toBe(0);
+});

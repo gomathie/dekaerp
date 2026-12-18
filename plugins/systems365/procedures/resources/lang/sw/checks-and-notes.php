@@ -14,6 +14,8 @@ return [
         'marked'           => 'Imethibitishwa bado ni sahihi.',
         'not-allowed'      => 'Mmiliki au mhariri pekee anaweza kuthibitisha ukaguzi wa utaratibu huu.',
         'not-published'    => 'Utaratibu uliochapishwa pekee unaweza kukaguliwa.',
+        'checked-by'       => 'Imekaguliwa na :name tarehe :date',
+        'checked-on'       => 'Imekaguliwa tarehe :date',
     ],
 
     'notes' => [
@@ -25,6 +27,7 @@ return [
         'photo'           => 'Picha (si lazima)',
         'sent'            => 'Asante. Wahariri wataona dokezo lako.',
         'not-allowed'     => 'Huwezi kuongeza madokezo kwenye utaratibu huu.',
+        'archived'        => 'Utaratibu huu umehifadhiwa kwenye kumbukumbu na haupokei madokezo tena.',
         'not-editor'      => 'Mhariri wa kampuni hii pekee anaweza kushughulikia madokezo ya kazini.',
         'not-found'       => 'Dokezo hili halipo tena.',
         'already-handled' => 'Dokezo hili tayari limeshughulikiwa.',

@@ -179,6 +179,13 @@
                     <div class="sop-card sop-panel">
                         <h2>{{ __($lang.'.owner') }}</h2>
                         <div class="sop-panel__text">{{ $record->owner?->name ?? __($lang.'.no-owner') }}</div>
+                        @if ($record->checked_at)
+                            <div class="sop-muted" style="font-size: 0.8125rem;" data-checked-by>
+                                {{ $record->checkedBy
+                                    ? __('procedures::checks-and-notes.checks.checked-by', ['name' => $record->checkedBy->name, 'date' => $record->checked_at->translatedFormat('j M Y')])
+                                    : __('procedures::checks-and-notes.checks.checked-on', ['date' => $record->checked_at->translatedFormat('j M Y')]) }}
+                            </div>
+                        @endif
                         @if ($nextCheck)
                             <div class="sop-muted" style="font-size: 0.8125rem;">{{ __($lang.'.next-check', ['date' => $nextCheck->translatedFormat('j M Y')]) }}</div>
                         @endif

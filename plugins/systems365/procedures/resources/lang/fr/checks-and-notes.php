@@ -14,6 +14,8 @@ return [
         'marked'           => 'Marquée comme toujours correcte.',
         'not-allowed'      => 'Seul le responsable ou un éditeur peut marquer cette procédure comme vérifiée.',
         'not-published'    => 'Seule une procédure publiée peut être vérifiée.',
+        'checked-by'       => 'Vérifiée par :name le :date',
+        'checked-on'       => 'Vérifiée le :date',
     ],
 
     'notes' => [
@@ -25,6 +27,7 @@ return [
         'photo'           => 'Photo (facultative)',
         'sent'            => 'Merci. Les éditeurs verront votre note.',
         'not-allowed'     => 'Vous ne pouvez pas ajouter de notes à cette procédure.',
+        'archived'        => 'Cette procédure est archivée et n\'accepte plus de notes.',
         'not-editor'      => 'Seul un éditeur de cette entreprise peut traiter les notes de terrain.',
         'not-found'       => 'Cette note n\'existe plus.',
         'already-handled' => 'Cette note a déjà été traitée.',
