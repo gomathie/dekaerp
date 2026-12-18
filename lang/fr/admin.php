@@ -24,6 +24,7 @@ return [
         'setting'       => 'Paramètres',
         'help'          => 'Aide',
         'barcode'       => 'Code-barres',
+        'procedures'    => 'Procédures',
     ],
 
     'navigation-not-in-plan' => 'Hors forfait',

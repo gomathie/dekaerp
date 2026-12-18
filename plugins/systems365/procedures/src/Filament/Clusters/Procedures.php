@@ -5,16 +5,13 @@ namespace Systems365\Procedure\Filament\Clusters;
 use Filament\Clusters\Cluster;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\User;
+use Systems365\Support\Enums\NavigationGroup;
 
 class Procedures extends Cluster
 {
     protected static ?string $slug = 'procedures';
 
-    /**
-     * Off the menu until the library and read pages exist (plan 14 Task 5):
-     * until then the cluster has nothing a reader could open.
-     */
-    protected static bool $shouldRegisterNavigation = false;
+    protected static ?int $navigationSort = 1;
 
     /**
      * The company's grant, then read access in the current company.
@@ -22,8 +19,8 @@ class Procedures extends Cluster
      * of its own (it is excluded in config/filament-shield.php).
      *
      * And at least one page or resource inside it must be open to this
-     * person: otherwise /admin/procedures opens an empty cluster (today
-     * every resource inside refuses until Tasks 5 and 8).
+     * person: otherwise /admin/procedures opens an empty cluster. Since
+     * Task 5 the Library opens for every reader.
      */
     public static function canAccess(): bool
     {
@@ -38,5 +35,10 @@ class Procedures extends Cluster
     public static function getNavigationLabel(): string
     {
         return __('procedures::procedures.navigation.title');
+    }
+
+    public static function getNavigationGroup(): string|\UnitEnum
+    {
+        return NavigationGroup::Procedures;
     }
 }

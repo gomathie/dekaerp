@@ -1,5 +1,55 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Procedures: library, read page, step by step and editor (plan 14 Task 5)
+
+**Why:** plan 14 Task 5; the approved mockup (Main, Procedure, Phone). Tasks
+1-4 had the data, writer, files and versions but no screen.
+**How:**
+- `Pages\Library`: spaces and folder tree with counts, a title/text search
+  (published rows on `search_text`, drafts by title for editors; the plain
+  filter until Task 6), tag chips, rows with first photo, meta and status
+  (`Procedure::checkStatus()`: checked, check soon, check overdue, draft).
+  Readers' rows come from the newest version's snapshot in one query.
+- `Pages\ReadProcedure` (`?procedure=&step=&draft=`): breadcrumb, facts,
+  safety note, products, tools, steps (lines, photos, command in `<code>`
+  with Copy), steps list, owner and next check, files (download route),
+  history with Restore; Print (`@media print`: navigation and side panels
+  hidden, one step per block, photos half width); step by step with dots
+  and sticky Back/Next, opened by `?step=n` and automatically on phones.
+  Publish (note, ask to re-read) on the page. `Support\ProcedureDocument`
+  builds the one shape both sources render (snapshot or draft).
+- The id is read past the scopes, then the session's companies and
+  `ProcedurePolicy::view()` called directly, on every request; a draft, a
+  foreign id, a missing id and a reader's `?draft=1` are one 404.
+- `ProcedureResource` opens (grant + viewAny): create and edit through
+  `ProcedureWriter` (repeater item keys mapped back onto writer errors),
+  step photos through `ProcedureFiles::storePhoto()` (company of the
+  record, or of the chosen folder for a new one; anything else refused),
+  "Add a file" through `ProcedureFiles::attach()`; the list route redirects
+  to the Library. `SpaceResource` (spaces, folders relation manager) for
+  editors, `SpacePolicy`, delete only when empty.
+- Library, ReadProcedure and SpaceResource excluded from Shield (they use
+  the procedure read and update permissions, D-SOP-14). Module menu entry:
+  `NavigationGroup::Procedures` (Operations section, 7 languages in
+  `lang/*/admin.php`). Scoped CSS partial; no Tailwind build.
+- `ProceduresModuleTest` "keeps the cluster closed while nothing inside it
+  opens" inverted (docblock says so): the cluster now opens to readers.
+**Benefit:** staff read published procedures and follow them step by step;
+editors write and publish them; nobody reads a draft or another company's
+procedure.
+**Trade-off / risk:** not checked in a browser or on a phone yet (tests
+only). Photos removed in the editor stay in storage (versions show them).
+Other locales of `procedures.php` are Task 11.
+**Verification actually run:** database `aureuserp_testing_sop`, Sail image.
+Batched run (ScreensTest, ProceduresModuleTest, PublishingTest, support
+`Plugins/MigrationRegistrationTest`, `Filament/ModuleSidebarSectionsTest`):
+55 passed, 1 failed (482 assertions, 5,659 s); the failure was the test
+storing a photo before anyone was signed in (`CompanyStorage` refused).
+After moving that line, ScreensTest alone: 10 passed (98 assertions, 1,428 s). The other files'
+46 tests passed in the batched run; they were not re-run.
+`php -l` and Pint on every changed PHP file.
+**Rollback:** revert the commit; no migration.
+
 ## 2026-12-18, Procedures: publish second review follow-up (plan 14 Task 4)
 
 **Why:** fresh review of 1a1f2f848 (FIX NEEDED). A double click with a note

@@ -183,14 +183,22 @@ it('gives existing roles read on the first install only, and leaves the Company 
         ->not->toContain(ProceduresAccess::READ_PERMISSION);
 });
 
-it('keeps the cluster closed while nothing inside it opens', function (): void {
-    // Until the library exists (Task 5) every resource inside refuses, so a
-    // reader would otherwise land on an empty /admin/procedures.
+/**
+ * Inverted in Task 5 (plan 14). Until then this pinned "the cluster stays
+ * closed while nothing inside it opens". The Library now opens to every
+ * reader, so the cluster opens to a reader and stays closed to a member
+ * without the read permission.
+ */
+it('opens the cluster to a reader now that the library opens, and keeps it closed to others', function (): void {
     $company = ProcedureHelper::company();
     ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION]);
 
     expect(ProceduresAccess::mayRead(auth()->user(), $company->id))->toBeTrue()
-        ->and(Procedures::canAccess())->toBeFalse();
+        ->and(Procedures::canAccess())->toBeTrue();
+
+    ProcedureHelper::actingAsMember($company, []);
+
+    expect(Procedures::canAccess())->toBeFalse();
 });
 
 it('files a folder under its space\'s company, whoever creates it', function (): void {

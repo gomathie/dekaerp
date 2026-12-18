@@ -24,6 +24,7 @@ return [
         'setting'       => 'Mipangilio',
         'help'          => 'Msaada',
         'barcode'       => 'Msimbo pau',
+        'procedures'    => 'Taratibu',
     ],
 
     'navigation-not-in-plan' => 'Haiko kwenye mpango',

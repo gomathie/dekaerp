@@ -264,17 +264,19 @@ Review follow-up 2026-12-18: a publish of a procedure that is already published,
 - Consumes: Tasks 1-4; `ProcedureSearch` from Task 6 (the library calls `ProcedureSearch::search(int $companyId, string $query, ?int $folderId, array $tags): Collection`; until Task 6 lands, a plain title filter).
 - Produces: route names `filament.admin.procedures.pages.library`, `...read-procedure` (`?procedure=<id>&step=<n>`); never hardcode them (use `getUrl()`).
 
-- [ ] **Step 1: Write the failing tests:**
+Status 2026-12-18: **done** on `feature/procedures` (details in `docs/change-log.md`). As built: readers see only the published snapshot (`Support\ProcedureDocument::fromVersion()`); editors preview the draft with `?draft=1` under a banner; every refusal of the read page is one 404. `canAccess()` checks `ProceduresAccess::mayRead()` (membership, grant, then the permission) rather than a bare `can()`, and Library, ReadProcedure and `SpaceResource` are in the plugin's Shield exclude lists (a test asserts no `page_procedure_*` or space permission is generated). Spaces and folders open to editors (`update_procedure_procedure`, `SpacePolicy`) and delete only when empty. The module has its own sidebar entry (`NavigationGroup::Procedures`, Operations section). The resource list route redirects to the Library. The editor posts through `ProcedureWriter`; photos through `ProcedureFiles::storePhoto()` (removed photos are not deleted from storage: versions still show them); "Add a file" through `ProcedureFiles::attach()`. Publish and Restore sit on the read page (Restore per version in History). Styles are a scoped partial (no new Tailwind classes, no CSS build). Not built here: Mark as still correct, field notes and Due for a check (Task 7), Share link (Q1), other locales (Task 11).
+
+- [x] **Step 1: Write the failing tests:**
   - `it('shows the library with spaces, counts and published procedures only to readers')`.
   - `it('shows a draft to an editor and answers 404 to a reader')`.
   - `it('opens the read page with steps, photos, products, tools, safety note and copyable command')` → assert the command text is inside a `<code>` and the Copy button exists.
   - `it('opens step 2 in step-by-step mode and moves to step 3 with Next')`.
   - `it('refuses the library to a member of a company without the grant')`.
   - `it('renders the whole admin page without error')` (full-page render, as support `SequencePolicyTest`).
-- [ ] **Step 2:** run → FAIL.
-- [ ] **Step 3:** build the pages to the mockup; `canAccess()` = `ProceduresAccess::enabledForCurrent() && auth()->user()?->can('view_any_procedure_procedure')`; print stylesheet in `read-procedure` (`@media print`: hide navigation and side panels, one step per block, photos 50% width).
-- [ ] **Step 4:** run → PASS; build support CSS from the project root if new utility classes are used, copy to `public/css/support/support.css`.
-- [ ] **Step 5:** commit "Procedures: library, read page, step by step and editor".
+- [x] **Step 2:** run → FAIL. *(Not run on its own: the tests were written with the screens; one batched run per task.)*
+- [x] **Step 3:** build the pages to the mockup; `canAccess()` = `ProceduresAccess::enabledForCurrent() && auth()->user()?->can('view_any_procedure_procedure')`; print stylesheet in `read-procedure` (`@media print`: hide navigation and side panels, one step per block, photos 50% width).
+- [x] **Step 4:** run → PASS; build support CSS from the project root if new utility classes are used, copy to `public/css/support/support.css`. *(No new utility classes: scoped CSS partial, no build.)*
+- [x] **Step 5:** commit "Procedures: library, read page, step by step and editor".
 
 ### Task 6: Search (titles, steps, tags, products, year ranges)
 

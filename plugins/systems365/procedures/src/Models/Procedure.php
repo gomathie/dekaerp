@@ -2,6 +2,7 @@
 
 namespace Systems365\Procedure\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -40,6 +41,12 @@ class Procedure extends Model
     use InheritsParentCompany;
 
     protected $table = 'procedures_procedures';
+
+    /**
+     * A check due within this many days shows "Due soon" (plan 14 Task 7:
+     * due = next check within 7 days).
+     */
+    public const CHECK_DUE_SOON_DAYS = 7;
 
     protected static string $parentCompanyModel = Folder::class;
 
@@ -83,6 +90,56 @@ class Procedure extends Model
     public function isPublished(): bool
     {
         return $this->state === ProcedureState::PUBLISHED;
+    }
+
+    /**
+     * When the procedure was last confirmed correct: the owner's check, else
+     * its first publication (D-SOP-7). Null while it was never published.
+     */
+    public function lastCheckedAt(): ?CarbonInterface
+    {
+        return $this->checked_at ?? $this->published_at;
+    }
+
+    /**
+     * When the next check falls due, or null when nothing is to check: not
+     * published, or an interval of 0 ("never", D-SOP-7). The one rule the
+     * library badge uses; plan 14 Task 7 builds its lists on it.
+     */
+    public function nextCheckAt(): ?CarbonInterface
+    {
+        $last = $this->lastCheckedAt();
+
+        if (! $this->isPublished() || (int) $this->check_every_days <= 0 || ! $last) {
+            return null;
+        }
+
+        return $last->copy()->addDays((int) $this->check_every_days);
+    }
+
+    /**
+     * draft, overdue, due-soon (within CHECK_DUE_SOON_DAYS), checked, or
+     * archived. A published procedure with no interval counts as checked.
+     */
+    public function checkStatus(?CarbonInterface $now = null): string
+    {
+        if ($this->state === ProcedureState::ARCHIVED) {
+            return 'archived';
+        }
+
+        if (! $this->isPublished()) {
+            return 'draft';
+        }
+
+        $now ??= now();
+        $next = $this->nextCheckAt();
+
+        return match (true) {
+            $next === null                                                             => 'checked',
+            $next->lessThanOrEqualTo($now)                                             => 'overdue',
+            $next->lessThanOrEqualTo($now->copy()->addDays(self::CHECK_DUE_SOON_DAYS)) => 'due-soon',
+            default                                                                    => 'checked',
+        };
     }
 
     public function company(): BelongsTo

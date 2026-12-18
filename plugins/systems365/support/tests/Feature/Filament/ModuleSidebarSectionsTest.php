@@ -51,6 +51,9 @@ it('places each module under the section the user approved', function (Navigatio
     [NavigationGroup::Inventory, 'operations'],
     [NavigationGroup::Logistics, 'operations'],
     [NavigationGroup::Barcode, 'operations'],
+    // Plan 14 (2026-12-18): written procedures sit with the operations they
+    // describe (installs, device setup).
+    [NavigationGroup::Procedures, 'operations'],
     [NavigationGroup::Project, 'projects'],
     [NavigationGroup::Employee, 'human-resources'],
     [NavigationGroup::TimeOff, 'human-resources'],

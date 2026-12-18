@@ -36,6 +36,10 @@ class ProcedurePlugin implements Plugin
                         in: __DIR__.'/Filament/Clusters',
                         for: 'Systems365\\Procedure\\Filament\\Clusters'
                     )
+                    ->discoverPages(
+                        in: __DIR__.'/Filament/Clusters/Procedures/Pages',
+                        for: 'Systems365\\Procedure\\Filament\\Clusters\\Procedures\\Pages'
+                    )
                     ->discoverResources(
                         in: __DIR__.'/Filament/Clusters/Procedures/Resources',
                         for: 'Systems365\\Procedure\\Filament\\Clusters\\Procedures\\Resources'

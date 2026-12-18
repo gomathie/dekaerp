@@ -1597,6 +1597,23 @@ log named):
   must read the snapshot. `search_text` follows the published version. Do
   not let a version be edited, renumbered or deleted, and do not publish
   without the lock. Test: procedures `PublishingTest`.
+  *Widened 2026-12-18 (plan 14 Task 5):* the read page
+  (`Pages\ReadProcedure`) and the Library list readers only from
+  `currentVersion()`'s snapshot (`Support\ProcedureDocument`); the draft is
+  shown only to editors (`?draft=1`, or never published) under a banner.
+  The id in the address is a pointer: read past the scopes, then the
+  session's companies and `ProcedurePolicy::view()` asked directly, on
+  every request; a draft, another company's id, a missing id and a
+  reader's `?draft=1` are one 404. The Library searches published rows on
+  `search_text` only (draft words never reach a reader). Library and
+  ReadProcedure open on `view_any_procedure_procedure`, Spaces and folders
+  (`SpaceResource`, `SpacePolicy`) on `update_procedure_procedure`; all
+  three are in the plugin's Shield exclude lists, because a permission of
+  their own would be ticked nowhere. A space or folder is deleted only while
+  no procedure sits in it or below. The editor saves only through
+  `ProcedureWriter`; photos only through `ProcedureFiles::storePhoto()`,
+  attachments only through `ProcedureFiles::attach()`. User text is printed
+  escaped; a command only inside `<code>`. Tests: procedures `ScreensTest`.
 
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin

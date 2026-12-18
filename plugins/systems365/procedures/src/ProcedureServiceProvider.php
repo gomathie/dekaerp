@@ -10,8 +10,11 @@ use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
+use Systems365\Procedure\Models\Space;
 use Systems365\Procedure\Policies\ProcedurePolicy;
+use Systems365\Procedure\Policies\SpacePolicy;
 use Systems365\Security\Models\Role;
 use Systems365\Security\PermissionRegistrar as ForkPermissionRegistrar;
 
@@ -41,6 +44,7 @@ class ProcedureServiceProvider extends PackageServiceProvider
     public function configureCustomPackage(Package $package): void
     {
         $package->name(static::$name)
+            ->hasViews()
             ->hasTranslations()
             // A literal list: support's MigrationRegistrationTest reads it as
             // text, and a constant would make it skip this plugin.
@@ -83,6 +87,8 @@ class ProcedureServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         Gate::policy(Procedure::class, ProcedurePolicy::class);
+        Gate::policy(Space::class, SpacePolicy::class);
+        Gate::policy(Folder::class, SpacePolicy::class);
     }
 
     /**
