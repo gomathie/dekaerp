@@ -1,5 +1,54 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Procedures: owners, checks and field notes (plan 14 Task 7)
+
+**Why:** plan 14 Task 7 (D-SOP-7, D-SOP-8). Procedures carried an owner
+and a check interval but nothing told anyone a procedure was due, and
+people doing the work had no way to tell editors what they learnt.
+**How:**
+- `Procedure\Services\ProcedureChecks`: `markChecked()` (owner while still
+  a reader of that company, or an editor; published only; row locked,
+  re-read past the scopes; grant re-checked), `due()`, `overdue()`,
+  `overdueCount()`. The list rule is the SQL form of
+  `Procedure::nextCheckAt()` (last check, else publication, plus
+  `check_every_days`; 0 never), with an explicit `company_id` filter.
+- Field notes: migration `2026_12_18_000006_create_procedures_field_notes_table`
+  (in `hasMigrations`), model `FieldNote` (`BelongsToCompany`,
+  `InheritsParentCompany` from the procedure; only `body` fillable; a
+  photo path is saved only if `ProcedureFiles::isPath(..., NOTE_PHOTO)`
+  accepts it), enum `NoteState`, service `FieldNotes` (add for anyone
+  `ProcedurePolicy::view` allows, step re-read as that procedure's own,
+  body 1-2000 characters, 30 per person per hour; use or dismiss for an
+  editor of the note's company, once, row locked).
+- Note photos on the private company disk (`ProcedureFiles::storeNotePhoto()`),
+  served by route `procedures.note-photo` (`NotePhotoController`) to an
+  editor of the company or the author; every refusal one 404; `nosniff`,
+  sandbox CSP, `private, no-store`. A refused insert deletes the stored
+  photo.
+- Screens: read page "Add a note" under each step (also step by step),
+  "Mark as still correct" in the owner panel, and an editors-only Field
+  notes panel (body escaped) with Add to the steps (opens the editor) and
+  Dismiss. Library "To review" panel. Overview card
+  (`DashboardCardRegistry`, editors of the current company) and Needs
+  attention (`OverviewRegistry`, guarded by `class_exists`): editors see
+  the company's overdue checks and open notes, a reader only their own
+  overdue procedures.
+- Translations: new `checks-and-notes.php` in en, ar, es, fr, pt_BR, ru, sw.
+**Benefit:** procedures are re-confirmed on a schedule, and field
+knowledge reaches editors without leaving the company or the procedure.
+**Trade-off / risk:** no email (D-SOP-7), so a due check is seen only in
+the app. No `checked_by` column: who checked is not recorded. All writes
+are model saves, so the read-only guard applies and no
+`CompanyWrites::assertAllowed()` is needed.
+**Verification actually run:** database `aureuserp_testing_sop`, Sail
+image, one container: procedures `ChecksAndNotesTest`, `ScreensTest` and
+support `Plugins/MigrationRegistrationTest`: 26 passed (232 assertions),
+2770 s. `php -l` clean on every changed PHP file and all seven locale
+files; Pint clean (it reformatted `ProcedureServiceProvider.php`).
+**Rollback:** revert the commit; roll back migration 000006 (drops
+`procedures_field_notes`). Stored note photos under `procedures/notes`
+on the private disk can be deleted.
+
 ## 2026-12-18, Procedures: search by product, make, model and year (plan 14 Task 6)
 
 **Why:** plan 14 Task 6 (D-SOP-5, Review Focus 5). The Library filtered on

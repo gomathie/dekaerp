@@ -312,21 +312,24 @@ Status 2026-12-18: **done** on `feature/procedures` (details in `docs/change-log
 - Produces: `FieldNotes::add(Procedure, ?Step, string $body, ?UploadedFile $photo, User): FieldNote` (readers), `FieldNotes::markUsed(FieldNote, User)`, `dismiss(FieldNote, User)` (editors).
 - Contributes: `DashboardCardRegistry::card('procedures', ...)` (visible to editors of the current company), Needs attention items "N procedures overdue for a check" and "N field notes to review".
 
-- [ ] **Step 1: Write the failing tests:**
+Status 2026-12-18: **done** on `feature/procedures` (details in `docs/change-log.md`). As built, with deviations: the migration is **000006** (000005 was already `make_procedures_versions_immutable`), so Task 8's tracks migration becomes 000007. `markChecked()` returns the procedure rather than void; `due()`/`overdue()` take an optional owner id (Needs attention shows a non-editor only their own procedures) and `overdueCount()` was added. Owners were already set and checked in Task 2 (`ProcedureWriter::ownerFor`, an active member), so no owner change here. Note photos go to the **private** company disk (`ProcedureFiles::storeNotePhoto()`) and are served by their own route `procedures.note-photo` (editors of the company or the note's author, every refusal one 404, `nosniff`, sandbox CSP). Notes: body 1-2000 characters, 30 per person per hour. A note on a step the draft has since removed becomes a procedure-level note. "Add to the steps" marks the note used and opens the editor (no anchor to the step). The Library gets a "To review" panel (overdue checks; for editors, procedures with open notes). Needs attention is registered through invoices' `OverviewRegistry` when present (as Fleet does). No email (D-SOP-7), so `CompanyMailer` is not used; all writes are model saves (read-only guard applies), so no `CompanyWrites::assertAllowed()`. Translations in a new `checks-and-notes.php` for all seven locales.
+
+- [x] **Step 1: Write the failing tests:**
   - `it('lists a procedure as overdue 90 days after its last check')`.
-  - `it('never lists a procedure whose interval is 0')`.
+  - `it('never lists a procedure whose interval is 0')` (also a draft and another company's).
   - `it('lets a reader add a note with a photo to a step, and refuses a step of another procedure')`.
   - `it('refuses Add to the steps to a reader')`.
   - `it('shows the overview card only to editors of the current company')`.
-- [ ] **Step 2:** run → FAIL.
-- [ ] **Step 3:** implement; notes and checks are company models (`BelongsToCompany`), the note's company is the procedure's (`InheritsParentCompany`).
-- [ ] **Step 4:** run → PASS.
-- [ ] **Step 5:** commit "Procedures: owners, checks and field notes".
+  - Added: owner or editor may mark checked, another reader and a draft refused; a note on a draft or another company's procedure refused, rate limit; another company's editor neither sees nor handles a note; notes on the read page escaped, added and dismissed from the page; the photo route.
+- [x] **Step 2:** run → FAIL. *(Not run separately: tests written with the code.)*
+- [x] **Step 3:** implement; notes and checks are company models (`BelongsToCompany`), the note's company is the procedure's (`InheritsParentCompany`).
+- [x] **Step 4:** run → PASS.
+- [x] **Step 5:** commit "Procedures: owners, checks and field notes".
 
 ### Task 8: Training tracks and reads
 
 **Files:**
-- Create: migration 000006 `create_procedures_tracks_table` (`procedures_tracks`, `procedures_track_items` (track, procedure, sort), `procedures_track_assignees` (track, `role_id` nullable, `user_id` nullable), `procedures_reads` (`company_id`, `user_id`, `procedure_id`, `version_number`, `read_at`, unique `(user_id, procedure_id, version_number)`)), models `Track`, `TrackItem`, `Read`, service `Training`, resource `TrackResource`, test `TrainingTest.php`.
+- Create: migration 000007 (renumbered 2026-12-18: field notes took 000006) `create_procedures_tracks_table` (`procedures_tracks`, `procedures_track_items` (track, procedure, sort), `procedures_track_assignees` (track, `role_id` nullable, `user_id` nullable), `procedures_reads` (`company_id`, `user_id`, `procedure_id`, `version_number`, `read_at`, unique `(user_id, procedure_id, version_number)`)), models `Track`, `TrackItem`, `Read`, service `Training`, resource `TrackResource`, test `TrainingTest.php`.
 
 **Interfaces:**
 - Consumes: Task 4 `Version::asks_reread`.

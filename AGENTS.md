@@ -1665,6 +1665,29 @@ log named):
   (draft-only title, step, tag and product; wildcards literal; another
   company's same tag; a tag that only contains the year).
 
+• Procedure checks and field notes, 2026-12-18 (plan 14 Task 7, D-SOP-7,
+  D-SOP-8; `docs/change-log.md`): when a procedure is due is only
+  `Procedure::nextCheckAt()` for one row and `ProcedureChecks::dueQuery()`
+  for lists (last check, else first publication, plus
+  `check_every_days`; 0 means never; only published). Do not compute it a
+  third time. "Mark as still correct" is only
+  `ProcedureChecks::markChecked()`: the owner while still a reader of that
+  company, or an editor of that company (`mayMarkChecked()`, also behind
+  the button), only on a published procedure. Notes are only
+  `FieldNotes`: added by anyone `ProcedurePolicy::view` allows, on a step
+  re-read as that procedure's own (never an id from the page as given),
+  body 1-2000 characters, 30 per person per hour; used or dismissed only
+  by an editor of the note's company, once (row locked). Readers never see
+  open notes. A note's body is printed escaped only. Its photo lives on
+  the private company disk (`ProcedureFiles::storeNotePhoto()`, saved only
+  as a path `isPath(..., NOTE_PHOTO)` accepts) and is served only by the
+  `procedures.note-photo` route to an editor of the note's company or its
+  author; every refusal is one 404. Every count (Overview card, Needs
+  attention, the Library's To review) filters the current company
+  explicitly past the scopes; the card shows only to editors, and a
+  non-editor's Needs attention counts only procedures they own. No email
+  in v1 (D-SOP-7). Test: procedures `ChecksAndNotesTest`.
+
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
   scrollbar; every other scrollbar stays hidden (2026-11-15). Styled only in
