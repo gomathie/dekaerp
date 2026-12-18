@@ -20,6 +20,7 @@ use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Models\Partner;
+use Systems365\Account\Services\MoveWorkflow;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\Account\Services\SaleCurrencyQuestion;
 use Systems365\Account\Support\CustomerStatement;
@@ -120,6 +121,18 @@ class PrintAndSendAction extends Action
         $this->action(function (Move $record, array $data, Component $livewire): void {
             if ($record->state === MoveState::DRAFT && ! DocumentEditAccess::mayChange($record, $livewire)) {
                 DocumentEditAccess::notifyRefused();
+
+                $this->halt();
+            }
+
+            // UF-044m (upstream #1810): checked before anything happens, so a
+            // draft is not confirmed for a send that reaches nobody.
+            if (app(MoveWorkflow::class)->emailableRecipients($record, (array) ($data['partners'] ?? []))->isEmpty()) {
+                Notification::make()
+                    ->warning()
+                    ->title(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.no-recipient.title'))
+                    ->body(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.no-recipient.body'))
+                    ->send();
 
                 $this->halt();
             }

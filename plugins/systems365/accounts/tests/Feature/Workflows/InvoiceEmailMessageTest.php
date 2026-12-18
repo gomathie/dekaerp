@@ -1,5 +1,6 @@
 <?php
 
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -194,4 +195,66 @@ it('attaches the invoice PDF by default', function () {
         ->assertHasNoActionErrors();
 
     Mail::assertSent(InvoiceEmail::class, fn (InvoiceEmail $mail): bool => count($mail->attachments()) === 1 && ! $mail->hasCc('ama.sender@example.test'));
+});
+
+/**
+ * UF-044m (upstream #1810): with no chosen contact holding an email address,
+ * Print & Send reported success, wrote a "sent" message on the invoice and,
+ * on a draft, confirmed it first. Now it warns and changes nothing.
+ */
+it('warns, sends nothing and leaves a draft unconfirmed when no recipient has an email address', function () {
+    Mail::fake();
+
+    $partner = AccountHelper::partner();
+    $partner->forceFill(['email' => null])->saveQuietly();
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $partner);
+    AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 500);
+    $invoice = AccountHelper::compute($invoice)->refresh();
+    $messages = $invoice->messages()->count();
+
+    Livewire::test(ViewInvoice::class, ['record' => $invoice->id])
+        ->callAction(PrintAndSendAction::class, data: [
+            'partners' => [$partner->id],
+            'subject'  => 'Your invoice',
+        ]);
+
+    // Asked of the notification store, not the component: halt() ends the
+    // call before the component takes its notifications, so the chained
+    // Livewire assertion never sees one that was sent.
+    Notification::assertNotified(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.no-recipient.title'));
+
+    // The invoice email only: setting up the contact and invoice mails their
+    // followers through chatter, which is not what this test is about.
+    Mail::assertNotSent(InvoiceEmail::class);
+
+    expect($invoice->refresh()->state)->toBe(MoveState::DRAFT)
+        ->and($invoice->messages()->count())->toBe($messages);
+});
+
+it('names who was emailed when an invoice is sent', function () {
+    Mail::fake();
+
+    $partner = AccountHelper::partner();
+    $partner->forceFill(['name' => 'Kofi Client', 'email' => 'kofi@example.test'])->saveQuietly();
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $partner);
+    AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 500);
+    AccountHelper::post($invoice);
+
+    Account::printAndSendMove($invoice->refresh(), [
+        'partners'    => [$partner->id],
+        'subject'     => 'Your invoice',
+        'description' => '<p>Your invoice</p>',
+        'files'       => [],
+    ]);
+
+    Mail::assertSent(InvoiceEmail::class);
+
+    Notification::assertNotified(
+        Notification::make()
+            ->success()
+            ->title(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.invoice-sent.title'))
+            ->body(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.invoice-sent.sent-to', [
+                'recipients' => 'Kofi Client (kofi@example.test)',
+            ])),
+    );
 });
