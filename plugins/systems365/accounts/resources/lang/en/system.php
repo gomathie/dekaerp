@@ -15,4 +15,9 @@ return [
         'unknown-variable'     => 'Unknown variable ":variable". Only these variables are available: :variables',
         'unknown-function'     => 'Unknown function ":function". Only these functions are available: :functions',
     ],
+
+    'document-edit' => [
+        'refused'         => 'You can view this document but not change it. Ask an administrator for edit access.',
+        'not-on-document' => 'That entry is not part of this document. Refresh the page and try again.',
+    ],
 ];

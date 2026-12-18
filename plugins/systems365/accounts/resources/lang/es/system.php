@@ -15,4 +15,9 @@ return [
         'unknown-variable'     => 'Variable desconocida ":variable". Solo están disponibles estas variables: :variables',
         'unknown-function'     => 'Función desconocida ":function". Solo están disponibles estas funciones: :functions',
     ],
+
+    'document-edit' => [
+        'refused'         => 'Puede ver este documento, pero no modificarlo. Pida acceso de edición a un administrador.',
+        'not-on-document' => 'Ese apunte no forma parte de este documento. Actualice la página e inténtelo de nuevo.',
+    ],
 ];

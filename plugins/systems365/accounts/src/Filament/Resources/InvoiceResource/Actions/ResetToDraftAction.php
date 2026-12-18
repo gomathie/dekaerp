@@ -10,6 +10,7 @@ use Livewire\Component;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Move;
+use Systems365\Account\Support\DocumentEditAccess;
 use Throwable;
 
 class ResetToDraftAction extends Action
@@ -44,7 +45,16 @@ class ResetToDraftAction extends Action
             // the same word for "close this dialog" was read as cancelling the
             // invoice (UX finding, 2026-12-04).
             ->modalCancelActionLabel(__('filament-actions::view.single.modal.actions.close.label'))
+            // UF-044a: a view-only user could reset a posted document. See
+            // ConfirmAction for why authorize() and not visible().
+            ->authorize(fn (Move $record, Component $livewire): bool => DocumentEditAccess::mayChange($record, $livewire))
             ->action(function (Move $record, Component $livewire, array $data): void {
+                if (! DocumentEditAccess::mayChange($record, $livewire)) {
+                    DocumentEditAccess::notifyRefused();
+
+                    $this->halt();
+                }
+
                 if (! $this->validateMove($record)) {
                     return;
                 }

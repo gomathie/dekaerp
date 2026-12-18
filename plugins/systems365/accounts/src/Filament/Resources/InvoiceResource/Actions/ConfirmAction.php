@@ -14,6 +14,7 @@ use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\Account\Services\SaleCurrencyQuestion;
+use Systems365\Account\Support\DocumentEditAccess;
 use Throwable;
 
 class ConfirmAction extends Action
@@ -80,6 +81,11 @@ class ConfirmAction extends Action
                 $livewire,
                 applyCredit: QuickPayment::unusedCreditQuestion($record) !== null,
             ))
+            // UF-044a: a view-only user saw Confirm and posted the document.
+            // authorize(), not hidden(): a page may replace hidden() with its
+            // own condition, and an unauthorized action can neither show nor
+            // be mounted.
+            ->authorize(fn (Move $record, Component $livewire): bool => DocumentEditAccess::mayChange($record, $livewire))
             ->hidden(function (Move $record) {
                 return
                     $record->state !== MoveState::DRAFT
@@ -112,6 +118,14 @@ class ConfirmAction extends Action
      */
     protected function post(Move $record, Component $livewire, bool $atLatestRate = false, bool $applyCredit = false): void
     {
+        // UF-044a: asked again here, for the two footer buttons too; a hidden
+        // button is not a guard.
+        if (! DocumentEditAccess::mayChange($record, $livewire)) {
+            DocumentEditAccess::notifyRefused();
+
+            $this->halt();
+        }
+
         try {
             DB::transaction(function () use (&$record, $atLatestRate, $applyCredit): void {
                 if ($atLatestRate) {

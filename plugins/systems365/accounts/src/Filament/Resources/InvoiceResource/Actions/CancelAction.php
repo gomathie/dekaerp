@@ -10,6 +10,7 @@ use Livewire\Component;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Move;
+use Systems365\Account\Support\DocumentEditAccess;
 use Throwable;
 
 class CancelAction extends Action
@@ -51,6 +52,13 @@ class CancelAction extends Action
             // for both was read as cancelling the document (2026-12-04).
             ->modalCancelActionLabel(__('filament-actions::view.single.modal.actions.close.label'))
             ->action(function (Move $record, Component $livewire, array $data): void {
+                // UF-044a: a hidden button is not a guard.
+                if (! DocumentEditAccess::mayChange($record, $livewire)) {
+                    DocumentEditAccess::notifyRefused();
+
+                    $this->halt();
+                }
+
                 try {
                     $record = AccountFacade::cancelMove($record, $data['reason'] ?? null);
 
@@ -66,6 +74,11 @@ class CancelAction extends Action
                     $this->halt(shouldRollBackDatabaseTransaction: true);
                 }
             })
-            ->visible(fn (Move $record): bool => in_array($record->state, [MoveState::DRAFT, MoveState::POSTED]));
+            ->visible(fn (Move $record): bool => in_array($record->state, [MoveState::DRAFT, MoveState::POSTED]))
+            // UF-044a: a view-only user could cancel the document. authorize(),
+            // not visible(): pages replace visible() with their own condition
+            // (Accounting's journal entries), and an unauthorized action can
+            // neither show nor be mounted.
+            ->authorize(fn (Move $record, Component $livewire): bool => DocumentEditAccess::mayChange($record, $livewire));
     }
 }

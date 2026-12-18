@@ -10,6 +10,7 @@ use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\PaymentStatus;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Payment;
+use Systems365\Account\Support\DocumentEditAccess;
 use Throwable;
 
 class ResetToDraftAction extends Action
@@ -43,7 +44,19 @@ class ResetToDraftAction extends Action
             // failure after the entry reset no longer leaves a paid payment
             // over a draft entry.
             ->databaseTransaction()
+            // UF-044a: a view-only user could reset this payment from its view
+            // page. authorize(), not visible()/hidden(): a page may replace
+            // those, and an unauthorized action can neither show nor be
+            // mounted.
+            ->authorize(fn (Payment $record, Component $livewire): bool => DocumentEditAccess::mayChange($record, $livewire))
             ->action(function (Payment $record, Component $livewire, array $data): void {
+                // UF-044a: asked again when it runs; a hidden button is not a guard.
+                if (! DocumentEditAccess::mayChange($record, $livewire)) {
+                    DocumentEditAccess::notifyRefused();
+
+                    $this->halt();
+                }
+
                 // The entry first: if it refuses (no reason, locked period),
                 // the payment must not be left in draft over a posted entry.
                 // An entry already in draft is skipped: a reset that failed half
