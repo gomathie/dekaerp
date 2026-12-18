@@ -89,6 +89,7 @@ class ManufacturingServiceProvider extends PackageServiceProvider
                 '2026_08_03_130000_seed_manufacturing_sequences',
             ])
             ->runsMigrations()
+            ->hasRoute('api')
             ->hasSettings([
                 '2026_05_08_094021_create_manufacturing_operation_settings',
                 '2026_05_08_094031_create_manufacturing_planning_settings',
