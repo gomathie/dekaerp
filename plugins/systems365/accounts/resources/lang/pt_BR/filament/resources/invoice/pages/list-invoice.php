@@ -6,7 +6,6 @@ return [
         'draft'       => 'Rascunho',
         'posted'      => 'Publicado',
         'cancelled'   => 'Cancelada',
-        'not-secured' => 'Não garantido',
         'refund'      => 'Reembolso',
         'to-check'    => 'A verificar',
         'to-pay'      => 'A pagar',

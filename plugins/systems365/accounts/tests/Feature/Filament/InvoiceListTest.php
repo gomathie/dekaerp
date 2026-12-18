@@ -106,3 +106,15 @@ it('hides the quick look from someone who may list invoices but not open one', f
         ->set('activeTableView', 'posted')
         ->assertTableActionHidden('quick-look', $posted);
 });
+
+/**
+ * UF-044q (owner, 2026-12-17: remove the tab): "Not secured" listed invoices
+ * with an inalterable hash, which nothing in DEKA ever writes, so the tab was
+ * always empty.
+ */
+it('has no always-empty not secured tab', function () {
+    $tabs = Livewire::test(ListInvoices::class)->instance()->getPresetTableViews();
+
+    expect($tabs)->not->toHaveKey('not_secured')
+        ->and($tabs)->toHaveKeys(['draft', 'posted', 'cancelled', 'to_check', 'to_pay']);
+});
