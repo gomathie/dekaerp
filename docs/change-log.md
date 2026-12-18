@@ -14,6 +14,8 @@
 
 **Rollback:** remove the `scoped` binding, the listener and the memo; the method reads as before.
 
+**Shipped:** production `40928d67c` (hotfix built from this fix only; the API username sign-in on develop stays for the monthly release). Checked on production with the test admin account, read only: What's New shows 1.24.2, company #10's page opens on every tab with no error; no new Sentry issue. DEKAERP-2T resolved.
+
 ## 2026-12-18, API sign-in with a username
 
 **Why:** the mobile app signs in with "Email or username", like the web page (owner, 2026-12-18: "add the username login to the API"). The API took only `email` (`required|email`).
