@@ -1,5 +1,53 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Procedures: publish second review follow-up (plan 14 Task 4)
+
+**Why:** fresh review of 1a1f2f848 (FIX NEEDED). A double click with a note
+or "ask everyone to read it again" still made two versions and would reset
+reads twice (D-SOP-9). The snapshot comparison used PHP's loose `==`
+("1.10" == "1.1"), which could swallow a real change. The trigger allowed
+a direct UPDATE that cleared `published_by_id`. TRUNCATE was not refused.
+**How:**
+- `Publisher::publish()` returns the newest version when its snapshot, note
+  and `asks_reread` all equal the new publish. The snapshots are compared
+  with `===` after a recursive key sort (`sortedKeys()`), because jsonb
+  returns keys in its own order.
+- Migration 000005 (unreleased, edited in place): an UPDATE passes only
+  inside a foreign key's own trigger (`pg_trigger_depth() > 1`) and only
+  when it clears `published_by_id` alone. A new statement trigger,
+  `procedures_versions_no_truncate`, refuses TRUNCATE. The migration's
+  docblock says a new column must join the UPDATE comparison. All three
+  rules were first checked by hand with temporary tables on the local
+  PostgreSQL 17.
+- Tests in `PublishingTest`:
+  - New: "keeps one version for a double publish with a note and a re-read
+    request".
+  - New: "makes a new version when only 1.10 becomes 1.1 in a step".
+  - The trigger test now refuses a direct clear of `published_by_id` and a
+    TRUNCATE, then hard-deletes the publisher and sees `published_by_id`
+    become null.
+  - The read-only and deleted-product refusals now pin their messages
+    (`CompanyReadOnlyWriteGuard::MESSAGE`, `writer.product-not-allowed`).
+- No company-cascade test: a hard company delete in a test fights the
+  folder's restrict key and every other table that references companies
+  (see the plan's Task 4 notes). The cascade rule is the same
+  `pg_trigger_depth()` check that the user SET NULL test now exercises,
+  and the hand check covered a cascade delete.
+
+**Benefit:** one version per double click whatever the dialog sent; no
+change is mistaken for a repeat; a version cannot be rewritten or wiped by
+any direct statement.
+**Trade-off / risk:** publishing again with exactly the same note and
+re-read choice and no change makes nothing.
+**Verification actually run:** Sail image, database
+`aureuserp_testing_sop`: procedures `PublishingTest` (12 tests),
+`ProcedureWriterTest` and support `Plugins/MigrationRegistrationTest` in one
+run, 30 passed, 208 assertions, 0 failed (4,561 s). `php -l` and Pint passed
+on the changed PHP files. The trigger's depth rule was also checked by hand in
+psql (cascade delete and SET NULL pass, direct update, delete and TRUNCATE are
+refused).
+**Rollback:** revert the commit.
+
 ## 2026-12-18, Procedures: publish review follow-up (plan 14 Task 4)
 
 **Why:** fresh review of 666b2165c (FIX NEEDED, no leak). A double click

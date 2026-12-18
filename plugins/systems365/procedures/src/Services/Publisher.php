@@ -94,13 +94,20 @@ class Publisher
             // A double click (Review Focus 4): the second call waited on the
             // lock above and now finds nothing new to publish. It gets the
             // version the first call made, not a copy numbered after it.
-            // Compared with ==, as arrays: jsonb stores object keys in its own
-            // order. A note or "ask everyone to read it again" is a deliberate
-            // new publish, so either one always makes a new version.
-            if ($locked->state === ProcedureState::PUBLISHED && $note === null && ! $askReread) {
+            // The same text, the same note and the same re-read request: a
+            // double click on the dialog with a note or "ask everyone to read
+            // it again" must not reset read confirmations twice (D-SOP-9;
+            // review 2026-12-18). Compared strictly, keys sorted on both sides
+            // (jsonb stores object keys in its own order): PHP's == takes
+            // "1.10" for "1.1" and null for "", which would swallow a real
+            // change to a step.
+            if ($locked->state === ProcedureState::PUBLISHED) {
                 $current = $locked->currentVersion();
 
-                if ($current && (array) $current->snapshot == $snapshot) {
+                if ($current
+                    && $current->note === $note
+                    && (bool) $current->asks_reread === $askReread
+                    && static::sortedKeys((array) $current->snapshot) === static::sortedKeys($snapshot)) {
                     return $current;
                 }
             }
@@ -284,6 +291,21 @@ class Publisher
                     ->all(),
             ])->values()->all(),
         ];
+    }
+
+    /**
+     * The array with every level's keys sorted, so two snapshots can be
+     * compared with === whatever order jsonb returned the keys in. Lists keep
+     * their order (their keys are already 0..n).
+     *
+     * @param  array<mixed>  $value
+     * @return array<mixed>
+     */
+    protected static function sortedKeys(array $value): array
+    {
+        ksort($value);
+
+        return array_map(fn (mixed $item): mixed => is_array($item) ? static::sortedKeys($item) : $item, $value);
     }
 
     /**

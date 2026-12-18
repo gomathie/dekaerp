@@ -1578,14 +1578,18 @@ log named):
   membership and `publish_procedure_procedure` in the procedure's own
   company (read past the scopes by key), locks the procedure row and
   numbers max+1; unique `(procedure_id, number)` is the backstop. A
-  publish that would repeat the newest version (same snapshot, no note,
-  no re-read request) returns that version: a double click makes one.
+  publish that would repeat the newest version (the same snapshot, note
+  and re-read request, compared strictly with keys sorted, never PHP's
+  loose `==`) returns that version: a double click makes one, and resets
+  reads once.
   Someone outside the company gets the not-found answer
   (`ProceduresAccess::worksIn()` first). A `Version` is immutable: its
   updating and deleting hooks throw, and the PostgreSQL trigger
   `procedures_versions_immutable` (migration 000005) refuses query-builder
-  writes too, except clearing `published_by_id` (users SET NULL) and a
-  company cascade delete. Restore (`Publisher::restore()`, editors) copies
+  writes and any TRUNCATE. It allows only what a foreign key does inside
+  its own trigger (`pg_trigger_depth() > 1`): clearing `published_by_id`
+  when a user is deleted, and the company cascade delete. A new column on
+  the table must be added to the trigger's UPDATE comparison. Restore (`Publisher::restore()`, editors) copies
   the snapshot into the draft through `ProcedureWriter::save()` and never
   edits a version or changes the state; folder, owner and check interval
   stay. Readers must see `Procedure::currentVersion()`'s snapshot, never

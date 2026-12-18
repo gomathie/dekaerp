@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Systems365\PlatformBilling\Services\CompanyReadOnlyWriteGuard;
 use Systems365\Procedure\Enums\Difficulty;
 use Systems365\Procedure\Enums\ProcedureState;
 use Systems365\Procedure\Exceptions\ProceduresNotEnabledException;
@@ -207,13 +208,54 @@ it('gives number 2 to a second publish after the draft changed', function (): vo
     $writer->save($procedure, procedurePublishingData($folder, ['summary' => 'Under the dashboard.']), $actor);
     $two = app(Publisher::class)->publish($procedure, $actor, null, false);
 
-    // Nothing changed, but a note (or asking for a re-read) is a deliberate
-    // publish: it always makes a version.
+    // Nothing changed in the text, but a new note is a deliberate publish
+    // (not a repeat of version 2): it makes a version.
     $three = app(Publisher::class)->publish($procedure, $actor, 'Checked again', false);
 
     expect([$one->number, $two->number, $three->number])->toBe([1, 2, 3])
         ->and($two->snapshot['summary'])->toBe('Under the dashboard.')
         ->and($procedure->fresh()->currentVersion()->is($three))->toBeTrue();
+});
+
+it('keeps one version for a double publish with a note and a re-read request', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $actor = ProcedureHelper::actingAsMember($company, procedurePublisherPermissions());
+
+    $procedure = app(ProcedureWriter::class)->save(null, procedurePublishingData($folder), $actor);
+    $click = Procedure::withoutGlobalScopes()->findOrFail($procedure->id);
+
+    // Two clicks on the publish dialog with the same note and "ask everyone
+    // to read it again": one version, so read confirmations reset once.
+    $one = app(Publisher::class)->publish($click, $actor, 'Firmware 1.10', true);
+    $two = app(Publisher::class)->publish($click, $actor, 'Firmware 1.10', true);
+
+    expect($two->is($one))->toBeTrue()
+        ->and($one->asks_reread)->toBeTrue()
+        ->and(Version::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(1);
+});
+
+it('makes a new version when only 1.10 becomes 1.1 in a step', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $actor = ProcedureHelper::actingAsMember($company, procedurePublisherPermissions());
+    $writer = app(ProcedureWriter::class);
+
+    $procedure = $writer->save(null, procedurePublishingData($folder, [
+        'steps' => [['title' => 'Firmware', 'command' => '1.10']],
+    ]), $actor);
+    $one = app(Publisher::class)->publish($procedure, $actor, null, false);
+
+    // PHP's == takes "1.10" for "1.1"; the comparison must not.
+    $writer->save($procedure, procedurePublishingData($folder, [
+        'steps' => [['title' => 'Firmware', 'command' => '1.1']],
+    ]), $actor);
+    $two = app(Publisher::class)->publish($procedure, $actor, null, false);
+
+    expect($one->number)->toBe(1)
+        ->and($two->number)->toBe(2)
+        ->and($two->snapshot['steps'][0]['command'])->toBe('1.1')
+        ->and($procedure->fresh()->currentVersion()->is($two))->toBeTrue();
 });
 
 it('refuses a query-builder change or delete of a version, but lets a deleted publisher be cleared', function (): void {
@@ -222,19 +264,26 @@ it('refuses a query-builder change or delete of a version, but lets a deleted pu
     $actor = ProcedureHelper::actingAsMember($company, procedurePublisherPermissions());
 
     $procedure = app(ProcedureWriter::class)->save(null, procedurePublishingData($folder), $actor);
-    $version = app(Publisher::class)->publish($procedure, $actor, null, false);
+
+    // Published by someone else, who is deleted below.
+    $publisher = ProcedureHelper::actingAsMember($company, procedurePublisherPermissions());
+    $version = app(Publisher::class)->publish($procedure, $publisher, null, false);
 
     // Query-builder writes skip the model's hooks; the database trigger
-    // refuses them (each in a savepoint, so the test's transaction survives).
+    // refuses them (each in a savepoint, so the test's transaction survives),
+    // even clearing published_by_id when no user was deleted.
     expect(fn () => DB::transaction(fn () => DB::table('procedures_versions')->where('id', $version->id)->update(['note' => 'Edited'])))
         ->toThrow(QueryException::class)
-        ->and(fn () => DB::transaction(fn () => DB::table('procedures_versions')->where('id', $version->id)->update(['number' => 7, 'published_by_id' => null])))
+        ->and(fn () => DB::transaction(fn () => DB::table('procedures_versions')->where('id', $version->id)->update(['published_by_id' => null])))
         ->toThrow(QueryException::class)
         ->and(fn () => DB::transaction(fn () => DB::table('procedures_versions')->where('id', $version->id)->delete()))
-        ->toThrow(QueryException::class);
+        ->toThrow(QueryException::class)
+        ->and(fn () => DB::transaction(fn () => DB::statement('TRUNCATE procedures_versions CASCADE')))
+        ->toThrow(QueryException::class)
+        ->and((int) Version::withoutGlobalScopes()->findOrFail($version->id)->published_by_id)->toBe($publisher->id);
 
-    // What the users foreign key does when a publisher is deleted (SET NULL).
-    DB::table('procedures_versions')->where('id', $version->id)->update(['published_by_id' => null]);
+    // Deleting the publisher: the users foreign key's SET NULL passes.
+    DB::table('users')->where('id', $publisher->id)->delete();
 
     $stored = Version::withoutGlobalScopes()->findOrFail($version->id);
 
@@ -267,8 +316,8 @@ it('refuses publish in a read-only company, of an archived procedure, and with a
         'test_ends_at' => now()->subDay(),
     ]);
 
-    expect(array_keys(procedurePublishErrors(fn () => app(Publisher::class)->publish($locked, $actor, null, false))))
-        ->toBe(['company_id'])
+    expect(procedurePublishErrors(fn () => app(Publisher::class)->publish($locked, $actor, null, false)))
+        ->toBe(['company_id' => CompanyReadOnlyWriteGuard::MESSAGE])
         ->and(Version::withoutGlobalScopes()->count())->toBe(0)
         ->and($archived->fresh()->state)->toBe(ProcedureState::ARCHIVED)
         ->and($noted->fresh()->state)->toBe(ProcedureState::DRAFT)
@@ -295,8 +344,8 @@ it('refuses a restore of a missing version, and one whose product was deleted si
 
     DB::table('products_products')->where('id', $product->id)->update(['deleted_at' => now()]);
 
-    expect(array_keys(procedurePublishErrors(fn () => app(Publisher::class)->restore($version, $actor))))
-        ->toBe(['product_ids'])
+    expect(procedurePublishErrors(fn () => app(Publisher::class)->restore($version, $actor)))
+        ->toBe(['product_ids' => __('procedures::procedures.writer.product-not-allowed')])
         ->and($procedure->fresh()->title)->toBe('Changed')
         ->and($procedure->fresh()->products()->allRelatedIds()->all())->toBe([])
         ->and(Version::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(1);
