@@ -1,0 +1,233 @@
+name: Invoice API Management
+description: ''
+endpoints:
+- custom: []
+  httpMethods:
+  - GET
+  uri: admin/api/v1/invoices/expenses/form-options
+  metadata:
+    custom: []
+    groupName: Invoice API Management
+    groupDescription: ''
+    subgroup: Expenses
+    subgroupDescription: Record money paid out from a bank or cash account
+    title: Expense form options
+    description: 'The bank and cash journals, expense accounts, purchase taxes and currencies the person may choose for an expense in the company named by X-Company-Id. The same lists as the web form. defaults are the web form starting values: the company currency, the last used paid-from journal else the first allowed, the last used account (null when none).'
+    authenticated: true
+    deprecated: false
+  headers:
+    Authorization: Bearer {YOUR_AUTH_TOKEN}
+    Content-Type: application/json
+    Accept: application/json
+    X-Company-Id: '1'
+  urlParameters: {}
+  cleanUrlParameters: []
+  queryParameters: []
+  cleanQueryParameters: []
+  bodyParameters: []
+  cleanBodyParameters: []
+  fileParameters: []
+  responses:
+  - custom: []
+    status: 200
+    content: '{"data": {"journals": [{"id": 7, "name": "Bank", "type": "bank"}], "accounts": [{"id": 42, "code": "620000", "name": "Fuel", "type": "expense"}], "taxes": [{"id": 3, "name": "VAT 15%", "price_include": false}], "currencies": [{"id": 1, "name": "GHS", "symbol": "GH₵"}], "defaults": {"currency_id": 1, "journal_id": 7, "account_id": 42}, "receipt": {"types": ["image/jpeg", "image/png", "application/pdf"], "max_kb": 10240}}}'
+    headers: []
+    description: Form options
+  - custom: []
+    status: 403
+    content: '{"message": "This action is unauthorized."}'
+    headers: []
+    description: Forbidden
+  - custom: []
+    status: 401
+    content: '{"message": "Unauthenticated."}'
+    headers: []
+    description: Unauthenticated
+  responseFields: []
+  auth: &id001
+  - headers
+  - Authorization
+  - Bearer 6g43cv8PD1aE5beadkZfhV6
+  controller: null
+  method: null
+  route: null
+- custom: []
+  httpMethods:
+  - POST
+  uri: admin/api/v1/invoices/expenses
+  metadata:
+    custom: []
+    groupName: Invoice API Management
+    groupDescription: ''
+    subgroup: Expenses
+    subgroupDescription: Record money paid out from a bank or cash account
+    title: Record an expense
+    description: 'Record money paid out from a bank or cash journal, with an optional receipt, as multipart/form-data. It is posted at once, exactly as on the Expenses screen. Send an Idempotency-Key header (at most 255 characters) so a retry never books the money twice: the same key and body return the first expense (200), the same key with a different body answers 409.'
+    authenticated: true
+    deprecated: false
+  headers:
+    Authorization: Bearer {YOUR_AUTH_TOKEN}
+    Content-Type: multipart/form-data
+    Accept: application/json
+    X-Company-Id: '1'
+    Idempotency-Key: 7f1c2a9e-expense-001
+  urlParameters: {}
+  cleanUrlParameters: []
+  queryParameters: []
+  cleanQueryParameters: []
+  bodyParameters:
+    date:
+      custom: []
+      name: date
+      description: Date the money was paid (YYYY-MM-DD).
+      required: true
+      example: '2026-12-18'
+      type: string
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: false
+      deprecated: false
+    amount:
+      custom: []
+      name: amount
+      description: Amount paid, in the chosen currency.
+      required: true
+      example: 350
+      type: number
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: false
+      deprecated: false
+    currency_id:
+      custom: []
+      name: currency_id
+      description: Currency of the amount. One of form-options currencies.
+      required: true
+      example: 1
+      type: integer
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: false
+      deprecated: false
+    paid_from_journal_id:
+      custom: []
+      name: paid_from_journal_id
+      description: Bank or cash journal the money was paid from. One of form-options journals.
+      required: true
+      example: 7
+      type: integer
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: false
+      deprecated: false
+    account_id:
+      custom: []
+      name: account_id
+      description: Expense account. One of form-options accounts.
+      required: true
+      example: 42
+      type: integer
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: false
+      deprecated: false
+    tax_id:
+      custom: []
+      name: tax_id
+      description: Purchase tax. One of form-options taxes.
+      required: false
+      example: null
+      type: integer
+      enumValues: []
+      exampleWasSpecified: false
+      nullable: true
+      deprecated: false
+    vendor_id:
+      custom: []
+      name: vendor_id
+      description: Vendor contact of the company, or a shared one.
+      required: false
+      example: null
+      type: integer
+      enumValues: []
+      exampleWasSpecified: false
+      nullable: true
+      deprecated: false
+    reference:
+      custom: []
+      name: reference
+      description: Receipt or bill reference.
+      required: false
+      example: Receipt 4471
+      type: string
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: true
+      deprecated: false
+    note:
+      custom: []
+      name: note
+      description: Free note.
+      required: false
+      example: Fuel for the van
+      type: string
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: true
+      deprecated: false
+    receipt:
+      custom: []
+      name: receipt
+      description: Photo (JPEG, PNG) or PDF of the receipt, at most 10 MB.
+      required: false
+      example: null
+      type: file
+      enumValues: []
+      exampleWasSpecified: false
+      nullable: true
+      deprecated: false
+  cleanBodyParameters:
+    date: '2026-12-18'
+    amount: 350
+    currency_id: 1
+    paid_from_journal_id: 7
+    account_id: 42
+    reference: Receipt 4471
+    note: Fuel for the van
+  fileParameters: []
+  responses:
+  - custom: []
+    status: 201
+    content: '{"data":{"id":12,"number":"EXP-260012","date":"2026-12-18","amount":350,"amount_tax":0,"amount_total":350,"currency_id":1,"paid_from_journal_id":7,"account_id":42,"tax_id":null,"vendor_id":null,"reference":"Receipt 4471","note":null,"has_receipt":true,"move_id":88}}'
+    headers: []
+    description: Expense recorded
+  - custom: []
+    status: 200
+    content: '{"data":{"id":12,"number":"EXP-260012"}}'
+    headers: []
+    description: 'Same Idempotency-Key and body: the expense recorded the first time'
+  - custom: []
+    status: 409
+    content: '{"message": "This Idempotency-Key was already used for a different expense."}'
+    headers: []
+    description: Idempotency-Key reused with a different body
+  - custom: []
+    status: 422
+    content: '{"message": "The given data was invalid.", "errors": {"journal_id": ["..."]}}'
+    headers: []
+    description: Validation error
+  - custom: []
+    status: 403
+    content: '{"message": "This action is unauthorized."}'
+    headers: []
+    description: Forbidden
+  - custom: []
+    status: 401
+    content: '{"message": "Unauthenticated."}'
+    headers: []
+    description: Unauthenticated
+  responseFields: []
+  auth: *id001
+  controller: null
+  method: null
+  route: null

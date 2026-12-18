@@ -316,9 +316,7 @@ class ExpenseForm
 
     protected static function defaultJournalId(?Model $record): ?int
     {
-        $options = static::journalOptions($record);
-
-        return $options === [] ? null : (int) array_key_first($options);
+        return static::recorder()->defaultJournalId(static::companyId($record));
     }
 
     public static function companyId(?Model $record): int

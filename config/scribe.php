@@ -203,6 +203,8 @@ return [
             'Purchase API Management',
             'Sales API Management',
             'Account API Management',
+            'Invoice API Management',
+            'Manufacturing API Management',
             'Project API Management',
         ],
     ],

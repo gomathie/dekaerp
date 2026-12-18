@@ -52,7 +52,9 @@ class InvoiceServiceProvider extends PackageServiceProvider
                 '2026_11_26_120000_create_recurring_invoice_templates_table',
                 '2026_11_26_120001_create_recurring_invoice_lines_table',
                 '2026_11_26_120002_create_recurring_invoice_periods_table',
+                '2026_12_18_000001_create_invoices_expense_api_requests_table',
             ])
+            ->hasRoute('api')
             ->hasCommands([InvoiceRecurringTemplates::class])
             ->hasDependencies([
                 'accounts',
