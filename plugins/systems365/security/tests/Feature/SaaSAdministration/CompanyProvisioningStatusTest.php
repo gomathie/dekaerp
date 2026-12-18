@@ -1,6 +1,7 @@
 <?php
 
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Systems365\Security\Filament\Resources\CompanyResource\Pages\ListCompanies;
@@ -100,4 +101,31 @@ it('filters the companies list to invited companies and resends their invitation
     // Renewed for the full window and mailed again: the reason staff resend.
     expect(Invitation::query()->where('default_company_id', $invited->getKey())->firstOrFail()->expires_at->isAfter(now()->addDays(6)))->toBeTrue();
     Mail::assertSent(UserInvitationMail::class);
+});
+
+it('reads a company\'s administrators once per request and sees one added in it', function () {
+    $superAdmin = multiCompanyAdminTestSuperAdmin();
+    multiCompanyAdminTestAuthenticate($superAdmin, []);
+
+    $company = multiCompanyAdminTestCompany();
+    $accounts = app(CompanyAdministratorAccount::class);
+
+    app(CompanyAdministratorAccount::class)->setPassword($company, $superAdmin, 'first@admin-memo.test', 'Correct-horse-42');
+    expect($accounts->administrators($company)->pluck('email')->all())->toBe(['first@admin-memo.test']);
+
+    // DEKAERP-2T: the company page asked for this list five times per render.
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $accounts->administrators($company);
+    $accounts->administrators($company);
+    $reads = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect($reads)->toBe(0);
+
+    // One added later in the same request is seen at once.
+    $accounts->setPassword($company, $superAdmin, 'second@admin-memo.test', 'Correct-horse-42');
+
+    expect($accounts->administrators($company)->pluck('email')->sort()->values()->all())
+        ->toBe(['first@admin-memo.test', 'second@admin-memo.test']);
 });

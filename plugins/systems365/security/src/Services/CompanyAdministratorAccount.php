@@ -55,10 +55,27 @@ class CompanyAdministratorAccount
 
     public const SEATS_EXHAUSTED = 'seats-exhausted';
 
+    /**
+     * Administrators per company id, remembered for the request. The company
+     * page asked for the same list five times per render, two queries each
+     * (Sentry DEKAERP-2T). SecurityServiceProvider calls forgetAdministrators()
+     * on any write to users, roles or memberships, so an administrator added
+     * earlier in the same request is never missed.
+     *
+     * @var array<int, Collection<int, User>>
+     */
+    protected array $administrators = [];
+
     public function __construct(
         protected MultiCompanyAdminService $administration,
         protected SecurityAuditLogger $audit,
     ) {}
+
+    /** Drop the remembered administrator lists. */
+    public function forgetAdministrators(): void
+    {
+        $this->administrators = [];
+    }
 
     /**
      * Create this company's administrator with the given password, or reset
@@ -124,6 +141,14 @@ class CompanyAdministratorAccount
      * @return Collection<int, User>
      */
     public function administrators(Company $company): Collection
+    {
+        return $this->administrators[(int) $company->getKey()] ??= $this->readAdministrators($company);
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    protected function readAdministrators(Company $company): Collection
     {
         $resolver = app(TenantRoleResolver::class);
 

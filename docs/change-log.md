@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Hotfix v1.24.2: the company page reads its administrators once (Sentry DEKAERP-2T)
+
+**Why:** Sentry reported an N+1 on the company page (`ViewCompany`, one event on 2026-12-17): `CompanyAdministratorAccount::administrators()` ran its two queries (membership roles, then users) five times per render, from the users card (twice), the Administrator panel, the setup status and the Users and logins list.
+
+**How:** `administrators()` remembers the list per company id for the request; `CompanyAdministratorAccount` is bound `scoped` in `SecurityServiceProvider`. A `QueryExecuted` listener clears it on any insert, update or delete touching `users`, `user_allowed_companies`, `company_membership_roles`, `model_has_roles` or `roles`, and on a rolled-back transaction, the same pattern as `TenantRoleResolver` (DEKAERP-1Q). `users` is included because a legacy administrator is found by `default_company_id` and switching one off changes the list.
+
+**Benefit:** the page asks once instead of five times; no stale list after an administrator is added, removed or switched off in the same request.
+
+**Trade-off / risk:** a write by raw SQL outside those tables cannot change the list, so none is missed. A queue worker gets a fresh instance per job (scoped).
+
+**Verification actually run:** database `aureuserp_testing_claude`, one file per run in the Sail image (machine shared with four other runs, about an hour of plugin setup per file): security `CompanyProvisioningStatusTest` (new test "reads a company's administrators once per request and sees one added in it") 47 passed (150 assertions); `CompanyAdminPasswordVaultTest` 47 passed (142); `CompanyAdministratorBusinessRoleTest` 47 passed (140); `PermissionCheckQueryBudgetTest` 5 passed (22); `CompanyAdministratorPasswordTest` 61 passed, 1 failed (231): "resends a pending invitation and copies its link from its row" compared two signed links built in different seconds (expiry 1798171922 against ...921), unrelated to this change. That test now freezes the clock (`freezeSecond()`); its re-run is recorded below. php -l and Pint clean.
+
+**Rollback:** remove the `scoped` binding, the listener and the memo; the method reads as before.
+
 ## 2026-12-18, API sign-in with a username
 
 **Why:** the mobile app signs in with "Email or username", like the web page (owner, 2026-12-18: "add the username login to the API"). The API took only `email` (`required|email`).

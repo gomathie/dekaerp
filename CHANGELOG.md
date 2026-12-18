@@ -14,6 +14,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 - The API sign-in accepts a username as well as an email (send it as `login`), like the sign-in page. Integrations that send `email` keep working.
 
+# CHANGELOG — v1.24.2 — 2026-12-18
+
+### Fixes
+
+- A company's page opens faster: it looked up the company's administrators five times each time it was shown, and now does it once.
+
 # CHANGELOG — v1.24.1 — 2026-12-18
 
 ### Improvements

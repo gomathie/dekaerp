@@ -21,6 +21,7 @@ use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Security\Facades\Bouncer as BouncerFacade;
 use Systems365\Security\Models\Invitation;
 use Systems365\Security\Models\User;
+use Systems365\Security\Services\CompanyAdministratorAccount;
 use Systems365\Security\Services\MultiCompanyAdminService;
 use Systems365\Security\Services\TenantImpersonation;
 use Systems365\Security\Services\TenantRoleResolver;
@@ -249,6 +250,10 @@ class SecurityServiceProvider extends PackageServiceProvider
         // that answer must live for one request, not for the process.
         $this->app->scoped(TenantRoleResolver::class);
 
+        // Scoped for the same reason: it remembers each company's administrators
+        // for the request (Sentry DEKAERP-2T), cleared below on any write.
+        $this->app->scoped(CompanyAdministratorAccount::class);
+
         // The resolver also remembers memberships and tenant-role answers for
         // the request (Sentry DEKAERP-1Q to 1W). Any write to the tables those
         // answers come from clears them, whichever code path made it: Filament
@@ -264,12 +269,28 @@ class SecurityServiceProvider extends PackageServiceProvider
             $this->app->make(TenantRoleResolver::class)->forget();
         });
 
+        // The administrator list also reads users (a legacy admin is found by
+        // default_company_id), so a write to users clears it too.
+        Event::listen(QueryExecuted::class, function (QueryExecuted $query): void {
+            if (! $this->app->resolved(CompanyAdministratorAccount::class)
+                || ! preg_match('/^\s*(insert|update|delete)\b/i', $query->sql)
+                || ! preg_match('/\b"?(users|user_allowed_companies|company_membership_roles|model_has_roles|roles)"?\b/i', $query->sql)) {
+                return;
+            }
+
+            $this->app->make(CompanyAdministratorAccount::class)->forgetAdministrators();
+        });
+
         // A rolled-back write leaves nothing in the tables, but an answer read
         // between the write and the rollback would still remember it (refused
         // company onboarding attaches, then rolls back). Forget on rollback too.
         Event::listen(TransactionRolledBack::class, function (): void {
             if ($this->app->resolved(TenantRoleResolver::class)) {
                 $this->app->make(TenantRoleResolver::class)->forget();
+            }
+
+            if ($this->app->resolved(CompanyAdministratorAccount::class)) {
+                $this->app->make(CompanyAdministratorAccount::class)->forgetAdministrators();
             }
         });
 
