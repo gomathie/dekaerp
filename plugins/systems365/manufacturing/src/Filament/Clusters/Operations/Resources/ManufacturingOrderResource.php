@@ -710,7 +710,10 @@ class ManufacturingOrderResource extends Resource
                                 ], true)
                                     && $record->working_state !== WorkCenterWorkingState::BLOCKED
                                     && ! in_array($record->state, [WorkOrderState::DONE, WorkOrderState::CANCEL], true)
-                                    && ! $record->is_user_working;
+                                    && ! $record->is_user_working
+                                    // UF-044l: a step waiting for an earlier one is
+                                    // not offered; WorkOrder::start() refuses it too.
+                                    && $record->unfinishedEarlierSteps()->isEmpty();
                             })
                             ->action(function (WorkOrder $record, Set $set): void {
                                 $record->start();

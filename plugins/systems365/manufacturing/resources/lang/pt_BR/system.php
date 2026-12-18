@@ -24,6 +24,7 @@ return [
         'no-productivity-loss'       => 'Você precisa definir pelo menos uma perda de produtividade na categoria \'Produtividade\'. Crie nas configurações.',
         'no-performance-loss'        => 'Você precisa definir pelo menos uma perda de produtividade na categoria \'Desempenho\'. Crie nas configurações.',
         'impossible-to-plan'         => 'Impossível planejar a ordem de trabalho. Verifique as disponibilidades do centro de trabalho.',
+        'earlier-step-not-done'      => 'Esta etapa aguarda uma anterior. Conclua :steps primeiro.',
     ],
 
     'order' => [

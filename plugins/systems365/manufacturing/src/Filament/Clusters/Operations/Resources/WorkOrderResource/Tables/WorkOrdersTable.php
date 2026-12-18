@@ -197,7 +197,10 @@ class WorkOrdersTable
                         ], true)
                             && $record->working_state !== WorkCenterWorkingState::BLOCKED
                             && ! in_array($record->state, [WorkOrderState::DONE, WorkOrderState::CANCEL], true)
-                            && ! $record->is_user_working;
+                            && ! $record->is_user_working
+                            // UF-044l: a step waiting for an earlier one is not
+                            // offered; WorkOrder::start() refuses it as well.
+                            && $record->unfinishedEarlierSteps()->isEmpty();
                     })
                     ->databaseTransaction()
                     ->action(function (WorkOrder $record): void {
