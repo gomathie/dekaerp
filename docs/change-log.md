@@ -1,5 +1,264 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, Hotfix v1.24.3: the UF-044 operations fixes
+
+**Why:** the upstream review of 2026-12-17 found stock, manufacturing, quotation and chatter faults that are live here too (UF-044c, g, h, i, j, k, l, o, r). The owner approved them as a hotfix on 2026-12-18.
+
+**How:** the ten reviewed commits of `hotfix/uf-044-operations` copied onto develop one by one (a branch merge was abandoned: that branch starts from the production line, whose history develop does not share). Each fix has its own entry below. Versions: app 1.24.3; accounts 1.34.1, chatter 1.12.1, inventories 1.30.1, manufacturing 1.12.1, purchases 1.33.2, sales 1.34.1.
+
+**Verification actually run:** on the combined develop, one database per run: inventories `ScrapTest`, `ScrapValidatePermissionTest`, `ReservationLockTest`, `NegativeStockWarningTest` 17 passed (61 assertions, `aureuserp_testing_claude`); manufacturing `ManufacturingOrderActionPermissionTest`, `WorkOrderTest` and chatter `ChatterPanelCloseTest` 27 passed (80, `aureuserp_testing_uf44b`); sales `QuotationCustomerChangeTest` and water-factory `CloseoutTest`, `ShiftProductionTest` 14 passed (41, `aureuserp_testing_uf44a`). Full suites were not run.
+
+**Rollback:** redeploy production `40928d67c`; there is no migration.
+
+## 2026-12-18, UF-044g follow-up: scrap compares over-reservation at the unit's rounding (hotfix)
+
+- **Why:** review of `hotfix/uf-044-operations`. `Scrap::validateLocked()`
+  released competing reservations when `$overReserved > 0`, a plain float
+  comparison, so a leftover smaller than the unit can count (or float noise)
+  released a delivery's reservation and sent it back to partially available.
+- **How:** `float_compare($overReserved, 0, precisionRounding: $this->product->uom->rounding) > 0`,
+  the project's rule for quantities. Why-comment at the line.
+- **Benefit:** a scrap that goes past free stock only by rounding noise leaves
+  the delivery assigned.
+- **Trade-off / risk:** none known; a real over-reservation of one unit
+  rounding or more is released as before.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, same run:
+  inventories `Workflows/ScrapTest` 7 passed, 24 assertions (new test: unit
+  rounding 0.01, scrap 6.0001 of 36 with 30 reserved leaves the delivery
+  assigned and 30 reserved); `OneStepDeliveryTest` 70 passed, 262
+  assertions. `php -l` and Pint clean.
+- **Rollback:** restore `$overReserved > 0`.
+
+## 2026-12-18, UF-044h follow-up: reservations lock products in one global order (hotfix)
+
+- **Why:** review of `hotfix/uf-044-operations`. After UF-044h, one
+  `reserve()` call locked the quants product by product in the order its
+  moves arrived, so two deliveries reserving A, B and B, A at the same moment
+  could each hold one lock and wait for the other (PostgreSQL deadlock 40P01).
+- **How:** `MoveReserver::reserveInTransaction()` processes the target moves
+  sorted by `product_id`. The sort is stable, so moves of the same product
+  keep the caller's order: `TransferWorkflow::reserve()` passes them in
+  priority order (deadline, then schedule), and sorting by move id there
+  would have changed who gets scarce stock first, so the review's "then move
+  id" was deliberately not applied. Why-comment at the sort.
+- **Benefit:** every caller takes quant locks in product id order, so the
+  cross-product deadlock cannot happen.
+- **Trade-off / risk:** moves of one product at different source locations
+  still lock in the caller's order (rare); reservation results are unchanged.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one run:
+  inventories `Workflows/ReservationLockTest` 3 passed, 10 assertions (new
+  test: a delivery listing B then A locks A first, captured from the
+  `FOR UPDATE` queries); `Workflows/OneStepDeliveryTest` 70 passed, 262
+  assertions; `Workflows/ScrapTest` 7 passed, 24 assertions. `php -l` and
+  Pint clean.
+- **Rollback:** remove the sort line.
+
+## 2026-12-18, UF-044r: validating a scrap needs edit rights (hotfix, security)
+
+- **Why:** found while fixing UF-044g. The Validate button on the scrap view
+  and edit pages was hidden by state only, so a user who could only view
+  scraps could validate one and take stock out, also by a crafted Livewire
+  call. The API (`ScrapController::validateScrap()`) already authorized
+  `update`.
+- **How:** `->authorize('update')` on the `validate` action in
+  `ScrapResource/Pages/ViewScrap.php` and `EditScrap.php`, with a
+  why-comment; `ScrapPolicy::update` checks `update_inventory_scrap`. No
+  service guard was added: `Scrap::validate()` has no other caller, the
+  Super Admin `Gate::before` is meant to pass, and the Multi-Company Admin
+  `Gate::before` returns null when a record is passed, so the policy still
+  decides. The record itself comes through the company-scoped page.
+- **Benefit:** the button is hidden for view-only users and a forged call is
+  refused, the same pattern as UF-044c and UF-040.
+- **Trade-off / risk:** a role that validated scraps with view rights only now
+  needs update rights on scraps.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`:
+  inventories `Filament/ScrapValidatePermissionTest` 3 passed, 10 assertions
+  (new); `Workflows/ScrapTest` 6 passed, 20 assertions. `php -l` and Pint
+  clean.
+- **Rollback:** remove the two `authorize('update')` lines.
+
+## 2026-12-17, UF-044j and UF-044k: a quotation follows its new customer, and a chosen payment term stays (hotfix)
+
+- **Why:** upstream #1802 (UF-041) and #1866. (j) Changing the customer of a
+  saved draft or sent quotation kept the first customer's delivery and
+  invoice addresses, so goods and invoice went to the wrong customer.
+  (k) Choosing a customer with no payment term (or salesperson) of its own
+  emptied the one already chosen; the term is required, so the save was
+  refused. The same pattern was on the invoice, bill and purchase order
+  forms.
+- **How:** (j) `Sale\Models\Order::resetAddressesForNewCustomer()`, called
+  in the saving hook: when `partner_id` changes on an existing draft or sent
+  quotation, both addresses follow the new customer (read past the scopes)
+  unless the same save sets them; a confirmed or cancelled order is left
+  alone. (k) The customer/vendor `afterStateUpdated` handlers set the term
+  (and, on quotations, the salesperson) only when the contact has one:
+  sales `QuotationForm.php`, purchases `OrderResource::handleVendorChange()`,
+  and one line each in accounts `InvoiceForm.php` and `BillForm.php`.
+  Why-comments at each.
+- **Benefit:** addresses match the customer on the quotation; a clerk's
+  chosen term is no longer wiped.
+- **Trade-off / risk:** an address set on a draft before a customer change is
+  replaced unless set in the same save. The accounts form lines are outside
+  this branch's plugins; no accounts test was run for them (reviewed, `php -l`
+  and Pint clean).
+- **Verification actually run:** DB `aureuserp_testing_uf44b`: sales
+  `Filament/QuotationCustomerChangeTest` 6 passed, 19 assertions (new; first
+  run had 3 failures because `OrderFactory` fills both addresses with its own
+  partner, so the tests now set them explicitly; code unchanged);
+  `QuotationResourceTest` 20 passed, 80 assertions; `OrderResourceTest` 14
+  passed, 56 assertions; purchases `PurchaseOrderResourceTest` 16 passed, 55
+  assertions.
+- **Rollback:** revert the five files.
+
+## 2026-12-17, UF-044o: chatter slide-over closes, also with the phone's back gesture (hotfix)
+
+- **Why:** upstream #1719. The chatter slide-over had no close button, and on
+  a phone the back gesture left the page instead of closing the panel.
+- **How:** `chatter-panel.blade.php` only, when the panel is in a modal
+  (`inModal`): a Filament close icon button (Filament's own label and icon
+  alias) calling `close()`; an Alpine `init()` that pushes one history entry
+  and closes the panel on `popstate`, and a `destroy()` that removes the
+  listener and steps back over that entry; the header wraps on small screens
+  and the action buttons take their own row under 640 px. Upstream's rebuilt
+  theme CSS was not taken. The Blade comment holds no directive words.
+- **Benefit:** the panel can be closed with one tap, and back behaves as
+  people expect on phones.
+- **Trade-off / risk:** opening the slide-over adds one browser history
+  entry, removed again when it closes. The panel outside a modal is
+  unchanged.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one combined
+  run: chatter `ChatterPanelCloseTest` 2 passed, 6 assertions (new);
+  `DeletedFollowerTest` 3 passed, 11 assertions. Not checked in a browser or
+  on a phone.
+- **Rollback:** revert `chatter-panel.blade.php`.
+
+## 2026-12-17, UF-044l: a work order waits for the step before it (hotfix)
+
+- **Why:** upstream #1854. A pending work order (one blocked by an earlier
+  step) could be started: time was logged on packing before baking began and
+  the order went in progress.
+- **How:** `WorkOrder::unfinishedEarlierSteps()` returns the blocking work
+  orders not yet done or cancelled, only while this one is pending, read
+  past the scopes through the dependency table. `WorkOrder::start()` throws
+  `manufacturing::system.work-order.earlier-step-not-done` naming them, so
+  every caller is covered, and the Start button in the order form
+  (`ManufacturingOrderResource.php`) and the work-order list
+  (`WorkOrdersTable.php`) is hidden while that list is not empty. New string
+  in all seven locales (`php -l` clean). Why-comments at each.
+- **Benefit:** steps run in their routing order; a pending state that lags
+  behind finished blockers does not hold a step back.
+- **Trade-off / risk:** an operator who used to start a later step early now
+  has to finish (or cancel) the earlier one first.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one combined
+  run: manufacturing `Workflows/WorkOrderTest` 16 passed, 31 assertions (2
+  new); the whole manufacturing Feature folder 58 passed, 169 assertions.
+  `php -l` and Pint clean.
+- **Rollback:** revert `WorkOrder.php`, the two visibility conditions and the
+  locale lines.
+
+## 2026-12-17, UF-044i: warn before validating more than is on hand (hotfix)
+
+- **Why:** upstream #1788 (UF-041). Validating a delivery that ships more
+  than the source location holds drove stock below zero with no word to the
+  person. Owner decision (2026-12-17): warn, still allow; refusing would
+  break valuation's deliberate handling of negative stock and the
+  water-factory and van-sale flows.
+- **How:** `TransferValidator::shortfalls(Operation)` lists, per product and
+  internal source location, open storable move lines whose total exceeds
+  what the quants hold. The Validate action (`ValidateAction.php`) shows a
+  confirmation with one line per shortfall (product, quantity, on hand,
+  location; values escaped with `e()`) and a footer that says it may still
+  validate; with no shortfall it validates at once as before. New strings
+  `shortfall.heading/line/footer` in all seven locales (`php -l` clean).
+  Protected decision added to AGENTS.md.
+- **Benefit:** the person sees the shortage before it happens and can count
+  or receive first; nothing that relies on negative stock changes.
+- **Trade-off / risk:** one more click when stock is short. The figure is on
+  hand in the source location (not free quantity), the same thing that goes
+  negative.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one combined
+  run: inventories `Workflows/NegativeStockWarningTest` 4 passed, 17
+  assertions (new); `OneStepDeliveryTest` 70 passed, 262 assertions;
+  `TransferPermissionTest` 4 passed, 15 assertions. Pint reformatted
+  `ValidateAction.php` only.
+- **Rollback:** revert `TransferValidator.php`, `ValidateAction.php` and the
+  seven `validate.php` locale files.
+
+## 2026-12-17, UF-044h: two reservations at once cannot both take the last units (hotfix)
+
+- **Why:** upstream #1785 (UF-041). `ProductQuantity::planReservation()` read
+  the free quantity without a lock, so two users checking availability on two
+  deliveries at the same moment could both reserve the same last units.
+- **How:** `planReservation()` locks the matching quants
+  (`lockForUpdate`, ordered by id) before reading them, and
+  `MoveReserver::reserve()` runs inside `DB::transaction()` (a savepoint
+  when the caller already has one) so the lock lasts until the reserved lines
+  are written. Why-comments at both.
+- **Benefit:** the second reservation waits and plans on what the first left;
+  reserved never exceeds on hand.
+- **Trade-off / risk:** reservations on the same product and location now run
+  one after another. Locks are taken in id order to avoid deadlocks between
+  two reservations; a reservation that already holds other row locks in a
+  different order (for example a long caller transaction) could still meet
+  a deadlock, which PostgreSQL detects and rolls back. Watch Sentry for
+  `40P01` after release. No schema change.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one combined
+  run: inventories `Workflows/ReservationLockTest` 2 passed, 6 assertions
+  (new); `OneStepDeliveryTest` 70 passed, 262 assertions;
+  `TransferPermissionTest` 4 passed, 15 assertions; manufacturing Feature
+  (reserves components) 58 passed, 169 assertions. The concurrency itself is
+  checked through the lock and the sequential outcome, not with two live
+  connections. `php -l` and Pint clean.
+- **Rollback:** revert `ProductQuantity.php` and `MoveReserver.php`.
+
+## 2026-12-17, UF-044g: scrap no longer takes stock reserved for a delivery (hotfix)
+
+- **Why:** upstream #1787 / PR #1852 (UF-041). `Scrap::validate()` took the
+  quantity from the quant without looking at `reserved_quantity` and without
+  a lock. Scrapping stock already reserved for a ready delivery left the
+  delivery "ready" for goods that were gone; two validations at once could
+  both pass.
+- **How:** `Scrap::validate()` runs in a transaction (`validateLocked()`):
+  it locks the scrap row and returns early when it is already done, locks
+  the quant (`lockForUpdate`), and after writing its move lines calls the
+  existing `MoveLine::releaseCompetingReservations()` when what is reserved
+  exceeds what is left, so the delivery goes back to waiting instead of
+  pointing at scrapped stock. Why-comments at each step.
+- **Benefit:** a delivery never stays reserved on stock that was scrapped; a
+  double click or a second user cannot validate the same scrap twice.
+- **Trade-off / risk:** a delivery that was ready can return to waiting after
+  a scrap; that is the correct state. No schema change.
+- **Found, not fixed (recorded as UF-044r):** the Validate button on the scrap
+  view and edit pages has no permission check; the API (`validateScrap`)
+  authorizes `update`.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one combined
+  run: inventories `Workflows/ScrapTest` 6 passed, 20 assertions (3 new);
+  `API/V1/ScrapTest` 20 passed, 31 assertions; `OneStepDeliveryTest` 70
+  passed, 262 assertions. `php -l` and Pint clean.
+- **Rollback:** revert the `Scrap.php` change.
+
+## 2026-12-17, UF-044c: manufacturing buttons need edit rights (hotfix, security)
+
+- **Why:** upstream #1853 / PR #1858. The order and work-order buttons
+  (Confirm, Cancel, Plan, Unplan, Start, Done; work order Start, Pause,
+  Done) were hidden by state only. A view-only user, such as the Production
+  operator template, could press them or call them with a crafted Livewire
+  request.
+- **How:** `->authorize('update')` on the six manufacturing order actions
+  (`Filament/Clusters/Operations/Actions/*Action.php`) and on the three
+  work-order actions in `ManufacturingOrderResource.php` and
+  `WorkOrderResource/Tables/WorkOrdersTable.php`, each with a why-comment.
+  The policies already check `update_manufacturing_manufacturing::order` /
+  `update_manufacturing_work::order`.
+- **Benefit:** the buttons are hidden and a forged call is refused, the same
+  pattern as inventory's transfer buttons (UF-040).
+- **Trade-off / risk:** a role that relied on view rights to run production
+  now needs update rights on the order or work order.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`,
+  `ManufacturingOrderActionPermissionTest` 9 passed, 43 assertions. `php -l`
+  and Pint clean.
+- **Rollback:** remove the `authorize('update')` lines.
+
 ## 2026-12-18, Hotfix v1.24.2: the company page reads its administrators once (Sentry DEKAERP-2T)
 
 **Why:** Sentry reported an N+1 on the company page (`ViewCompany`, one event on 2026-12-17): `CompanyAdministratorAccount::administrators()` ran its two queries (membership roles, then users) five times per render, from the users card (twice), the Administrator panel, the setup status and the Users and logins list.

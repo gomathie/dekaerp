@@ -1570,6 +1570,15 @@ log named):
   planning and GPS platform ...", sales `BooksSync/BooksSyncTest` "lists
   the company's Zoho Books connection ...".
 
+• Manufacturing buttons need edit rights, 2026-12-17 (UF-044c, upstream
+  #1853; `docs/change-log.md`): Confirm, Cancel, Plan, Unplan, Start and
+  Done on a manufacturing order, and Start, Pause and Done on a work order
+  (view page, order form and work-order list), carry
+  `->authorize('update')`, so a view-only user (the Production operator
+  template holds manufacturing view) neither sees them nor can call them
+  with a crafted request. Do not go back to hiding them by state only.
+  Test: manufacturing `Filament/ManufacturingOrderActionPermissionTest`.
+
 • Negative stock is a warning, not a refusal, 2026-12-17 (UF-044i,
   upstream #1788; owner: "warn, still allow"; `docs/change-log.md`):
   validating a transfer that ships more than its internal source location
