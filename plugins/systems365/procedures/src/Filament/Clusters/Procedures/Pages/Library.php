@@ -312,7 +312,23 @@ class Library extends Page
                         ->where('title', 'ilike', $like)));
             }
 
-            $procedures = $query->orderBy('title')->orderBy('id')->limit(self::CANDIDATES + 1)->get();
+            // Sorted by the title the shelf shows: a published procedure's
+            // newest version, a draft's own title. Sorting by the draft column
+            // put a reader's list in the order of unpublished titles and let
+            // the order hint at them (review of f057d4b8d).
+            $procedures = $query
+                ->orderByRaw(
+                    "coalesce(case when procedures_procedures.state = ? then (
+                        select v.snapshot->>'title' from procedures_versions v
+                        where v.procedure_id = procedures_procedures.id
+                          and v.company_id = procedures_procedures.company_id
+                        order by v.number desc limit 1
+                    ) end, procedures_procedures.title)",
+                    [ProcedureState::PUBLISHED->value],
+                )
+                ->orderBy('id')
+                ->limit(self::CANDIDATES + 1)
+                ->get();
             $more = $procedures->count() > self::CANDIDATES;
             $procedures = $procedures->take(self::CANDIDATES);
 

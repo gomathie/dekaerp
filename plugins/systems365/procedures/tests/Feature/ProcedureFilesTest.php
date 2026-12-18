@@ -8,10 +8,13 @@ use Illuminate\Validation\ValidationException;
 use Systems365\Procedure\Exceptions\ProceduresNotEnabledException;
 use Systems365\Procedure\Models\Attachment;
 use Systems365\Procedure\Models\Procedure;
+use Systems365\Procedure\Models\Step;
 use Systems365\Procedure\Services\ProcedureFiles;
+use Systems365\Procedure\Services\Publisher;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Support\Services\CompanyContext;
 use Systems365\Support\Support\CompanyFiles;
+use Systems365\Support\Support\CompanyStorage;
 
 require_once __DIR__.'/../Helpers/ProcedureHelper.php';
 
@@ -26,7 +29,19 @@ beforeEach(function (): void {
     ProcedureHelper::install();
 
     Storage::fake('public');
+    Storage::fake(CompanyStorage::PRIVATE_DISK);
 });
+
+/**
+ * Every file stored on either company disk, so a refusal is shown to have
+ * written nothing anywhere.
+ *
+ * @return array<int, string>
+ */
+function procedureStoredFiles(): array
+{
+    return [...Storage::disk('public')->allFiles(), ...Storage::disk(CompanyStorage::PRIVATE_DISK)->allFiles()];
+}
 
 /**
  * The fields a refusal names.
@@ -50,8 +65,9 @@ function procedureFilesPdf(string $name, int $extraBytes = 0): UploadedFile
 }
 
 /**
- * A procedure of the company, made as nobody, with an attachment added by an
- * editor of that company.
+ * A procedure of the company with an attachment added by an editor of that
+ * company. Published means published through the Publisher after the file
+ * was added, so the file is in the version readers see.
  *
  * @return array{0: Procedure, 1: Attachment}
  */
@@ -59,17 +75,28 @@ function procedureWithAttachment($company, UploadedFile $file, bool $published =
 {
     $folder = ProcedureHelper::folder($company);
 
-    $procedure = CompanyHelper::asNobody(fn (): Procedure => $published
-        ? Procedure::factory()->published()->create(['folder_id' => $folder->id])
-        : Procedure::factory()->create(['folder_id' => $folder->id]));
+    $procedure = CompanyHelper::asNobody(function () use ($folder): Procedure {
+        $procedure = Procedure::factory()->create(['folder_id' => $folder->id]);
+
+        Step::factory()->create(['procedure_id' => $procedure->id, 'title' => 'Open the glovebox']);
+
+        return $procedure;
+    });
 
     $editor = ProcedureHelper::actingAsMember($company, [
         ProceduresAccess::READ_PERMISSION,
         ProceduresAccess::CREATE_PERMISSION,
         ProceduresAccess::EDIT_PERMISSION,
+        ProceduresAccess::PUBLISH_PERMISSION,
     ]);
 
-    return [$procedure, ProcedureFiles::attach($procedure, $file, $editor)];
+    $attachment = ProcedureFiles::attach($procedure, $file, $editor);
+
+    if ($published) {
+        app(Publisher::class)->publish($procedure, $editor);
+    }
+
+    return [$procedure->fresh(), $attachment];
 }
 
 it('stores a real photo under the company prefix with a random name', function (): void {
@@ -123,14 +150,14 @@ it('refuses a script named photo.jpg and an svg', function (): void {
         ->and(procedureFileErrors(fn () => ProcedureFiles::storeAttachment(UploadedFile::fake()->createWithContent('notes.txt', $html), $company->id)))->toBe(['attachment'])
         ->and(procedureFileErrors(fn () => ProcedureFiles::storeAttachment(UploadedFile::fake()->createWithContent('config.txt', "<?php\nsystem('id');\n"), $company->id)))->toBe(['attachment'])
         ->and(procedureFileErrors(fn () => ProcedureFiles::storeAttachment(UploadedFile::fake()->createWithContent('empty.txt', ''), $company->id)))->toBe(['attachment'])
-        ->and(Storage::disk('public')->allFiles())->toBe([]);
+        ->and(procedureStoredFiles())->toBe([]);
 
     // Support refuses a type a browser runs even when a caller lists it.
     expect(fn () => CompanyFiles::storeFile(UploadedFile::fake()->createWithContent('logo.svg', $svg), $company->id, 'procedures/photos', ['image/svg+xml' => 'svg'], 100, 'photo'))
         ->toThrow(InvalidArgumentException::class)
         ->and(fn () => CompanyFiles::storeFile(UploadedFile::fake()->image('a.jpg'), $company->id, 'procedures/../../photos', ['image/jpeg' => 'jpg'], 100, 'photo'))
         ->toThrow(InvalidArgumentException::class)
-        ->and(Storage::disk('public')->allFiles())->toBe([]);
+        ->and(procedureStoredFiles())->toBe([]);
 
     // A company without Procedures stores nothing.
     $pluginId = DB::table('plugins')->where('name', 'procedures')->value('id');
@@ -138,7 +165,7 @@ it('refuses a script named photo.jpg and an svg', function (): void {
     ProcedureHelper::flush();
 
     expect(fn () => ProcedureFiles::storePhoto(UploadedFile::fake()->image('a.jpg'), $company->id))->toThrow(ProceduresNotEnabledException::class)
-        ->and(Storage::disk('public')->allFiles())->toBe([]);
+        ->and(procedureStoredFiles())->toBe([]);
 });
 
 it('refuses an attachment over 20 MB', function (): void {
@@ -146,7 +173,7 @@ it('refuses an attachment over 20 MB', function (): void {
     ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
 
     expect(procedureFileErrors(fn () => ProcedureFiles::storeAttachment(procedureFilesPdf('manual.pdf', ProcedureFiles::ATTACHMENT_MAX_KB * 1024), $company->id)))->toBe(['attachment'])
-        ->and(Storage::disk('public')->allFiles())->toBe([]);
+        ->and(procedureStoredFiles())->toBe([]);
 
     // Attachments accepted by content: a PDF, text and a CSV keep our own
     // extension for the type read.
@@ -216,10 +243,10 @@ it('serves an attachment as a download, never inline', function (): void {
 
     // Attaching is for editors, repeated in the service (Gate::before skips
     // the policy): a reader is refused and nothing is stored.
-    $before = count(Storage::disk('public')->allFiles());
+    $before = count(procedureStoredFiles());
 
     expect(fn () => ProcedureFiles::attach($procedure, procedureFilesPdf('x.pdf'), $reader))->toThrow(AuthorizationException::class)
-        ->and(count(Storage::disk('public')->allFiles()))->toBe($before)
+        ->and(count(procedureStoredFiles()))->toBe($before)
         ->and(Attachment::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(1);
 });
 
@@ -327,5 +354,20 @@ it('removes the stored file when the attachment row is refused', function (): vo
 
     expect(fn () => ProcedureFiles::attach($procedure, procedureFilesPdf('manual.pdf'), $editor))->toThrow(ValidationException::class)
         ->and(Attachment::withoutGlobalScopes()->count())->toBe(0)
-        ->and(Storage::disk('public')->allFiles())->toBe([]);
+        ->and(procedureStoredFiles())->toBe([]);
+});
+
+it('keeps attachments on the private company disk, out of the public one', function (): void {
+    $company = ProcedureHelper::company();
+
+    [, $attachment] = procedureWithAttachment($company, procedureFilesPdf('manual.pdf'));
+
+    // On tenant-s3 the public disk's keys are served by /secure-storage to
+    // any member of the company holding the key, which skipped the
+    // Procedures permission and the draft rule (review of f057d4b8d). The
+    // private disk is reached only through procedures.attachment.
+    expect(Storage::disk(CompanyStorage::PRIVATE_DISK)->exists($attachment->path))->toBeTrue()
+        ->and(Storage::disk('public')->allFiles())->toBe([])
+        ->and(config('filesystems.disks.'.CompanyStorage::PRIVATE_DISK.'.url'))->toBeNull()
+        ->and(config('filesystems.disks.'.CompanyStorage::PRIVATE_DISK.'.visibility'))->toBe('private');
 });

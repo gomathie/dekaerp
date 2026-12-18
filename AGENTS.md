@@ -1556,12 +1556,15 @@ log named):
   `ProcedurePolicy::view()` called directly (Gate::before skips it), one
   404 for every refusal, always `Content-Disposition: attachment`, named
   from the sanitised upload name plus our own extension, `nosniff` and a
-  sandboxing CSP. Never serve an attachment inline. Known exposure: files
-  sit on the public disk, so on tenant-s3 `/secure-storage/...` serves an
-  attachment to any signed-in member of that company who knows its
-  40-character key, skipping the Procedures permission and the draft rule;
-  no page shows the key (the same exposure as Fleet scans). Moving
-  attachments to a non-public disk is a separate later change. Step photo
+  sandboxing CSP. Never serve an attachment inline. *Superseded
+  2026-12-18 (review of f057d4b8d):* "Known exposure: files sit on the
+  public disk ... Moving attachments to a non-public disk is a separate
+  later change." Procedure attachments now live on the private company
+  disk (see "Procedure versions" below). Fleet scans still sit on the
+  public disk with that exposure; step photos stay public because pages
+  show them inline (a draft-only photo's key is random and shown to no
+  reader). `CompanyFiles::storeFile()` takes the disk as its last
+  argument (default `public`). Step photo
   and attachment rows refuse any other path in their own `saving` hook,
   `ProcedureWriter` takes a new photo path only if that company's disk
   has it, and a failed attachment insert deletes the stored file. Expense receipts (`ExpenseRecorder::storeReceipt()`) and booking
@@ -1614,6 +1617,26 @@ log named):
   `ProcedureWriter`; photos only through `ProcedureFiles::storePhoto()`,
   attachments only through `ProcedureFiles::attach()`. User text is printed
   escaped; a command only inside `<code>`. Tests: procedures `ScreensTest`.
+  *Widened 2026-12-18 (review of f057d4b8d):* readers see and download
+  only the attachments listed in the published version
+  (`snapshot.attachment_ids`, written by `Publisher::snapshot()`); a file
+  added while preparing the next version stays an editor's until it is
+  published. One rule for the read page and the download route:
+  `ProcedureFiles::publishedAttachmentIds()` and `mayDownload()` (policy
+  view, then editor of that company or a published file). Attachments are
+  stored only on `CompanyStorage::PRIVATE_DISK` (`company-private`: same
+  driver and bucket as `public`, under a `private` root that
+  `/secure-storage` never serves, no url) and reach a browser only through
+  `procedures.attachment`. Do not put them back on `public`, do not give
+  the private disk a url, and do not list a draft's files to readers. The
+  Library sorts by the title it shows (the newest version's for published
+  rows). Folder, owner and next check are procedure-level and read from
+  the procedure, not the snapshot (as restore keeps them). Tests:
+  procedures `ScreensTest` "shows readers only the attachments of the
+  published version", "answers 404 when a reader changes the procedure
+  ...", "refuses a reader who calls publish or restore directly ...",
+  "sorts a reader's library by the published titles ...";
+  `ProcedureFilesTest` "keeps attachments on the private company disk".
 
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin

@@ -15,6 +15,7 @@ use Systems365\Procedure\Filament\Clusters\Procedures\Resources\SpaceResource;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
+use Systems365\Procedure\Models\Version;
 use Systems365\Procedure\Policies\SpacePolicy;
 use Systems365\Procedure\Services\ProcedureFiles;
 use Systems365\Procedure\Services\ProcedureWriter;
@@ -22,6 +23,7 @@ use Systems365\Procedure\Services\Publisher;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
+use Systems365\Support\Support\CompanyStorage;
 
 require_once __DIR__.'/../Helpers/ProcedureHelper.php';
 
@@ -36,6 +38,7 @@ require_once __DIR__.'/../Helpers/ProcedureHelper.php';
 beforeEach(function (): void {
     ProcedureHelper::install();
     Storage::fake('public');
+    Storage::fake(CompanyStorage::PRIVATE_DISK);
     FilamentHelper::bootAdminPanel();
 });
 
@@ -88,6 +91,11 @@ function screensProcedure(Folder $folder, array $overrides = []): Procedure
 function screensPublish(Procedure $procedure): void
 {
     app(Publisher::class)->publish($procedure, auth()->user());
+}
+
+function screensPdf(string $name): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
 }
 
 it('shows the library with spaces, counts and published procedures only to readers', function (): void {
@@ -401,4 +409,145 @@ it('renders the whole admin page without error', function (): void {
     $this->get(ProcedureResource::getUrl('edit', ['record' => $procedure->id]))->assertOk()->assertSee('Open the glovebox');
     $this->get(SpaceResource::getUrl('index'))->assertOk()->assertSee('Vehicle installs');
     $this->get(ProcedureResource::getUrl('index'))->assertRedirect(Library::getUrl());
+});
+
+it('shows readers only the attachments of the published version', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    $editor = screensEditor($company);
+    $procedure = screensProcedure($folder);
+    $first = ProcedureFiles::attach($procedure, screensPdf('First manual.pdf'), $editor);
+    screensPublish($procedure);
+
+    // Added while preparing the next version: files live on the procedure,
+    // so without the version's list this one showed and downloaded at once
+    // (review of f057d4b8d).
+    $later = ProcedureFiles::attach($procedure->fresh(), screensPdf('Wiring diagram v2.pdf'), $editor);
+
+    $reader = screensReader($company);
+
+    $this->actingAs($reader, 'web')->get(route('procedures.attachment', $first->id))->assertOk();
+    $this->actingAs($reader, 'web')->get(route('procedures.attachment', $later->id))->assertNotFound();
+
+    Livewire::withQueryParams(['procedure' => $procedure->id])
+        ->test(ReadProcedure::class)
+        ->assertSee('First manual.pdf')
+        ->assertDontSee('Wiring diagram v2.pdf');
+
+    // The editor's draft preview shows every file, and the file downloads.
+    $editor = screensEditor($company);
+
+    $this->actingAs($editor, 'web')->get(route('procedures.attachment', $later->id))->assertOk();
+
+    Livewire::withQueryParams(['procedure' => $procedure->id, 'draft' => 1])
+        ->test(ReadProcedure::class)
+        ->assertSee('First manual.pdf')
+        ->assertSee('Wiring diagram v2.pdf');
+
+    // Once published, readers have it too.
+    screensPublish($procedure->fresh());
+
+    expect($procedure->fresh()->currentVersion()->snapshot['attachment_ids'])->toBe([$first->id, $later->id]);
+
+    $reader = screensReader($company);
+
+    $this->actingAs($reader, 'web')->get(route('procedures.attachment', $later->id))->assertOk();
+
+    Livewire::withQueryParams(['procedure' => $procedure->id])
+        ->test(ReadProcedure::class)
+        ->assertSee('Wiring diagram v2.pdf');
+});
+
+it('answers 404 when a reader changes the procedure or asks for the draft after the page opened', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $elsewhere = ProcedureHelper::company();
+
+    screensEditor($elsewhere);
+    $foreign = screensProcedure(ProcedureHelper::folder($elsewhere), ['title' => 'Another company procedure']);
+    screensPublish($foreign);
+
+    screensEditor($company);
+    $draft = screensProcedure($folder, ['title' => 'Draft only procedure']);
+    $published = screensProcedure($folder, ['title' => 'Live procedure']);
+    screensPublish($published);
+
+    screensReader($company);
+
+    // The properties are only pointers: every request judges them again
+    // (ReadProcedure::record()), so a forged value is the same 404.
+    foreach ([['procedure', $draft->id], ['procedure', $foreign->id], ['procedure', 999999999], ['draft', true]] as [$property, $value]) {
+        Livewire::withQueryParams(['procedure' => $published->id])
+            ->test(ReadProcedure::class)
+            ->assertOk()
+            ->set($property, $value)
+            ->assertStatus(404);
+    }
+});
+
+it('refuses a reader who calls publish or restore directly, and changes nothing', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    $editor = screensEditor($company);
+    $procedure = screensProcedure($folder, ['title' => 'Version one title']);
+    screensPublish($procedure);
+
+    app(ProcedureWriter::class)->save($procedure->fresh(), [
+        'folder_id'   => $folder->id,
+        'title'       => 'Half finished new title',
+        'difficulty'  => Difficulty::EASY,
+        'tags'        => [],
+        'product_ids' => [],
+        'steps'       => [['title' => 'A step nobody has published']],
+    ], $editor);
+
+    $version = Version::withoutGlobalScopes()->where('procedure_id', $procedure->id)->sole();
+
+    screensReader($company);
+
+    Livewire::withQueryParams(['procedure' => $procedure->id])
+        ->test(ReadProcedure::class)
+        ->assertActionHidden('publish')
+        ->assertActionHidden('restore')
+        // Sent the way a forged Livewire request would, past the test
+        // helper's own visibility assertion: a hidden action is not mounted,
+        // so nothing runs.
+        ->call('mountAction', 'publish')
+        ->call('callMountedAction')
+        ->call('mountAction', 'restore', ['version' => $version->id])
+        ->call('callMountedAction')
+        ->assertNotNotified()
+        ->assertNoRedirect();
+
+    expect(Version::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(1)
+        ->and($procedure->fresh()->title)->toBe('Half finished new title');
+});
+
+it('sorts a reader\'s library by the published titles, not the drafts', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    $editor = screensEditor($company);
+    $alpha = screensProcedure($folder, ['title' => 'Alpha published title']);
+    $zulu = screensProcedure($folder, ['title' => 'Zulu published title']);
+    screensPublish($alpha);
+    screensPublish($zulu);
+
+    // Zulu's unpublished draft would sort first by its own title.
+    app(ProcedureWriter::class)->save($zulu->fresh(), [
+        'folder_id'   => $folder->id,
+        'title'       => 'Aaa unpublished title',
+        'difficulty'  => Difficulty::EASY,
+        'tags'        => [],
+        'product_ids' => [],
+        'steps'       => [['title' => 'Open the glovebox']],
+    ], $editor);
+
+    screensReader($company);
+
+    Livewire::test(Library::class)
+        ->assertSeeInOrder(['Alpha published title', 'Zulu published title'])
+        ->assertDontSee('Aaa unpublished title');
 });

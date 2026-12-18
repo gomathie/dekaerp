@@ -6,6 +6,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Systems365\Procedure\Enums\ProcedureState;
+use Systems365\Procedure\Models\Attachment;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Step;
 use Systems365\Procedure\Models\StepPhoto;
@@ -276,6 +277,17 @@ class Publisher
             'tags'        => $procedure->tags()->withoutGlobalScopes()->orderBy('name')->pluck('name')->all(),
             // The pivot only: a product's own scopes must not drop a link.
             'product_ids' => $procedure->products()->allRelatedIds()->map(fn ($id): int => (int) $id)->sort()->values()->all(),
+            // The files readers may open (ProcedureFiles::mayDownload). Files
+            // live on the procedure, not in the version, so without this list
+            // a file added while preparing the next version was shown and
+            // downloadable at once (review of f057d4b8d).
+            'attachment_ids' => Attachment::withoutGlobalScopes()
+                ->where('procedure_id', $procedure->getKey())
+                ->where('company_id', $procedure->company_id)
+                ->orderBy('id')
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->all(),
             'steps'       => $steps->map(fn (Step $step): array => [
                 'id'      => (int) $step->getKey(),
                 'sort'    => (int) $step->sort,

@@ -121,6 +121,7 @@ it('publishes version 1, then 2, and readers see the newest', function (): void 
         ->and($first->snapshot['difficulty'])->toBe('medium')
         ->and($first->snapshot['tags'])->toBe(['Hilux'])
         ->and($first->snapshot['product_ids'])->toBe([$product->id])
+        ->and($first->snapshot['attachment_ids'])->toBe([])
         ->and(array_column($first->snapshot['steps'], 'title'))->toBe(['Open the glovebox', 'Set the APN'])
         ->and($first->snapshot['steps'][0]['photos'])->toBe([['path' => $photo, 'caption' => 'White wire']])
         ->and($first->snapshot['steps'][1]['command'])->toBe('  setparam 2001:internet')

@@ -1,5 +1,56 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Procedures: published attachments only, private attachment disk (plan 14 Task 5 review)
+
+**Why:** fresh review of f057d4b8d (FIX NEEDED). Attachments live on the
+procedure, not in the version, so a file an editor added while preparing
+v2 showed on the read page and downloaded for readers at once. On
+tenant-s3 attachments sat on the public disk, where `/secure-storage`
+serves any `companies/{id}/` key to any member of that company, skipping
+the Procedures permission and the draft rule. The Library sorted readers
+by the draft title.
+**How:**
+- `Publisher::snapshot()` stores `attachment_ids` (the procedure's files at
+  publish). `ProcedureFiles::publishedAttachmentIds()` reads them from
+  `currentVersion()`; `ProcedureFiles::mayDownload()` (policy view asked
+  directly, then editor of that company or a published file) is the one
+  rule, used by `AttachmentController`. `ReadProcedure::attachments()`
+  lists only published files on the published view and every file in the
+  editor's draft preview. Restore needs nothing extra: attachment rows are
+  never deleted, so the restored draft keeps the procedure's files.
+- New disk `company-private` (`config/filesystems.php`,
+  `CompanyStorage::PRIVATE_DISK`): same driver and bucket as `public`,
+  under a `private` root, no url. Its keys never match
+  `SecureStorageController`'s `^companies/(\d+)/` after the public root, so
+  only `procedures.attachment` (download, stored name, `nosniff`, sandbox
+  CSP, no-store) reaches them. `CompanyStorage::run()` forgets both tenant
+  disks; `CompanyFiles::storeFile()` takes the disk as its last argument
+  (default `public`, so Fleet is unchanged). `ProcedureFiles` stores,
+  cleans up and streams attachments on it. Photos stay public (pages show
+  them inline; a draft-only photo's 40-character random key is shown to no
+  reader).
+- `Library` orders by the shown title: the newest version's
+  `snapshot->>'title'` for published rows, the draft title for drafts.
+- Plan line: folder, owner and next check are procedure-level, read from
+  the procedure, not the snapshot (as Task 4 restore keeps them).
+**Benefit:** readers see and download only what was published; nobody
+reaches an attachment by key outside the permission and draft checks.
+**Trade-off / risk:** no data migration: Procedures is unreleased, so no
+attachment exists on the public disk in production. A version published
+before this change has no `attachment_ids`, so readers see no files until
+the next publish (local and test data only). Fleet scans still sit on the
+public disk with the old exposure (separate change).
+**Verification actually run:** database `aureuserp_testing_sop`, Sail
+image. Batch (ScreensTest, PublishingTest, ProcedureFilesTest,
+ProceduresModuleTest, support `Plugins/MigrationRegistrationTest`): 45
+passed, 1 failed (430 assertions, 2,918 s); the failure was the new test
+using `callAction()`, whose helper asserts the action is visible. Changed
+to forged `mountAction`/`callMountedAction` calls; that test alone: 1
+passed (9 assertions, 731 s). The other 45 were not re-run. `php -l` and
+Pint on every changed PHP file.
+**Rollback:** revert the commit; no migration. Files uploaded meanwhile
+stay on the private disk and would need moving back.
+
 ## 2026-12-18, Procedures: library, read page, step by step and editor (plan 14 Task 5)
 
 **Why:** plan 14 Task 5; the approved mockup (Main, Procedure, Phone). Tasks

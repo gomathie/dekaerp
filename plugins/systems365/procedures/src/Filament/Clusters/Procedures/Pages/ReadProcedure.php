@@ -263,17 +263,26 @@ class ReadProcedure extends Page
     }
 
     /**
-     * Files are kept on the procedure, not in a version (Task 3), so the
-     * list is the current one. Each link goes through the download route,
-     * which judges the person again.
+     * Files are kept on the procedure (Task 3); the published version lists
+     * which of them readers may open (`attachment_ids`). The published view
+     * shows only those, so a file added while preparing the next version
+     * stays an editor's until it is published (review of f057d4b8d). The
+     * draft preview (editors only) shows every file. Each link goes through
+     * the download route, which asks ProcedureFiles::mayDownload() again.
      *
      * @return Collection<int, Attachment>
      */
     public function attachments(): Collection
     {
-        return Attachment::withoutGlobalScopes()
+        $query = Attachment::withoutGlobalScopes()
             ->where('procedure_id', $this->record()->getKey())
-            ->where('company_id', $this->record()->company_id)
+            ->where('company_id', $this->record()->company_id);
+
+        if ($this->source() === 'version') {
+            $query->whereIn('id', ProcedureFiles::publishedAttachmentIds($this->record()));
+        }
+
+        return $query
             ->orderBy('id')
             ->get(['id', 'procedure_id', 'company_id', 'original_name', 'size']);
     }

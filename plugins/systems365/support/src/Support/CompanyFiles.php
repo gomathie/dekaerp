@@ -52,7 +52,9 @@ class CompanyFiles
     ];
 
     /**
-     * Store an upload and return its path on the public disk, relative to the
+     * Store an upload and return its path on the given disk (the public disk
+     * unless a caller names CompanyStorage::PRIVATE_DISK for files that must
+     * only be served through its own guarded route), relative to the
      * company prefix.
      *
      * @param  array<string, string>  $types  content type => our extension
@@ -67,6 +69,7 @@ class CompanyFiles
         int $maxKb,
         string $field,
         ?string $message = null,
+        string $disk = 'public',
     ): string {
         static::assertUsableRule($directory, $types);
 
@@ -100,7 +103,7 @@ class CompanyFiles
 
         $path = CompanyStorage::run(
             $companyId,
-            fn (): string|false => $file->storeAs($directory, Str::random(40).'.'.$types[$mime], 'public'),
+            fn (): string|false => $file->storeAs($directory, Str::random(40).'.'.$types[$mime], $disk),
         );
 
         // Never hand back a path that would not be accepted again.

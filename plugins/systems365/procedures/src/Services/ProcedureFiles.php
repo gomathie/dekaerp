@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Systems365\Procedure\Models\Attachment;
 use Systems365\Procedure\Models\Procedure;
+use Systems365\Procedure\Policies\ProcedurePolicy;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\User;
 use Systems365\Support\Support\CompanyFiles;
@@ -27,7 +28,11 @@ use Throwable;
  * photos and attachments, a reader for a field-note photo in Task 7).
  *
  * Attachments are always served as downloads, never inline: a file a user
- * uploaded must never render as a page of our domain.
+ * uploaded must never render as a page of our domain. They are kept on the
+ * private company disk (2026-12-18, Task 5 review): on the public disk the
+ * /secure-storage route served them to any member of the company holding
+ * the key, skipping the Procedures permission and the draft rule. Photos
+ * stay on the public disk because pages show them inline.
  */
 class ProcedureFiles
 {
@@ -42,6 +47,11 @@ class ProcedureFiles
     public const PHOTO_MAX_KB = 10240;
 
     public const ATTACHMENT_MAX_KB = 20480;
+
+    /**
+     * Attachments only. Read through this, never 'public'.
+     */
+    public const ATTACHMENT_DISK = CompanyStorage::PRIVATE_DISK;
 
     /**
      * @var array<string, string> content type => our extension
@@ -100,7 +110,7 @@ class ProcedureFiles
     {
         ProceduresAccess::ensureEnabled($companyId);
 
-        return CompanyFiles::storeFile($file, $companyId, self::ATTACHMENT_DIRECTORY, static::attachmentTypesFor($file), self::ATTACHMENT_MAX_KB, self::ATTACHMENT);
+        return CompanyFiles::storeFile($file, $companyId, self::ATTACHMENT_DIRECTORY, static::attachmentTypesFor($file), self::ATTACHMENT_MAX_KB, self::ATTACHMENT, disk: self::ATTACHMENT_DISK);
     }
 
     /**
@@ -183,10 +193,48 @@ class ProcedureFiles
             // meanwhile) would leave a file no row points to: unreachable,
             // never cleaned up, and still counted against the company's
             // storage. Remove it, then let the refusal through unchanged.
-            CompanyStorage::run($companyId, fn (): bool => Storage::disk('public')->delete($path));
+            CompanyStorage::run($companyId, fn (): bool => Storage::disk(self::ATTACHMENT_DISK)->delete($path));
 
             throw $exception;
         }
+    }
+
+    /**
+     * The attachments of the procedure's newest published version (ids kept
+     * in its snapshot at publish). Readers see and download only these: a
+     * file an editor adds while preparing the next version stays out of
+     * sight until it is published (Task 5 review, D-SOP-4). Empty when the
+     * procedure was never published.
+     *
+     * @return list<int>
+     */
+    public static function publishedAttachmentIds(Procedure $procedure): array
+    {
+        $snapshot = (array) ($procedure->currentVersion()?->snapshot ?? []);
+
+        return array_values(array_map('intval', (array) ($snapshot['attachment_ids'] ?? [])));
+    }
+
+    /**
+     * The one rule for "may this person have this file", used by the
+     * download route and the read page alike. The procedure is read past
+     * the scopes by the attachment's own key and must be in the same
+     * company; ProcedurePolicy::view() is asked directly (the super-admin
+     * Gate::before would skip it). An editor of that company may have every
+     * file of the draft; anyone else only a published version's files.
+     */
+    public static function mayDownload(User $user, Attachment $attachment): bool
+    {
+        $procedure = Procedure::withoutGlobalScopes()->whereKey($attachment->procedure_id)->first();
+
+        if (! $procedure instanceof Procedure
+            || (int) $procedure->company_id !== (int) $attachment->company_id
+            || ! app(ProcedurePolicy::class)->view($user, $procedure)) {
+            return false;
+        }
+
+        return ProceduresAccess::mayEdit($user, (int) $procedure->company_id)
+            || in_array((int) $attachment->getKey(), static::publishedAttachmentIds($procedure), true);
     }
 
     /**
@@ -205,7 +253,7 @@ class ProcedureFiles
 
         $stream = CompanyStorage::run(
             (int) $attachment->company_id,
-            fn () => Storage::disk('public')->readStream($path),
+            fn () => Storage::disk(self::ATTACHMENT_DISK)->readStream($path),
         );
 
         abort_unless(is_resource($stream), 404);
