@@ -1538,6 +1538,29 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Mobile app API, 2026-12-18 (mobile plan batch 1; `docs/change-log.md`,
+  `docs/api-access.md`): `GET /me` lists only companies the person is a
+  member of (`TenantRoleResolver::membershipIds()`), and each capability is
+  registered by the plugin that owns the rule in
+  `Support\Services\AppCapabilities` and decided inside
+  `CompanyContext::runFor()` for that company; support never names a module,
+  and an unregistered or failing rule reads false. Do not compute a flag in
+  the controller. Every flag is a boolean and always sent; `push` and
+  `driver` stay false until a server rule exists, `procedures` until the
+  Procedures plugin's `ProceduresAccess` exists. The expense paid-from
+  default is `ExpenseRecorder::defaultJournalId()` for the form and the
+  API alike; order components are read past the scopes by the order's key. The customer balance reads only
+  `CustomerStatement::openReceivableLines()` with the request's company.
+  API expenses go only through `ExpenseRecorder` (receipt via
+  `storeReceipt()`), with the policy's `create` asked first; the
+  `Idempotency-Key` is claimed per company with `insertOrIgnore` inside the
+  write's transaction (never check-then-insert), a different body is 409,
+  and a refused request leaves the key free. Manufacturing orders are read
+  through `Order::query()` (company and ownership scopes) after the order
+  policy's `viewAny`. Tests: security `API/V1/MeTest`, accounts
+  `API/V1/CustomerBalanceTest`, invoices `API/V1/ExpenseTest`,
+  manufacturing `API/V1/OrderTest`.
+
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
   scrollbar; every other scrollbar stays hidden (2026-11-15). Styled only in

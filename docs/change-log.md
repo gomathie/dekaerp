@@ -1,5 +1,28 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Mobile app API batch 1: /me, customer balance, expenses, manufacturing orders
+
+**Why:** the mobile app (release 1: owner home, accounting, inventory, manufacturing) needs four server endpoints. Each must answer with the web's own rule for the company named by `X-Company-Id`.
+
+**How:**
+- `GET /me` (security `MeController`): person, member companies only (`TenantRoleResolver::membershipIds()`) with their `timezone` (the application's `app.timezone`: companies have no zone column or setting), default company, and `capabilities` per company: the booleans agreed with the app (owner_home, approvals, push, driver, accounting, payments, expenses, inventory, transfers, stock_count, manufacturing, quality_check, procedures) from `Support\Services\AppCapabilities`. Each plugin registers its own rule in its provider (accounts: accounting, payments; invoices: owner_home, expenses; inventories: inventory, transfers, stock_count; manufacturing; water-factory: quality_check = lot release; approvals true when any of fleet `mayReview`, logistics `approve_logistics_expense`, purchases `canApprove` passes; security: procedures, only when `Procedure\Support\ProceduresAccess` exists, so false until that plugin is merged). Rules run inside `CompanyContext::runFor()`; an unregistered rule or one that throws reads false (a throw is reported without user data). `push` and `driver` have no server rule, so they are false.
+- `GET accounts/customers/{id}/balance` (`CustomerController::balance`): company scope finds the customer (404 otherwise), then the contact `view` and invoices `viewAny` are checked. Totals come from `CustomerStatement::openReceivableLines()`, which `openLines()` now also uses, in the company currency.
+- `POST invoices/expenses` and `GET invoices/expenses/form-options` (invoices `ExpenseController`, new `routes/api.php`): the policy's `create` is checked, then `ExpenseRecorder::create()`, with the receipt stored through `storeReceipt()`. Form options use the recorder's own queries, plus `defaults` from the web form's starting values; the paid-from default moved into `ExpenseRecorder::defaultJournalId()` (last used, else first allowed), which `ExpenseForm` now calls too. `Idempotency-Key` is claimed in `invoices_expense_api_requests` (unique company and key) with `insertOrIgnore` inside the write's transaction. A replay with the same body returns 200; another body or a deleted first expense returns 409. A refused request rolls back the claim and deletes the stored receipt. The migration is listed in `hasMigrations`.
+- `GET manufacturing/orders` (manufacturing `OrderController`, new `routes/api.php`): order policy `viewAny`, then `Order::query()` (company and ownership scopes). Filters: `filter[scheduled]` (today or a date, on `started_at`) and `filter[state]`, paginated. `reference` = `name`; `quantity_done` = `quantity_producing`; `components` are the planned raw-material moves (not cancelled), read in one query past the scopes by the listed orders' keys.
+- Docs: Scribe `00.yaml`, `07.yaml`, new `09.yaml` and `10.yaml` (edited by hand); `ApiReference::MODULES` and `config/scribe.php` list the Invoice and Manufacturing groups; `docs/api-access.md`.
+
+**Benefit:** the app shows only what the person may do in that company, by the same rules as the web, and a resent expense is never booked twice.
+
+**Trade-off / risk:**
+- A Super Admin with no membership row gets no companies in `/me`.
+- The balance is in the company currency, not the invoice currency.
+- `filter[scheduled]` uses the application time zone.
+- Found and not changed: the API `InvoiceController::pay` checks only `update` on the invoice, not `create_invoice_payment` (the protected "Record payment" rule).
+
+**Verification actually run:** see below.
+
+**Rollback:** revert the commits. The `invoices_expense_api_requests` table can be dropped with its migration's `down()`.
+
 ## 2026-12-18, API sign-in with a username
 
 **Why:** the mobile app signs in with "Email or username", like the web page (owner, 2026-12-18: "add the username login to the API"). The API took only `email` (`required|email`).
