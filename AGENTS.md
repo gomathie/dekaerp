@@ -1590,6 +1590,16 @@ log named):
   a refusal in `MoveCompleter` or the validator without asking the owner.
   Test: inventories `Workflows/NegativeStockWarningTest`.
 
+• A posted invoice keeps the lines it was booked with, 2026-12-18 (UF-044e
+  review; `docs/change-log.md`): `MoveCalculator::keepsBookedLines()` keeps a
+  posted invoice's base, tax and payment-term lines on every recompute
+  (unlink, reverse, mark checked, credit note) and refreshes only what is
+  still owed. Without it a tax-rule change (UF-044e "Default" follows the
+  company setting) rebooked posted invoices silently. It reads the stored
+  lines' `parent_state`, because `post()` saves the move posted before its
+  one real computation. Do not switch it to the move's state or drop the
+  payment-term skip. Test: accounts `Workflows/PostedInvoiceKeepsBookedLinesTest`.
+
 • Staff menu and report periods, 2026-12-14 (owner; U126, U112, U140;
   `docs/change-log.md`): staff keep every module in the menu (the Super
   Admin bypass in `SalesAccess`/`PurchasesAccess` stays), and a module the

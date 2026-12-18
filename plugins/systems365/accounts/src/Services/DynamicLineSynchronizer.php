@@ -11,8 +11,30 @@ use Systems365\Account\Models\MoveLine;
 
 class DynamicLineSynchronizer
 {
-    public function sync(AccountMove $move): void
+    /**
+     * @param  bool  $keepsBookedLines  a posted invoice's base, tax and
+     *                                  payment-term lines stay as booked
+     *                                  (MoveCalculator::keepsBookedLines(),
+     *                                  UF-044e): the schedule is rebuilt from
+     *                                  the tax engine too, so it would rebook
+     *                                  the receivable. Only what is still owed
+     *                                  is refreshed, after a payment is
+     *                                  linked or unlinked.
+     */
+    public function sync(AccountMove $move, bool $keepsBookedLines = false): void
     {
+        if ($keepsBookedLines) {
+            $move->refresh();
+
+            foreach ($move->paymentTermLines as $line) {
+                $line->computeAmountResidual();
+
+                $line->save();
+            }
+
+            return;
+        }
+
         $this->syncTaxLines($move);
 
         $this->syncRoundingLines($move);
