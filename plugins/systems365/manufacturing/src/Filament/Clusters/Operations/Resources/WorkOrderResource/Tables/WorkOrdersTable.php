@@ -184,6 +184,9 @@ class WorkOrdersTable
                     ->icon('heroicon-m-play-circle')
                     ->color('success')
                     ->size(Size::ExtraLarge)
+                    // UF-044c (upstream #1853): only someone who may update
+                    // work orders starts, pauses or finishes one.
+                    ->authorize('update')
                     ->visible(function (WorkOrder $record): bool {
                         $productionState = $record->manufacturingOrder?->state;
 
@@ -194,7 +197,10 @@ class WorkOrdersTable
                         ], true)
                             && $record->working_state !== WorkCenterWorkingState::BLOCKED
                             && ! in_array($record->state, [WorkOrderState::DONE, WorkOrderState::CANCEL], true)
-                            && ! $record->is_user_working;
+                            && ! $record->is_user_working
+                            // UF-044l: a step waiting for an earlier one is not
+                            // offered; WorkOrder::start() refuses it as well.
+                            && $record->unfinishedEarlierSteps()->isEmpty();
                     })
                     ->databaseTransaction()
                     ->action(function (WorkOrder $record): void {
@@ -206,6 +212,9 @@ class WorkOrdersTable
                     ->icon('heroicon-m-pause-circle')
                     ->color('warning')
                     ->size(Size::ExtraLarge)
+                    // UF-044c (upstream #1853): only someone who may update
+                    // work orders starts, pauses or finishes one.
+                    ->authorize('update')
                     ->visible(function (WorkOrder $record): bool {
                         $productionState = $record->manufacturingOrder?->state;
 
@@ -227,6 +236,9 @@ class WorkOrdersTable
                     ->icon('heroicon-m-check-circle')
                     ->color('primary')
                     ->size(Size::ExtraLarge)
+                    // UF-044c (upstream #1853): only someone who may update
+                    // work orders starts, pauses or finishes one.
+                    ->authorize('update')
                     ->visible(function (WorkOrder $record): bool {
                         $productionState = $record->manufacturingOrder?->state;
 

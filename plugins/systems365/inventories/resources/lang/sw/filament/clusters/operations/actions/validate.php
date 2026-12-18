@@ -6,6 +6,12 @@ return [
     'modal-heading'     => 'Unda oda iliyosalia?',
     'modal-description' => 'Unda oda iliyosalia ikiwa bidhaa zilizobaki zitashughulikiwa baadaye. Vinginevyo, usiiunde.',
 
+    'shortfall' => [
+        'heading' => 'Hakuna hisa ya kutosha',
+        'line'    => ':product: unatuma :quantity :uom, lakini kuna :on_hand :uom tu katika :location.',
+        'footer'  => 'Bado unaweza kuthibitisha. Hisa itaonyesha chini ya sifuri hadi hesabu au upokeaji uirekebishe.',
+    ],
+
     'extra-modal-footer-actions' => [
         'no-backorder' => [
             'label' => 'Bila oda iliyosalia',

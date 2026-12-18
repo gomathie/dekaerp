@@ -10,6 +10,19 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.24.3 — 2026-12-18
+
+### Fixes
+
+- [Security] Manufacturing: someone who may only view manufacturing orders no longer sees, or can use, Confirm, Cancel, Plan, Unplan, Start and Done on an order, or Start, Pause and Done on a work order.
+- [Security] Inventory: someone who may only view scraps no longer sees, or can use, Validate on a scrap.
+- Inventory: validating a scrap no longer takes stock that is reserved for a delivery; the delivery goes back to waiting instead of staying ready for goods that were scrapped. A scrap can no longer be validated twice by a double click.
+- Inventory: two people checking availability at the same moment can no longer both reserve the last units of a product.
+- Inventory: validating a delivery that ships more than is on hand now warns first, naming each product, what is shipped and what is on hand. You can still validate; the stock then shows below zero until a count or a receipt corrects it.
+- Manufacturing: a work order can no longer be started while the step before it is still waiting; Start stays hidden until the earlier step is finished, and the message names it.
+- Sales: changing the customer of a draft or sent quotation now moves its delivery and invoice addresses to the new customer. Choosing a customer or vendor with no payment term of its own no longer empties the term you already picked on quotations, purchase orders, invoices and bills.
+- Chatter: the side panel now has a close button, and on a phone the back gesture closes it instead of leaving the page.
+
 # CHANGELOG — v1.24.2 — 2026-12-18
 
 ### Fixes

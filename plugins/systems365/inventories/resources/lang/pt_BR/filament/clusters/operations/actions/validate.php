@@ -6,6 +6,12 @@ return [
     'modal-heading'     => 'Criar pedido pendente?',
     'modal-description' => 'Crie um pedido pendente se os produtos restantes serão processados depois. Caso contrário, não gere um pedido pendente.',
 
+    'shortfall' => [
+        'heading' => 'Estoque disponível insuficiente',
+        'line'    => ':product: enviando :quantity :uom, mas há apenas :on_hand :uom em :location.',
+        'footer'  => 'Você ainda pode validar. O estoque ficará negativo até que uma contagem ou um recebimento o corrija.',
+    ],
+
     'extra-modal-footer-actions' => [
         'no-backorder' => [
             'label' => 'Sem pedido pendente',

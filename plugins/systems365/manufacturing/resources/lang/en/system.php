@@ -24,6 +24,7 @@ return [
         'no-productivity-loss'       => "You need to define at least one productivity loss in the category 'Productivity'. Create Configuration settings.",
         'no-performance-loss'        => "You need to define at least one productivity loss in the category 'Performance'. Create Configuration settings.",
         'impossible-to-plan'         => 'Impossible to plan the work order. Please check the work center availabilities.',
+        'earlier-step-not-done'      => 'This step waits for an earlier one. Finish :steps first.',
     ],
 
     'order' => [

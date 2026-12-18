@@ -26,6 +26,10 @@ class CancelAction extends Action
 
         $this
             ->label(__('manufacturing::filament/clusters/operations/actions/cancel.label'))
+            // UF-044c (upstream #1853): hidden by state only, a view-only user
+            // (the Production operator template) could cancel the order.
+            // authorize() also hides it and refuses a crafted call.
+            ->authorize('update')
             ->color('gray')
             ->requiresConfirmation()
             ->action(function (Order $record, Component $livewire): void {

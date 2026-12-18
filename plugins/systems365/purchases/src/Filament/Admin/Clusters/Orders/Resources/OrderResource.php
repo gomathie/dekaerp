@@ -804,7 +804,11 @@ class OrderResource extends Resource
 
         $vendor = Partner::find($state);
 
-        $set('payment_term_id', $vendor->property_supplier_payment_term_id);
+        // UF-044k (upstream #1866): a vendor with no payment term of its own
+        // keeps the term already chosen on the order instead of emptying it.
+        if ($vendor?->property_supplier_payment_term_id) {
+            $set('payment_term_id', $vendor->property_supplier_payment_term_id);
+        }
 
         $set('requisition_id', null);
 

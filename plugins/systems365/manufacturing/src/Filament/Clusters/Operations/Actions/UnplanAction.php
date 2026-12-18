@@ -26,6 +26,8 @@ class UnplanAction extends Action
 
         $this
             ->label(__('manufacturing::filament/clusters/operations/actions/unplan.label'))
+            // UF-044c (upstream #1853): a view-only user must not unplan.
+            ->authorize('update')
             ->requiresConfirmation()
             ->color('gray')
             ->action(function (Order $record, Component $livewire): void {

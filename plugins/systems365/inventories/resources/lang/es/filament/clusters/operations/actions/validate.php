@@ -6,6 +6,12 @@ return [
     'modal-heading'     => '¿Crear pedido pendiente?',
     'modal-description' => 'Cree un pedido pendiente si los productos restantes se procesarán más adelante. De lo contrario, no genere un pedido pendiente.',
 
+    'shortfall' => [
+        'heading' => 'No hay suficiente stock disponible',
+        'line'    => ':product: se envían :quantity :uom, pero solo hay :on_hand :uom en :location.',
+        'footer'  => 'Aún puede validar. El stock quedará por debajo de cero hasta que un recuento o una recepción lo corrija.',
+    ],
+
     'extra-modal-footer-actions' => [
         'no-backorder' => [
             'label' => 'Sin pedido pendiente',

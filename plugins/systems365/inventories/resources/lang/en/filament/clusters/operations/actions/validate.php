@@ -6,6 +6,12 @@ return [
     'modal-heading'     => 'Create Back Order?',
     'modal-description' => 'Create a backorder if the remaining products will be processed later. If not, do not generate a backorder.',
 
+    'shortfall' => [
+        'heading' => 'Not enough stock on hand',
+        'line'    => ':product: shipping :quantity :uom, but only :on_hand :uom is on hand in :location.',
+        'footer'  => 'You can still validate. The stock will show below zero until a count or a receipt corrects it.',
+    ],
+
     'extra-modal-footer-actions' => [
         'no-backorder' => [
             'label' => 'No Backorder',

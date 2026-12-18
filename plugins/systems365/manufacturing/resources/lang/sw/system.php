@@ -24,6 +24,7 @@ return [
         'no-productivity-loss'       => 'Unahitaji kuweka angalau hasara moja ya tija katika kategoria \'Tija\'. Iunde kwenye mipangilio.',
         'no-performance-loss'        => 'Unahitaji kuweka angalau hasara moja ya tija katika kategoria \'Utendaji\'. Iunde kwenye mipangilio.',
         'impossible-to-plan'         => 'Haiwezekani kupanga oda ya kazi. Tafadhali angalia upatikanaji wa kituo cha kazi.',
+        'earlier-step-not-done'      => 'Hatua hii inasubiri hatua iliyotangulia. Maliza :steps kwanza.',
     ],
 
     'order' => [
