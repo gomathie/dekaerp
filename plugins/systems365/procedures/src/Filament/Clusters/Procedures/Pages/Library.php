@@ -8,13 +8,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
 use Systems365\Procedure\Enums\Difficulty;
+use Systems365\Procedure\Enums\NoteState;
 use Systems365\Procedure\Enums\ProcedureState;
 use Systems365\Procedure\Filament\Clusters\Procedures;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\ProcedureResource;
+use Systems365\Procedure\Models\FieldNote;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
 use Systems365\Procedure\Models\Version;
+use Systems365\Procedure\Services\ProcedureChecks;
 use Systems365\Procedure\Services\ProcedureFiles;
 use Systems365\Procedure\Services\ProcedureSearch;
 use Systems365\Procedure\Support\ProceduresAccess;
@@ -470,6 +473,78 @@ class Library extends Page
         }
 
         return ProcedureResource::getUrl('create', array_filter(['folder' => $this->folder]));
+    }
+
+    /**
+     * "To review" (plan 14 Task 7, D-SOP-7, D-SOP-8): procedures overdue for
+     * a check and, for editors, procedures with open field notes. An editor
+     * sees the company's; an owner who is not an editor only their own
+     * overdue procedures; anyone else nothing. Read through ProcedureChecks
+     * and FieldNotes, the one rules, for the current company only. A
+     * published procedure is named by its published title.
+     *
+     * @return list<array{url: string, title: string, reason: string}>
+     */
+    public function reviewItems(): array
+    {
+        return once(function (): array {
+            $user = auth()->user();
+            $companyId = (int) $this->companyId();
+
+            if (! $user instanceof User || ! ProceduresAccess::mayRead($user, $companyId)) {
+                return [];
+            }
+
+            $isEditor = $this->isEditor();
+            $items = [];
+
+            $overdue = app(ProcedureChecks::class)->overdue($companyId, $isEditor ? null : (int) $user->getKey())->take(10);
+
+            foreach ($overdue as $procedure) {
+                $items[$procedure->id] = [
+                    'url'    => ReadProcedure::getUrl(['procedure' => $procedure->id]),
+                    'title'  => (string) ($procedure->currentVersion()?->snapshot['title'] ?? $procedure->title),
+                    'reason' => __('procedures::checks-and-notes.review.overdue'),
+                ];
+            }
+
+            if ($isEditor) {
+                $withNotes = FieldNote::withoutGlobalScopes()
+                    ->where('company_id', $companyId)
+                    ->where('state', NoteState::OPEN->value)
+                    ->selectRaw('procedure_id, count(*) as open_notes')
+                    ->groupBy('procedure_id')
+                    ->orderByRaw('min(id)')
+                    ->limit(10)
+                    ->pluck('open_notes', 'procedure_id');
+
+                $procedures = Procedure::withoutGlobalScopes()
+                    ->where('company_id', $companyId)
+                    ->whereIn('id', $withNotes->keys())
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($withNotes as $procedureId => $count) {
+                    $procedure = $procedures->get($procedureId);
+
+                    if (! $procedure || isset($items[$procedure->id])) {
+                        continue;
+                    }
+
+                    $title = $procedure->isPublished()
+                        ? ($procedure->currentVersion()?->snapshot['title'] ?? $procedure->title)
+                        : $procedure->title;
+
+                    $items[$procedure->id] = [
+                        'url'    => ReadProcedure::getUrl(['procedure' => $procedure->id]),
+                        'title'  => (string) $title,
+                        'reason' => trans_choice('procedures::checks-and-notes.review.notes', (int) $count, ['count' => (int) $count]),
+                    ];
+                }
+            }
+
+            return array_values($items);
+        });
     }
 
     public function spacesUrl(): ?string

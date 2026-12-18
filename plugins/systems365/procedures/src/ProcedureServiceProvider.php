@@ -6,10 +6,12 @@ use Filament\Panel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\PermissionRegistrar;
+use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\Procedure\Filament\OverviewCard;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
@@ -17,6 +19,7 @@ use Systems365\Procedure\Policies\ProcedurePolicy;
 use Systems365\Procedure\Policies\SpacePolicy;
 use Systems365\Security\Models\Role;
 use Systems365\Security\PermissionRegistrar as ForkPermissionRegistrar;
+use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 
 /**
  * Procedures (plan 14, D-SOP-1): a per-company library of written
@@ -54,6 +57,7 @@ class ProcedureServiceProvider extends PackageServiceProvider
                 '2026_12_18_000003_create_procedures_photos_and_attachments_table',
                 '2026_12_18_000004_create_procedures_versions_table',
                 '2026_12_18_000005_make_procedures_versions_immutable',
+                '2026_12_18_000006_create_procedures_field_notes_table',
             ])
             ->hasRoutes(['web'])
             ->runsMigrations()
@@ -89,6 +93,33 @@ class ProcedureServiceProvider extends PackageServiceProvider
         Gate::policy(Procedure::class, ProcedurePolicy::class);
         Gate::policy(Space::class, SpacePolicy::class);
         Gate::policy(Folder::class, SpacePolicy::class);
+
+        // Plan 14 Task 7: checks overdue, due soon and field notes to review
+        // on the Overview, for editors of the current company only
+        // (OverviewCard::visible()). Keyed, so a second boot replaces rather
+        // than duplicates.
+        DashboardCardRegistry::card(
+            'procedures',
+            fn (): bool  => OverviewCard::visible(),
+            fn (): array => OverviewCard::data(),
+            sort: 85,
+        );
+
+        // Needs attention under the Operations tab, only when Invoices (which
+        // owns the Overview) is installed; Procedures does not depend on it.
+        // Editors see the company's items, an owner only their own overdue
+        // procedures (OverviewCard::attention()).
+        if (class_exists(OverviewRegistry::class)) {
+            OverviewRegistry::register(
+                'procedures',
+                fn (): string => __('procedures::checks-and-notes.overview.label'),
+                [],
+                fn (): array => [],
+                fn (): bool  => OverviewCard::attentionVisible(),
+                sort: 85,
+                attention: fn (): array => OverviewCard::attention(),
+            );
+        }
     }
 
     /**

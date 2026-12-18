@@ -4,10 +4,13 @@ namespace Systems365\Procedure\Filament\Clusters\Procedures\Pages;
 
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
@@ -16,11 +19,15 @@ use Systems365\Procedure\Exceptions\ProceduresNotEnabledException;
 use Systems365\Procedure\Filament\Clusters\Procedures;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\ProcedureResource;
 use Systems365\Procedure\Models\Attachment;
+use Systems365\Procedure\Models\FieldNote;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
+use Systems365\Procedure\Models\Step;
 use Systems365\Procedure\Models\Version;
 use Systems365\Procedure\Policies\ProcedurePolicy;
+use Systems365\Procedure\Services\FieldNotes;
+use Systems365\Procedure\Services\ProcedureChecks;
 use Systems365\Procedure\Services\ProcedureFiles;
 use Systems365\Procedure\Services\Publisher;
 use Systems365\Procedure\Support\ProcedureDocument;
@@ -351,6 +358,197 @@ class ReadProcedure extends Page
 
                 $this->redirect($this->previewUrl(false));
             });
+    }
+
+    /**
+     * "Mark as still correct" (Task 7, D-SOP-7), for the owner or an editor
+     * of a published procedure; ProcedureChecks repeats both checks.
+     */
+    public function markCheckedAction(): Action
+    {
+        return Action::make('markChecked')
+            ->label(__('procedures::checks-and-notes.checks.mark'))
+            ->icon('heroicon-o-check-badge')
+            ->color('gray')
+            ->visible(fn (): bool => $this->source() === 'version'
+                && $this->record()->isPublished()
+                && ProcedureChecks::mayMarkChecked(auth()->user(), $this->record()))
+            ->requiresConfirmation()
+            ->modalHeading(__('procedures::checks-and-notes.checks.mark-heading'))
+            ->modalDescription(__('procedures::checks-and-notes.checks.mark-description'))
+            ->action(function (): void {
+                try {
+                    app(ProcedureChecks::class)->markChecked($this->record(), auth()->user());
+                } catch (ValidationException $exception) {
+                    Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+
+                    return;
+                } catch (AuthorizationException|ProceduresNotEnabledException) {
+                    Notification::make()->danger()->title(__('procedures::checks-and-notes.checks.not-allowed'))->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title(__('procedures::checks-and-notes.checks.marked'))->send();
+
+                $this->redirect($this->previewUrl(false));
+            });
+    }
+
+    /**
+     * "Add a note" on a step (Task 7, D-SOP-8): anyone who may read this
+     * procedure. The step is named by its number on the page and resolved
+     * here to the step row; FieldNotes checks again that the row belongs to
+     * this procedure. A step the draft has since removed gets a note on the
+     * procedure itself rather than losing what the person learnt.
+     */
+    public function addNoteAction(): Action
+    {
+        return Action::make('addNote')
+            ->label(__('procedures::checks-and-notes.notes.add'))
+            ->icon('heroicon-o-chat-bubble-bottom-center-text')
+            ->link()
+            ->size('sm')
+            ->modalHeading(__('procedures::checks-and-notes.notes.add-heading'))
+            ->modalDescription(__('procedures::checks-and-notes.notes.add-description'))
+            ->modalSubmitActionLabel(__('procedures::checks-and-notes.notes.send'))
+            ->schema([
+                Textarea::make('body')
+                    ->label(__('procedures::checks-and-notes.notes.body'))
+                    ->rows(4)
+                    ->required()
+                    ->maxLength(FieldNotes::MAX_BODY),
+                FileUpload::make('photo')
+                    ->label(__('procedures::checks-and-notes.notes.photo'))
+                    ->image()
+                    ->storeFiles(false)
+                    ->maxSize(ProcedureFiles::PHOTO_MAX_KB),
+            ])
+            ->action(function (array $data, array $arguments): void {
+                $number = (int) ($arguments['step'] ?? 0);
+                $stepId = collect($this->document()['steps'])->firstWhere('number', $number)['id'] ?? null;
+
+                $step = $stepId !== null
+                    ? Step::withoutGlobalScopes()
+                        ->where('procedure_id', $this->record()->getKey())
+                        ->where('company_id', $this->record()->company_id)
+                        ->find($stepId)
+                    : null;
+
+                $photo = is_array($data['photo'] ?? null) ? reset($data['photo']) : ($data['photo'] ?? null);
+
+                try {
+                    app(FieldNotes::class)->add(
+                        $this->record(),
+                        $step,
+                        (string) ($data['body'] ?? ''),
+                        $photo instanceof UploadedFile ? $photo : null,
+                        auth()->user(),
+                    );
+                } catch (ValidationException $exception) {
+                    Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+
+                    return;
+                } catch (AuthorizationException|ProceduresNotEnabledException) {
+                    Notification::make()->danger()->title(__('procedures::checks-and-notes.notes.not-allowed'))->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title(__('procedures::checks-and-notes.notes.sent'))->send();
+            });
+    }
+
+    /**
+     * Open field notes of this procedure, for its editors only.
+     *
+     * @return EloquentCollection<int, FieldNote>
+     */
+    public function openNotes(): EloquentCollection
+    {
+        return app(FieldNotes::class)->openFor($this->record(), auth()->user());
+    }
+
+    /**
+     * The step number a note is about on the page shown, or null when the
+     * step is not on it (removed since, or a procedure-level note).
+     */
+    public function noteStepNumber(FieldNote $note): ?int
+    {
+        if ($note->step_id === null) {
+            return null;
+        }
+
+        return collect($this->document()['steps'])->firstWhere('id', (int) $note->step_id)['number'] ?? null;
+    }
+
+    public function notePhotoUrl(FieldNote $note): ?string
+    {
+        return filled($note->photo_path) ? route('procedures.note-photo', ['note' => $note->getKey()]) : null;
+    }
+
+    /**
+     * "Add to the steps": marks the note used and opens the editor. The note
+     * is looked up among this procedure's notes only; FieldNotes repeats the
+     * editor check.
+     */
+    public function useNoteAction(): Action
+    {
+        return Action::make('useNote')
+            ->label(__('procedures::checks-and-notes.notes.use'))
+            ->link()
+            ->size('sm')
+            ->visible(fn (): bool => $this->isEditor())
+            ->action(fn (array $arguments) => $this->handleNote((int) ($arguments['note'] ?? 0), used: true));
+    }
+
+    public function dismissNoteAction(): Action
+    {
+        return Action::make('dismissNote')
+            ->label(__('procedures::checks-and-notes.notes.dismiss'))
+            ->link()
+            ->color('gray')
+            ->size('sm')
+            ->visible(fn (): bool => $this->isEditor())
+            ->requiresConfirmation()
+            ->modalHeading(__('procedures::checks-and-notes.notes.dismiss-heading'))
+            ->action(fn (array $arguments) => $this->handleNote((int) ($arguments['note'] ?? 0), used: false));
+    }
+
+    protected function handleNote(int $noteId, bool $used): void
+    {
+        $note = FieldNote::withoutGlobalScopes()
+            ->where('procedure_id', $this->record()->getKey())
+            ->where('company_id', $this->record()->company_id)
+            ->find($noteId);
+
+        if (! $note) {
+            Notification::make()->danger()->title(__('procedures::checks-and-notes.notes.not-found'))->send();
+
+            return;
+        }
+
+        try {
+            $used
+                ? app(FieldNotes::class)->markUsed($note, auth()->user())
+                : app(FieldNotes::class)->dismiss($note, auth()->user());
+        } catch (ValidationException $exception) {
+            Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+
+            return;
+        } catch (AuthorizationException|ProceduresNotEnabledException) {
+            Notification::make()->danger()->title(__('procedures::checks-and-notes.notes.not-editor'))->send();
+
+            return;
+        }
+
+        if ($used) {
+            $this->redirect(ProcedureResource::getUrl('edit', ['record' => $this->record()->getKey()]));
+
+            return;
+        }
+
+        Notification::make()->success()->title(__('procedures::checks-and-notes.notes.dismissed'))->send();
     }
 
     public function restoreAction(): Action

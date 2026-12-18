@@ -40,9 +40,18 @@ class ProcedureFiles
 
     public const ATTACHMENT = 'attachment';
 
+    /**
+     * A field-note photo (Task 7, D-SOP-8). Kept on the private company
+     * disk, not with step photos: a note is unreviewed and visible only to
+     * its author and the company's editors, so no public key may reach it.
+     */
+    public const NOTE_PHOTO = 'note-photo';
+
     public const PHOTO_DIRECTORY = 'procedures/photos';
 
     public const ATTACHMENT_DIRECTORY = 'procedures/files';
+
+    public const NOTE_PHOTO_DIRECTORY = 'procedures/notes';
 
     public const PHOTO_MAX_KB = 10240;
 
@@ -114,6 +123,17 @@ class ProcedureFiles
     }
 
     /**
+     * Photos only (jpg, png, webp), on the private disk; the caller checks
+     * who may add a note.
+     */
+    public static function storeNotePhoto(UploadedFile $file, int $companyId): string
+    {
+        ProceduresAccess::ensureEnabled($companyId);
+
+        return CompanyFiles::storeFile($file, $companyId, self::NOTE_PHOTO_DIRECTORY, self::PHOTO_TYPES, self::PHOTO_MAX_KB, self::PHOTO, disk: self::ATTACHMENT_DISK);
+    }
+
+    /**
      * A stored path of that kind, in exactly the shape written above. An
      * unknown kind is false: fail closed.
      */
@@ -122,8 +142,48 @@ class ProcedureFiles
         return match ($kind) {
             self::PHOTO      => CompanyFiles::isStoredPath($path, self::PHOTO_DIRECTORY, array_values(self::PHOTO_TYPES)),
             self::ATTACHMENT => CompanyFiles::isStoredPath($path, self::ATTACHMENT_DIRECTORY, array_values(self::ATTACHMENT_TYPES)),
+            self::NOTE_PHOTO => CompanyFiles::isStoredPath($path, self::NOTE_PHOTO_DIRECTORY, array_values(self::PHOTO_TYPES)),
             default          => false,
         };
+    }
+
+    /**
+     * A note photo, shown inline (it is an image the content check let in,
+     * labelled from our own extension) with nosniff and a sandboxing CSP so
+     * the browser never treats the bytes as anything else. Who may see it is
+     * the caller's check (FieldNotes::maySeePhoto); a missing file is a 404.
+     */
+    public static function notePhotoResponse(int $companyId, string $path): StreamedResponse
+    {
+        abort_unless(static::isPath($path, self::NOTE_PHOTO), 404);
+
+        $stream = CompanyStorage::run($companyId, fn () => Storage::disk(self::ATTACHMENT_DISK)->readStream($path));
+
+        abort_unless(is_resource($stream), 404);
+
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        return response()->stream(function () use ($stream): void {
+            fpassthru($stream);
+
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }, 200, [
+            'Content-Type'            => self::DOWNLOAD_TYPES[$extension] ?? 'application/octet-stream',
+            'X-Content-Type-Options'  => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control'           => 'private, no-store',
+        ]);
+    }
+
+    /**
+     * Remove a stored note photo whose row was refused, so no file is left
+     * that nothing points to.
+     */
+    public static function forgetNotePhoto(int $companyId, string $path): void
+    {
+        CompanyStorage::run($companyId, fn (): bool => Storage::disk(self::ATTACHMENT_DISK)->delete($path));
     }
 
     /**

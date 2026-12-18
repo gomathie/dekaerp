@@ -154,6 +154,7 @@
                                 </button>
                             </div>
                             @include('procedures::filament.pages.partials.step', ['step' => $step])
+                            <div class="sop-no-print" data-add-note>{{ ($this->addNoteAction)(['step' => $step['number']]) }}</div>
                         </section>
                     @empty
                         <div class="sop-card sop-empty">
@@ -181,7 +182,39 @@
                         @if ($nextCheck)
                             <div class="sop-muted" style="font-size: 0.8125rem;">{{ __($lang.'.next-check', ['date' => $nextCheck->translatedFormat('j M Y')]) }}</div>
                         @endif
+                        <div class="sop-no-print">{{ $this->markCheckedAction }}</div>
                     </div>
+
+                    @php($openNotes = $this->openNotes())
+                    @if ($openNotes->isNotEmpty())
+                        {{-- Field notes are user text: every value is printed escaped. --}}
+                        <div class="sop-card sop-panel sop-no-print" data-field-notes>
+                            <h2>{{ __('procedures::checks-and-notes.notes.title', ['count' => $openNotes->count()]) }}</h2>
+                            <div class="sop-history">
+                                @foreach ($openNotes as $note)
+                                    @php($noteStep = $this->noteStepNumber($note))
+                                    @php($notePhoto = $this->notePhotoUrl($note))
+                                    <div wire:key="sop-note-{{ $note->id }}">
+                                        <div class="sop-history__row">
+                                            <b>{{ $note->author?->name ?? __('procedures::checks-and-notes.notes.someone') }}</b>
+                                            <span class="sop-muted">{{ $note->created_at?->translatedFormat('j M Y') }}</span>
+                                        </div>
+                                        <div class="sop-muted">
+                                            {{ $noteStep ? __('procedures::checks-and-notes.notes.on-step', ['step' => $noteStep]) : __('procedures::checks-and-notes.notes.on-procedure') }}
+                                        </div>
+                                        <div class="sop-history__note" style="white-space: pre-line;">{{ $note->body }}</div>
+                                        @if ($notePhoto)
+                                            <a class="sop-link" href="{{ $notePhoto }}" target="_blank" rel="noopener noreferrer">{{ __('procedures::checks-and-notes.notes.view-photo') }}</a>
+                                        @endif
+                                        <div style="display: flex; gap: 0.75rem;">
+                                            {{ ($this->useNoteAction)(['note' => $note->id]) }}
+                                            {{ ($this->dismissNoteAction)(['note' => $note->id]) }}
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
 
                     @if ($attachments->isNotEmpty())
                         <div class="sop-card sop-panel">

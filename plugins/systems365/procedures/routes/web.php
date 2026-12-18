@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Systems365\Procedure\Http\Controllers\AttachmentController;
+use Systems365\Procedure\Http\Controllers\NotePhotoController;
 
 /*
  * Procedure attachments (plan 14 Task 3, D-SOP-10): downloads for signed-in
@@ -18,3 +19,9 @@ Route::middleware(['web', 'auth:web'])
     ->get('procedures/attachments/{attachment}', AttachmentController::class)
     ->where('attachment', '[0-9]{1,18}')
     ->name('procedures.attachment');
+
+// Field-note photos (Task 7): same middleware and the same single 404.
+Route::middleware(['web', 'auth:web'])
+    ->get('procedures/notes/{note}/photo', NotePhotoController::class)
+    ->where('note', '[0-9]{1,18}')
+    ->name('procedures.note-photo');

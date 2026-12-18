@@ -87,6 +87,7 @@ class ProcedureDocument
 
         foreach ($stepRows->values() as $index => $row) {
             $steps[] = static::step($index + 1, [
+                'id'      => $row->getKey(),
                 'title'   => $row->title,
                 'body'    => $row->body,
                 'command' => $row->command,
@@ -135,7 +136,7 @@ class ProcedureDocument
 
     /**
      * @param  array<string, mixed>  $step
-     * @return array{number: int, title: string, lines: list<string>, command: ?string, photos: list<array{path: string, caption: ?string}>}
+     * @return array{number: int, id: ?int, title: string, lines: list<string>, command: ?string, photos: list<array{path: string, caption: ?string}>}
      */
     protected static function step(int $number, array $step): array
     {
@@ -156,6 +157,9 @@ class ProcedureDocument
 
         return [
             'number'  => $number,
+            // The step row this was made from, only to attach a field note
+            // (Task 7); FieldNotes re-checks it belongs to the procedure.
+            'id'      => is_numeric($step['id'] ?? null) ? (int) $step['id'] : null,
             'title'   => (string) ($step['title'] ?? ''),
             'lines'   => static::lines(is_string($step['body'] ?? null) ? $step['body'] : null),
             // Kept exactly as typed, spaces included: it is copied into a

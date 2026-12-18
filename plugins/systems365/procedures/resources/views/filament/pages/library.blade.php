@@ -68,6 +68,21 @@
                     <div class="sop-tree__foot"><a href="{{ $spacesUrl }}">{{ __($lang.'.manage-spaces') }}</a></div>
                 @endif
             </nav>
+
+            @php($reviewItems = $this->reviewItems())
+            @if ($reviewItems !== [])
+                <div class="sop-card sop-panel" data-review>
+                    <h2>{{ __('procedures::checks-and-notes.review.title') }}</h2>
+                    <ul style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        @foreach ($reviewItems as $item)
+                            <li>
+                                <a class="sop-link" href="{{ $item['url'] }}">{{ $item['title'] }}</a>
+                                <div class="sop-muted" style="font-size: 0.75rem;">{{ $item['reason'] }}</div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </aside>
 
         <section class="sop-library__main" aria-labelledby="sop-library-heading">
