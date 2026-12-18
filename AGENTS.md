@@ -3479,6 +3479,15 @@ log named):
     still queries once per ability. Keep the company filter on every answer.
   - Test: security `PermissionCheckQueryBudgetTest` "reuses a permission
     answer within a request and drops it when a role changes".
+  - *Widened 2026-12-18 (v1.24.2, Sentry DEKAERP-2T):*
+    `CompanyAdministratorAccount::administrators()` is remembered per
+    company for the request (the class is scoped) and cleared by its own
+    listener on any write to `users`, `user_allowed_companies`,
+    `company_membership_roles`, `model_has_roles` or `roles`, and on
+    rollback. Keep `users` in that list: a legacy administrator is found by
+    `default_company_id` and switching one off changes the list. Test:
+    security `CompanyProvisioningStatusTest` "reads a company's
+    administrators once per request and sees one added in it".
 
 • Menu section icons and page icons, 2026-11-26:
   - Navigation groups keep their icons, and pages keep theirs in the top bar.
