@@ -28,6 +28,10 @@ class ViewScrap extends ViewRecord
             Action::make('validate')
                 ->label(__('inventories::filament/clusters/operations/resources/scrap/pages/view-scrap.header-actions.validate.label'))
                 ->color('gray')
+                // UF-044r: hidden by state only, a view-only user could
+                // validate a scrap and take stock out. The update policy hides
+                // it and refuses a crafted Livewire call, as the API does.
+                ->authorize('update')
                 ->action(function (Scrap $record) {
                     if (! $record->validate()) {
                         Notification::make()

@@ -42,6 +42,9 @@ class EditScrap extends EditRecord
             Action::make('validate')
                 ->label(__('inventories::filament/clusters/operations/resources/scrap/pages/edit-scrap.header-actions.validate.label'))
                 ->color('gray')
+                // UF-044r: validating takes stock out; it needs the scrap's
+                // update right, as on the view page and in the API.
+                ->authorize('update')
                 ->action(function (Scrap $record) {
                     if (! $record->validate()) {
                         Notification::make()
