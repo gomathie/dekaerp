@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -115,9 +116,26 @@ it('finds "hilux 2018" in a procedure tagged Hilux and 2016–2020', function ()
     expect(searchIds($company->id, 'hilux 2030'))->toBe([]);
 });
 
-it('accepts both an en dash and a hyphen in a year range', function (): void {
+it('still finds a tag that only contains the year, such as "Hilux 2018"', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    searchEditor($company);
+
+    // Tags are not in search_text, so the year word must still match a tag
+    // that merely contains it (review of Task 6).
+    $combined = searchProcedure($folder, ['title' => 'Tracker install', 'tags' => ['Hilux 2018']]);
+    $modelYear = searchProcedure($folder, ['title' => 'Hilux tracker', 'tags' => ['MY2018']]);
+    $draft = searchProcedure($folder, ['title' => 'Draft tracker', 'tags' => ['Hilux 2018']], publish: false);
+
+    expect(searchIds($company->id, 'hilux 2018'))->toContain($combined->id, $modelYear->id)
+        ->not->toContain($draft->id)
+        ->and(searchIds($company->id, 'hilux 2018', includeDrafts: true))->toContain($combined->id, $draft->id);
+});
+
+it('accepts a hyphen, an en dash and an em dash in a year range', function (): void {
     expect(ProcedureSearch::yearInRange(2018, '2016–2020'))->toBeTrue()
         ->and(ProcedureSearch::yearInRange(2018, '2016-2020'))->toBeTrue()
+        ->and(ProcedureSearch::yearInRange(2018, '2016—2020'))->toBeTrue()
         ->and(ProcedureSearch::yearInRange(2018, '2016 – 2020'))->toBeTrue()
         ->and(ProcedureSearch::yearInRange(2016, '2016-2020'))->toBeTrue()
         ->and(ProcedureSearch::yearInRange(2020, '2016–2020'))->toBeTrue()
@@ -132,8 +150,46 @@ it('accepts both an en dash and a hyphen in a year range', function (): void {
 
     $hyphen = searchProcedure($folder, ['title' => 'Hyphen range', 'tags' => ['Ranger', '2012-2015']]);
     $dash = searchProcedure($folder, ['title' => 'Dash range', 'tags' => ['Ranger', '2012–2015']]);
+    $emDash = searchProcedure($folder, ['title' => 'Em dash range', 'tags' => ['Ranger', '2012—2015']]);
 
-    expect(searchIds($company->id, 'ranger 2014'))->toContain($hyphen->id, $dash->id);
+    expect(searchIds($company->id, 'ranger 2014'))->toContain($hyphen->id, $dash->id, $emDash->id);
+});
+
+it('can never return a shared procedure, because the schema refuses one', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    searchEditor($company);
+
+    $own = searchProcedure($folder, ['title' => 'Sharedword install']);
+
+    // CompanyScope would let a null company_id through to every company, so
+    // the search filters company_id explicitly; the columns are also NOT
+    // NULL, so a shared procedure or version cannot be stored at all. Each
+    // insert runs in its own savepoint so the refusal does not abort the
+    // test's transaction.
+    expect(fn () => DB::transaction(fn () => DB::table('procedures_procedures')->insert([
+        'company_id'  => null,
+        'folder_id'   => $folder->id,
+        'title'       => 'Sharedword shared',
+        'state'       => 'published',
+        'search_text' => 'sharedword',
+        'created_at'  => now(),
+        'updated_at'  => now(),
+    ])))->toThrow(QueryException::class);
+
+    expect(fn () => DB::transaction(fn () => DB::table('procedures_versions')->insert([
+        'company_id'   => null,
+        'procedure_id' => $own->id,
+        'number'       => 99,
+        'snapshot'     => json_encode(['title' => 'Sharedword shared', 'tags' => ['Sharedword']]),
+        'published_at' => now(),
+        'created_at'   => now(),
+        'updated_at'   => now(),
+    ])))->toThrow(QueryException::class);
+
+    expect(searchIds($company->id, 'sharedword'))->toBe([$own->id])
+        ->and(searchIds($company->id, 'sharedword', includeDrafts: true))->toBe([$own->id])
+        ->and(ProcedureSearch::search(0, 'sharedword')->all())->toBe([]);
 });
 
 it('matches words in step text and linked product names', function (): void {
@@ -296,4 +352,25 @@ it('searches the library through ProcedureSearch, best first', function (): void
     Livewire::test(Library::class)
         ->set('q', 'relay')
         ->assertSeeInOrder(['Zzz relay install', 'Aaa wiring']);
+});
+
+it('keeps the other tag chips while a tag is chosen during a search', function (): void {
+    FilamentHelper::bootAdminPanel();
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    searchEditor($company);
+
+    searchProcedure($folder, ['title' => 'Chipword hilux install', 'tags' => ['Hilux']]);
+    searchProcedure($folder, ['title' => 'Chipword corolla install', 'tags' => ['Corolla']]);
+
+    ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION]);
+
+    // The chips are counted before the tag filter, as when browsing; with the
+    // tag inside the search, "Corolla" disappeared once "Hilux" was chosen.
+    Livewire::test(Library::class)
+        ->set('q', 'chipword')
+        ->call('toggleTag', 'Hilux')
+        ->assertSee('Chipword hilux install')
+        ->assertDontSee('Chipword corolla install')
+        ->assertSee('Corolla');
 });

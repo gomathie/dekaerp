@@ -275,12 +275,15 @@ class Library extends Page
                 // The one search (ProcedureSearch, plan 14 Task 6): best
                 // first, published procedures matched only on their published
                 // version, drafts only for editors. It caps at its own
-                // MAX_RESULTS, so "more" means the cap was reached.
+                // MAX_RESULTS, so "more" means the cap was reached. The chosen
+                // tag is applied below, as when browsing: passed to the search
+                // it hid every other tag chip, because the chips are counted
+                // over the rows before the tag filter.
                 $procedures = ProcedureSearch::search(
                     (int) $this->companyId(),
                     $term,
                     $this->currentFolder()?->id,
-                    $this->tag !== null ? [$this->tag] : [],
+                    [],
                     $this->isEditor(),
                     $this->currentFolder() ? null : $this->currentSpace()?->id,
                 )->load('owner:id,name');

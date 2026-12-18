@@ -42,6 +42,20 @@ published procedure does not match words that are only in its new draft.
 `ProceduresModuleTest` and support `Plugins/MigrationRegistrationTest`:
 56 passed (493 assertions), 4201 s. `php -l` and Pint clean on every
 changed PHP file.
+**Review fixes (same day, review of aae32a92c):** a year word dropped the
+plain tag match, so tags such as "Hilux 2018" or "MY2018" were no longer
+found; the year list is now added to the plain match (`either()`, published
+and draft). Year tag names are read from each procedure's newest version
+only (`distinct on (procedure_id)`), company filter kept. The Library
+applies a chosen tag after the search, so the other chips stay. An em dash
+is accepted in a year range. Shared rows: `company_id` is NOT NULL on
+procedures and versions, so a shared row cannot be inserted; the new test
+pins that refusal and that the search returns only the company's own row,
+instead of inserting one. Verified on `aureuserp_testing_sop`, Sail image:
+procedures `SearchTest` and `ScreensTest`, 27 passed (202 assertions),
+5892 s; `php -l` and Pint clean. PublishingTest, ProcedureFilesTest,
+ProceduresModuleTest and MigrationRegistrationTest were not re-run (no
+file they cover changed except Library, which ScreensTest covers).
 **Rollback:** revert the commit; nothing to migrate back.
 
 ## 2026-12-18, Procedures: published attachments only, private attachment disk (plan 14 Task 5 review)

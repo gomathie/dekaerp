@@ -1656,10 +1656,14 @@ log named):
   (`ProceduresAccess::mayEdit`). Words go into ILIKE only bound, with
   `\ % _` escaped; query capped at 100 characters and 8 words, results at
   50. A year word (four digits, 1950-2100) also matches a tag that is that
-  year or a range with a hyphen or an en dash (`yearInRange()`, the one
-  rule). Folder filtering walks `Folder::subtreeIds()`, shared with the
-  Library. Tests: procedures `SearchTest` (draft-only title, step, tag and
-  product; wildcards literal; another company's same tag).
+  year or a range with a hyphen, en dash or em dash (`yearInRange()`, the
+  one rule), on top of the plain tag match: never drop the plain match
+  for a year word, or "Hilux 2018" and "MY2018" tags are lost (tags are
+  not in `search_text`). Folder filtering walks `Folder::subtreeIds()`,
+  shared with the Library. The Library applies a chosen tag after the
+  search, so the other chips stay. Tests: procedures `SearchTest`
+  (draft-only title, step, tag and product; wildcards literal; another
+  company's same tag; a tag that only contains the year).
 
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin

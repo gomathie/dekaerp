@@ -170,8 +170,9 @@ class ProcedureSearch
 
     /**
      * Whether a model year falls on a tag: the same year ("2018"), or a range
-     * written with a hyphen or an en dash ("2016-2020", "2016–2020"), ends
-     * included. A range written backwards matches nothing.
+     * written with a hyphen, an en dash or an em dash ("2016-2020",
+     * "2016–2020", "2016—2020"), ends included. A range written backwards
+     * matches nothing.
      */
     public static function yearInRange(int $year, string $tag): bool
     {
@@ -181,7 +182,7 @@ class ProcedureSearch
             return (int) $tag === $year;
         }
 
-        if (preg_match('/^(\d{4})\s*[-–]\s*(\d{4})$/u', $tag, $match) !== 1) {
+        if (preg_match('/^(\d{4})\s*[-–—]\s*(\d{4})$/u', $tag, $match) !== 1) {
             return false;
         }
 
@@ -211,8 +212,9 @@ class ProcedureSearch
 
     /**
      * For each year word, the company's tag names that cover that year,
-     * lower case. Names come from the company's versions (published tags)
-     * and, for editors, its draft tags; a name only decides what to look
+     * lower case. Names come from each procedure's newest version only (the
+     * published tags; older versions can never match, so reading them was
+     * wasted work) and, for editors, its draft tags; a name only decides what to look
      * for, the match itself is still made on the procedure's own published
      * or draft tags.
      *
@@ -229,10 +231,17 @@ class ProcedureSearch
 
         $names = DB::query()
             ->fromSub(
-                Version::withoutGlobalScopes()
-                    ->where('company_id', $companyId)
-                    ->selectRaw("jsonb_array_elements_text(case when jsonb_typeof(snapshot->'tags') = 'array' then snapshot->'tags' else '[]'::jsonb end) as name")
-                    ->toBase(),
+                DB::query()
+                    ->fromSub(
+                        Version::withoutGlobalScopes()
+                            ->where('company_id', $companyId)
+                            ->selectRaw('distinct on (procedure_id) snapshot')
+                            ->orderBy('procedure_id')
+                            ->orderByDesc('number')
+                            ->toBase(),
+                        'newest',
+                    )
+                    ->selectRaw("jsonb_array_elements_text(case when jsonb_typeof(snapshot->'tags') = 'array' then snapshot->'tags' else '[]'::jsonb end) as name"),
                 'version_tags',
             )
             ->where('name', '~', '[0-9]{4}')
@@ -270,15 +279,17 @@ class ProcedureSearch
     {
         $like = '%'.addcslashes($word, '\\%_').'%';
 
-        if ($yearTags === null) {
-            $publishedTag = static::publishedTag('pt.name ilike ?', [$like]);
-            $draftTag = static::draftTag('tg.name ilike ?', [$like]);
-        } elseif ($yearTags === []) {
-            $publishedTag = $draftTag = ['false', []];
-        } else {
+        $publishedTag = static::publishedTag('pt.name ilike ?', [$like]);
+        $draftTag = static::draftTag('tg.name ilike ?', [$like]);
+
+        // A year word still matches a tag that merely contains it ("Hilux
+        // 2018", "MY2018"); the range list only adds tags that cover the
+        // year without spelling it ("2016–2020"). Tags are not in
+        // search_text, so dropping the plain match lost those procedures.
+        if ($yearTags !== null && $yearTags !== []) {
             $placeholders = implode(', ', array_fill(0, count($yearTags), '?'));
-            $publishedTag = static::publishedTag("lower(pt.name) in ({$placeholders})", $yearTags);
-            $draftTag = static::draftTag("lower(tg.name) in ({$placeholders})", $yearTags);
+            $publishedTag = static::either($publishedTag, static::publishedTag("lower(pt.name) in ({$placeholders})", $yearTags));
+            $draftTag = static::either($draftTag, static::draftTag("lower(tg.name) in ({$placeholders})", $yearTags));
         }
 
         $published = static::points(
