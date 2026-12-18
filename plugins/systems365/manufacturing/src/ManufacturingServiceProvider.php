@@ -30,8 +30,11 @@ use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Product\Filament\Resources\ProductResource\Support\ProductSchemaRegistry;
 use Systems365\Product\Models\Product;
+use Systems365\Security\Models\User;
+use Systems365\Support\Services\AppCapabilities;
 use Systems365\Support\Services\SequenceService;
 use Systems365\TableViews\Filament\Components\PresetView;
 
@@ -237,6 +240,11 @@ class ManufacturingServiceProvider extends PackageServiceProvider
         $this->registerModelObservers();
 
         $this->contributeProductSchema();
+
+        // The mobile app (`GET /me`): the manufacturing order list's own
+        // viewAny policy and module switch. Keyed: a second boot replaces it.
+        AppCapabilities::flag('manufacturing', fn (User $user, int $companyId): bool => PluginEntitlement::enabledForCompany(static::$name, $companyId)
+            && $user->can('viewAny', Order::class));
     }
 
     protected function contributeProductSchema(): void

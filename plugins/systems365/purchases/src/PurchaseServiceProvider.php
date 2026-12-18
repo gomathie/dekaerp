@@ -37,6 +37,10 @@ use Systems365\Purchase\Livewire\Customer\ListProducts;
 use Systems365\Purchase\Livewire\OrderSummary;
 use Systems365\Purchase\Models\Order;
 use Systems365\Purchase\Models\Requisition;
+use Systems365\Purchase\Services\OrderWorkflow;
+use Systems365\Purchase\Support\PurchasesAccess;
+use Systems365\Security\Models\User;
+use Systems365\Support\Services\AppCapabilities;
 use Systems365\Support\Services\SequenceService;
 
 class PurchaseServiceProvider extends PackageServiceProvider
@@ -108,6 +112,14 @@ class PurchaseServiceProvider extends PackageServiceProvider
 
         // The purchase order and its goods on the vendor bill view (U111).
         BillContributions::register();
+
+        // The mobile app's approvals (`GET /me`): who sees Confirm on an
+        // order waiting for approval (ConfirmAction: OrderWorkflow::canApprove()),
+        // with the order update permission and the Purchases module of
+        // that company. Keyed: a second boot replaces it.
+        AppCapabilities::approval('purchase_order', fn (User $user, int $companyId): bool => PurchasesAccess::enabledForCompany($companyId)
+            && $user->can('update_purchase_purchase::order')
+            && app(OrderWorkflow::class)->canApprove($user));
 
         // "Add to stock cost" on an expense: duty paid without a bill (I2).
         ExpenseContributions::register();

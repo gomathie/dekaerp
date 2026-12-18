@@ -133,3 +133,47 @@ endpoints:
     controller: null
     method: null
     route: null
+  - custom: []
+    httpMethods:
+    - GET
+    uri: admin/api/v1/me
+    metadata:
+      custom: []
+      groupName: Security API Management
+      groupDescription: ''
+      subgroup: Session
+      subgroupDescription: Who is signed in and what they may do
+      title: Current user
+      description: The signed-in person, the companies they are a member of, and per company what the app may show them. Each capability is the same rule the web uses for that company; every flag is always sent; false hides that area. push and driver are false until a server rule exists, procedures until the Procedures plugin is merged.
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: Bearer {YOUR_AUTH_TOKEN}
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: {}
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+    - custom: []
+      status: 200
+      content: '{"user": {"id": 5, "name": "Ama Mensah", "email": "ama@example.com", "username": "ama", "language": "en"}, "companies": [{"id": 1, "name": "Deka Water", "currency": "GHS", "timezone": "UTC"}], "default_company_id": 1, "capabilities": {"1": {"owner_home": true, "approvals": true, "push": false, "driver": false, "accounting": true, "payments": true, "expenses": true, "inventory": true, "transfers": true, "stock_count": false, "manufacturing": true, "quality_check": false, "procedures": false}}}'
+      headers: []
+      description: Current user
+    - custom: []
+      status: 401
+      content: '{"message": "Unauthenticated."}'
+      headers: []
+      description: Unauthenticated
+    responseFields: []
+    auth:
+    - headers
+    - Authorization
+    - Bearer 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
