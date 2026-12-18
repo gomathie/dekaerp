@@ -20,4 +20,8 @@ return [
         'refused'         => 'Unaweza kuona hati hii lakini huwezi kuibadilisha. Muombe msimamizi ruhusa ya kuhariri.',
         'not-on-document' => 'Ingizo hilo si sehemu ya hati hii. Onyesha upya ukurasa na ujaribu tena.',
     ],
+
+    'payment' => [
+        'missing-payment-type' => 'Weka aina ya malipo kabla ya kuthibitisha malipo haya.',
+    ],
 ];

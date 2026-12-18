@@ -20,4 +20,8 @@ return [
         'refused'         => 'You can view this document but not change it. Ask an administrator for edit access.',
         'not-on-document' => 'That entry is not part of this document. Refresh the page and try again.',
     ],
+
+    'payment' => [
+        'missing-payment-type' => 'Set the payment type before confirming this payment.',
+    ],
 ];

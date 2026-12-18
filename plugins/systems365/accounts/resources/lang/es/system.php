@@ -20,4 +20,8 @@ return [
         'refused'         => 'Puede ver este documento, pero no modificarlo. Pida acceso de edición a un administrador.',
         'not-on-document' => 'Ese apunte no forma parte de este documento. Actualice la página e inténtelo de nuevo.',
     ],
+
+    'payment' => [
+        'missing-payment-type' => 'Indique el tipo de pago antes de confirmar este pago.',
+    ],
 ];
