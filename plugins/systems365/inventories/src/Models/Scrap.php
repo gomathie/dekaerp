@@ -272,7 +272,9 @@ class Scrap extends Model
 
         $overReserved = $locationQuantity->reserved_quantity - $locationQuantity->quantity;
 
-        if ($line && $overReserved > 0) {
+        // Compared at the product unit's rounding: a float leftover such as
+        // 0.30000000000000004 must not release and re-reserve a delivery.
+        if ($line && float_compare($overReserved, 0, precisionRounding: $this->product->uom->rounding) > 0) {
             $line->releaseCompetingReservations(
                 product: $this->product,
                 location: $this->sourceLocation,

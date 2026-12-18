@@ -90,6 +90,28 @@ it('leaves a reservation alone when the scrap takes only free stock', function (
         ->and($delivery->refresh()->moves->first()->state)->toBe(MoveState::ASSIGNED);
 });
 
+/**
+ * UF-044g follow-up: what is reserved beyond what is left is compared at the
+ * unit's rounding, so a leftover smaller than the unit can count does not
+ * release a delivery's reservation and send it back to partially available.
+ */
+it('leaves a reservation alone when the scrap goes past it only by rounding noise', function () {
+    $this->product->uom->update(['rounding' => 0.01]);
+
+    InventoryHelper::stockUp($this->product, $this->stock, 36);
+
+    $delivery = InventoryHelper::delivery($this->warehouse, [[$this->product, 30]]);
+
+    Inventory::confirmTransfer($delivery);
+
+    $scrap = InventoryHelper::scrap($this->product, $this->stock, $this->scrapLocation, 6.0001);
+
+    expect($scrap->validate())->toBeTrue()
+        ->and(InventoryHelper::onHand($this->product, $this->stock))->toBe(29.9999)
+        ->and(InventoryHelper::reserved($this->product, $this->stock))->toBe(30.0)
+        ->and($delivery->refresh()->moves->first()->state)->toBe(MoveState::ASSIGNED);
+});
+
 it('does not take the stock twice when the same scrap is validated again', function () {
     InventoryHelper::stockUp($this->product, $this->stock, 10);
 
