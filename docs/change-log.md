@@ -1,5 +1,58 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Procedures: training tracks and reads (plan 14 Task 8)
+
+**Why:** plan 14 Task 8 (D-SOP-9, D-SOP-14). A company that trains new
+installers needs to say "read these, in this order" and see who has.
+Readers confirm a read; a version that changes something important asks
+everyone to read it again.
+**How:** migration 000008 creates `procedures_tracks`,
+`procedures_track_items` (procedure, sort; unique per track),
+`procedures_track_assignees` (a role or a person, one of the two by a
+database check) and `procedures_reads` (unique person, procedure,
+version). Models `Track`, `TrackItem`, `TrackAssignee`, `Read`; child rows
+take their parent's company (`InheritsParentCompany`). Every rule is in
+`Procedure\Services\Training`: `save()`/`delete()` (module, membership,
+`manage_procedure_track` in the track's company; every procedure, role
+and person id checked against that company, one foreign id refuses the
+save; a procedure already on the track may stay after it is archived so
+the track can still be saved), `confirmRead()` (published version, the
+procedure in one of the person's tracks, row lock, one row per version),
+`hasRead()` (a read of the newest `asks_reread` version or later),
+`progress()`, `teamProgress()` and `assignedCount()` (managers only),
+`tracksFor()` (named or by a role, members only: a role is global, so
+membership decides). `TrackResource` now opens for
+`manage_procedure_track` in the current company (list, create, edit with
+the team's progress below the form; delete through Training), lists the
+current company's tracks only, and `TrackPolicy` is registered. The read
+page shows "I have read this" after the last step (and on the last step
+of step by step) when the procedure is in one of the person's tracks,
+and "You have read this version" once done. The Library shows "Your
+training" (progress and a link to the next procedure) and, for track
+managers, "Team training". Translations in a new `training.php` for all
+seven locales.
+**Benefit:** training is tracked per version, and a re-read request
+reaches everyone at once, without another company's people, roles or
+procedures ever entering a track.
+**Trade-off / risk:** progress is computed on each view (a few queries
+per track; tracks are capped at 100 procedures and 200 assignees, the
+Library lists at most 20 of a person's tracks and 10 team tracks). A
+track can name a role that only some members hold; people who gain the
+role later are included automatically. Reads stay when a track is
+deleted (they belong to the person and the procedure).
+**Verification actually run:** database `aureuserp_testing_sop`, Sail
+image, one container at a time. Run 1 (`TrainingTest`, `ScreensTest`,
+`ProceduresModuleTest`, support `Plugins/MigrationRegistrationTest`): 29
+passed, 1 failed (340 assertions), 1749 s. The failure was the test's
+own expectation: it waited for an exception where Livewire answers 404
+for another company's track. Corrected, and a test of the create, list,
+edit and delete screens added; no source file changed. Run 2
+(`TrainingTest`): 8 passed (118 assertions), 3467 s. `php -l` and Pint
+clean on every changed PHP file and all seven locale files. Not checked
+in a browser.
+**Rollback:** revert the commit; roll back migration 000008 (drops the
+four tables).
+
 ## 2026-12-18, Procedures: owners, checks and field notes (plan 14 Task 7)
 
 **Why:** plan 14 Task 7 (D-SOP-7, D-SOP-8). Procedures carried an owner

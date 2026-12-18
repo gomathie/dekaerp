@@ -335,17 +335,19 @@ Status 2026-12-18: **done** on `feature/procedures` (details in `docs/change-log
 - Consumes: Task 4 `Version::asks_reread`.
 - Produces: `Training::confirmRead(Procedure, User): Read` (idempotent per version); `Training::hasRead(User, Procedure): bool` (a read counts if its version ≥ the newest version with `asks_reread`); `Training::progress(Track, User): array{done:int,total:int,next:?Procedure}`; `Training::teamProgress(Track): list<array{user:User, done:int, total:int, started_at:?Carbon}>`; `Training::tracksFor(User, int $companyId): Collection` (assigned by role in that company or by user).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `it('counts 4 of 7 after four confirmed reads')`.
   - `it('counts a read again only once per version')`.
   - `it('asks everyone to read again when a version asks for it')`.
   - `it('assigns a track by role only within the company')` (a role is global; membership decides).
   - `it('refuses a procedure of another company in a track')`.
   - `it('shows team progress only to someone who may manage tracks')`.
-- [ ] **Step 2:** run → FAIL.
-- [ ] **Step 3:** implement; the read page shows "I have read this" at the end when the procedure is in one of the person's tracks; Library shows "Your training" and, for track managers, "Team training".
-- [ ] **Step 4:** run → PASS.
-- [ ] **Step 5:** commit "Procedures: training tracks and reads".
+- [x] **Step 2:** run → FAIL.
+- [x] **Step 3:** implement; the read page shows "I have read this" at the end when the procedure is in one of the person's tracks; Library shows "Your training" and, for track managers, "Team training".
+- [x] **Step 4:** run → PASS.
+- [x] **Step 5:** commit "Procedures: training tracks and reads".
+
+Status 2026-12-19: **done** on `feature/procedures` (test results in `docs/change-log.md`). As built, with deviations: migration **000008**; a `TrackAssignee` model was added; `teamProgress(Track, User $actor)` takes the actor, because the service repeats the `manage_procedure_track` check; `confirmRead()` also requires the procedure to be in one of the person's tracks; a track may name only roles someone holds in that company; a procedure already on a track may stay after it is archived (not counted), so the track can still be saved; `Training` also has `save()`, `delete()`, `assignedCount()`, `isAssigned()`. The button also shows on the last step of step by step. Reads stay when a track is deleted. Translations in a new `training.php` for all seven locales.
 
 ### Task 9: Deka AI answers from procedures
 

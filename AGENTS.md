@@ -1693,6 +1693,27 @@ log named):
   non-editor's Needs attention counts only procedures they own. No email
   in v1 (D-SOP-7). Test: procedures `ChecksAndNotesTest`.
 
+• Procedure training tracks, 2026-12-18 (plan 14 Task 8, D-SOP-9,
+  D-SOP-14; `docs/change-log.md`): tracks and reads are written only by
+  `Procedure\Services\Training`, which repeats the module, membership and
+  `manage_procedure_track` (tracks) or read permission (reads) in the
+  record's company; the super-admin Gate::before skips `TrackPolicy`.
+  Every id in a save (procedure, role, person) is checked against the
+  track's company and one foreign id refuses the whole save: published
+  procedures of that company (one already on the track may stay after
+  it is archived, uncounted), roles someone holds in that company,
+  active members. Who a track is for is only `tracksFor()`: named, or
+  holding a named role, and a reader of that company. A role is global,
+  so membership decides, never the role. What counts as read is only
+  `hasRead()`/`readStatus()`: a read of the newest version with
+  `asks_reread`, or later; with none, any read. "I have read this" is
+  only `confirmRead()`: published version, the procedure in one of the
+  person's tracks, once per person and version (row lock, unique key);
+  it never takes a version number from the page. Other people's progress
+  (`teamProgress()`, `assignedCount()`, the track pages, the Library's
+  Team training) only for `manage_procedure_track` in that company.
+  Tests: procedures `TrainingTest`.
+
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
   scrollbar; every other scrollbar stays hidden (2026-11-15). Styled only in
