@@ -40,6 +40,15 @@ class MoveReserver
             : $moves->filter(fn (Move $move) => ! $move->is_picked
                 && in_array($move->state, [MoveState::CONFIRMED, MoveState::WAITING, MoveState::PARTIALLY_ASSIGNED]));
 
+        // UF-044h follow-up: the quants are locked product by product in the
+        // order the moves arrive, so two deliveries reserving A then B and
+        // B then A at the same moment could each hold one lock and wait for
+        // the other (PostgreSQL deadlock 40P01). Every caller now locks in
+        // product id order. The sort is stable: moves of the same product
+        // keep the caller's order, which is the priority order
+        // TransferWorkflow::reserve() sets (deadline, then schedule).
+        $targets = $targets->sortBy(fn (Move $move): int => (int) $move->product_id)->values();
+
         foreach ($targets as $move) {
             $rounding = $move->product->uom->rounding;
 

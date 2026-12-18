@@ -64,3 +64,39 @@ it('never reserves more than is on hand when two deliveries ask for the last uni
         ->and($second->refresh()->moves->first()->state)->toBe(MoveState::PARTIALLY_ASSIGNED)
         ->and((float) $second->moves->first()->quantity)->toBe(2.0);
 });
+
+/**
+ * UF-044h follow-up: one reservation locked the quants product by product in
+ * the order its moves arrived, so two deliveries listing A, B and B, A could
+ * deadlock. Every reservation now locks in product id order.
+ */
+it('locks the products of one reservation in product id order, whatever order the moves arrive in', function () {
+    $second = InventoryHelper::product();
+
+    [$low, $high] = $this->product->id < $second->id ? [$this->product, $second] : [$second, $this->product];
+
+    InventoryHelper::stockUp($low, $this->stock, 10);
+    InventoryHelper::stockUp($high, $this->stock, 10);
+
+    $delivery = InventoryHelper::delivery($this->warehouse, [[$high, 2], [$low, 2]]);
+
+    expect($delivery->moves()->orderBy('id')->pluck('product_id')->all())->toBe([$high->id, $low->id]);
+
+    $lockedProducts = [];
+
+    DB::listen(function (QueryExecuted $query) use (&$lockedProducts): void {
+        $sql = $query->toRawSql();
+
+        if (str_contains($sql, 'inventories_product_quantities')
+            && str_contains(strtolower($sql), 'for update')
+            && preg_match('/"product_id" = (\d+)/', $sql, $match)) {
+            $lockedProducts[] = (int) $match[1];
+        }
+    });
+
+    Inventory::confirmTransfer($delivery);
+
+    expect(array_values(array_unique($lockedProducts)))->toBe([$low->id, $high->id])
+        ->and(InventoryHelper::reserved($low, $this->stock))->toBe(2.0)
+        ->and(InventoryHelper::reserved($high, $this->stock))->toBe(2.0);
+});
