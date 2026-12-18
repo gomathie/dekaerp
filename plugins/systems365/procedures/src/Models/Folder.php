@@ -96,6 +96,43 @@ class Folder extends Model
         });
     }
 
+    /**
+     * The folder and every folder below it, walked over the given folders
+     * only (the caller passes one company's), with a seen list so a damaged
+     * tree cannot loop. The one walker for the library's counts and filter
+     * and for ProcedureSearch, so both agree on what "in this folder" means.
+     *
+     * @param  iterable<Folder>  $folders
+     * @return list<int>
+     */
+    public static function subtreeIds(iterable $folders, int $rootId): array
+    {
+        $children = [];
+
+        foreach ($folders as $folder) {
+            $children[(int) $folder->parent_id][] = (int) $folder->id;
+        }
+
+        $ids = [];
+        $queue = [$rootId];
+
+        while ($queue !== []) {
+            $id = array_shift($queue);
+
+            if (isset($ids[$id])) {
+                continue;
+            }
+
+            $ids[$id] = true;
+
+            foreach ($children[$id] ?? [] as $childId) {
+                $queue[] = $childId;
+            }
+        }
+
+        return array_keys($ids);
+    }
+
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

@@ -288,16 +288,19 @@ Review fixes 2026-12-18 (after f057d4b8d): a version's snapshot also lists `atta
 **Interfaces:**
 - Produces: `ProcedureSearch::search(int $companyId, string $query, ?int $folderId = null, array $tags = [], bool $includeDrafts = false): Collection<Procedure>` (max 50, best first); `ProcedureSearch::yearInRange(int $year, string $tag): bool`.
 
-- [ ] **Step 1: Write the failing tests:**
+Status 2026-12-18: **done** on `feature/procedures` (details in `docs/change-log.md`). As built: `search()` has one more optional last parameter, `?int $spaceId` (the Library filters by space when no folder is chosen); a folder includes the folders below it (`Folder::subtreeIds()`, now also the Library's walker). It returns an Eloquent collection in ranked order. A **published** procedure is matched and ranked only on its newest version (snapshot title, tags, product ids, and `search_text`); a draft-state procedure only with `includeDrafts`, on its draft. An editor therefore does not find a published procedure by a word that is only in its unpublished draft either (the Library shows editors the published row, so a match would show text without the word). Every word must be found (AND); points per word: title 3, tag 2, other text or a product name 1; ties by the shown title. A year word (1950-2100) matches a tag of that year or a range with a hyphen or an en dash, and also the ordinary text fields (beyond the plan: "Hilux 2018 install" in a title should match "2018"). Year tags are looked up from the company's tag names, filtered in PHP by `yearInRange()`, and matched as bound values, so the range rule exists once. Query capped at 100 characters and 8 words (`words()`). No index: `ILIKE '%…%'` cannot use a btree, and `pg_trgm` is not justified at a company's library size. The Library uses the search whenever there is a query; with no query it keeps its title-sorted listing.
+
+- [x] **Step 1: Write the failing tests:**
   - `it('finds "hilux 2018" in a procedure tagged Hilux and 2016–2020')`.
   - `it('accepts both an en dash and a hyphen in a year range')`.
   - `it('matches words in step text and linked product names')`.
   - `it('never returns another company\'s procedure with the same tag')`.
   - `it('ranks a title match above a step-text match')`.
-- [ ] **Step 2:** run → FAIL.
-- [ ] **Step 3:** query `Procedure::withoutGlobalScopes()->where('company_id', $companyId)` explicitly; split the query into words; a four-digit word between 1950 and 2100 matches either an equal tag or a range tag via `yearInRange`; other words `ILIKE` on title, summary, published snapshot text (a generated `search_text` column refreshed by `Publisher`), tag names and product names; score: title 3, tag 2, other 1.
-- [ ] **Step 4:** run → PASS.
-- [ ] **Step 5:** commit "Procedures: search by product, make, model and year".
+  - Added: a reader (and an editor, for a published procedure) never matches a draft-only title, step, tag, product or year range, and the rank does not move; an editor finds a draft by its draft title, step, tag and product; wildcards are literal; caps on query, words and results; the Library searches through `ProcedureSearch`, best first.
+- [x] **Step 2:** run → FAIL. *(Not run separately: tests written with the code. The first run of SearchTest alone: 9 passed, 1 failed, the Library test, because `search()` returned a plain collection the Library could not eager-load; fixed.)*
+- [x] **Step 3:** query `Procedure::withoutGlobalScopes()->where('company_id', $companyId)` explicitly; split the query into words; a four-digit word between 1950 and 2100 matches either an equal tag or a range tag via `yearInRange`; other words `ILIKE` on title, summary, published snapshot text (a generated `search_text` column refreshed by `Publisher`), tag names and product names; score: title 3, tag 2, other 1.
+- [x] **Step 4:** run → PASS.
+- [x] **Step 5:** commit "Procedures: search by product, make, model and year".
 
 ### Task 7: Owners, checks and field notes
 

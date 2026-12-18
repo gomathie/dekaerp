@@ -1608,7 +1608,9 @@ log named):
   session's companies and `ProcedurePolicy::view()` asked directly, on
   every request; a draft, another company's id, a missing id and a
   reader's `?draft=1` are one 404. The Library searches published rows on
-  `search_text` only (draft words never reach a reader). Library and
+  `search_text` only (draft words never reach a reader). *Superseded
+  2026-12-18 (Task 6):* the Library searches through `ProcedureSearch`;
+  see "Procedure search" below. Library and
   ReadProcedure open on `view_any_procedure_procedure`, Spaces and folders
   (`SpaceResource`, `SpacePolicy`) on `update_procedure_procedure`; all
   three are in the plugin's Shield exclude lists, because a permission of
@@ -1637,6 +1639,27 @@ log named):
   ...", "refuses a reader who calls publish or restore directly ...",
   "sorts a reader's library by the published titles ...";
   `ProcedureFilesTest` "keeps attachments on the private company disk".
+
+• Procedure search, 2026-12-18 (plan 14 Task 6, D-SOP-5; Review Focus 5;
+  `docs/change-log.md`): every search of procedures is
+  `Procedure\Services\ProcedureSearch::search()` (Library now, Deka AI in
+  Task 9); do not write a second filter. It filters by an explicit
+  `company_id` past the scopes, never the session scope, so another
+  company's or a shared (null) row never comes back. A **published**
+  procedure is matched and ranked only on its newest version: the
+  snapshot's title, tags and product ids, and `search_text` (written only
+  by `Publisher` from that snapshot). Never read draft columns, draft tag
+  or product links or draft steps for a published procedure, even for an
+  editor: an unpublished word must not find it for a reader or change its
+  rank. Draft-state procedures are searched (on their draft) only with
+  `includeDrafts`, which the caller passes only for an editor
+  (`ProceduresAccess::mayEdit`). Words go into ILIKE only bound, with
+  `\ % _` escaped; query capped at 100 characters and 8 words, results at
+  50. A year word (four digits, 1950-2100) also matches a tag that is that
+  year or a range with a hyphen or an en dash (`yearInRange()`, the one
+  rule). Folder filtering walks `Folder::subtreeIds()`, shared with the
+  Library. Tests: procedures `SearchTest` (draft-only title, step, tag and
+  product; wildcards literal; another company's same tag).
 
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin

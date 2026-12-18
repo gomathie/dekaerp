@@ -16,6 +16,7 @@ use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
 use Systems365\Procedure\Models\Version;
 use Systems365\Procedure\Services\ProcedureFiles;
+use Systems365\Procedure\Services\ProcedureSearch;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\User;
 
@@ -30,8 +31,8 @@ use Systems365\Security\Models\User;
  * Everything is read for the current company only, by an explicit
  * company_id filter past the scopes: in "All companies" mode CompanyScope
  * would mix two clients' shelves, and HiTrace and TRACE365 work in the same
- * trade. The search is a plain text filter until plan 14 Task 6 brings
- * ProcedureSearch.
+ * trade. A search goes through ProcedureSearch (plan 14 Task 6), the one
+ * search of procedures.
  */
 class Library extends Page
 {
@@ -99,7 +100,7 @@ class Library extends Page
 
     public function updatedQ(): void
     {
-        $this->q = mb_substr(trim($this->q), 0, 100);
+        $this->q = mb_substr(trim($this->q), 0, ProcedureSearch::MAX_LENGTH);
     }
 
     public function chooseSpace(?int $space): void
@@ -219,25 +220,7 @@ class Library extends Page
      */
     protected function descendantIds(int $folderId): array
     {
-        $children = $this->folders()->groupBy(fn (Folder $folder): int => (int) $folder->parent_id);
-        $ids = [];
-        $queue = [$folderId];
-
-        while ($queue !== []) {
-            $id = array_shift($queue);
-
-            if (isset($ids[$id])) {
-                continue;
-            }
-
-            $ids[$id] = true;
-
-            foreach ($children->get($id, collect()) as $child) {
-                $queue[] = (int) $child->id;
-            }
-        }
-
-        return array_keys($ids);
+        return Folder::subtreeIds($this->folders(), $folderId);
     }
 
     /**
@@ -288,49 +271,49 @@ class Library extends Page
     public function listing(): array
     {
         return once(function (): array {
-            $query = $this->visibleQuery()->with('owner:id,name');
-
-            if ($folder = $this->currentFolder()) {
-                $query->whereIn('folder_id', $this->descendantIds((int) $folder->id));
-            } elseif ($space = $this->currentSpace()) {
-                $query->whereIn('folder_id', $this->folders()->where('space_id', $space->id)->modelKeys());
-            }
-
             if (($term = trim($this->q)) !== '') {
-                $like = '%'.addcslashes(mb_substr($term, 0, 100), '\\%_').'%';
+                // The one search (ProcedureSearch, plan 14 Task 6): best
+                // first, published procedures matched only on their published
+                // version, drafts only for editors. It caps at its own
+                // MAX_RESULTS, so "more" means the cap was reached.
+                $procedures = ProcedureSearch::search(
+                    (int) $this->companyId(),
+                    $term,
+                    $this->currentFolder()?->id,
+                    $this->tag !== null ? [$this->tag] : [],
+                    $this->isEditor(),
+                    $this->currentFolder() ? null : $this->currentSpace()?->id,
+                )->load('owner:id,name');
+                $more = $procedures->count() >= ProcedureSearch::MAX_RESULTS;
+            } else {
+                $query = $this->visibleQuery()->with('owner:id,name');
 
-                // Published procedures match on their published text
-                // (search_text follows the version), so a reader never finds
-                // one by words only in an unpublished draft. Drafts, shown to
-                // editors only, match on their title.
-                $query->where(fn (Builder $where) => $where
-                    ->where(fn (Builder $published) => $published
-                        ->where('state', ProcedureState::PUBLISHED->value)
-                        ->where('search_text', 'ilike', $like))
-                    ->orWhere(fn (Builder $draft) => $draft
-                        ->where('state', ProcedureState::DRAFT->value)
-                        ->where('title', 'ilike', $like)));
+                if ($folder = $this->currentFolder()) {
+                    $query->whereIn('folder_id', $this->descendantIds((int) $folder->id));
+                } elseif ($space = $this->currentSpace()) {
+                    $query->whereIn('folder_id', $this->folders()->where('space_id', $space->id)->modelKeys());
+                }
+
+                // Sorted by the title the shelf shows: a published procedure's
+                // newest version, a draft's own title. Sorting by the draft column
+                // put a reader's list in the order of unpublished titles and let
+                // the order hint at them (review of f057d4b8d).
+                $procedures = $query
+                    ->orderByRaw(
+                        "coalesce(case when procedures_procedures.state = ? then (
+                            select v.snapshot->>'title' from procedures_versions v
+                            where v.procedure_id = procedures_procedures.id
+                              and v.company_id = procedures_procedures.company_id
+                            order by v.number desc limit 1
+                        ) end, procedures_procedures.title)",
+                        [ProcedureState::PUBLISHED->value],
+                    )
+                    ->orderBy('id')
+                    ->limit(self::CANDIDATES + 1)
+                    ->get();
+                $more = $procedures->count() > self::CANDIDATES;
+                $procedures = $procedures->take(self::CANDIDATES);
             }
-
-            // Sorted by the title the shelf shows: a published procedure's
-            // newest version, a draft's own title. Sorting by the draft column
-            // put a reader's list in the order of unpublished titles and let
-            // the order hint at them (review of f057d4b8d).
-            $procedures = $query
-                ->orderByRaw(
-                    "coalesce(case when procedures_procedures.state = ? then (
-                        select v.snapshot->>'title' from procedures_versions v
-                        where v.procedure_id = procedures_procedures.id
-                          and v.company_id = procedures_procedures.company_id
-                        order by v.number desc limit 1
-                    ) end, procedures_procedures.title)",
-                    [ProcedureState::PUBLISHED->value],
-                )
-                ->orderBy('id')
-                ->limit(self::CANDIDATES + 1)
-                ->get();
-            $more = $procedures->count() > self::CANDIDATES;
-            $procedures = $procedures->take(self::CANDIDATES);
 
             $published = $this->publishedSummaries($procedures->where('state', ProcedureState::PUBLISHED)->modelKeys());
             $drafts = $this->draftSummaries($procedures->where('state', ProcedureState::DRAFT)->modelKeys());

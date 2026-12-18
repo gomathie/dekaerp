@@ -1,5 +1,49 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-18, Procedures: search by product, make, model and year (plan 14 Task 6)
+
+**Why:** plan 14 Task 6 (D-SOP-5, Review Focus 5). The Library filtered on
+one `search_text` ILIKE and the draft title, so "hilux 2018" found nothing
+tagged "Hilux" and "2016–2020", products were not searched, and the result
+was sorted by title, not by how well it matched.
+**How:**
+- `Procedure\Services\ProcedureSearch::search()` is the one search. It
+  reads past the scopes and filters `company_id` explicitly (procedures,
+  versions, tags, steps, products), so another company's procedure or a
+  shared (null) row is never returned. A published procedure is matched
+  only on its newest version: snapshot title, snapshot tags, snapshot
+  product ids and `search_text`; never on its draft, for anyone. A draft
+  is searched only with `includeDrafts`, which the Library passes only for
+  an editor. Every word must match; title scores 3, tag 2, other text or a
+  product name 1; ties by shown title, then id. Words go into ILIKE only as
+  bound values with `\`, `%` and `_` escaped. Caps: 100 characters, 8
+  words, 50 results.
+- Year words (four digits, 1950-2100) also match a year tag ("2018") or a
+  range written with a hyphen or an en dash ("2016–2020"), decided only by
+  `ProcedureSearch::yearInRange()` in PHP; the matching tag names are bound.
+- `Folder::subtreeIds()` is the one folder walker, shared by the Library
+  and the search; a folder not owned by the company matches nothing.
+- `Library` calls the search when there is a query; without one it keeps
+  its title-sorted list unchanged.
+- No index: `ILIKE '%…%'` cannot use a btree, and pg_trgm is not justified
+  at this size. No migration.
+**Benefit:** readers find procedures by make, model, year and linked
+product, best match first, and a draft word can neither surface nor rank
+a published procedure.
+**Trade-off / risk:** each query scans the company's procedures with
+correlated subqueries; fine for hundreds of procedures, to revisit with
+pg_trgm if a company reaches many thousands. An editor searching a
+published procedure does not match words that are only in its new draft.
+**Verification actually run:** on database
+`aureuserp_testing_sop`, Sail image. First, SearchTest alone: 9 passed,
+1 failed (the Library test; `search()` returned a support collection, so
+`load()` failed); fixed. Then one batch of procedures `SearchTest`,
+`ScreensTest`, `PublishingTest`, `ProcedureFilesTest`,
+`ProceduresModuleTest` and support `Plugins/MigrationRegistrationTest`:
+56 passed (493 assertions), 4201 s. `php -l` and Pint clean on every
+changed PHP file.
+**Rollback:** revert the commit; nothing to migrate back.
+
 ## 2026-12-18, Procedures: published attachments only, private attachment disk (plan 14 Task 5 review)
 
 **Why:** fresh review of f057d4b8d (FIX NEEDED). Attachments live on the

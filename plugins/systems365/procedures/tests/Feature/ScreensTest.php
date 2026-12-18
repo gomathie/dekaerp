@@ -132,7 +132,7 @@ it('shows the library with spaces, counts and published procedures only to reade
         ->and($counts['spaces'][$spaceId])->toBe(1)
         ->and($counts['folders'][(int) $folder->id])->toBe(1);
 
-    // The plain title search until Task 6.
+    // The search (ProcedureSearch, Task 6).
     $page->set('q', 'handset')
         ->assertSee('Reset a handset')
         ->assertDontSee('Published Hilux install');
