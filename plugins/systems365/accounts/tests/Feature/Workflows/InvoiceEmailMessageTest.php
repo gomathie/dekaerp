@@ -1,6 +1,3 @@
-    FIXED   ...................................... 1 file, 1 style issue fixed  
-  ✓ plugins/systems365/accounts/tests/Feature/Workflows/InvoiceEmailMessageTest.php unary_operator_spaces, not_operator_with_successor_space, ordered_imports  
-
 <?php
 
 use Filament\Notifications\Notification;
