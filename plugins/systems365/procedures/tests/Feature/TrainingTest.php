@@ -568,6 +568,7 @@ it('leaves out deleted and deactivated people, and tells the manager who was dro
     expect(fn () => app(ProcedureWriter::class)->save($procedure, [
         'folder_id'   => $folder->id,
         'title'       => 'Set the APN',
+        'difficulty'  => 'easy',
         'owner_id'    => $deleted->id,
         'tags'        => [],
         'product_ids' => [],
