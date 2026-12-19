@@ -9,13 +9,16 @@ use Livewire\Livewire;
 use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Filament\Resources\InvoiceResource\Support\InvoiceSchemaRegistry;
 use Systems365\Account\Models\Move;
+use Systems365\Account\Services\ExpenseRecorder;
 use Systems365\Invoice\Console\Commands\InvoiceRecurringTemplates;
 use Systems365\Invoice\Filament\Clusters\Customers\Resources\InvoiceResource\Actions\MakeRecurringAction;
 use Systems365\Invoice\Filament\Overview\InvoiceAttention;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\Invoice\Filament\Pages\Invoices;
+use Systems365\Invoice\Filament\Pages\Overview;
 use Systems365\Invoice\Filament\Widgets\InvoiceHeadlineWidget;
 use Systems365\Invoice\Livewire\InvoiceSummary;
+use Systems365\Invoice\Models\Expense;
 use Systems365\Invoice\Models\RecurringInvoiceTemplate;
 use Systems365\Invoice\Policies\RecurringInvoiceTemplatePolicy;
 use Systems365\Partner\Models\Partner;
@@ -23,7 +26,10 @@ use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\PluginManager\Support\PluginEntitlement;
+use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Contributions\DashboardBannerRegistry;
+use Systems365\Support\Services\AppCapabilities;
 
 class InvoiceServiceProvider extends PackageServiceProvider
 {
@@ -46,7 +52,9 @@ class InvoiceServiceProvider extends PackageServiceProvider
                 '2026_11_26_120000_create_recurring_invoice_templates_table',
                 '2026_11_26_120001_create_recurring_invoice_lines_table',
                 '2026_11_26_120002_create_recurring_invoice_periods_table',
+                '2026_12_18_000001_create_invoices_expense_api_requests_table',
             ])
+            ->hasRoute('api')
             ->hasCommands([InvoiceRecurringTemplates::class])
             ->hasDependencies([
                 'accounts',
@@ -114,6 +122,13 @@ class InvoiceServiceProvider extends PackageServiceProvider
         DashboardBannerRegistry::summary('overview', fn (): array => OverviewRegistry::attentionItems());
 
         DashboardBannerRegistry::actions('overview', fn (): array => OverviewRegistry::quickActions());
+
+        // The mobile app (`GET /me`). Owner home is the Overview's own rule
+        // (a section the person may see, and the dashboard switches);
+        // expenses are the Expenses screen's create policy and module.
+        AppCapabilities::flag('owner_home', fn (User $user, int $companyId): bool => Overview::isAvailable() && Overview::canAccess());
+        AppCapabilities::flag('expenses', fn (User $user, int $companyId): bool => PluginEntitlement::enabledForCompany(ExpenseRecorder::MODULE, $companyId)
+            && $user->can('create', Expense::class));
 
         // IZ-7 (invoice parity plan): "Make recurring" in the customer invoice's More menu.
         if (! static::$invoiceActionsRegistered) {

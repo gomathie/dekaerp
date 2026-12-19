@@ -38,7 +38,9 @@ use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Sale\Events\OrderConfirmed;
+use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
+use Systems365\Support\Services\AppCapabilities;
 use Systems365\Support\Services\SequenceService;
 
 class LogisticsServiceProvider extends PackageServiceProvider
@@ -146,6 +148,12 @@ class LogisticsServiceProvider extends PackageServiceProvider
         // relation, used by the dispatch board and the fleet widget.
         Vehicle::resolveRelationUsing('trips', fn (Vehicle $vehicle) => $vehicle->hasMany(Trip::class));
         Driver::resolveRelationUsing('trips', fn (Driver $driver) => $driver->hasMany(Trip::class));
+
+        // The mobile app's approvals (`GET /me`): ExpenseApproval's own
+        // check (the company's Logistics switch, then the approve
+        // permission). Keyed: a second boot replaces it.
+        AppCapabilities::approval('expense', fn (User $user, int $companyId): bool => LogisticsAccess::enabledFor($companyId)
+            && $user->can('approve_logistics_expense'));
 
         // Settings › Integrations lists this company connection (keyed: a
         // second boot replaces it).

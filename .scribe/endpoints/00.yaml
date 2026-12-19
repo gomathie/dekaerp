@@ -18625,3 +18625,70 @@ endpoints:
     controller: null
     method: null
     route: null
+  - custom: []
+    httpMethods:
+    - GET
+    uri: admin/api/v1/accounts/customers/{id}/balance
+    metadata:
+      custom: []
+      groupName: Account API Management
+      groupDescription: ''
+      subgroup: Customers
+      subgroupDescription: Manage customers with accounting properties
+      title: Customer balance
+      description: 'What the customer owes the company named by X-Company-Id, in that company''s currency: posted, unpaid receivable lines only. Credit notes and unmatched payments reduce it.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: Bearer {YOUR_AUTH_TOKEN}
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters:
+      id:
+        custom: []
+        name: id
+        description: The customer ID
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      id: 1
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+    - custom: []
+      status: 200
+      content: '{"data":{"customer_id":1,"currency":"GHS","total_due":2450,"overdue":900,"oldest_due_date":"2026-11-02"}}'
+      headers: []
+      description: Customer balance
+    - custom: []
+      status: 404
+      content: '{"message": "Resource not found."}'
+      headers: []
+      description: Customer not found
+    - custom: []
+      status: 403
+      content: '{"message": "This action is unauthorized."}'
+      headers: []
+      description: Forbidden
+    - custom: []
+      status: 401
+      content: '{"message": "Unauthenticated."}'
+      headers: []
+      description: Unauthenticated
+    responseFields: []
+    auth:
+    - headers
+    - Authorization
+    - Bearer 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null

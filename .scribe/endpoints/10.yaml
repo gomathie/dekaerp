@@ -1,0 +1,106 @@
+name: Manufacturing API Management
+description: ''
+endpoints:
+- custom: []
+  httpMethods:
+  - GET
+  uri: admin/api/v1/manufacturing/orders
+  metadata:
+    custom: []
+    groupName: Manufacturing API Management
+    groupDescription: ''
+    subgroup: Manufacturing orders
+    subgroupDescription: Read manufacturing orders
+    title: List manufacturing orders
+    description: Manufacturing orders of the company named by X-Company-Id that the person may see, earliest scheduled first. components are the planned raw materials (cancelled moves left out).
+    authenticated: true
+    deprecated: false
+  headers:
+    Authorization: Bearer {YOUR_AUTH_TOKEN}
+    Content-Type: application/json
+    Accept: application/json
+    X-Company-Id: '1'
+  urlParameters: {}
+  cleanUrlParameters: []
+  queryParameters:
+    filter[scheduled]:
+      custom: []
+      name: filter[scheduled]
+      description: 'today, or a date (YYYY-MM-DD): orders scheduled to start that day, in the application time zone.'
+      required: false
+      example: today
+      type: string
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: true
+      deprecated: false
+    filter[state]:
+      custom: []
+      name: filter[state]
+      description: Comma-separated states. </br></br><b>Available options:</b> draft, confirmed, progress, to_close, done, cancel
+      required: false
+      example: confirmed,progress
+      type: string
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: true
+      deprecated: false
+    per_page:
+      custom: []
+      name: per_page
+      description: Orders per page, at most 100.
+      required: false
+      example: 25
+      type: integer
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: true
+      deprecated: false
+    page:
+      custom: []
+      name: page
+      description: Page number
+      required: false
+      example: 1
+      type: integer
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: true
+      deprecated: false
+  cleanQueryParameters:
+    filter[scheduled]: today
+    filter[state]: confirmed,progress
+    per_page: 25
+    page: 1
+  bodyParameters: []
+  cleanBodyParameters: []
+  fileParameters: []
+  responses:
+  - custom: []
+    status: 200
+    content: '{"data": [{"id": 31, "reference": "MO-260031", "product": {"id": 9, "name": "Sachet water 500 ml"}, "quantity": 1200, "quantity_done": 400, "uom": "Units", "state": "progress", "scheduled_at": "2026-12-18T07:00:00+00:00", "components": [{"product_id": 14, "name": "Sachet film", "uom": "kg", "quantity": 12.5}]}], "links": {"first": "...", "last": "...", "prev": null, "next": null}, "meta": {"current_page": 1, "last_page": 1, "per_page": 25, "total": 1}}'
+    headers: []
+    description: Manufacturing orders
+  - custom: []
+    status: 400
+    content: '{"message": "Filter value `yesterday-ish` is invalid."}'
+    headers: []
+    description: Unreadable filter
+  - custom: []
+    status: 403
+    content: '{"message": "This action is unauthorized."}'
+    headers: []
+    description: Forbidden
+  - custom: []
+    status: 401
+    content: '{"message": "Unauthenticated."}'
+    headers: []
+    description: Unauthenticated
+  responseFields: []
+  auth:
+  - headers
+  - Authorization
+  - Bearer 6g43cv8PD1aE5beadkZfhV6
+  controller: null
+  method: null
+  route: null

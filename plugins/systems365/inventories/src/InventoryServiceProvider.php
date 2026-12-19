@@ -20,11 +20,14 @@ use Systems365\Inventory\Filament\Pages\Overview;
 use Systems365\Inventory\Filament\Widgets\InventoryHeadlineWidget;
 use Systems365\Inventory\Filament\Widgets\OperationTypeCardWidget;
 use Systems365\Inventory\Listeners\ProvisionWarehouseOnGrant;
+use Systems365\Inventory\Models\Delivery;
+use Systems365\Inventory\Models\InternalTransfer;
 use Systems365\Inventory\Models\Move;
 use Systems365\Inventory\Models\MoveLine;
 use Systems365\Inventory\Models\Operation;
 use Systems365\Inventory\Models\OperationType;
 use Systems365\Inventory\Models\ProductQuantity;
+use Systems365\Inventory\Models\Receipt;
 use Systems365\Inventory\Models\Route;
 use Systems365\Inventory\Models\Scrap;
 use Systems365\Inventory\Observers\CompanyObserver;
@@ -36,12 +39,14 @@ use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\PluginManager\Services\PluginEntitlementService;
+use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Product\Filament\Resources\ProductResource\Support\ProductSchemaRegistry;
 use Systems365\Product\Models\Product;
 use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\UOM;
+use Systems365\Support\Services\AppCapabilities;
 use Systems365\Support\Services\SequenceService;
 use Systems365\TableViews\Filament\Components\PresetView;
 
@@ -218,6 +223,28 @@ class InventoryServiceProvider extends PackageServiceProvider
         $this->registerLivewireComponents();
 
         $this->contributeOverviewSection();
+
+        $this->registerAppCapabilities();
+    }
+
+    /**
+     * The mobile app's stock flags (`GET /me`): the policies the stock,
+     * transfer and count API endpoints already authorize with. Keyed, so a
+     * second boot replaces them.
+     */
+    protected function registerAppCapabilities(): void
+    {
+        $module = fn (int $companyId): bool => PluginEntitlement::enabledForCompany(static::$name, $companyId);
+
+        AppCapabilities::flag('inventory', fn (User $user, int $companyId): bool => $module($companyId)
+            && $user->can('viewAny', ProductQuantity::class));
+
+        AppCapabilities::flag('transfers', fn (User $user, int $companyId): bool => $module($companyId)
+            && ($user->can('viewAny', Receipt::class) || $user->can('viewAny', Delivery::class) || $user->can('viewAny', InternalTransfer::class)));
+
+        // PATCH quantities/{id} (a pending count) authorizes create.
+        AppCapabilities::flag('stock_count', fn (User $user, int $companyId): bool => $module($companyId)
+            && $user->can('create', ProductQuantity::class));
     }
 
     /**

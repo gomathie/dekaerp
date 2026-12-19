@@ -54,6 +54,44 @@ stays on the screens. On a sales order or customer invoice, a line may omit
 `price_unit`; the customer's list or the product price is filled in. A sent
 price is kept. The document returns `price_list_id`.
 
+### Mobile app endpoints (2026-12-18)
+
+Four endpoints the mobile app needs. Each runs under `auth:sanctum`, the
+`X-Company-Id` selector and its plugin's module switch, like every plugin route.
+
+- `GET /admin/api/v1/me` (read): the person (`id`, `name`, `email`,
+  `username`, `language`), the companies they are a **member** of (`id`,
+  `name`, `currency`, `timezone`: the application's zone, as companies have
+  none of their own yet), `default_company_id` and `capabilities` per company id:
+  booleans `owner_home`, `approvals`, `push`, `driver`, `accounting`,
+  `payments`, `expenses`, `inventory`, `transfers`, `stock_count`,
+  `manufacturing`, `quality_check`, `procedures`; false hides that area.
+  Each is the web's own rule for that company, registered by the plugin that
+  owns it in `Support\Services\AppCapabilities`; a rule that cannot be
+  decided reads false. `push` and `driver` have no server rule yet;
+  `procedures` stays false until the Procedures plugin is merged. A Super
+  Admin with no membership gets an empty company list.
+- `GET /admin/api/v1/accounts/customers/{id}/balance` (read): `total_due`,
+  `overdue` and `oldest_due_date` in the company's own currency, from the
+  customer statement's reader of posted, unpaid receivable lines
+  (`CustomerStatement::openReceivableLines()`). Another company's customer
+  answers 404. Needs the contact's `view` and the invoices `viewAny`.
+- `GET /admin/api/v1/invoices/expenses/form-options` (read) and
+  `POST /admin/api/v1/invoices/expenses` (write, multipart): every write goes
+  through `ExpenseRecorder` and the receipt through `storeReceipt()`. Send an
+  `Idempotency-Key` header (at most 255 characters): the same key and body
+  return the first expense with 200; another body answers 409. Form options
+  also give `defaults` (`currency_id`, `journal_id`, `account_id`): the web
+  form's starting values, null where it has none. Keys are kept
+  per company in `invoices_expense_api_requests`; a refused request does not
+  spend its key. Needs `create_invoice_expense`.
+- `GET /admin/api/v1/manufacturing/orders` (read): `filter[scheduled]=today`
+  or a date, `filter[state]=confirmed,progress`, `per_page` up to 100.
+  `reference` is the order number, `quantity_done` the quantity being
+  produced, `scheduled_at` the scheduled start, `components` the planned raw
+  materials (`product_id`, `name`, `uom`, `quantity`). Needs the manufacturing order
+  `viewAny`.
+
 ## Token scopes
 
 `abilities` accepts `read`, `write` and `*`, enforced by
