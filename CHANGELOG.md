@@ -22,6 +22,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Vehicle bookings, purchase orders and Logistics expenses that wait for approval can be listed and decided through the API, with the same checks as on the web.
 - Water factory: batches can be released or held, and a shift submitted, through the API. Sending the same shift twice records it once.
 
+### Fixes
+
+- A purchase order made through the API can be confirmed: its goods receipt is made in the company's own warehouse. Before, confirming it showed an error.
+
 # CHANGELOG — v1.24.1 — 2026-12-18
 
 ### Improvements

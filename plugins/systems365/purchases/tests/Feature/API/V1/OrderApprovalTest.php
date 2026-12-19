@@ -11,6 +11,7 @@ use Systems365\Support\Services\IdempotentWrites;
 require_once __DIR__.'/../../../../../support/tests/Helpers/SecurityHelper.php';
 require_once __DIR__.'/../../../../../support/tests/Helpers/TestBootstrapHelper.php';
 require_once __DIR__.'/../../../../../support/tests/Helpers/CompanyHelper.php';
+require_once __DIR__.'/../../../../../inventories/tests/Helpers/InventoryHelper.php';
 require_once __DIR__.'/../../../Helpers/PurchaseHelper.php';
 
 /**
@@ -24,13 +25,15 @@ beforeEach(function (): void {
     PluginAccess::flush();
 
     $this->company = PurchaseHelper::company();
+    // Confirming plans the receipt, which needs the company's warehouse.
+    $this->warehouse = InventoryHelper::warehouse();
 });
 
 function orderWaiting(array $overrides = []): PurchaseOrder
 {
     $product = CompanyHelper::asNobody(fn () => PurchaseHelper::product());
     $order = CompanyHelper::asNobody(function () use ($product, $overrides) {
-        $order = PurchaseHelper::order(['company_id' => test()->company->id, ...$overrides]);
+        $order = PurchaseHelper::order(['company_id' => test()->company->id, 'operation_type_id' => test()->warehouse->in_type_id, ...$overrides]);
         PurchaseHelper::line($order, $product, 2, 50);
         PurchaseHelper::compute($order);
         $order->forceFill(['state' => OrderState::TO_APPROVE])->saveQuietly();

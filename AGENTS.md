@@ -1584,6 +1584,14 @@ log named):
     `API/V1/ExpenseApprovalTest`, water-factory `API/V1/FactoryApiTest`,
     security `API/V1/DeviceTest`.
 
+• Receipt type of a purchase order, 2026-12-19 (`docs/change-log.md`): an
+  order without `operation_type_id` (made through the API) gets its own
+  company's receipt type when a receipt is planned. The one rule is
+  `ReceiptPlanner::receiptTypeId()`, filtered by the order's company past the
+  scopes; `OrderFromBill` uses it too. No warehouse: the order confirms with
+  no receipt. Do not add a second lookup or read the session's company.
+  Test: purchases `Workflows/ReceiptTypeFallbackTest`.
+
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
   scrollbar; every other scrollbar stays hidden (2026-11-15). Styled only in

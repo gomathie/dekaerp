@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, A purchase order made through the API can be confirmed
+
+**Why:** `POST purchase-orders` never stores "Deliver to" (`operation_type_id`); only the screen fills it. Confirming such an order crashed in `ReceiptPlanner::buildOperationAttributes()` (500). Found by the mobile app's approval test.
+
+**How:** `ReceiptPlanner::ensureReceiptType()` fills the missing type before a receipt is planned (`planForOrder()`, `syncFromLines()`). The type comes from `ReceiptPlanner::receiptTypeId()`: the order's own company's warehouse, read past the session's company, deleted warehouses and types left out. `OrderFromBill` had its own copy of that rule; it now calls this one.
+
+**Benefit:** an order from the API or the phone confirms and gets its receipt in the right company.
+
+**Trade-off / risk:** a company with Inventory but no warehouse now confirms a goods order without a receipt, as when Inventory is not installed; a receipt is not added later by itself. `OrderFromBill` now ignores deleted warehouses too. Orders that already name a receipt type are unchanged.
+
+**Verification actually run:** database `aureuserp_testing_mobileapi`: `Workflows/ReceiptTypeFallbackTest`, `OrderFromBillTest`, `GoodsReceivedTest`, `TwoStepPurchaseOrderTest`, `API/V1/OrderApprovalTest`, `PurchaseOrderTest` and `PurchaseOrderReceiptTest`, 69 passed (227 assertions). `php -l` and Pint clean. The full Purchases suite was not run.
+
+**Rollback:** revert the commit. No migration; an order already given its receipt type keeps it.
+
 ## 2026-12-19, Mobile app API batch 2: documents, owner home, approvals, factory, phones
 
 **Why:** the rest of the mobile app's release 1 needs the invoice document, payment choices, the owner's home, approvals, batch release and shift submit, and a place to keep a phone's push address. A phone resends requests, so every write needs one rule that stops it happening twice.
@@ -25,7 +39,7 @@
 - Keys are not pruned yet (one short row per write).
 - Still open from batch 1: `InvoiceController::pay` does not ask `create_invoice_payment`.
 
-**Verification actually run:** @@VERIFY@@
+**Verification actually run:** database `aureuserp_testing_mobileapi`, the new API tests and the suites' files they touch: 159 passed, 1 failed (772 assertions). The failure was `OrderApprovalTest` "approves an order once ...": the order had no receipt type, a real bug fixed in the entry above, where the same file passes. `php -l` and Pint clean. Full suites were not run.
 
 **Rollback:** revert the commits. The two migrations add tables only.
 

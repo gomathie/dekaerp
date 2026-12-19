@@ -7,6 +7,7 @@ use Systems365\Inventory\Enums as InventoryEnums;
 use Systems365\Inventory\Facades\Inventory as InventoryFacade;
 use Systems365\Inventory\Models\Location;
 use Systems365\Inventory\Models\Move;
+use Systems365\Inventory\Models\OperationType as InventoryOperationType;
 use Systems365\Inventory\Models\ProcurementGroup;
 use Systems365\Inventory\Models\Receipt;
 use Systems365\PluginManager\Package;
@@ -41,6 +42,10 @@ class ReceiptPlanner
 
             $order = $line->order->refresh();
 
+            if (! $this->ensureReceiptType($order)) {
+                continue;
+            }
+
             $this->assertOrderedCoversReceived($line);
 
             $operation = $this->openOperationFor($line, $order);
@@ -61,6 +66,44 @@ class ReceiptPlanner
 
             InventoryFacade::reserveMoves(Move::where('id', $moves->pluck('id'))->get());
         }
+    }
+
+    /**
+     * The screen fills "Deliver to" itself, an order made through the API does
+     * not, and confirming one without it answered 500. A company with no
+     * receipt type has no warehouse: there is nowhere to receive, so no receipt
+     * is planned, as when Inventory is not installed.
+     */
+    protected function ensureReceiptType(Order $order): bool
+    {
+        if ($order->operation_type_id) {
+            return true;
+        }
+
+        $typeId = $this->receiptTypeId((int) $order->company_id);
+
+        if (! $typeId) {
+            return false;
+        }
+
+        $order->update(['operation_type_id' => $typeId]);
+        $order->unsetRelation('operationType');
+
+        return true;
+    }
+
+    /**
+     * The company's receipt type, read scope-free for that company: the
+     * screen helper reads through the session's company.
+     */
+    public function receiptTypeId(int $companyId): ?int
+    {
+        return InventoryOperationType::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('type', InventoryEnums\OperationType::INCOMING)
+            ->whereHas('warehouse', fn ($query) => $query->withoutGlobalScopes()->whereNull('deleted_at')->where('company_id', $companyId))
+            ->orderBy('id')
+            ->value('id');
     }
 
     protected function assertOrderedCoversReceived(OrderLine $line): void
@@ -104,6 +147,10 @@ class ReceiptPlanner
         }
 
         $record->refresh();
+
+        if (! $this->ensureReceiptType($record)) {
+            return;
+        }
 
         $operations = $record->operations->filter(
             fn ($operation) => ! in_array($operation->state, static::SETTLED_STATES)
