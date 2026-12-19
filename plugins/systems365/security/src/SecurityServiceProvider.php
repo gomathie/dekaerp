@@ -93,6 +93,8 @@ class SecurityServiceProvider extends PackageServiceProvider
                 '2026_12_14_000001_add_language_to_user_invitations_table',
                 // Existing Sales Manager roles edit price lists (plan 09 PL-Q4, 2026-12-14).
                 '2026_12_14_000001_grant_sales_manager_price_list_permissions',
+                // Phones of the mobile app (2026-12-19).
+                '2026_12_19_000001_create_security_user_devices_table',
             ])
             ->hasSettings([
                 '2024_11_05_042358_create_user_settings',
