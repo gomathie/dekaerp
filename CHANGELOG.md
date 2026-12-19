@@ -17,6 +17,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - The API can show what a customer owes: the total due, the overdue part and the oldest due date, in the company's currency.
 - Expenses can be recorded through the API with a photo or PDF of the receipt, with the same checks as the Expenses screen. A phone that sends the same expense twice records it once.
 - The API lists manufacturing orders, for example the ones scheduled today, with their product, quantities and state.
+- The API gives an invoice's PDF and the accounts a payment can be recorded in.
+- The API shows what needs attention and today's sales, cash and money owed, the same figures as the Overview.
+- Vehicle bookings, purchase orders and Logistics expenses that wait for approval can be listed and decided through the API, with the same checks as on the web.
+- Water factory: batches can be released or held, and a shift submitted, through the API. Sending the same shift twice records it once.
 
 # CHANGELOG — v1.24.1 — 2026-12-18
 

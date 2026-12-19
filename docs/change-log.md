@@ -1,5 +1,34 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, Mobile app API batch 2: documents, owner home, approvals, factory, phones
+
+**Why:** the rest of the mobile app's release 1 needs the invoice document, payment choices, the owner's home, approvals, batch release and shift submit, and a place to keep a phone's push address. A phone resends requests, so every write needs one rule that stops it happening twice.
+
+**How:**
+- **One idempotency rule.** `Support\Services\IdempotentWrites` and table `support_api_idempotency_keys` (company, scope, key, body hash, result id). The key is claimed with `insertOrIgnore` inside the write's transaction: same body returns the first record, another body 409, a refusal rolls the claim back. Expenses moved onto it; batch 1's own table never shipped and is gone. A shift passes its body's `submission_key`.
+- **Web rules under a token.** `Support\Support\WebSession::during()` signs the token's user into the web guard for the closure only (no session or cookie), because the Overview, dashboard switches and approvals read that guard; `/me` uses it too.
+- **Invoice PDF and payment options** (`InvoiceController`): `Account\Services\MovePdf` renders the shared printed document; the share link uses it too. Options come from `QuickPayment`'s list and remembered journal, behind `mayRecordPayment()`.
+- **Needs attention and today** (invoices `OwnerHomeController`): reads the panels and attention items registered for the Overview. Every attention item now carries a stable `key`; sections offer an optional `today` closure in `OverviewRegistry`. No new figure rule. The two routes drop the Invoices entitlement, as the Overview serves every module; each section decides for itself.
+- **Approvals** (`Support\Services\ApprovalInbox`, contract `ApprovalType`): fleet, purchases and logistics register one class each, calling the web's own service (`VehicleBookingService`, the purchase order's confirm and cancel, `ExpenseApproval`). Support names no module.
+- **Factory** (water-factory `BatchController`, `ShiftController`): release through `BatchReleaseService`, hold through `LotQuality::hold()` or `holdAgain()`, shifts through `ShiftService`. The lot row is locked before its state is read.
+- **Phones** (security `DeviceController`, table `security_user_devices`): the address is encrypted, unique by hash, and tied to the sign-in token by a cascading foreign key, so signing out or revoking the token removes it.
+- Docs: Scribe `00`, `07`, `08`, `09`, new `11.yaml` (built from the controllers' attributes), `ApiReference::MODULES`, `docs/api-access.md`.
+
+**Benefit:** the app works by the web's rules and a resent request never pays, approves, releases or records twice.
+
+**Trade-off / risk:**
+- Refusing a purchase order from the phone is the web's Cancel (the only way to turn one down); the reason is kept in its history. An order with goods or bills is refused.
+- Logistics stores no refusal reason, so it is kept in the expense's history.
+- A booking without a vehicle offers only refuse: choosing the vehicle is done on the web.
+- The web Overview has no "batches waiting" item, so the API has none.
+- Checks are pass or fail only; the company stores no limits for measured values.
+- Keys are not pruned yet (one short row per write).
+- Still open from batch 1: `InvoiceController::pay` does not ask `create_invoice_payment`.
+
+**Verification actually run:** @@VERIFY@@
+
+**Rollback:** revert the commits. The two migrations add tables only.
+
 ## 2026-12-18, Mobile app API batch 1: /me, customer balance, expenses, manufacturing orders
 
 **Why:** the mobile app (release 1: owner home, accounting, inventory, manufacturing) needs four server endpoints. Each must answer with the web's own rule for the company named by `X-Company-Id`.
@@ -19,7 +48,7 @@
 - `filter[scheduled]` uses the application time zone.
 - Found and not changed: the API `InvoiceController::pay` checks only `update` on the invoice, not `create_invoice_payment` (the protected "Record payment" rule).
 
-**Verification actually run:** see below.
+**Verification actually run:** security `API/V1/MeTest`, accounts `API/V1/CustomerBalanceTest` and manufacturing `API/V1/OrderTest` 25 passed (78 assertions), database `aureuserp_testing_mobileapi`; invoices `API/V1/ExpenseTest` 13 passed (55 assertions), database `aureuserp_testing_uf44b`.
 
 **Rollback:** revert the commits.
 

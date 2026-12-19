@@ -1560,6 +1560,29 @@ log named):
   policy's `viewAny`. Tests: security `API/V1/MeTest`, accounts
   `API/V1/CustomerBalanceTest`, invoices `API/V1/ExpenseTest`,
   manufacturing `API/V1/OrderTest`.
+  *Widened 2026-12-19 (mobile plan batch 2):*
+  - `Support\Services\IdempotentWrites` is the only Idempotency-Key store
+    (`support_api_idempotency_keys`, per company and scope). A new API write
+    uses it; never a second table, and never a check before the claim.
+  - A web-guard rule runs for a token user only inside
+    `WebSession::during()`; never log the token user in for the request.
+  - `attention` and `dashboard/today` only read what the Overview registers
+    (item `key`, section `today`). Do not compute a figure there, do not send
+    an admin URL, and do not rename a key: the app maps it to a screen.
+  - Approvals are registered in `ApprovalInbox` by the module that owns the
+    rule, and only where the web has an approval. Invoices expenses have
+    none; do not invent one. Not allowed on that item answers 404.
+  - Batches change state only through `BatchReleaseService` and `LotQuality`;
+    the row is locked before its state is read. Shifts go through
+    `ShiftService`, keyed by `submission_key`.
+  - A phone's push address is encrypted, never returned or logged, and goes
+    with its sign-in token (cascading foreign key). `push` stays false until
+    something is sent.
+  - Tests: support `Http/IdempotentWritesTest`, accounts
+    `API/V1/InvoiceDocumentTest`, invoices `API/V1/OwnerHomeTest`, purchases
+    `API/V1/OrderApprovalTest`, fleet `API/V1/BookingApprovalTest`, logistics
+    `API/V1/ExpenseApprovalTest`, water-factory `API/V1/FactoryApiTest`,
+    security `API/V1/DeviceTest`.
 
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
