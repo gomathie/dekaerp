@@ -1772,6 +1772,15 @@ log named):
   non-editor's Needs attention counts only procedures they own. No email
   in v1 (D-SOP-7). Test: procedures `ChecksAndNotesTest`.
 
+• Procedures on the phone, 2026-12-19 (`docs/change-log.md`): the API
+  (`Http\Controllers\API\V1\ProcedureController`) gives published versions
+  only, to editors too, and filters `company_id` explicitly. `body_html` comes
+  only from `Support\ProcedureHtml`, which escapes every value; never pass
+  stored text through as HTML. The attachment link carries its reader inside
+  the signature and `ProcedureFiles::mayDownload()` judges them again when it
+  opens: do not drop that check or lengthen the ten minutes. Test: procedures
+  `API/V1/ProcedureApiTest`.
+
 • Procedure training tracks, 2026-12-18 (plan 12 Task 8, D-SOP-9,
   D-SOP-14; `docs/change-log.md`): tracks and reads are written only by
   `Procedure\Services\Training`, which repeats the module, membership and

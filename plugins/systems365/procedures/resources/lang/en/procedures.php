@@ -115,6 +115,7 @@ return [
         'safety'              => 'Safety:',
         'products'            => 'Products used',
         'tools'               => 'Tools needed',
+        'photo-on-web'        => 'Photo: see it in DEKA on the web.',
         'open-step'           => 'Open',
         'owner'               => 'Owner',
         'no-owner'            => 'No owner',

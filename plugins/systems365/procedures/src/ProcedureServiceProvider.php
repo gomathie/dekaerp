@@ -67,7 +67,7 @@ class ProcedureServiceProvider extends PackageServiceProvider
                 '2026_12_18_000007_add_checked_by_to_procedures_table',
                 '2026_12_18_000008_create_procedures_tracks_table',
             ])
-            ->hasRoutes(['web'])
+            ->hasRoutes(['web', 'api'])
             ->runsMigrations()
             ->hasDependencies([
                 'products',

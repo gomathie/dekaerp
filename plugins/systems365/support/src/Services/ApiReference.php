@@ -60,6 +60,7 @@ class ApiReference
         'Invoice API Management'       => 'invoices',
         'Manufacturing API Management' => 'manufacturing',
         'Water Factory API Management' => 'water-factory',
+        'Procedures API Management'    => 'procedures',
         'Product API Management'       => 'products',
         'Partner API Management'       => 'partners',
         'Project API Management'       => 'projects',

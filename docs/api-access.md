@@ -125,6 +125,11 @@ request stores nothing.
   `POST /admin/api/v1/water-factory/shifts`: the body's `submission_key` is the
   idempotency key. Needs create and submit on shifts. The shift makes its own
   manufacturing order, so `manufacturing_order_id` is refused.
+- `GET /admin/api/v1/procedures` (`filter[search]`) and
+  `GET /admin/api/v1/procedures/{id}` (read): published procedures only, for a
+  person who may read them. `body_html` is built by the server from plain text
+  with small photos inside it; an attachment's `url` works for ten minutes
+  without a token and stops when the person loses access.
 - `POST /admin/api/v1/me/devices` (`platform`, `token`) and
   `DELETE /admin/api/v1/me/devices/{id}`: the phone's push address, stored
   encrypted, for a member of the company. Signing out removes it. Nothing is

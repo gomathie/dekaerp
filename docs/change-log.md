@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, Procedures for the mobile app
+
+- **Why:** the app's Procedures area had no server behind it. Field staff read instructions where there is often no connection, so one answer must hold the whole procedure, photos included.
+- **How:** `GET procedures` (list, or `ProcedureSearch` with words) and `GET procedures/{id}` (`Http\Controllers\API\V1\ProcedureController`), published versions only, the company filtered explicitly, `ProceduresAccess::mayRead()` asked first. `Support\ProcedureHtml` builds the text: every value escaped, tags only our own, photos re-drawn as JPEGs of at most 900 pixels inside the document (30 at most; a picture above 25 megapixels is named, not opened). A file opens through a signed link of ten minutes without a token; the person in it is judged again by `ProcedureFiles::mayDownload()`, and every refusal is one 404.
+- **Benefit:** a procedure can be saved on the phone and read without a connection.
+- **Trade-off / risk:** a procedure with many photos takes some seconds to prepare. Someone who receives the link within ten minutes can open that one file. An editor sees the published version on the phone, not the draft.
+- **Verification actually run:** `ProcedureApiTest` 5 passed (40 assertions, `aureuserp_testing_claude`), after one failure in the test's own set-up was fixed; support `ApiDocsTest` and the Help tests passed in the run before it. `php -l` and Pint clean.
+- **Rollback:** revert the commit. No migration.
+
 ## 2026-12-19, Procedures and mobile API batch 2 joined
 
 - **Why:** both were built in parallel. The app needs to know who may read procedures, and drops an Overview attention item that has no stable key.

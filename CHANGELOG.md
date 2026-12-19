@@ -30,6 +30,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - The API shows what needs attention and today's sales, cash and money owed, the same figures as the Overview.
 - Vehicle bookings, purchase orders and Logistics expenses that wait for approval can be listed and decided through the API, with the same checks as on the web.
 - Water factory: batches can be released or held, and a shift submitted, through the API. Sending the same shift twice records it once.
+- The API lists and shows a company's published procedures, with their photos and files, for reading on a phone.
 - The Difference column on a stock count follows the stock on hand until you apply the count.
 
 ### Fixes

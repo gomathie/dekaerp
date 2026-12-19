@@ -1,0 +1,132 @@
+name: Procedures API Management
+description: ''
+endpoints:
+- custom: []
+  httpMethods:
+  - GET
+  uri: admin/api/v1/procedures
+  metadata:
+    custom: []
+    groupName: Procedures API Management
+    groupDescription: ''
+    subgroup: Procedures
+    subgroupDescription: Read the company's published procedures
+    title: List procedures
+    description: 'Published procedures of the company named by X-Company-Id. Without a search: by title, at most 500. With one: best match first, at most 50, by title, steps, tags and products.'
+    authenticated: true
+    deprecated: false
+  headers:
+    Authorization: Bearer {YOUR_AUTH_TOKEN}
+    Content-Type: application/json
+    Accept: application/json
+    X-Company-Id: '1'
+  urlParameters: []
+  cleanUrlParameters: []
+  queryParameters:
+    filter[search]:
+      custom: []
+      name: filter[search]
+      description: Words to look for, at most 100 characters.
+      required: false
+      example: hilux 2018
+      type: string
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: false
+      deprecated: false
+  cleanQueryParameters:
+    filter[search]: hilux 2018
+  bodyParameters: []
+  cleanBodyParameters: []
+  fileParameters: []
+  responses:
+  - custom: []
+    status: 200
+    content: '{"data":[{"id":14,"title":"Install a tracker in a Toyota Hilux","folder":"Toyota","version":3,"published_at":"2026-12-19T09:30:00+00:00"}]}'
+    headers: []
+    description: Procedures
+  - custom: []
+    status: 403
+    content: '{"message": "This action is unauthorized."}'
+    headers: []
+    description: May not read procedures
+  - custom: []
+    status: 401
+    content: '{"message": "Unauthenticated."}'
+    headers: []
+    description: Unauthenticated
+  responseFields: []
+  auth:
+  - headers
+  - Authorization
+  - Bearer 6g43cv8PD1aE5beadkZfhV6
+  controller: null
+  method: null
+  route: null
+- custom: []
+  httpMethods:
+  - GET
+  uri: admin/api/v1/procedures/{id}
+  metadata:
+    custom: []
+    groupName: Procedures API Management
+    groupDescription: ''
+    subgroup: Procedures
+    subgroupDescription: Read the company's published procedures
+    title: Read a procedure
+    description: 'The published version. `body_html` is built by the server from plain text, with the step photos inside it as small JPEGs. An attachment `url` works for ten minutes without a token: ask for the procedure again to open a file, never store the link.'
+    authenticated: true
+    deprecated: false
+  headers:
+    Authorization: Bearer {YOUR_AUTH_TOKEN}
+    Content-Type: application/json
+    Accept: application/json
+    X-Company-Id: '1'
+  urlParameters:
+    id:
+      custom: []
+      name: id
+      description: The procedure id.
+      required: true
+      example: 14
+      type: integer
+      enumValues: []
+      exampleWasSpecified: true
+      nullable: false
+      deprecated: false
+  cleanUrlParameters:
+    id: 14
+  queryParameters: []
+  cleanQueryParameters: []
+  bodyParameters: []
+  cleanBodyParameters: []
+  fileParameters: []
+  responses:
+  - custom: []
+    status: 200
+    content: '{"data":{"id":14,"title":"Install a tracker in a Toyota Hilux","folder":"Toyota","version":3,"published_at":"2026-12-19T09:30:00+00:00","body_html":"<h2>1. Open the glovebox</h2><ul><li>Two clips at the back.</li></ul>","attachments":[{"name":"wiring.pdf","size":48213,"url":"https://example.com/admin/api/v1/procedures/attachments/8?expires=1797662400&reader=5&signature=abc"}]}}'
+    headers: []
+    description: Procedure
+  - custom: []
+    status: 403
+    content: '{"message": "This action is unauthorized."}'
+    headers: []
+    description: May not read procedures
+  - custom: []
+    status: 404
+    content: '{"message": "Not found."}'
+    headers: []
+    description: Not published, or not in this company
+  - custom: []
+    status: 401
+    content: '{"message": "Unauthenticated."}'
+    headers: []
+    description: Unauthenticated
+  responseFields: []
+  auth:
+  - headers
+  - Authorization
+  - Bearer 6g43cv8PD1aE5beadkZfhV6
+  controller: null
+  method: null
+  route: null

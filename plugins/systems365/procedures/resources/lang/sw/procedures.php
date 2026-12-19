@@ -115,6 +115,7 @@ return [
         'safety'              => 'Usalama:',
         'products'            => 'Bidhaa zinazotumika',
         'tools'               => 'Zana zinazohitajika',
+        'photo-on-web'        => 'Picha: itazame kwenye DEKA kwenye tovuti.',
         'open-step'           => 'Fungua',
         'owner'               => 'Mhusika',
         'no-owner'            => 'Hakuna mhusika',

@@ -115,6 +115,7 @@ return [
         'safety'              => 'Seguridad:',
         'products'            => 'Productos utilizados',
         'tools'               => 'Herramientas necesarias',
+        'photo-on-web'        => 'Foto: véala en DEKA en la web.',
         'open-step'           => 'Abrir',
         'owner'               => 'Responsable',
         'no-owner'            => 'Sin responsable',
