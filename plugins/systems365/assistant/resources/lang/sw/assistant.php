@@ -22,6 +22,7 @@ return [
         'failed-with-guide'  => 'Deka AI haikuweza kufikia huduma yake ya AI sasa hivi. Makala hizi za mwongozo zinalingana na swali lako.',
         'failed-with-answer' => 'Deka AI haikuweza kufikia huduma yake ya AI sasa hivi. Hiki ndicho mwongozo unasema:',
         'matching'           => 'Makala za mwongozo zinazolingana',
+        'procedures'         => 'Taratibu za kampuni yako',
         'new'                => 'Swali jipya',
         'clear'              => 'Futa historia',
         'clear-confirm'      => 'Ufute mazungumzo yako yote ya Deka AI katika kampuni hii?',
@@ -33,9 +34,10 @@ return [
     ],
 
     'guide-only' => [
-        'answered' => 'Majibu ya AI hayapatikani sasa hivi. Hiki ndicho mwongozo unasema:',
-        'found'    => 'Majibu ya AI bado hayapatikani, kwa hivyo hizi ni makala za mwongozo zinazolingana zaidi na swali lako.',
-        'none'     => 'Majibu ya AI bado hayapatikani, na hakuna makala ya mwongozo inayolingana na maneno haya. Jaribu maneno mengine, au fungua Msaada.',
+        'answered'   => 'Majibu ya AI hayapatikani sasa hivi. Hiki ndicho mwongozo unasema:',
+        'found'      => 'Majibu ya AI bado hayapatikani, kwa hivyo hizi ni makala za mwongozo zinazolingana zaidi na swali lako.',
+        'none'       => 'Majibu ya AI bado hayapatikani, na hakuna makala ya mwongozo inayolingana na maneno haya. Jaribu maneno mengine, au fungua Msaada.',
+        'procedures' => 'Majibu ya AI hayapatikani kwa sasa. Taratibu hizi za kampuni yako zinalingana na swali lako.',
     ],
 
     'suggestions' => [
@@ -133,10 +135,13 @@ return [
         'data-help'        => 'Deka AI inaweza pia kujibu kuhusu takwimu za kampuni hii, kama ankara zilizopitwa na muda, uwasilishaji uliochelewa na maagizo ya ununuzi yanayosubiri bidhaa. Takwimu hizo hutumwa kwa huduma ya AI. Kila mtu anaona tu takwimu ambazo jukumu lake linaruhusu.',
         'data-off'         => 'Hairuhusiwi. Deka AI inajibu kutoka kwenye mwongozo pekee.',
         'data-on'          => 'Imeruhusiwa na :name tarehe :date.',
+        'procedures-help'  => 'Kwa ridhaa yenu, Deka AI inaweza kujibu kutoka kwenye taratibu zilizochapishwa za kampuni yenu. Bila ridhaa hiyo, watu bado wanaona viungo vya taratibu zinazolingana na swali lao.',
+        'procedures-off'   => 'Hairuhusiwi. Deka AI inaonyesha viungo vya taratibu zinazolingana na haizisomi.',
 
         'sections' => [
-            'status' => 'Hali',
-            'data'   => 'Maswali kuhusu takwimu zenu',
+            'status'     => 'Hali',
+            'data'       => 'Maswali kuhusu takwimu zenu',
+            'procedures' => 'Taratibu zenu',
         ],
 
         'actions' => [
@@ -146,6 +151,9 @@ return [
             'allow-data'             => 'Ruhusu maswali kuhusu takwimu zetu',
             'allow-data-description' => 'Takwimu za kampuni hii (idadi na jumla, kamwe si majina wala maelezo) zitatumwa kwa huduma ya AI mtu anapoziuliza. Ridhaa yako inarekodiwa pamoja na jina lako na tarehe. Unaweza kuisimamisha wakati wowote.',
             'stop-data'              => 'Simamisha maswali kuhusu takwimu zetu',
+            'allow-procedures'       => 'Ruhusu Deka AI isome taratibu zetu',
+            'agree-procedures'       => 'Deka AI inaweza kusoma taratibu zenu zilizochapishwa ili kujibu maswali. Maandishi yake hutumwa kwa mtoa huduma wa AI.',
+            'stop-procedures'        => 'Zuia Deka AI kusoma taratibu zetu',
         ],
     ],
 

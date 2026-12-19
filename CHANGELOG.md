@@ -12,6 +12,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Improvements
 
+- Deka AI can answer from your company's own procedures. A company administrator agrees first on the Deka AI settings page, because the procedure text is then sent to the AI service. Without that, Deka AI still shows you links to the procedures that match your question.
 - Super Admins have a new Settings → Integrations page for the keys DEKA uses with outside services on behalf of every company. Keys are stored encrypted and are never shown again after saving.
 - Settings → Integrations also lists every outside service client companies have connected (email server, SMS, Zoho Books, GPS tracking, route planning), each with the companies using it and whether the connection works. It is a record only: connections are still set up where they were.
 - Help has a new Inventory article: how to set up a new warehouse or depot, choose how goods are received and delivered there, resupply it from your other warehouses and add shelves. Deka AI uses it to answer warehouse questions.

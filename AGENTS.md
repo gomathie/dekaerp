@@ -2347,6 +2347,20 @@ log named):
     only ranks and amounts, never a name", sales
     `SalesDashboardAgreementTest` and purchases
     `PurchaseDashboardAgreementTest` "ranks the same ...".
+  - *Widened 2026-12-19 (plan 14 Task 9; D-SOP-12 amended):* a company's
+    own procedures. Their text goes to the provider only under a separate
+    agreement, `assistant_company_settings.procedures_text_enabled` (who and
+    when stored; off by default), given only by a member Company Admin of
+    that company (`AssistantAccess::mayAgreeToProcedureText()`, no Super
+    Admin shortcut). Never use `data_tools_enabled` for it: that agreement
+    promises counts and totals, never names or notes. Without it, or
+    without AI, the person gets titles and links from our own code and the
+    model only the number found. One rule, `Assistant\Support\ProcedureAnswers`:
+    published snapshots only (never the draft columns), the person's own read
+    permission, never photos, field notes, owners or product names. An answer
+    that used a procedure counts as `used_company_data`, so it is never
+    learned, and once an agreement is withdrawn earlier answers of that kind
+    are no longer resent as history. Test: assistant `ProcedureToolsTest`.
   - Tests: assistant `AccessTest`, `AskingTest`, `ToolsTest`.
 
 • Zoho Books sync, 2026-12-07 (plan `docs/planned/04-zoho-books-sync-plan.md`,

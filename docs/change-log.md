@@ -1,5 +1,34 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, Deka AI answers from the company's own procedures (plan 14 Task 9)
+
+**Why:** staff ask Deka AI "how do we install this tracker?", and the answer
+is in the company's procedures, not in our guide. The existing agreement
+(`data_tools_enabled`) tells the company that only counts and totals leave,
+never names or notes, so it cannot cover sending procedure text.
+**How:** assistant migration `2026_12_19_000001` adds
+`procedures_text_enabled`, `procedures_text_agreed_at` and
+`procedures_text_agreed_by_id` to `assistant_company_settings` (off by
+default). Only a member Company Admin of that company may agree, with a tick
+under plain wording, on the Deka AI settings page; anyone who manages the
+settings may withdraw. `Assistant\Support\ProcedureAnswers` is the one rule
+for what may be found and read: Procedures enabled, the person's own read
+permission, the published snapshot only. Tools `search_procedures` and
+`read_procedure`: without the agreement the second is not offered and the
+first gives the model only the number found, while the person sees titles
+and links made by our code. The same titles and links are shown when no AI
+answers. Photos, field notes, owner and product names are never sent.
+Answers that used a procedure are marked `used_company_data`, so
+`AnswerLearning` never learns from them, and earlier answers of that kind
+are left out of the resent history once the agreement is withdrawn.
+**Benefit:** Deka AI answers from the company's own rules, and a company that
+did not agree still gets the right link.
+**Trade-off / risk:** with the agreement, procedure text (which can hold
+device commands or passwords an editor typed) reaches the AI provider. The
+wording says so.
+**Verification:** (Task 9 run pending)
+**Rollback:** revert the commit; the three columns can stay.
+
 ## 2026-12-18, Procedures: training tracks and reads (plan 14 Task 8)
 
 **Why:** plan 14 Task 8 (D-SOP-9, D-SOP-14). A company that trains new

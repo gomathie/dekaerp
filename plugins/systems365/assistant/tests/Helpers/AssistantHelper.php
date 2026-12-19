@@ -32,12 +32,13 @@ class AssistantHelper
         return CompanyHelper::company($overrides);
     }
 
-    public static function enable(Company $company, bool $dataTools = false): Company
+    public static function enable(Company $company, bool $dataTools = false, bool $procedureText = false): Company
     {
         $setting = CompanySetting::forCompany($company->id);
         $setting->forceFill([
-            'is_enabled'         => true,
-            'data_tools_enabled' => $dataTools,
+            'is_enabled'              => true,
+            'data_tools_enabled'      => $dataTools,
+            'procedures_text_enabled' => $procedureText,
         ])->save();
 
         return $company;

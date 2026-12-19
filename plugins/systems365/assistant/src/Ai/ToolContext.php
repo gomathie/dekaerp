@@ -47,6 +47,7 @@ class ToolContext
         public readonly User $user,
         public readonly int $companyId,
         public readonly bool $dataTools,
+        public readonly bool $procedureText = false,
     ) {}
 
     public function addSource(string $kind, string $title, string $url): void
@@ -191,7 +192,7 @@ class ToolContext
     }
 
     /**
-     * Called by every figure tool when it reads this company's records. An
+     * Called by every tool that reads this company's records or procedures. An
      * answer marked this way is never turned into a saved answer for every
      * company (AnswerLearning).
      */
