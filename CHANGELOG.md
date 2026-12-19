@@ -18,7 +18,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - The API can show what a customer owes: the total due, the overdue part and the oldest due date, in the company's currency.
 - Expenses can be recorded through the API with a photo or PDF of the receipt, with the same checks as the Expenses screen. A phone that sends the same expense twice records it once.
 - The API lists manufacturing orders, for example the ones scheduled today, with their product, quantities and state.
-- The Difference column on a stock count follows the stock on hand until you apply the count.
+
+# CHANGELOG — v1.24.5 — 2026-12-19
 
 ### Fixes
 
@@ -29,6 +30,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Aged receivable and payable: each instalment is aged from its own due date.
 - Applying a stock count books the difference with the stock on hand at that moment, also when goods moved after you typed the count.
 - Invoices, bills, payments, orders and transfers keep the name of a contact that was deleted later, on screen and in print. Deleted customers no longer receive the payment SMS.
+- The Difference column on a stock count follows the stock on hand until you apply the count.
 
 # CHANGELOG — v1.24.4 — 2026-12-19
 

@@ -1,5 +1,13 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, Hotfix v1.24.5: UF-041 last items, and the payment permission on the API
+
+- **Why:** the owner approved both sets (entries below) on 2026-12-19.
+- **How:** commits `4f6d4bbb2` and `111e14ec0` only, applied onto production. The mobile app API of batch 1, also on develop, is not part of it.
+- **Benefit / trade-off:** see the two entries. Profit & Loss and Balance Sheet figures change where a loss or a supplier credit was shown with the wrong sign.
+- **Verification actually run:** on the exact release files, Sail image, databases `aureuserp_testing_claude`, `_uf44b`, `_uf44c`, `_int2`: Profit & Loss, Balance Sheet, General Ledger and Aged Receivable 36 passed (89 assertions); invoice API and printed documents 53 passed (155); stock counts and cross-company reads 15 passed (55); Record payment, bill and credit note API 66 passed (195). `php -l` clean. An earlier run failed in full because the test copy belonged to root.
+- **Rollback:** deploy v1.24.4. No migration.
+
 ## 2026-12-19, report signs, instalment ageing, stock counts and deleted contacts (UF-041, last items)
 
 - **Why:** the eleven upstream reports still unchecked were read against our code. Wrong here: the Balance Sheet used `abs()` on unallocated earnings, so a loss was added to equity and the sheet was out by twice the loss (#1723); Profit & Loss used `abs()` on every account, so an expense account left in credit counted as an expense (#1727); the General Ledger listed only accounts with a closing balance, hiding one invoiced and paid in the same period (#1775); ageing used the invoice's last due date for every instalment (#1722); applying a stock count booked the difference from when it was typed, and overwrote the adjustment location with minus the product's whole stock (#1741, #1743); a deleted contact disappeared from its own documents (#1732, #1739). Found on the way: the Balance Sheet for a date in an earlier year counted that whole year's profit, and the payment SMS was still sent to a deleted customer.
