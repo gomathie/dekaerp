@@ -913,6 +913,136 @@
             "headerActions": []
         }
     },
+    "Systems365\\Sale\\Filament\\Clusters\\Configuration\\Resources\\PriceListResource": {
+        "model": "Systems365\\Product\\Models\\PriceList",
+        "form": [
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "name"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "currency_id"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Select",
+                "name": "kind"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\TextInput",
+                "name": "percentage"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Toggle",
+                "name": "is_active"
+            },
+            {
+                "type": "Filament\\Forms\\Components\\Repeater",
+                "name": "items",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "product_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "min_quantity"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "fixed_price"
+                    }
+                ]
+            }
+        ],
+        "infolist": [
+            {
+                "type": "Filament\\Infolists\\Components\\TextEntry",
+                "name": "name"
+            },
+            {
+                "type": "Filament\\Infolists\\Components\\TextEntry",
+                "name": "currency.name"
+            },
+            {
+                "type": "Filament\\Infolists\\Components\\TextEntry",
+                "name": "kind"
+            },
+            {
+                "type": "Filament\\Infolists\\Components\\TextEntry",
+                "name": "percentage"
+            },
+            {
+                "type": "Filament\\Infolists\\Components\\IconEntry",
+                "name": "is_active"
+            },
+            {
+                "type": "Filament\\Infolists\\Components\\RepeatableEntry",
+                "name": "items",
+                "children": [
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "product.name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "min_quantity"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "fixed_price"
+                    }
+                ]
+            }
+        ],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "name",
+                    "sortable": true,
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "currency.name"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "kind"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\IconColumn",
+                    "name": "is_active"
+                }
+            ],
+            "filters": [],
+            "groups": [],
+            "defaultSort": null,
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\ViewAction",
+                    "name": "view"
+                },
+                {
+                    "type": "Filament\\Actions\\EditAction",
+                    "name": "edit"
+                }
+            ],
+            "toolbarActions": [
+                {
+                    "type": "Filament\\Actions\\BulkActionGroup",
+                    "children": [
+                        {
+                            "type": "Filament\\Actions\\DeleteBulkAction",
+                            "name": "delete"
+                        }
+                    ]
+                }
+            ],
+            "headerActions": []
+        }
+    },
     "Systems365\\Sale\\Filament\\Clusters\\Configuration\\Resources\\ProductAttributeResource": {
         "model": "Systems365\\Sale\\Models\\Attribute",
         "form": [
@@ -2564,6 +2694,10 @@
                                         "name": "partner_id"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "prices_from"
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "invoice_user_id"
                                     }
@@ -2691,6 +2825,10 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "price_subtotal"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "resolved_price"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\Hidden",
@@ -2840,6 +2978,10 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "invoice_partner_display_name"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "priceList.name"
                                     },
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
@@ -3089,6 +3231,10 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "partner_id"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "prices_from"
                                     }
                                 ]
                             },
@@ -3270,6 +3416,10 @@
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "partner.name"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "priceList.name"
                             },
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
@@ -3945,6 +4095,10 @@
                                         "name": "partner_id"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "prices_from"
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "invoice_user_id"
                                     }
@@ -4072,6 +4226,10 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "price_subtotal"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "resolved_price"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\Hidden",
@@ -4221,6 +4379,10 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "invoice_partner_display_name"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "priceList.name"
                                     },
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
@@ -4470,6 +4632,10 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "partner_id"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "prices_from"
                                     }
                                 ]
                             },
@@ -4651,6 +4817,10 @@
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "partner.name"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "priceList.name"
                             },
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
@@ -5088,6 +5258,10 @@
                                         "name": "tracking"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "requires_release"
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "opening_quantity"
                                     },
@@ -5302,6 +5476,10 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\IconEntry",
                                         "name": "use_expiration_date"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\IconEntry",
+                                        "name": "requires_release"
                                     }
                                 ]
                             },
@@ -5365,6 +5543,14 @@
                                         ]
                                     }
                                 ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Section",
+                        "children": [
+                            {
+                                "type": "Filament\\Schemas\\Components\\View"
                             }
                         ]
                     }
@@ -5625,6 +5811,10 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "partner_id"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "prices_from"
                                     }
                                 ]
                             },
@@ -5806,6 +5996,10 @@
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "partner.name"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "priceList.name"
                             },
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
@@ -6215,6 +6409,10 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "partner_id"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "prices_from"
                                     }
                                 ]
                             },
@@ -6396,6 +6594,10 @@
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
                                 "name": "partner.name"
+                            },
+                            {
+                                "type": "Filament\\Infolists\\Components\\TextEntry",
+                                "name": "priceList.name"
                             },
                             {
                                 "type": "Filament\\Infolists\\Components\\TextEntry",
