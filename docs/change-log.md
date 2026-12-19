@@ -16,7 +16,19 @@ by category, so the administrators' articles are a category of their own).
 Deka AI reads the same guide.
 **Trade-off / risk:** the translations were written by the agent and not
 read by a native speaker.
-**Verification:** (Task 11 run pending)
+**Also fixed (found by the Support suite):** the price list form offered
+every currency in the system; it now offers the company's permitted, active
+ones (`permittedFor()`, CR-6), like every other form. Nine structure
+fixtures re-recorded: stale since the price lists and lot release of
+2026-12-14, plus our section on product pages.
+**Verification:** full suites on `aureuserp_testing_sop` and
+`aureuserp_testing_sop2`: Procedures 116 passed (1025 assertions), Assistant 66 (327),
+Fleet 128 (584), Product 311 (741), Security 240 passed and 1 failed
+(1033), Support 431 passed over two runs. The
+one Security failure (factory role template, Water factory not installed
+there) is already fixed on develop. After the fixes: Rebrand, currency
+picker scan and price list screens 9 passed (28 assertions). Not checked in
+a browser.
 **Rollback:** revert the commits; no migration.
 
 ## 2026-12-19, Procedures: shown on products, and import from Google Docs (plan 14 Task 10)

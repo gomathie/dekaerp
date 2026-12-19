@@ -21,6 +21,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Procedures: turn a Google Doc you already have into drafts, with its steps and pictures in place. You see what was found before anything is saved, and nothing is published for you.
 - A product's page shows the procedures that use it under "How to set this up".
 - Procedures is available in Arabic, French, Portuguese, Russian, Spanish and Swahili, and Help has guides on following, writing and importing procedures and on training tracks.
+- Price lists: the currency list now shows only the currencies your company uses.
 
 ### Features
 

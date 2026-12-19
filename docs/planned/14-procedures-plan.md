@@ -431,4 +431,41 @@ their own, because the guide gates by category.
 
 ## 6. Handoff
 
-(empty: the first agent to start fills this with what was built, the database used, test counts and what is left.)
+**2026-12-19, Tasks 1 to 11 built** on branch `feature/procedures`, each
+reviewed by the coordinator. What changed, why and the counts per task are in
+`docs/change-log.md`; the rules nobody should undo are in AGENTS.md
+("Procedure ..." entries and the Ask DEKA widening of 2026-12-19).
+
+Full suites (Sail image, databases `aureuserp_testing_sop` and
+`aureuserp_testing_sop2`): Procedures 116 passed (1025 assertions), Assistant 66 (327),
+Fleet 128 (584), Product 311 (741), Security 240 passed and 1 failed
+(1033), Support 431 passed over two runs. The Security failure
+(`RoleTemplateTest` "keeps factory templates narrow", Water factory not
+installed in that suite) is not from this work and is already fixed on
+develop. Support found three things, all settled:
+- the structure snapshots were behind develop (price lists and lot release,
+  2026-12-14) and lacked our "How to set this up" section on product pages.
+  Nine fixtures were re-recorded: additions only (three empty product lists are now filled).
+  If develop changes a resource after this branch point, record them again
+  from the Support suite after the merge;
+- `CurrencyPickerScopeTest`: the price list form offered every currency. It
+  now offers the company's own list, like every other form (CR-6);
+- `NamespaceRebrandTest` failed only on a file permission in the test copy.
+
+Edits outside the plugin: `support` (company files on the private disk,
+GuideLibrary and the guide file), `security` (role templates,
+`SeatCapacityService::activeMembersQuery()`, `TenantRoleResolver::preload()`),
+`assistant` (Task 9), `fleet` (its files use the shared company file rule).
+
+Left for later:
+- Export a real Google Doc with tabs and see whether every tab is in the
+  file (Task 10 note). Do it with the HiTrace Doc at rollout.
+- No browser check was done on any Procedures screen: check the Library, the
+  editor, step by step and the import on a computer and a phone (and in
+  Arabic) before or right after the release.
+- The translations have not been read by native speakers.
+- A Google Doc with hundreds of pictures is stored while the person waits. If
+  that reaches the time limit in use, move the import to the queue.
+- Deka AI, accepted by the coordinator on 2026-12-19, no change now: a mixed
+  answer (procedure sources plus figures without blocks) is sent again as
+  conversation history under the procedure agreement alone.
