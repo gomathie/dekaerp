@@ -17,6 +17,7 @@ use Systems365\Inventory\Database\Factories\ScrapFactory;
 use Systems365\Inventory\Enums\MoveState;
 use Systems365\Inventory\Enums\ScrapState;
 use Systems365\Inventory\Models\Concerns\ChecksCrossCompanyTransfer;
+use Systems365\Inventory\Services\LotQuality;
 use Systems365\Partner\Models\Partner;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
@@ -221,7 +222,7 @@ class Scrap extends Model
         // keep today's scrap behaviour.
         if ($this->lot_id) {
             $lot = Lot::withoutGlobalScopes()->find($this->lot_id);
-            app(\Systems365\Inventory\Services\LotQuality::class)->assertMayLeave($lot, scrap: true);
+            app(LotQuality::class)->assertMayLeave($lot, scrap: true);
         }
 
         $locationQuantity->update([
@@ -268,7 +269,16 @@ class Scrap extends Model
         // beyond what is left is taken back from the competing reservations
         // (the same rule a picked line uses), and those moves re-reserve what
         // they can, dropping to partially available.
-        $locationQuantity->refresh();
+        //
+        // Scrapping the last of the stock empties the quant, and
+        // ProductQuantity::purgeEmpty() deletes an empty one with nothing
+        // reserved. fresh() answers null then: there is no reservation to give
+        // back. refresh() threw, so the whole stock could not be scrapped.
+        $locationQuantity = $locationQuantity->fresh();
+
+        if (! $locationQuantity) {
+            return true;
+        }
 
         $overReserved = $locationQuantity->reserved_quantity - $locationQuantity->quantity;
 
