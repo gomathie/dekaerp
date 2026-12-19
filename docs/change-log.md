@@ -53,6 +53,32 @@ in a browser.
 **Rollback:** revert the commit; roll back migration 000008 (drops the
 four tables).
 
+**Review follow-up, 2026-12-19.** *Why:* the review found that a person
+could confirm a version published after they opened the page; that reading
+past the scopes also lifts soft deletes, so deleted people were offered,
+assigned and counted (and could be made a procedure's owner); that
+support staff and platform role names were offered to clients; that a
+person or role gone from the company made every later save of a track
+fail; and that progress cost several queries per person and per track.
+*How:* `ReadProcedure::$shownVersion` (locked) is compared in
+`Training::confirmRead()`, which refuses with "This procedure changed
+while you were reading" and opens the page again; the server's number is
+still what is stored. A company's people now come from
+`SeatCapacityService::activeMembersQuery()`, the seat definition taken out
+of `activeMembershipCount()` unchanged; `roleOptions()` also leaves out
+system roles. `ProcedureWriter::ownerFor()` refuses a deleted person.
+`assigneesForForm()` drops stale people and roles when the edit form opens
+and names them in a notice. Re-read thresholds, reads, track contents and
+assigned people are each read once for a whole team or panel;
+`TenantRoleResolver::preload()` (new, memory only, cleared by `forget()`)
+answers the access check for a whole team, which marks people without
+read permission as "No access to procedures".
+*Outside the plugin:* security `SeatCapacityService` and
+`TenantRoleResolver`, both additive. *Risk:* a wrong preloaded answer would
+be a permission error; it stores the same rows the single reads return and
+is dropped on any write to those tables. *Verification:* (run pending)
+*Rollback:* revert the commit; no migration.
+
 ## 2026-12-18, Procedures: owners, checks and field notes (plan 14 Task 7)
 
 **Why:** plan 14 Task 7 (D-SOP-7, D-SOP-8). Procedures carried an owner

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Systems365\Procedure\Enums\ProcedureState;
 use Systems365\Procedure\Exceptions\ProceduresNotEnabledException;
@@ -77,6 +78,14 @@ class ReadProcedure extends Page
     public bool $stepByStep = false;
 
     /**
+     * The published version this page opened on, for "I have read this": if a
+     * newer one is published meanwhile, Training refuses the confirm. Locked,
+     * so the browser cannot claim to have shown another version.
+     */
+    #[Locked]
+    public ?int $shownVersion = null;
+
+    /**
      * Not HasPageShield: readers are everyone with the procedure read
      * permission (D-SOP-14), and this page is excluded from Shield. A
      * canAccess() written here replaces the trait's anyway (AGENTS.md).
@@ -93,6 +102,8 @@ class ReadProcedure extends Page
     public function mount(): void
     {
         $this->record();
+
+        $this->shownVersion = $this->source() === 'version' ? (int) $this->version()->number : null;
 
         if ($this->step !== null && $this->stepCount() > 0) {
             $this->stepByStep = true;
@@ -435,8 +446,16 @@ class ReadProcedure extends Page
             ->visible(fn (): bool => $this->trainingState() === 'confirm')
             ->action(function (): void {
                 try {
-                    app(Training::class)->confirmRead($this->record(), auth()->user());
-                } catch (ValidationException|AuthorizationException|ProceduresNotEnabledException) {
+                    app(Training::class)->confirmRead($this->record(), auth()->user(), (int) $this->shownVersion);
+                } catch (ValidationException $exception) {
+                    Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+
+                    // Open the page again, so the person reads the version
+                    // that is current now and can confirm that one.
+                    $this->redirect($this->previewUrl(false));
+
+                    return;
+                } catch (AuthorizationException|ProceduresNotEnabledException) {
                     Notification::make()->danger()->title(__('procedures::training.errors.not-in-track'))->send();
 
                     return;

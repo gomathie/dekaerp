@@ -16,7 +16,9 @@ use Systems365\Procedure\Models\TrackAssignee;
 use Systems365\Procedure\Models\TrackItem;
 use Systems365\Procedure\Models\Version;
 use Systems365\Procedure\Support\ProceduresAccess;
+use Systems365\Security\Models\Role;
 use Systems365\Security\Models\User;
+use Systems365\Security\Services\SeatCapacityService;
 use Systems365\Security\Services\TenantRoleResolver;
 
 /**
@@ -35,6 +37,9 @@ use Systems365\Security\Services\TenantRoleResolver;
  * Who a track is for: people named on it, and people holding a named role.
  * A role is global (permission.teams = false), so a role reaches only
  * members of the track's company: membership decides, never the role.
+ * "Member" is SeatCapacityService::activeMembersQuery(), the definition the
+ * company's seats are counted by: active, not deleted, and not DEKA's own
+ * support staff, whose names and platform roles a client must not be shown.
  *
  * What counts as read: a read of the newest version that asked everyone to
  * read again, or of any later version. With no such version, any read.
@@ -150,12 +155,17 @@ class Training
      * per person and version. Only for someone who may read the procedure
      * and has it in one of their tracks.
      *
+     * $shownVersion is the version the person had on screen. It is only
+     * compared: when a newer one was published while they were reading, the
+     * confirm is refused, or their name would stand on a text they never
+     * saw. The number stored is always the server's own.
+     *
      * @throws AuthorizationException
      * @throws ValidationException
      */
-    public function confirmRead(Procedure $procedure, User $actor): Read
+    public function confirmRead(Procedure $procedure, User $actor, int $shownVersion): Read
     {
-        return DB::transaction(function () use ($procedure, $actor): Read {
+        return DB::transaction(function () use ($procedure, $actor, $shownVersion): Read {
             // Locked: two clicks at once store one read (the unique key is the
             // backstop, and an insert refused inside a PostgreSQL transaction
             // could not be recovered from).
@@ -181,6 +191,10 @@ class Training
 
             if (! $version instanceof Version) {
                 throw ValidationException::withMessages(['procedure' => __('procedures::training.errors.not-in-track')]);
+            }
+
+            if ((int) $version->number !== $shownVersion) {
+                throw ValidationException::withMessages(['procedure' => __('procedures::training.errors.changed')]);
             }
 
             $existing = Read::withoutGlobalScopes()
@@ -220,28 +234,49 @@ class Training
      */
     public function progress(Track $track, User $user): array
     {
-        $procedures = $this->procedures($track);
-        $status = $this->readStatus($user, $procedures->modelKeys(), (int) $track->company_id);
+        return $this->progressFor(new Collection([$track]), $user, (int) $track->company_id)[(int) $track->getKey()];
+    }
 
-        $done = 0;
-        $next = null;
+    /**
+     * progress() for several tracks of one company, in four queries however
+     * many tracks there are (the Library opens with this panel).
+     *
+     * @param  Collection<int, Track>  $tracks
+     * @return array<int, array{done: int, total: int, next: ?Procedure}>
+     */
+    public function progressFor(Collection $tracks, User $user, int $companyId): array
+    {
+        $byTrack = $this->proceduresOf($tracks, $companyId);
+        $ids = collect($byTrack)->flatMap(fn (Collection $procedures): array => $procedures->modelKeys())->unique()->values()->all();
+        $status = $this->readStatus($user, $ids, $companyId);
+        $progress = [];
 
-        foreach ($procedures as $procedure) {
-            if ($status[$procedure->getKey()]['read'] ?? false) {
-                $done++;
-            } else {
-                $next ??= $procedure;
+        foreach ($byTrack as $trackId => $procedures) {
+            $done = 0;
+            $next = null;
+
+            foreach ($procedures as $procedure) {
+                if ($status[$procedure->getKey()]['read'] ?? false) {
+                    $done++;
+                } else {
+                    $next ??= $procedure;
+                }
             }
+
+            $progress[$trackId] = ['done' => $done, 'total' => $procedures->count(), 'next' => $next];
         }
 
-        return ['done' => $done, 'total' => $procedures->count(), 'next' => $next];
+        return $progress;
     }
 
     /**
      * Everyone the track is for, with their progress. Only for someone who
      * may manage tracks in the track's company: it names other people.
+     * `can_read` is false for someone the track names who may not open
+     * procedures at all, so the manager asks for access instead of chasing
+     * a person who "has not started".
      *
-     * @return list<array{user: User, done: int, total: int, started_at: ?CarbonInterface}>
+     * @return list<array{user: User, done: int, total: int, started_at: ?CarbonInterface, can_read: bool}>
      *
      * @throws AuthorizationException
      */
@@ -254,10 +289,17 @@ class Training
         }
 
         $procedures = $this->procedures($track);
+        $users = $this->assignedUsers($track);
+        $statuses = $this->readStatuses($users->modelKeys(), $procedures->modelKeys(), $companyId);
         $rows = [];
 
-        foreach ($this->assignedUsers($track) as $user) {
-            $status = $this->readStatus($user, $procedures->modelKeys(), $companyId);
+        // mayRead() below asks about each person; with their roles loaded
+        // here and their memberships preloaded, it asks the database nothing.
+        $users->load(['roles', 'permissions']);
+        app(TenantRoleResolver::class)->preload($users->modelKeys());
+
+        foreach ($users as $user) {
+            $status = $statuses[(int) $user->getKey()] ?? [];
             $done = collect($status)->where('read', true)->count();
             $started = collect($status)->pluck('first_read_at')->filter()->min();
 
@@ -266,6 +308,7 @@ class Training
                 'done'       => $done,
                 'total'      => $procedures->count(),
                 'started_at' => $started ? Carbon::parse($started) : null,
+                'can_read'   => ProceduresAccess::mayRead($user, $companyId),
             ];
         }
 
@@ -278,11 +321,23 @@ class Training
      */
     public function assignedCount(Track $track, User $actor): int
     {
-        if (! ProceduresAccess::mayManageTracks($actor, (int) $track->company_id)) {
-            return 0;
+        return $this->assignedCounts(new Collection([$track]), $actor, (int) $track->company_id)[(int) $track->getKey()] ?? 0;
+    }
+
+    /**
+     * assignedCount() for several tracks of one company, in a fixed number
+     * of queries (the Library's Team training panel).
+     *
+     * @param  Collection<int, Track>  $tracks
+     * @return array<int, int>
+     */
+    public function assignedCounts(Collection $tracks, User $actor, int $companyId): array
+    {
+        if (! ProceduresAccess::mayManageTracks($actor, $companyId)) {
+            return [];
         }
 
-        return $this->assignedUsers($track)->count();
+        return array_map('count', $this->assignedUserIds($tracks, $companyId));
     }
 
     /**
@@ -294,6 +349,12 @@ class Training
     public function tracksFor(User $user, int $companyId): Collection
     {
         if (! ProceduresAccess::mayRead($user, $companyId)) {
+            return new Collection;
+        }
+
+        // The same people teamProgress() lists: support staff who hold a
+        // named role are not in training.
+        if (! app(SeatCapacityService::class)->activeMembersQuery($companyId)->where('users.id', $user->getKey())->exists()) {
             return new Collection;
         }
 
@@ -323,39 +384,80 @@ class Training
     }
 
     /**
-     * Roles a track of this company may name: roles someone in the company
-     * holds there (a tenant role) or globally. As id => name, for the form.
+     * Roles a track of this company may name: roles one of its active
+     * members holds there (a tenant role) or globally. As id => name, for
+     * the form. Never a platform role, and never one held here only by
+     * support staff: roles are global, so any other name would tell this
+     * client about DEKA or about another client.
      *
      * @return array<int, string>
      */
     public function roleOptions(int $companyId): array
     {
-        $memberIds = DB::table('user_allowed_companies')->where('company_id', $companyId)->select('user_id');
+        $members = fn () => app(SeatCapacityService::class)->activeMembersQuery($companyId)->select('users.id');
 
-        $tenant = DB::table('company_membership_roles')->where('company_id', $companyId)->pluck('role_id');
-        $global = DB::table('model_has_roles')
-            ->where('model_type', (new User)->getMorphClass())
-            ->whereIn('model_id', $memberIds)
-            ->pluck('role_id');
-
-        $ids = $tenant->merge($global)->map(fn ($id): int => (int) $id)->unique()->all();
-
-        return $ids === [] ? [] : DB::table('roles')->whereIn('id', $ids)->orderBy('name')->pluck('name', 'id')->all();
+        return DB::table('roles')
+            ->where(fn ($query) => $query
+                ->whereIn('id', DB::table('company_membership_roles')
+                    ->where('company_id', $companyId)
+                    ->whereIn('user_id', $members())
+                    ->select('role_id'))
+                ->orWhereIn('id', DB::table('model_has_roles')
+                    ->where('model_type', (new User)->getMorphClass())
+                    ->whereIn('model_id', $members())
+                    ->select('role_id')))
+            ->whereNotIn(DB::raw('LOWER(name)'), Role::getSystemRoleNames())
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
     }
 
     /**
-     * Active members of the company, as id => name, for the form.
+     * The company's people a track may name, as id => name, for the form.
      *
      * @return array<int, string>
      */
     public function memberOptions(int $companyId): array
     {
-        return User::withoutGlobalScopes()
-            ->where('is_active', true)
-            ->whereIn('id', DB::table('user_allowed_companies')->where('company_id', $companyId)->select('user_id'))
-            ->orderBy('name')
-            ->pluck('name', 'id')
+        return app(SeatCapacityService::class)->activeMembersQuery($companyId)
+            ->orderBy('users.name')
+            ->pluck('users.name', 'users.id')
             ->all();
+    }
+
+    /**
+     * Who a track names, for its edit form: only those who may still be
+     * named, and the names of the others. A person who left or a role nobody
+     * holds any more would otherwise refuse every later save of the track,
+     * with nothing on the form to remove.
+     *
+     * @return array{role_ids: list<int>, user_ids: list<int>, dropped: list<string>}
+     */
+    public function assigneesForForm(Track $track): array
+    {
+        $companyId = (int) $track->company_id;
+        $assignees = TrackAssignee::withoutGlobalScopes()
+            ->where('track_id', $track->getKey())
+            ->where('company_id', $companyId)
+            ->orderBy('id')
+            ->get();
+
+        $roleIds = $assignees->pluck('role_id')->filter()->map(fn ($id): int => (int) $id)->values()->all();
+        $userIds = $assignees->pluck('user_id')->filter()->map(fn ($id): int => (int) $id)->values()->all();
+
+        $staleRoles = array_diff($roleIds, array_keys($this->roleOptions($companyId)));
+        $staleUsers = array_diff($userIds, array_keys($this->memberOptions($companyId)));
+
+        $dropped = [
+            ...($staleUsers === [] ? [] : User::withoutGlobalScopes()->whereIn('id', $staleUsers)->orderBy('name')->pluck('name')->all()),
+            ...($staleRoles === [] ? [] : DB::table('roles')->whereIn('id', $staleRoles)->orderBy('name')->pluck('name')->all()),
+        ];
+
+        return [
+            'role_ids' => array_values(array_diff($roleIds, $staleRoles)),
+            'user_ids' => array_values(array_diff($userIds, $staleUsers)),
+            'dropped'  => array_values(array_map('strval', $dropped)),
+        ];
     }
 
     /**
@@ -366,27 +468,44 @@ class Training
      */
     public function procedures(Track $track): Collection
     {
-        $ids = TrackItem::withoutGlobalScopes()
-            ->where('track_id', $track->getKey())
-            ->where('company_id', $track->company_id)
+        return $this->proceduresOf(new Collection([$track]), (int) $track->company_id)[(int) $track->getKey()];
+    }
+
+    /**
+     * procedures() for several tracks of one company, in two queries.
+     *
+     * @param  Collection<int, Track>  $tracks
+     * @return array<int, Collection<int, Procedure>>
+     */
+    protected function proceduresOf(Collection $tracks, int $companyId): array
+    {
+        $items = TrackItem::withoutGlobalScopes()
+            ->whereIn('track_id', $tracks->modelKeys())
+            ->where('company_id', $companyId)
             ->orderBy('sort')
             ->orderBy('id')
-            ->pluck('procedure_id')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
+            ->get(['id', 'track_id', 'procedure_id']);
 
-        if ($ids === []) {
-            return new Collection;
-        }
-
-        $procedures = Procedure::withoutGlobalScopes()
-            ->where('company_id', $track->company_id)
+        $procedures = $items->isEmpty() ? new Collection : Procedure::withoutGlobalScopes()
+            ->where('company_id', $companyId)
             ->where('state', ProcedureState::PUBLISHED->value)
-            ->whereIn('id', $ids)
+            ->whereIn('id', $items->pluck('procedure_id')->unique()->all())
             ->get()
             ->keyBy('id');
 
-        return new Collection(array_values(array_filter(array_map(fn (int $id) => $procedures->get($id), $ids))));
+        $result = [];
+
+        foreach ($tracks as $track) {
+            $result[(int) $track->getKey()] = new Collection($items
+                ->where('track_id', $track->getKey())
+                ->toBase()
+                ->map(fn (TrackItem $item): ?Procedure => $procedures->get($item->procedure_id))
+                ->filter()
+                ->values()
+                ->all());
+        }
+
+        return $result;
     }
 
     /**
@@ -416,7 +535,20 @@ class Training
      */
     protected function readStatus(User $user, array $procedureIds, int $companyId): array
     {
-        if ($procedureIds === []) {
+        return $this->readStatuses([(int) $user->getKey()], $procedureIds, $companyId)[(int) $user->getKey()] ?? [];
+    }
+
+    /**
+     * readStatus() for several people: the versions that asked for a new
+     * read once, and everyone's reads in one grouped query.
+     *
+     * @param  array<int, int>  $userIds
+     * @param  array<int, int>  $procedureIds
+     * @return array<int, array<int, array{read: bool, first_read_at: ?string}>>
+     */
+    protected function readStatuses(array $userIds, array $procedureIds, int $companyId): array
+    {
+        if ($procedureIds === [] || $userIds === []) {
             return [];
         }
 
@@ -428,28 +560,35 @@ class Training
             ->selectRaw('procedure_id, max(number) as threshold')
             ->pluck('threshold', 'procedure_id');
 
-        $reads = Read::withoutGlobalScopes()
+        $rows = Read::withoutGlobalScopes()
             ->where('company_id', $companyId)
-            ->where('user_id', $user->getKey())
+            ->whereIn('user_id', $userIds)
             ->whereIn('procedure_id', $procedureIds)
-            ->groupBy('procedure_id')
-            ->selectRaw('procedure_id, max(version_number) as latest, min(read_at) as first_read_at')
-            ->get()
-            ->keyBy('procedure_id');
+            ->groupBy('user_id', 'procedure_id')
+            ->selectRaw('user_id, procedure_id, max(version_number) as latest, min(read_at) as first_read_at')
+            ->toBase()
+            ->get();
 
-        $status = [];
+        $reads = [];
 
-        foreach ($procedureIds as $id) {
-            $read = $reads->get($id);
-            $threshold = (int) ($thresholds[$id] ?? 0);
-
-            $status[$id] = [
-                'read'          => $read !== null && (int) $read->latest >= $threshold,
-                'first_read_at' => $read?->first_read_at,
-            ];
+        foreach ($rows as $row) {
+            $reads[(int) $row->user_id][(int) $row->procedure_id] = $row;
         }
 
-        return $status;
+        $statuses = [];
+
+        foreach ($userIds as $userId) {
+            foreach ($procedureIds as $id) {
+                $read = $reads[$userId][$id] ?? null;
+
+                $statuses[$userId][$id] = [
+                    'read'          => $read !== null && (int) $read->latest >= (int) ($thresholds[$id] ?? 0),
+                    'first_read_at' => $read?->first_read_at,
+                ];
+            }
+        }
+
+        return $statuses;
     }
 
     /**
@@ -457,30 +596,76 @@ class Training
      */
     protected function assignedUsers(Track $track): Collection
     {
-        $companyId = (int) $track->company_id;
-        $assignees = TrackAssignee::withoutGlobalScopes()->where('track_id', $track->getKey())->where('company_id', $companyId)->get();
-        $roleIds = $assignees->pluck('role_id')->filter()->map(fn ($id): int => (int) $id)->all();
-        $memberIds = DB::table('user_allowed_companies')->where('company_id', $companyId)->select('user_id');
+        $ids = $this->assignedUserIds(new Collection([$track]), (int) $track->company_id)[(int) $track->getKey()];
 
-        return User::withoutGlobalScopes()
-            ->where('is_active', true)
-            ->whereIn('id', $memberIds)
-            ->where(function ($query) use ($assignees, $roleIds, $companyId): void {
-                $query->whereIn('id', $assignees->pluck('user_id')->filter()->all());
-
-                if ($roleIds !== []) {
-                    $query->orWhereIn('id', DB::table('company_membership_roles')
-                        ->where('company_id', $companyId)
-                        ->whereIn('role_id', $roleIds)
-                        ->select('user_id'))
-                        ->orWhereIn('id', DB::table('model_has_roles')
-                            ->where('model_type', (new User)->getMorphClass())
-                            ->whereIn('role_id', $roleIds)
-                            ->select('model_id'));
-                }
-            })
+        return $ids === [] ? new Collection : User::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->whereIn('id', $ids)
             ->orderBy('name')
             ->get();
+    }
+
+    /**
+     * The people each track is for: named on it, or holding a named role in
+     * this company or globally, and always one of its active members.
+     *
+     * @param  Collection<int, Track>  $tracks
+     * @return array<int, list<int>>
+     */
+    protected function assignedUserIds(Collection $tracks, int $companyId): array
+    {
+        $assignees = TrackAssignee::withoutGlobalScopes()
+            ->whereIn('track_id', $tracks->modelKeys())
+            ->where('company_id', $companyId)
+            ->get(['id', 'track_id', 'role_id', 'user_id']);
+
+        $members = app(SeatCapacityService::class)->activeMembersQuery($companyId)
+            ->distinct()
+            ->pluck('users.id')
+            ->map(fn ($id): int => (int) $id)
+            ->flip();
+
+        $roleIds = $assignees->pluck('role_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
+        $holders = [];
+
+        if ($roleIds !== []) {
+            $tenant = DB::table('company_membership_roles')
+                ->where('company_id', $companyId)
+                ->whereIn('role_id', $roleIds)
+                ->get(['role_id', 'user_id as holder_id']);
+
+            // Limited to this company's people in the query itself: a global
+            // role can be held by every client's staff.
+            $global = DB::table('model_has_roles')
+                ->where('model_type', (new User)->getMorphClass())
+                ->whereIn('role_id', $roleIds)
+                ->whereIn('model_id', DB::table('user_allowed_companies')->where('company_id', $companyId)->select('user_id'))
+                ->get(['role_id', 'model_id as holder_id']);
+
+            foreach ($tenant->concat($global) as $row) {
+                $holders[(int) $row->role_id][] = (int) $row->holder_id;
+            }
+        }
+
+        $result = [];
+
+        foreach ($tracks as $track) {
+            $ids = [];
+
+            foreach ($assignees->where('track_id', $track->getKey()) as $assignee) {
+                $named = $assignee->role_id ? ($holders[(int) $assignee->role_id] ?? []) : [(int) $assignee->user_id];
+
+                foreach ($named as $id) {
+                    if ($members->has($id)) {
+                        $ids[$id] = $id;
+                    }
+                }
+            }
+
+            $result[(int) $track->getKey()] = array_values($ids);
+        }
+
+        return $result;
     }
 
     /**
@@ -575,11 +760,10 @@ class Training
             return [];
         }
 
-        $found = User::withoutGlobalScopes()
-            ->where('is_active', true)
-            ->whereIn('id', $ids)
-            ->whereIn('id', DB::table('user_allowed_companies')->where('company_id', $companyId)->select('user_id'))
-            ->count();
+        $found = app(SeatCapacityService::class)->activeMembersQuery($companyId)
+            ->whereIn('users.id', $ids)
+            ->distinct()
+            ->count('users.id');
 
         if ($found !== count($ids)) {
             throw ValidationException::withMessages(['user_ids' => __('procedures::training.errors.user-not-member')]);

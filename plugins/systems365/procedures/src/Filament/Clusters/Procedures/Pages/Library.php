@@ -569,17 +569,23 @@ class Library extends Page
             }
 
             $training = app(Training::class);
+            $tracks = $training->tracksFor($user, $companyId)->take(20);
+            $allProgress = $training->progressFor($tracks, $user, $companyId);
+            $titles = $this->publishedSummaries(array_values(array_unique(array_filter(array_map(
+                fn (array $progress): ?int => $progress['next']?->id,
+                $allProgress,
+            )))));
             $rows = [];
 
-            foreach ($training->tracksFor($user, $companyId)->take(20) as $track) {
-                $progress = $training->progress($track, $user);
+            foreach ($tracks as $track) {
+                $progress = $allProgress[(int) $track->getKey()];
                 $next = $progress['next'];
 
                 $rows[] = [
                     'name'       => (string) $track->name,
                     'done'       => $progress['done'],
                     'total'      => $progress['total'],
-                    'next_title' => $next ? (string) ($next->currentVersion()?->snapshot['title'] ?? $next->title) : null,
+                    'next_title' => $next ? (string) ($titles[$next->id]['title'] ?? $next->title) : null,
                     'next_url'   => $next ? ReadProcedure::getUrl(['procedure' => $next->id]) : null,
                 ];
             }
@@ -604,16 +610,18 @@ class Library extends Page
                 return [];
             }
 
-            $training = app(Training::class);
-
-            return Track::withoutGlobalScopes()
-                ->where('company_id', $this->companyId())
+            $companyId = (int) $this->companyId();
+            $tracks = Track::withoutGlobalScopes()
+                ->where('company_id', $companyId)
                 ->orderBy('name')
                 ->limit(10)
-                ->get()
+                ->get();
+            $people = app(Training::class)->assignedCounts($tracks, $user, $companyId);
+
+            return $tracks
                 ->map(fn (Track $track): array => [
                     'name'   => (string) $track->name,
-                    'people' => $training->assignedCount($track, $user),
+                    'people' => $people[(int) $track->getKey()] ?? 0,
                     'url'    => TrackResource::getUrl('edit', ['record' => $track->getKey()]),
                 ])
                 ->all();

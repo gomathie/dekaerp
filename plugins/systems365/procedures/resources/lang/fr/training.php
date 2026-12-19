@@ -28,6 +28,7 @@ return [
         'progress'    => ':done sur :total',
         'started'     => 'Commencé le :date',
         'not-started' => 'Pas commencé',
+        'no-access'   => 'Pas d\'accès aux procédures',
         'nobody'      => 'Personne n\'est encore attribué.',
     ],
 
@@ -50,6 +51,9 @@ return [
     'saved'   => 'Parcours enregistré.',
     'deleted' => 'Parcours supprimé.',
 
+    'dropped-title' => 'Certaines personnes ou certains rôles ont été écartés',
+    'dropped'       => 'Ils ne peuvent plus être attribués ici : :names. Enregistrez le parcours pour les retirer.',
+
     'errors' => [
         'not-allowed'         => 'Vous ne pouvez pas gérer les parcours de formation de cette entreprise.',
         'track-not-found'     => 'Ce parcours n\'existe plus.',
@@ -60,5 +64,6 @@ return [
         'role-not-found'      => 'Choisissez uniquement des rôles présents dans cette entreprise.',
         'user-not-member'     => 'Choisissez uniquement des membres actifs de cette entreprise.',
         'not-in-track'        => 'Cette procédure ne fait partie d\'aucun de vos parcours.',
+        'changed'             => 'Cette procédure a changé pendant votre lecture. Relisez-la, puis confirmez.',
     ],
 ];

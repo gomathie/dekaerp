@@ -14,7 +14,7 @@
                         <span style="opacity: 0.7;">
                             {{ __('procedures::training.team.progress', ['done' => $row['done'], 'total' => $row['total']]) }}
                             ·
-                            {{ $row['started_at'] ? __('procedures::training.team.started', ['date' => $row['started_at']->translatedFormat('j M Y')]) : __('procedures::training.team.not-started') }}
+                            {{ ! $row['can_read'] ? __('procedures::training.team.no-access') : ($row['started_at'] ? __('procedures::training.team.started', ['date' => $row['started_at']->translatedFormat('j M Y')]) : __('procedures::training.team.not-started')) }}
                         </span>
                     </li>
                 @endforeach

@@ -346,6 +346,7 @@ Status 2026-12-18: **done** on `feature/procedures` (details in `docs/change-log
 - [x] **Step 3:** implement; the read page shows "I have read this" at the end when the procedure is in one of the person's tracks; Library shows "Your training" and, for track managers, "Team training".
 - [x] **Step 4:** run → PASS.
 - [x] **Step 5:** commit "Procedures: training tracks and reads".
+- [x] **Review follow-up (2026-12-19):** shown version compared on confirm, deleted people and support staff left out, stale assignees dropped on the form, "no access", fixed number of queries. Details in `docs/change-log.md`.
 
 Status 2026-12-19: **done** on `feature/procedures` (test results in `docs/change-log.md`). As built, with deviations: migration **000008**; a `TrackAssignee` model was added; `teamProgress(Track, User $actor)` takes the actor, because the service repeats the `manage_procedure_track` check; `confirmRead()` also requires the procedure to be in one of the person's tracks; a track may name only roles someone holds in that company; a procedure already on a track may stay after it is archived (not counted), so the track can still be saved; `Training` also has `save()`, `delete()`, `assignedCount()`, `isAssigned()`. The button also shows on the last step of step by step. Reads stay when a track is deleted. Translations in a new `training.php` for all seven locales.
 

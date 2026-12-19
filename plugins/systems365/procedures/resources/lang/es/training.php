@@ -28,6 +28,7 @@ return [
         'progress'    => ':done de :total',
         'started'     => 'Empezó el :date',
         'not-started' => 'Sin empezar',
+        'no-access'   => 'Sin acceso a los procedimientos',
         'nobody'      => 'Todavía no hay nadie asignado.',
     ],
 
@@ -50,6 +51,9 @@ return [
     'saved'   => 'Itinerario guardado.',
     'deleted' => 'Itinerario eliminado.',
 
+    'dropped-title' => 'Se omitieron algunas personas o roles',
+    'dropped'       => 'Ya no se pueden asignar aquí: :names. Guarde el itinerario para quitarlos.',
+
     'errors' => [
         'not-allowed'         => 'No puede gestionar itinerarios de formación en esta empresa.',
         'track-not-found'     => 'Este itinerario ya no existe.',
@@ -60,5 +64,6 @@ return [
         'role-not-found'      => 'Elija solo roles que existan en esta empresa.',
         'user-not-member'     => 'Elija solo miembros activos de esta empresa.',
         'not-in-track'        => 'Este procedimiento no está en ninguno de sus itinerarios.',
+        'changed'             => 'Este procedimiento cambió mientras lo leía. Léalo de nuevo y confirme.',
     ],
 ];

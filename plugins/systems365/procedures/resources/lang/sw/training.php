@@ -28,6 +28,7 @@ return [
         'progress'    => ':done kati ya :total',
         'started'     => 'Alianza :date',
         'not-started' => 'Hajaanza',
+        'no-access'   => 'Hana ruhusa ya kuona taratibu',
         'nobody'      => 'Bado hakuna aliyepangiwa.',
     ],
 
@@ -50,6 +51,9 @@ return [
     'saved'   => 'Mafunzo yamehifadhiwa.',
     'deleted' => 'Mafunzo yamefutwa.',
 
+    'dropped-title' => 'Baadhi ya watu au majukumu yameachwa',
+    'dropped'       => 'Hawa hawawezi tena kupangiwa hapa: :names. Hifadhi mafunzo ili kuwaondoa.',
+
     'errors' => [
         'not-allowed'         => 'Huwezi kusimamia mafunzo katika kampuni hii.',
         'track-not-found'     => 'Mafunzo haya hayapo tena.',
@@ -60,5 +64,6 @@ return [
         'role-not-found'      => 'Chagua majukumu yaliyopo katika kampuni hii pekee.',
         'user-not-member'     => 'Chagua wanachama hai wa kampuni hii pekee.',
         'not-in-track'        => 'Utaratibu huu haupo katika mafunzo yako yoyote.',
+        'changed'             => 'Utaratibu huu umebadilika ulipokuwa ukiusoma. Usome tena, kisha thibitisha.',
     ],
 ];

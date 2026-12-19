@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\TrackResource;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\TrackResource\Pages\Concerns\SavesThroughTraining;
 use Systems365\Procedure\Models\Track;
-use Systems365\Procedure\Models\TrackAssignee;
 use Systems365\Procedure\Services\Training;
 
 class EditTrack extends EditRecord
@@ -27,14 +26,24 @@ class EditTrack extends EditRecord
     {
         /** @var Track $track */
         $track = $this->getRecord();
-        $assignees = TrackAssignee::withoutGlobalScopes()->where('track_id', $track->getKey())->get();
+        $assignees = app(Training::class)->assigneesForForm($track);
 
         $data['items'] = array_map(
             fn (int $id): array => ['procedure_id' => $id],
             app(Training::class)->itemIds($track),
         );
-        $data['role_ids'] = $assignees->pluck('role_id')->filter()->values()->all();
-        $data['user_ids'] = $assignees->pluck('user_id')->filter()->values()->all();
+        $data['role_ids'] = $assignees['role_ids'];
+        $data['user_ids'] = $assignees['user_ids'];
+
+        if ($assignees['dropped'] !== []) {
+            // Names are typed by people, and a notification body is HTML.
+            Notification::make()
+                ->warning()
+                ->persistent()
+                ->title(__('procedures::training.dropped-title'))
+                ->body(__('procedures::training.dropped', ['names' => e(implode(', ', $assignees['dropped']))]))
+                ->send();
+        }
 
         return $data;
     }
@@ -57,7 +66,7 @@ class EditTrack extends EditRecord
      * Everyone the track is for, with their progress (Training::teamProgress,
      * which re-checks manage_procedure_track in the track's company).
      *
-     * @return list<array{user: mixed, done: int, total: int, started_at: mixed}>
+     * @return list<array{user: mixed, done: int, total: int, started_at: mixed, can_read: bool}>
      */
     public function teamProgress(): array
     {

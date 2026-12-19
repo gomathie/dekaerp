@@ -28,6 +28,7 @@ return [
         'progress'    => ':done de :total',
         'started'     => 'Começou em :date',
         'not-started' => 'Não começou',
+        'no-access'   => 'Sem acesso aos procedimentos',
         'nobody'      => 'Ninguém foi atribuído ainda.',
     ],
 
@@ -50,6 +51,9 @@ return [
     'saved'   => 'Trilha salva.',
     'deleted' => 'Trilha excluída.',
 
+    'dropped-title' => 'Algumas pessoas ou funções foram deixadas de fora',
+    'dropped'       => 'Não podem mais ser atribuídas aqui: :names. Salve a trilha para removê-las.',
+
     'errors' => [
         'not-allowed'         => 'Você não pode gerenciar trilhas de treinamento nesta empresa.',
         'track-not-found'     => 'Esta trilha não existe mais.',
@@ -60,5 +64,6 @@ return [
         'role-not-found'      => 'Escolha somente funções existentes nesta empresa.',
         'user-not-member'     => 'Escolha somente membros ativos desta empresa.',
         'not-in-track'        => 'Este procedimento não está em nenhuma das suas trilhas.',
+        'changed'             => 'Este procedimento mudou enquanto você lia. Leia-o novamente e confirme.',
     ],
 ];

@@ -1708,10 +1708,25 @@ log named):
   `hasRead()`/`readStatus()`: a read of the newest version with
   `asks_reread`, or later; with none, any read. "I have read this" is
   only `confirmRead()`: published version, the procedure in one of the
-  person's tracks, once per person and version (row lock, unique key);
-  it never takes a version number from the page. Other people's progress
+  person's tracks, once per person and version (row lock, unique key).
+  The version the page opened on (`ReadProcedure::$shownVersion`, locked)
+  is only **compared**: if a newer one is current the confirm is refused,
+  and the number stored is always the server's. Other people's progress
   (`teamProgress()`, `assignedCount()`, the track pages, the Library's
   Team training) only for `manage_procedure_track` in that company.
+  *Tightened 2026-12-19 (review):* a company's people are
+  `SeatCapacityService::activeMembersQuery()` (active, not deleted, no
+  platform role unless also a tenant role there), the same query that
+  counts seats; do not write another member query here, or support staff
+  and platform role names reach a client's form. `roleOptions()` never
+  offers a system role, nor a role held only by staff or only in another
+  company. A person or role no longer allowed is left out when the edit
+  form opens, by name (`assigneesForForm()`); an id sent in a save is
+  still refused, never dropped. Someone named who may not read shows "no
+  access". Team and Library figures use a fixed number of queries
+  (`readStatuses()`, `progressFor()`, `assignedCounts()`,
+  `TenantRoleResolver::preload()`); do not loop one person or track at a
+  time.
   Tests: procedures `TrainingTest`.
 
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the

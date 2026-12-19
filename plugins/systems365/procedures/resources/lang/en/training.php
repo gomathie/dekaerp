@@ -28,6 +28,7 @@ return [
         'progress'    => ':done of :total',
         'started'     => 'Started :date',
         'not-started' => 'Not started',
+        'no-access'   => 'No access to procedures',
         'nobody'      => 'Nobody is assigned yet.',
     ],
 
@@ -50,6 +51,9 @@ return [
     'saved'   => 'Track saved.',
     'deleted' => 'Track deleted.',
 
+    'dropped-title' => 'Some people or roles were left out',
+    'dropped'       => 'These can no longer be assigned here: :names. Save the track to remove them.',
+
     'errors' => [
         'not-allowed'         => 'You may not manage training tracks in this company.',
         'track-not-found'     => 'This track no longer exists.',
@@ -60,5 +64,6 @@ return [
         'role-not-found'      => 'Choose roles held in this company only.',
         'user-not-member'     => 'Choose active members of this company only.',
         'not-in-track'        => 'This procedure is not in one of your tracks.',
+        'changed'             => 'This procedure changed while you were reading. Read it again, then confirm.',
     ],
 ];

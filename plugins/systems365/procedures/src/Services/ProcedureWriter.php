@@ -308,7 +308,9 @@ class ProcedureWriter
      */
     protected function ownerFor(int $ownerId, int $companyId): int
     {
-        $owner = User::withoutGlobalScopes()->whereKey($ownerId)->first();
+        // withoutGlobalScopes() lifts soft deletes too: a deleted account
+        // must not become an owner nobody can ask.
+        $owner = User::withoutGlobalScopes()->whereNull('deleted_at')->whereKey($ownerId)->first();
 
         $isMember = $owner instanceof User
             && $owner->is_active
