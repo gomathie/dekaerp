@@ -32,6 +32,17 @@ it('moves the scrapped quantity out of stock into the scrap location on validate
         ->and(InventoryHelper::onHand($this->product, $this->scrapLocation))->toBe(3.0);
 });
 
+it('scraps all of the stock, leaving none behind', function () {
+    InventoryHelper::stockUp($this->product, $this->stock, 10);
+
+    $scrap = InventoryHelper::scrap($this->product, $this->stock, $this->scrapLocation, 10);
+
+    expect($scrap->validate())->toBeTrue()
+        ->and($scrap->refresh()->state)->toBe(ScrapState::DONE)
+        ->and(InventoryHelper::onHand($this->product, $this->stock))->toBe(0.0)
+        ->and(InventoryHelper::onHand($this->product, $this->scrapLocation))->toBe(10.0);
+});
+
 it('refuses to validate a scrap when the source has insufficient quantity', function () {
     InventoryHelper::stockUp($this->product, $this->stock, 2);
 

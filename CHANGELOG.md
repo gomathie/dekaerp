@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.24.6 — 2026-12-20
+
+### Fixes
+
+- Inventory: all of a product's stock can be scrapped again. Scrapping the last of it stopped with an error since v1.24.3.
+
 # CHANGELOG — v1.24.5 — 2026-12-19
 
 ### Fixes
