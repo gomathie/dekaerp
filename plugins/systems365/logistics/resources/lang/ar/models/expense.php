@@ -9,4 +9,6 @@ return [
         'category' => 'الفئة',
         'payee'    => 'المستفيد',
     ],
+
+    'refused-note' => 'مرفوض: :reason',
 ];

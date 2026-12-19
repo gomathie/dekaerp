@@ -40,7 +40,9 @@ use Systems365\Purchase\Models\Requisition;
 use Systems365\Purchase\Services\OrderWorkflow;
 use Systems365\Purchase\Support\PurchasesAccess;
 use Systems365\Security\Models\User;
+use Systems365\Purchase\Support\OrderApprovals;
 use Systems365\Support\Services\AppCapabilities;
+use Systems365\Support\Services\ApprovalInbox;
 use Systems365\Support\Services\SequenceService;
 
 class PurchaseServiceProvider extends PackageServiceProvider
@@ -120,6 +122,7 @@ class PurchaseServiceProvider extends PackageServiceProvider
         AppCapabilities::approval('purchase_order', fn (User $user, int $companyId): bool => PurchasesAccess::enabledForCompany($companyId)
             && $user->can('update_purchase_purchase::order')
             && app(OrderWorkflow::class)->canApprove($user));
+        ApprovalInbox::register('purchase_order', OrderApprovals::class);
 
         // "Add to stock cost" on an expense: duty paid without a bill (I2).
         ExpenseContributions::register();

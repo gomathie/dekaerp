@@ -9,4 +9,6 @@ return [
         'category' => 'Категория',
         'payee'    => 'Получатель платежа',
     ],
+
+    'refused-note' => 'Отклонено: :reason',
 ];

@@ -9,4 +9,6 @@ return [
         'category' => 'Categoria',
         'payee'    => 'Beneficiário',
     ],
+
+    'refused-note' => 'Recusado: :reason',
 ];

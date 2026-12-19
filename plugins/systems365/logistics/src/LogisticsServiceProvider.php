@@ -40,7 +40,9 @@ use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Sale\Events\OrderConfirmed;
 use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
+use Systems365\Logistics\Support\ExpenseApprovals;
 use Systems365\Support\Services\AppCapabilities;
+use Systems365\Support\Services\ApprovalInbox;
 use Systems365\Support\Services\SequenceService;
 
 class LogisticsServiceProvider extends PackageServiceProvider
@@ -154,6 +156,7 @@ class LogisticsServiceProvider extends PackageServiceProvider
         // permission). Keyed: a second boot replaces it.
         AppCapabilities::approval('expense', fn (User $user, int $companyId): bool => LogisticsAccess::enabledFor($companyId)
             && $user->can('approve_logistics_expense'));
+        ApprovalInbox::register('expense', ExpenseApprovals::class);
 
         // Settings › Integrations lists this company connection (keyed: a
         // second boot replaces it).
