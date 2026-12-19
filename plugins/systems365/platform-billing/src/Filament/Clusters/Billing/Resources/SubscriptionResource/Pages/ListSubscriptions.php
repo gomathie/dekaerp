@@ -7,9 +7,12 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\ListRecords;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\SubscriptionResource;
+use Systems365\PlatformBilling\Filament\Concerns\NamesTheCompanyShown;
 
 class ListSubscriptions extends ListRecords
 {
+    use NamesTheCompanyShown;
+
     protected static string $resource = SubscriptionResource::class;
 
     protected function getHeaderActions(): array

@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, the billing lists say which company they show (U139)
+
+- **Why:** Subscriptions, Invoices and Payments under Billing follow the company switcher. On "My Company" they were empty and read "No subscriptions yet", as if nobody had subscribed (investor demo dry run).
+- **How:** a line under the title, `PlatformBilling\Filament\Concerns\NamesTheCompanyShown`, on the three list pages. Someone who can choose All companies is told to; a Multi-Company Admin only sees the name. The lists themselves are not widened: one company at a time is the rule of 2026-11-09.
+- **Benefit:** an empty list no longer looks like missing data.
+- **Trade-off / risk:** one small query per page; none with All companies on.
+- **Verification actually run:** database `aureuserp_testing_claude` (Sail image, 2026-12-19): `AdministrationScreensTest` 16 passed, 179 assertions, with the new test "says which company a billing list shows, and nothing once all companies are chosen". `php -l` on the locale files and Pint passed.
+- **Rollback:** revert the commit.
+
 ## 2026-12-19, Hotfix v1.24.4: the UF-044 accounts fixes, and the factory's daily check (Sentry DEKAERP-2V)
 
 **Why:** the owner approved the UF-044 accounts fixes (a, b, d, e, f, m, n, q; entries below) on 2026-12-18. Sentry DEKAERP-2V: `water-factory:monitor` is scheduled daily everywhere, also where Water factory was never installed, and failed on a missing table each morning.

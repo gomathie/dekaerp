@@ -3,6 +3,11 @@
 return [
     'cluster' => 'Billing',
 
+    'showing' => [
+        'one-of-all' => 'Showing :companies only. To see every company, choose ":all" in the company menu at the top.',
+        'only'       => 'Showing :companies only.',
+    ],
+
     'plans' => [
         'navigation' => 'Plans',
         'label'      => 'Plan',

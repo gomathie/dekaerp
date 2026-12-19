@@ -13,6 +13,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 ### Improvements
 
 - The API sign-in accepts a username as well as an email (send it as `login`), like the sign-in page. Integrations that send `email` keep working.
+- Billing: the Subscriptions, Invoices and Payments lists say which company they show, and how to see every company.
 
 # CHANGELOG — v1.24.4 — 2026-12-19
 
