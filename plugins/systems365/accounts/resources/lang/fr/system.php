@@ -15,4 +15,13 @@ return [
         'unknown-variable'     => 'Variable inconnue « :variable ». Seules ces variables sont disponibles : :variables',
         'unknown-function'     => 'Fonction inconnue « :function ». Seules ces fonctions sont disponibles : :functions',
     ],
+
+    'document-edit' => [
+        'refused'         => 'Vous pouvez consulter ce document, mais pas le modifier. Demandez l\'accès en modification à un administrateur.',
+        'not-on-document' => 'Cette écriture ne fait pas partie de ce document. Actualisez la page et réessayez.',
+    ],
+
+    'payment' => [
+        'missing-payment-type' => 'Définissez le type de paiement avant de confirmer ce paiement.',
+    ],
 ];

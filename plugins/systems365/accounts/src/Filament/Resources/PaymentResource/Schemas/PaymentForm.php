@@ -79,6 +79,10 @@ class PaymentForm
                                     ->label(__('accounts::filament/resources/payment.form.sections.fields.payment-type'))
                                     ->options(PaymentType::class)
                                     ->inline(true)
+                                    // UF-044f (upstream #1809): the toggle could be
+                                    // cleared, and a payment with no type posted as a
+                                    // 0.00 supplier entry.
+                                    ->required()
                                     ->live(),
                             ]),
 

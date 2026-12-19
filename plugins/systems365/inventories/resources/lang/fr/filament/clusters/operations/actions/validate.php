@@ -6,6 +6,12 @@ return [
     'modal-heading'     => 'Créer un reliquat ?',
     'modal-description' => 'Créez un reliquat si les produits restants seront traités ultérieurement. Sinon, ne générez pas de reliquat.',
 
+    'shortfall' => [
+        'heading' => 'Stock disponible insuffisant',
+        'line'    => ':product : :quantity :uom à expédier, mais seulement :on_hand :uom en stock dans :location.',
+        'footer'  => 'Vous pouvez quand même valider. Le stock restera négatif jusqu\'à ce qu\'un inventaire ou une réception le corrige.',
+    ],
+
     'extra-modal-footer-actions' => [
         'no-backorder' => [
             'label' => 'Aucun reliquat',

@@ -6,7 +6,6 @@ return [
         'draft'       => 'Rasimu',
         'posted'      => 'Imerekodiwa',
         'cancelled'   => 'Imeghairiwa',
-        'not-secured' => 'Haijalindwa',
         'refund'      => 'Marejesho',
         'to-check'    => 'Za kukagua',
         'to-pay'      => 'Za kulipa',

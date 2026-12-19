@@ -168,6 +168,8 @@ class AccountServiceProvider extends PackageServiceProvider
                 '2026_12_14_000001_add_driver_collection_columns',
                 // Which price list priced the invoice (plan 09 PL-D8).
                 '2026_12_14_000002_add_price_list_id_to_accounts_account_moves',
+                // UF-044n: journal colours that are not #rrggbb blocked the edit form.
+                '2026_12_17_000001_clear_invalid_journal_colors',
             ])
             ->runsMigrations()
             ->hasCommands([SendInvoiceReminders::class, CheckTaxDistributionLines::class])

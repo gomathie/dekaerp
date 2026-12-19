@@ -3,6 +3,11 @@
 return [
     'cluster' => 'Utozaji',
 
+    'showing' => [
+        'one-of-all' => 'Inaonyesha :companies pekee. Ili kuona kampuni zote, chagua ":all" kwenye menyu ya kampuni juu.',
+        'only'       => 'Inaonyesha :companies pekee.',
+    ],
+
     'plans' => [
         'navigation' => 'Mipango',
         'label'      => 'Mpango',

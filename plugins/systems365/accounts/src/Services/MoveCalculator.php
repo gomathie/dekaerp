@@ -3,6 +3,7 @@
 namespace Systems365\Account\Services;
 
 use Systems365\Account\Enums\DisplayType;
+use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Facades\Tax as TaxFacade;
 use Systems365\Account\Models\Move as AccountMove;
@@ -12,11 +13,21 @@ class MoveCalculator
 {
     public function recompute(AccountMove $move): AccountMove
     {
-        app(DynamicLineSynchronizer::class)->sync($move);
+        $keepsBookedLines = $this->keepsBookedLines($move);
+
+        app(DynamicLineSynchronizer::class)->sync($move, $keepsBookedLines);
 
         $move->refresh();
 
         foreach ($move->invoiceLines as $line) {
+            if ($keepsBookedLines) {
+                $line->computeAmountResidual();
+
+                $line->save();
+
+                continue;
+            }
+
             $this->recomputeLine($line)->save();
         }
 
@@ -25,6 +36,33 @@ class MoveCalculator
         $move->save();
 
         return $move;
+    }
+
+    /**
+     * A posted invoice keeps the amounts it was booked with (UF-044e, review
+     * 2026-12-18). Unlinking a payment, reversing, marking checked and issuing
+     * a credit note all recompute the posted original, and the tax engine
+     * reads today's rules (a tax on "Default" now follows the company's Tax
+     * included setting): without this, a posted 121 invoice could be rebooked
+     * as 110 with nobody asking, or the unlink refused by the period lock.
+     *
+     * Read from the stored lines, not the move: post() saves the move as
+     * posted before it recomputes, and that first computation must still
+     * run. Its lines are stamped posted only afterwards (stampLineStates()).
+     */
+    public function keepsBookedLines(AccountMove $move): bool
+    {
+        if (! $move->exists || $move->state !== MoveState::POSTED || ! $move->isInvoice(true)) {
+            return false;
+        }
+
+        $states = MoveLine::withoutGlobalScopes()
+            ->where('move_id', $move->id)
+            ->where('display_type', DisplayType::PRODUCT)
+            ->pluck('parent_state');
+
+        return $states->isNotEmpty()
+            && $states->every(fn ($state): bool => ($state instanceof MoveState ? $state : MoveState::tryFrom((string) $state)) === MoveState::POSTED);
     }
 
     public function recomputeTotals(AccountMove $move): AccountMove

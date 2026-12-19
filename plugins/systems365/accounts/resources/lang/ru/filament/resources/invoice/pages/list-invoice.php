@@ -6,7 +6,6 @@ return [
         'draft'       => 'Черновик',
         'posted'      => 'Проведён',
         'cancelled'   => 'Отменён',
-        'not-secured' => 'Не защищён',
         'refund'      => 'Возврат',
         'to-check'    => 'На проверку',
         'to-pay'      => 'К оплате',

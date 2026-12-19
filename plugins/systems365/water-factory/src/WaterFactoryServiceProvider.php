@@ -126,7 +126,13 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         $this->app->booted(function (): void {
             if ($this->app->runningInConsole() && $this->app->bound(Schedule::class) && ! $this->app->bound('water-factory.monitor.scheduled')) {
                 $this->app->instance('water-factory.monitor.scheduled', true);
-                $this->app->make(Schedule::class)->command('water-factory:monitor')->dailyAt('07:30')->withoutOverlapping();
+                // Only where the plugin is installed: its tables do not exist
+                // elsewhere, and the check failed every morning (DEKAERP-2V).
+                $this->app->make(Schedule::class)
+                    ->command('water-factory:monitor')
+                    ->dailyAt('07:30')
+                    ->withoutOverlapping()
+                    ->when(fn (): bool => Package::isPluginInstalled(static::$name));
             }
         });
     }

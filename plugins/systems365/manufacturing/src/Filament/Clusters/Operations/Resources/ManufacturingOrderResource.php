@@ -692,6 +692,9 @@ class ManufacturingOrderResource extends Resource
                             ->icon('heroicon-m-play-circle')
                             ->color('success')
                             ->size(Size::ExtraLarge)
+                            // UF-044c (upstream #1853): only someone who may
+                            // update work orders starts, pauses or finishes one.
+                            ->authorize('update')
                             ->databaseTransaction()
                             ->visible(function (?WorkOrder $record): bool {
                                 if (! $record) {
@@ -707,7 +710,10 @@ class ManufacturingOrderResource extends Resource
                                 ], true)
                                     && $record->working_state !== WorkCenterWorkingState::BLOCKED
                                     && ! in_array($record->state, [WorkOrderState::DONE, WorkOrderState::CANCEL], true)
-                                    && ! $record->is_user_working;
+                                    && ! $record->is_user_working
+                                    // UF-044l: a step waiting for an earlier one is
+                                    // not offered; WorkOrder::start() refuses it too.
+                                    && $record->unfinishedEarlierSteps()->isEmpty();
                             })
                             ->action(function (WorkOrder $record, Set $set): void {
                                 $record->start();
@@ -722,6 +728,9 @@ class ManufacturingOrderResource extends Resource
                             ->icon('heroicon-m-pause-circle')
                             ->color('warning')
                             ->size(Size::ExtraLarge)
+                            // UF-044c (upstream #1853): only someone who may
+                            // update work orders starts, pauses or finishes one.
+                            ->authorize('update')
                             ->databaseTransaction()
                             ->visible(function (?WorkOrder $record): bool {
                                 if (! $record) {
@@ -752,6 +761,9 @@ class ManufacturingOrderResource extends Resource
                             ->label(__('manufacturing::filament/clusters/operations/resources/manufacturing-order.form.tabs.work-orders.actions.done.label'))
                             ->color('primary')
                             ->size(Size::ExtraLarge)
+                            // UF-044c (upstream #1853): only someone who may
+                            // update work orders starts, pauses or finishes one.
+                            ->authorize('update')
                             ->databaseTransaction()
                             ->visible(function (?WorkOrder $record): bool {
                                 if (! $record) {

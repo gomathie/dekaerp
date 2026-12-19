@@ -3,6 +3,11 @@
 return [
     'cluster' => 'الفوترة',
 
+    'showing' => [
+        'one-of-all' => 'يُعرض هنا :companies فقط. لعرض كل الشركات، اختر ":all" من قائمة الشركات في الأعلى.',
+        'only'       => 'يُعرض هنا :companies فقط.',
+    ],
+
     'plans' => [
         'navigation' => 'الخطط',
         'label'      => 'خطة',

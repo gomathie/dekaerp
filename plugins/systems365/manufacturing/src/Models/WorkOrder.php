@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
@@ -545,10 +546,43 @@ class WorkOrder extends Model implements Sortable
         return true;
     }
 
+    /**
+     * UF-044l (upstream #1854): the earlier steps this work order still
+     * waits for. Only a pending work order waits; one whose blockers are all
+     * done or cancelled is not held back even if its stored state lags.
+     * Read past the scopes by the dependency table: the steps belong to the
+     * same order, and a scoped read could hide one and let the start through.
+     *
+     * @return Collection<int, WorkOrder>
+     */
+    public function unfinishedEarlierSteps(): Collection
+    {
+        if ($this->state !== WorkOrderState::PENDING) {
+            return collect();
+        }
+
+        return $this->blockedByWorkOrders()
+            ->withoutGlobalScopes()
+            ->whereNotIn($this->qualifyColumn('state'), [WorkOrderState::DONE, WorkOrderState::CANCEL])
+            ->get();
+    }
+
     public function start(bool $raiseOnInvalidState = false): void
     {
         if ($this->working_state === WorkCenterWorkingState::BLOCKED) {
             throw new \Exception(__('manufacturing::system.work-order.unblock-work-center'));
+        }
+
+        // UF-044l (upstream #1854): a step waiting for an earlier one could be
+        // started, logging time on packing before baking began and putting
+        // the order in progress. Refused here, not only on the button, so
+        // every caller is covered; the message names the earlier step.
+        $earlierSteps = $this->unfinishedEarlierSteps();
+
+        if ($earlierSteps->isNotEmpty()) {
+            throw new \Exception(__('manufacturing::system.work-order.earlier-step-not-done', [
+                'steps' => $earlierSteps->pluck('name')->implode(', '),
+            ]));
         }
 
         if ($this->productivityLogs->filter(fn ($time) => $time->user_id === Auth::id() && ! $time->finished_at)->isNotEmpty()) {

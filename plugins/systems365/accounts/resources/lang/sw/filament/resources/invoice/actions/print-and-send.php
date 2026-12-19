@@ -25,8 +25,14 @@ return [
 
         'notification' => [
             'invoice-sent' => [
-                'title' => 'Ankara imetumwa',
-                'body'  => 'Ankara imetumwa kikamilifu.',
+                'title'   => 'Ankara imetumwa',
+                'body'    => 'Ankara imetumwa kikamilifu.',
+                'sent-to' => 'Imetumwa kwa :recipients.',
+            ],
+
+            'no-recipient' => [
+                'title' => 'Hakuna kilichotumwa',
+                'body'  => 'Hakuna mwasiliani uliyemchagua aliye na barua pepe. Ongeza barua pepe kwa mwasiliani au chagua mwasiliani mwingine.',
             ],
         ],
     ],

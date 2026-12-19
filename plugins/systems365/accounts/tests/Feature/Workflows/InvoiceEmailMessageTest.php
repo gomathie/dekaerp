@@ -1,8 +1,10 @@
 <?php
 
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\MoveType;
@@ -10,6 +12,7 @@ use Systems365\Account\Facades\Account;
 use Systems365\Account\Filament\Resources\InvoiceResource\Actions\PrintAndSendAction;
 use Systems365\Account\Filament\Resources\InvoiceResource\Pages\ViewInvoice;
 use Systems365\Account\Mail\Invoice\Actions\InvoiceEmail;
+use Systems365\Account\Models\Move;
 use Systems365\Partner\Models\BankAccount;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
@@ -39,6 +42,25 @@ beforeEach(function () {
     $this->user = AccountHelper::actingAsAdmin();
     $this->user->forceFill(['name' => 'Ama Sender'])->saveQuietly();
 });
+
+/**
+ * Print & Send from the invoice page, one request per step: open, fill, submit.
+ * Not `callAction()`: from the second call in a process on, Livewire leaves
+ * the component the test holds in its dehydrated form, the helper finds no
+ * mounted action name and returns without submitting or failing, so nothing
+ * was sent and the test blamed the action (2026-12-19). A browser always
+ * starts from the snapshot, as these steps do.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function sendInvoiceFromItsPage(Move $invoice, array $data): Testable
+{
+    return Livewire::test(ViewInvoice::class, ['record' => $invoice->id])
+        ->assertActionVisible(PrintAndSendAction::class)
+        ->mountAction(PrintAndSendAction::class)
+        ->fillForm($data)
+        ->callMountedAction();
+}
 
 it('signs the invoice email with the sender and the company, without a bank sentence when no account is set', function () {
     $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, AccountHelper::partner());
@@ -102,12 +124,10 @@ it('confirms a draft customer invoice when it is sent, as Mark as sent does in Z
 
     expect(PrintAndSendAction::sendsDraft($invoice))->toBeTrue();
 
-    Livewire::test(ViewInvoice::class, ['record' => $invoice->id])
-        ->assertActionVisible(PrintAndSendAction::class)
-        ->callAction(PrintAndSendAction::class, data: [
-            'partners' => [$partner->id],
-            'subject'  => 'Your invoice',
-        ])
+    sendInvoiceFromItsPage($invoice, [
+        'partners' => [$partner->id],
+        'subject'  => 'Your invoice',
+    ])
         ->assertHasNoActionErrors();
 
     expect($invoice->refresh()->state)->toBe(MoveState::POSTED)
@@ -152,13 +172,12 @@ it('sends the invoice card, attaches the PDF when asked, and copies the sender o
     AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 500);
     $invoice = AccountHelper::compute($invoice)->refresh();
 
-    Livewire::test(ViewInvoice::class, ['record' => $invoice->id])
-        ->callAction(PrintAndSendAction::class, data: [
-            'partners'   => [$partner->id, $second->id],
-            'subject'    => 'Your invoice',
-            'attach_pdf' => false,
-            'copy_me'    => true,
-        ])
+    sendInvoiceFromItsPage($invoice, [
+        'partners'   => [$partner->id, $second->id],
+        'subject'    => 'Your invoice',
+        'attach_pdf' => false,
+        'copy_me'    => true,
+    ])
         ->assertHasNoActionErrors();
 
     $invoice->refresh();
@@ -186,12 +205,72 @@ it('attaches the invoice PDF by default', function () {
     AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 500);
     $invoice = AccountHelper::compute($invoice)->refresh();
 
-    Livewire::test(ViewInvoice::class, ['record' => $invoice->id])
-        ->callAction(PrintAndSendAction::class, data: [
-            'partners' => [$partner->id],
-            'subject'  => 'Your invoice',
-        ])
+    sendInvoiceFromItsPage($invoice, [
+        'partners' => [$partner->id],
+        'subject'  => 'Your invoice',
+    ])
         ->assertHasNoActionErrors();
 
     Mail::assertSent(InvoiceEmail::class, fn (InvoiceEmail $mail): bool => count($mail->attachments()) === 1 && ! $mail->hasCc('ama.sender@example.test'));
+});
+
+/**
+ * UF-044m (upstream #1810): with no chosen contact holding an email address,
+ * Print & Send reported success, wrote a "sent" message on the invoice and,
+ * on a draft, confirmed it first. Now it warns and changes nothing.
+ */
+it('warns, sends nothing and leaves a draft unconfirmed when no recipient has an email address', function () {
+    Mail::fake();
+
+    $partner = AccountHelper::partner();
+    $partner->forceFill(['email' => null])->saveQuietly();
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $partner);
+    AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 500);
+    $invoice = AccountHelper::compute($invoice)->refresh();
+    $messages = $invoice->messages()->count();
+
+    sendInvoiceFromItsPage($invoice, [
+        'partners' => [$partner->id],
+        'subject'  => 'Your invoice',
+    ]);
+
+    // Asked of the notification store, not the component: halt() ends the
+    // call before the component takes its notifications, so the chained
+    // Livewire assertion never sees one that was sent.
+    Notification::assertNotified(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.no-recipient.title'));
+
+    // The invoice email only: setting up the contact and invoice mails their
+    // followers through chatter, which is not what this test is about.
+    Mail::assertNotSent(InvoiceEmail::class);
+
+    expect($invoice->refresh()->state)->toBe(MoveState::DRAFT)
+        ->and($invoice->messages()->count())->toBe($messages);
+});
+
+it('names who was emailed when an invoice is sent', function () {
+    Mail::fake();
+
+    $partner = AccountHelper::partner();
+    $partner->forceFill(['name' => 'Kofi Client', 'email' => 'kofi@example.test'])->saveQuietly();
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $partner);
+    AccountHelper::productLine($invoice, AccountHelper::account('income'), qty: 1, priceUnit: 500);
+    AccountHelper::post($invoice);
+
+    Account::printAndSendMove($invoice->refresh(), [
+        'partners'    => [$partner->id],
+        'subject'     => 'Your invoice',
+        'description' => '<p>Your invoice</p>',
+        'files'       => [],
+    ]);
+
+    Mail::assertSent(InvoiceEmail::class);
+
+    Notification::assertNotified(
+        Notification::make()
+            ->success()
+            ->title(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.invoice-sent.title'))
+            ->body(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.invoice-sent.sent-to', [
+                'recipients' => 'Kofi Client (kofi@example.test)',
+            ])),
+    );
 });

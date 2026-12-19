@@ -17,6 +17,14 @@ class CreatePayment extends CreateRecord
      */
     public bool $allocatesOpenInvoices = false;
 
+    /**
+     * UF-044f (upstream PR #1862): the customer and vendor payment pages say
+     * whose payment this is. Left to the model, it followed the Receive/Send
+     * toggle, so money sent back to a customer was booked against payables
+     * and listed with the vendors. Null on the base page keeps that guess.
+     */
+    protected ?string $partnerType = null;
+
     public function getSubNavigation(): array
     {
         if (filled($cluster = static::getCluster())) {
@@ -31,6 +39,10 @@ class CreatePayment extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         unset($data['allocations']);
+
+        if ($this->partnerType !== null) {
+            $data['partner_type'] = $this->partnerType;
+        }
 
         return $data;
     }

@@ -423,6 +423,11 @@ it('sets an administrator password from their row', function () {
 it('resends a pending invitation and copies its link from its row', function () {
     FilamentHelper::bootAdminPanel();
 
+    // The signed link carries its expiry second; on a slow run the page and
+    // this assertion built it in different seconds and the test failed at
+    // random (2026-12-18). The clock is frozen so both build the same link.
+    $this->freezeSecond();
+
     $superAdmin = multiCompanyAdminTestSuperAdmin();
     $company = companyAdministratorPasswordPageCompany();
     multiCompanyAdminTestAuthenticate($superAdmin, [(int) $company->getKey()]);

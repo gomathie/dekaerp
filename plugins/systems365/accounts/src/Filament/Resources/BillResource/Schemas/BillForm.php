@@ -97,7 +97,10 @@ class BillForm
 
                                                 $set('preferred_payment_method_line_id', $partner?->property_outbound_payment_method_line_id);
 
-                                                $set('invoice_payment_term_id', $partner?->property_supplier_payment_term_id);
+                                                // UF-044k (upstream #1866): no term on the vendor keeps the one chosen.
+                                                if ($partner?->property_supplier_payment_term_id) {
+                                                    $set('invoice_payment_term_id', $partner->property_supplier_payment_term_id);
+                                                }
 
                                                 // The supplier's own currency wins; without one, the
                                                 // currency already chosen stays (TRACE365, 2026-11-23).

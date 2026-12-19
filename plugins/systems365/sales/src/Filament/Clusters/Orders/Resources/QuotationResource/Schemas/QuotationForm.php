@@ -86,8 +86,16 @@ class QuotationForm
                                             ->afterStateUpdated(function (Set $set, Get $get, $state, $livewire): void {
                                                 $partner = $state ? Partner::find($state) : null;
 
-                                                $set('user_id', $partner?->user?->id);
-                                                $set('payment_term_id', $partner?->propertyPaymentTerm?->id);
+                                                // UF-044k (upstream #1866): a customer with no salesperson or
+                                                // payment term of its own keeps the ones already chosen; the
+                                                // required term was emptied and the save then refused.
+                                                if ($partner?->user?->id) {
+                                                    $set('user_id', $partner->user->id);
+                                                }
+
+                                                if ($partner?->propertyPaymentTerm?->id) {
+                                                    $set('payment_term_id', $partner->propertyPaymentTerm->id);
+                                                }
                                                 // A newly created customer's usable currency follows the same rule as invoices.
                                                 $currencyId = DocumentCurrency::ofContact($partner?->getKey(), (int) ($get('company_id') ?: current_company_id()));
                                                 $current = $get('currency_id');

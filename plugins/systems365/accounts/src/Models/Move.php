@@ -1043,6 +1043,11 @@ class Move extends Model implements Sortable
         });
 
         $outstandingLines = MoveLine::whereIn('account_id', $paymentTermLines->pluck('account_id'))
+            // The invoice's own company only (UF-044b review, 2026-12-18). The
+            // scope shows every company in "All companies" mode, and a shared
+            // contact on a shared account then offered another company's
+            // payment under Add, which would reconcile across two sets of books.
+            ->where('company_id', $this->company_id)
             ->where('parent_state', MoveState::POSTED)
             ->where('partner_id', $this->commercial_partner_id)
             ->where('reconciled', false)

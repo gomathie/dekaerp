@@ -24,6 +24,7 @@ return [
         'no-productivity-loss'       => "Vous devez définir au moins une perte de productivité dans la catégorie 'Productivité'. Créez les paramètres de configuration.",
         'no-performance-loss'        => "Vous devez définir au moins une perte de productivité dans la catégorie 'Performance'. Créez les paramètres de configuration.",
         'impossible-to-plan'         => 'Impossible de planifier l\'ordre de travail. Veuillez vérifier les disponibilités du poste de travail.',
+        'earlier-step-not-done'      => 'Cette étape attend une étape précédente. Terminez d\'abord :steps.',
     ],
 
     'order' => [

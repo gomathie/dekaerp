@@ -25,8 +25,14 @@ return [
 
         'notification' => [
             'invoice-sent' => [
-                'title' => 'Fatura enviada',
-                'body'  => 'A fatura foi enviada com sucesso.',
+                'title'   => 'Fatura enviada',
+                'body'    => 'A fatura foi enviada com sucesso.',
+                'sent-to' => 'Enviada para :recipients.',
+            ],
+
+            'no-recipient' => [
+                'title' => 'Nada foi enviado',
+                'body'  => 'Nenhum dos contatos escolhidos tem e-mail. Adicione um ao contato ou escolha outro contato.',
             ],
         ],
     ],

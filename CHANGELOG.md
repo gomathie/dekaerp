@@ -13,6 +13,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 ### Improvements
 
 - The API sign-in accepts a username as well as an email (send it as `login`), like the sign-in page. Integrations that send `email` keep working.
+- Billing: the Subscriptions, Invoices and Payments lists say which company they show, and how to see every company.
 - For the coming DEKA mobile app, the API can now tell the app who is signed in, which companies they work in and what each company lets them do.
 - The API can show what a customer owes: the total due, the overdue part and the oldest due date, in the company's currency.
 - Expenses can be recorded through the API with a photo or PDF of the receipt, with the same checks as the Expenses screen. A phone that sends the same expense twice records it once.
@@ -25,6 +26,40 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 ### Fixes
 
 - A purchase order made through the API can be confirmed: its goods receipt is made in the company's own warehouse. Before, confirming it showed an error.
+
+# CHANGELOG — v1.24.4 — 2026-12-19
+
+### Fixes
+
+- The invoices list no longer shows the "Not secured" tab, which was always empty.
+- The journals that came with DEKA (Customer Invoices, Vendor Bills and others) can be edited and saved again.
+- Print & Send now warns you when none of the chosen contacts has an email address, and then sends nothing and leaves a draft invoice as a draft. When it does send, it says who received the email.
+- A payment must now say whether money is received or sent before it can be saved or confirmed. Payments made from the Customers and Vendors menus are filed under the right kind of contact.
+- Taxes set to "Default" now follow your company's "Tax included" setting. Before, they were always added on top of the price.
+- A confirmed invoice keeps the amounts it was confirmed with when a payment is unlinked, it is marked as checked or a credit note is made from it.
+- Linking a payment in an invoice's totals now lists only payments and credits of the invoice's own company.
+- Reversing a journal entry that had paid an invoice now puts the invoice back to unpaid. Before, it still showed as paid. A reversed journal entry is also now booked the opposite way; before, the reversal repeated the original amounts.
+- Opening a credit note works again.
+- [Security] Someone who may only view invoices, bills, credit notes, journal entries or payments no longer sees Confirm, Cancel, Reset to draft, Mark as checked, Reverse or Mark as sent on them, and cannot run them. Sending a draft invoice, and linking or unlinking a payment in an invoice's totals, also need the right to edit it.
+
+# CHANGELOG — v1.24.3 — 2026-12-18
+
+### Fixes
+
+- [Security] Manufacturing: someone who may only view manufacturing orders no longer sees, or can use, Confirm, Cancel, Plan, Unplan, Start and Done on an order, or Start, Pause and Done on a work order.
+- [Security] Inventory: someone who may only view scraps no longer sees, or can use, Validate on a scrap.
+- Inventory: validating a scrap no longer takes stock that is reserved for a delivery; the delivery goes back to waiting instead of staying ready for goods that were scrapped. A scrap can no longer be validated twice by a double click.
+- Inventory: two people checking availability at the same moment can no longer both reserve the last units of a product.
+- Inventory: validating a delivery that ships more than is on hand now warns first, naming each product, what is shipped and what is on hand. You can still validate; the stock then shows below zero until a count or a receipt corrects it.
+- Manufacturing: a work order can no longer be started while the step before it is still waiting; Start stays hidden until the earlier step is finished, and the message names it.
+- Sales: changing the customer of a draft or sent quotation now moves its delivery and invoice addresses to the new customer. Choosing a customer or vendor with no payment term of its own no longer empties the term you already picked on quotations, purchase orders, invoices and bills.
+- Chatter: the side panel now has a close button, and on a phone the back gesture closes it instead of leaving the page.
+
+# CHANGELOG — v1.24.2 — 2026-12-18
+
+### Fixes
+
+- A company's page opens faster: it looked up the company's administrators five times each time it was shown, and now does it once.
 
 # CHANGELOG — v1.24.1 — 2026-12-18
 

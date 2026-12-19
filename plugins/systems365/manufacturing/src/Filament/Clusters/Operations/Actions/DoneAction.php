@@ -31,6 +31,8 @@ class DoneAction extends Action
 
         $this
             ->label(__('manufacturing::filament/clusters/operations/actions/done.label'))
+            // UF-044c (upstream #1853): a view-only user must not produce.
+            ->authorize('update')
             ->label(function (Order $record) {
                 if (
                     $record->quantity_producing == 0

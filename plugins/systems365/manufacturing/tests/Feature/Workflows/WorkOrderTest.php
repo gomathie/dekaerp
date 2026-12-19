@@ -277,3 +277,55 @@ it('falls back to quantity_production when quantity_producing is zero in getExpe
 
     expect($workOrder->getExpectedDuration())->toBeGreaterThan(0);
 });
+
+/**
+ * UF-044l (upstream #1854): a work order waiting for the step before it could
+ * still be started, so time was logged on packing before baking began and the
+ * order moved to in progress. start() now refuses, naming the earlier step,
+ * and allows it once that step is finished.
+ */
+it('refuses to start a work order while the step before it has not finished', function () {
+    $bom = ManufacturingHelper::bom($this->finished, [[$this->component, 1]]);
+    $bakeOperation = ManufacturingHelper::operation($bom, $this->workCenter);
+    $packOperation = ManufacturingHelper::operation($bom, $this->workCenter);
+
+    InventoryHelper::stockUp($this->component, $this->stock, 10);
+
+    $order = ManufacturingHelper::order($this->warehouse, $this->finished, $bom, 1);
+    $bake = ManufacturingHelper::workOrder($order, $this->workCenter, $bakeOperation, ['name' => 'Bake']);
+    $pack = ManufacturingHelper::workOrder($order, $this->workCenter, $packOperation, ['name' => 'Pack']);
+
+    $pack->blockedByWorkOrders()->syncWithoutDetaching([$bake->id]);
+
+    ManufacturingHelper::confirm($order);
+
+    $pack->refresh()->forceFill(['state' => WorkOrderState::PENDING])->saveQuietly();
+
+    expect(fn () => $pack->refresh()->start())
+        ->toThrow(Exception::class, __('manufacturing::system.work-order.earlier-step-not-done', ['steps' => 'Bake']));
+
+    expect($pack->refresh()->state)->toBe(WorkOrderState::PENDING)
+        ->and($pack->started_at)->toBeNull();
+
+    ManufacturingHelper::startWorkOrder($bake);
+    ManufacturingHelper::finishWorkOrder($bake);
+
+    expect(ManufacturingHelper::startWorkOrder($pack)->state)->toBe(WorkOrderState::PROGRESS);
+});
+
+it('starts a work order with no earlier step even while its stored state says pending', function () {
+    $bom = ManufacturingHelper::bom($this->finished, [[$this->component, 1]]);
+    $operation = ManufacturingHelper::operation($bom, $this->workCenter);
+
+    InventoryHelper::stockUp($this->component, $this->stock, 10);
+
+    $order = ManufacturingHelper::order($this->warehouse, $this->finished, $bom, 1);
+    $workOrder = ManufacturingHelper::workOrder($order, $this->workCenter, $operation);
+
+    ManufacturingHelper::confirm($order);
+
+    $workOrder->refresh()->forceFill(['state' => WorkOrderState::PENDING])->saveQuietly();
+
+    expect($workOrder->refresh()->unfinishedEarlierSteps())->toBeEmpty()
+        ->and(ManufacturingHelper::startWorkOrder($workOrder)->state)->toBe(WorkOrderState::PROGRESS);
+});

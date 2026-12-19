@@ -3,6 +3,7 @@
 namespace Systems365\Inventory\Services;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Systems365\Inventory\Enums\MoveState;
 use Systems365\Inventory\Enums\ProcureMethod;
 use Systems365\Inventory\Enums\ProductTracking;
@@ -21,6 +22,15 @@ class MoveReserver
             return;
         }
 
+        // UF-044h (upstream #1785): planReservation() locks the quants it
+        // reads, which only holds while a transaction is open. Every
+        // reservation runs in one (a savepoint when the caller already has
+        // one), so the lock lasts until the reserved lines are written.
+        DB::transaction(fn () => $this->reserveInTransaction($moves, $forceQty));
+    }
+
+    protected function reserveInTransaction(Collection $moves, mixed $forceQty): void
+    {
         $ledger = new ReservationLedger;
 
         $alreadyReserved = $moves->mapWithKeys(fn (Move $move) => [$move->id => $move->quantity]);
@@ -29,6 +39,15 @@ class MoveReserver
             ? $moves
             : $moves->filter(fn (Move $move) => ! $move->is_picked
                 && in_array($move->state, [MoveState::CONFIRMED, MoveState::WAITING, MoveState::PARTIALLY_ASSIGNED]));
+
+        // UF-044h follow-up: the quants are locked product by product in the
+        // order the moves arrive, so two deliveries reserving A then B and
+        // B then A at the same moment could each hold one lock and wait for
+        // the other (PostgreSQL deadlock 40P01). Every caller now locks in
+        // product id order. The sort is stable: moves of the same product
+        // keep the caller's order, which is the priority order
+        // TransferWorkflow::reserve() sets (deadline, then schedule).
+        $targets = $targets->sortBy(fn (Move $move): int => (int) $move->product_id)->values();
 
         foreach ($targets as $move) {
             $rounding = $move->product->uom->rounding;

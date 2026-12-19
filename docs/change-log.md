@@ -37,11 +37,510 @@
 - The web Overview has no "batches waiting" item, so the API has none.
 - Checks are pass or fail only; the company stores no limits for measured values.
 - Keys are not pruned yet (one short row per write).
-- Still open from batch 1: `InvoiceController::pay` does not ask `create_invoice_payment`.
+- `InvoiceController::pay` did not ask `create_invoice_payment`; fixed the same day (its own entry).
 
 **Verification actually run:** database `aureuserp_testing_mobileapi`, the new API tests and the suites' files they touch: 159 passed, 1 failed (772 assertions). The failure was `OrderApprovalTest` "approves an order once ...": the order had no receipt type, a real bug fixed in the entry above, where the same file passes. `php -l` and Pint clean. Full suites were not run.
 
 **Rollback:** revert the commits. The two migrations add tables only.
+
+## 2026-12-19, the billing lists say which company they show (U139)
+
+- **Why:** Subscriptions, Invoices and Payments under Billing follow the company switcher. On "My Company" they were empty and read "No subscriptions yet", as if nobody had subscribed (investor demo dry run).
+- **How:** a line under the title, `PlatformBilling\Filament\Concerns\NamesTheCompanyShown`, on the three list pages. Someone who can choose All companies is told to; a Multi-Company Admin only sees the name. The lists themselves are not widened: one company at a time is the rule of 2026-11-09.
+- **Benefit:** an empty list no longer looks like missing data.
+- **Trade-off / risk:** one small query per page; none with All companies on.
+- **Verification actually run:** database `aureuserp_testing_claude` (Sail image, 2026-12-19): `AdministrationScreensTest` 16 passed, 179 assertions, with the new test "says which company a billing list shows, and nothing once all companies are chosen". `php -l` on the locale files and Pint passed.
+- **Rollback:** revert the commit.
+
+## 2026-12-19, Hotfix v1.24.4: the UF-044 accounts fixes, and the factory's daily check (Sentry DEKAERP-2V)
+
+**Why:** the owner approved the UF-044 accounts fixes (a, b, d, e, f, m, n, q; entries below) on 2026-12-18. Sentry DEKAERP-2V: `water-factory:monitor` is scheduled daily everywhere, also where Water factory was never installed, and failed on a missing table each morning.
+
+**How:** the reviewed commits of `hotfix/uf-044-accounts` copied onto develop. Two conflicts, both kept in full: `PaymentRegistrar::postPayment()` refuses a pending Mobile Money payment (D-WF-7) and a payment with no type (UF-044f); `AccountServiceProvider` lists the factory, price list and journal colour migrations. The factory schedule now has `->when(isPluginInstalled)`, as Fleet and Logistics have.
+
+**Benefit:** one daily false alarm less; nothing changes where Water factory is installed.
+
+**Verification actually run:** on develop, 2026-12-19, Sail image on a Docker-volume copy of the tree. `InvoiceListTest`, `ViewOnlyDocumentActionsTest`, `InvoiceEmailMessageTest`, `JournalColorTest` (`aureuserp_testing_claude`): 28 passed, 2 failed, both in `InvoiceEmailMessageTest`, fixed as below and that file rerun alone: 11 passed, 52 assertions. `PaymentTypeTest`, `PostedInvoiceKeepsBookedLinesTest`, `ReconcilablePaymentsCompanyTest`, `ReverseReconciledEntryTest`, `TaxIncludedDefaultTest` (`_uf44b`): 12 passed, 56 assertions. `WaterFactoryModuleTest`, `CloseoutTest`, accounts `DriverCollectionsTest` (`_uf44a`): 21 passed, 74 assertions. `php -l` and Pint passed.
+
+**The failing email tests were the tests, not the product.** They also failed on unchanged production. After the first action in a process, Livewire leaves the component object a test holds in its dehydrated form; Filament's `callAction()` then finds no mounted action name and returns without submitting or failing. Real requests start from the snapshot and work. `sendInvoiceFromItsPage()` now drives mount, fill and submit as separate requests. Anywhere else, a test that expects an action to do *nothing* can pass for this reason: assert the positive case in the same way first.
+
+**Shipped:** production `c29df7686`, 2026-12-19. Production check: version 1.24.4 shown, dashboard, integrations, plugins and What's New answer 200, no page errors; Sentry has no new issue and DEKAERP-2V is resolved.
+
+**Rollback:** redeploy production `b4eab0dec`. The journal colour migration only clears values the edit form refused; nothing to undo.
+
+## 2026-12-18, the invoice totals box offers only the invoice's own company's credits (UF-044b review)
+
+- **Why:** review of `hotfix/uf-044-accounts`. `Move::getReconcilablePayments()`
+  had no company filter. In "All companies" mode, with a shared contact and a
+  shared account, Add listed another company's outstanding credit, which
+  would be reconciled with this company's invoice across two sets of books.
+- **How:** `->where('company_id', $this->company_id)` on the query, with a why
+  comment. `InvoiceSummary` already accepts only ids from this list (UF-044b).
+- **Benefit:** Add can no longer match another company's payment.
+- **Trade-off / risk:** none known; a shared (no-company) line is no longer
+  offered either, and payment lines always carry their company.
+- **Verification actually run:** database `aureuserp_testing_uf44a` (Sail image, 2026-12-18). New tests plus `TaxIncludedDefaultTest`: 8 passed, 24 assertions. Regression run of 11 accounts files (`PostedInvoiceKeepsBookedLinesTest`, `ReconcilablePaymentsCompanyTest`, `ReverseReconciledEntryTest`, `TaxIncludedDefaultTest`, `ViewOnlyDocumentActionsTest`, `InvoiceResourceTest`, `BillResourceTest`, `RecordPaymentTest`, `CreditNoteResourceTest`, `CreditNoteFromInvoiceTest`, `CreditNoteTest`): 87 passed, 471 assertions, 0 failed. Pint and `php -l` passed. The new test first checks that the scope does show the other company's credit in "All companies" mode, so only the filter keeps it out.
+- **Rollback:** revert the commit.
+
+## 2026-12-18, a posted invoice keeps the amounts it was booked with (UF-044e review)
+
+- **Why:** review of `hotfix/uf-044-accounts`. With UF-044e a tax on
+  "Default" follows the company's Tax included setting. Unlinking a payment
+  (`Reconciler::unReconcile()`), reversing (ReverseAction recomputes the
+  original), `markChecked()` and `CreditNoteFromInvoice` all recompute a posted
+  invoice, and `syncTaxLines()` and the payment-term schedule had no state
+  check. An invoice booked before the deploy as 110 + 10% = 121 would have been
+  rebooked as 110 with nobody asking, or, in a locked month, the unlink
+  refused by the period lock.
+- **How:** `MoveCalculator::keepsBookedLines()`: a posted invoice whose product
+  lines are stored as posted keeps its base, tax and payment-term lines;
+  recompute only refreshes what is still owed on them
+  (`computeAmountResidual()`) and the totals. Read from the stored lines, not
+  the move: `post()` saves the move as posted before its first computation,
+  which must still run (lines are stamped posted afterwards). Drafts, posting
+  and reset-to-draft compute as before. Files: `MoveCalculator.php`,
+  `DynamicLineSynchronizer.php`.
+- **Benefit:** no recompute can change a posted invoice's lines, whatever the
+  tax rules say today.
+- **Trade-off / risk:** a credit note made after the deploy from an invoice
+  booked under the old reading is computed with the new one (a draft), so for
+  a tax-included company with a "Default" tax its total can differ from the
+  invoice's (110 against 121). Check such invoices before crediting them in
+  full. Rounding lines on posted invoices were already left alone.
+- **Verification actually run:** database `aureuserp_testing_uf44a` (Sail image, 2026-12-18). New tests plus `TaxIncludedDefaultTest`: 8 passed, 24 assertions. Regression run of 11 accounts files (`PostedInvoiceKeepsBookedLinesTest`, `ReconcilablePaymentsCompanyTest`, `ReverseReconciledEntryTest`, `TaxIncludedDefaultTest`, `ViewOnlyDocumentActionsTest`, `InvoiceResourceTest`, `BillResourceTest`, `RecordPaymentTest`, `CreditNoteResourceTest`, `CreditNoteFromInvoiceTest`, `CreditNoteTest`): 87 passed, 471 assertions, 0 failed. Pint and `php -l` passed. With `keepsBookedLines()` forced off, `PostedInvoiceKeepsBookedLinesTest` fails 3 of 3 (lines rebooked), so the test pins the fix.
+- **Rollback:** revert the commit; nothing is stored differently.
+
+## 2026-12-17, invoices list without the "Not secured" tab (UF-044q, hotfix branch `hotfix/uf-044-accounts`)
+
+- **Why:** the tab listed invoices with an `inalterable_hash`, which nothing in
+  DEKA writes, so it was always empty. Owner decision 2026-12-17: remove it.
+- **How:** preset `not_secured` removed from `ListInvoices::getPresetTableViews()`
+  and its label from all seven `list-invoice.php` files. A session still
+  pointing at the old key falls back to the default view (`HasTableViews`
+  checks the key exists).
+- **Benefit:** one less empty tab. **Trade-off / risk:** none known.
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `InvoiceListTest` (6) all passed, including the new "no Not secured tab" test. Pint and `php -l` passed on every touched PHP file and all seven locale files.
+- **Rollback:** revert the commit.
+
+## 2026-12-17, journal colours the edit form accepts (UF-044n)
+
+- **Why:** upstream #1865. The journal seeder stored colours as "11" and "0";
+  the edit form's colour picker accepts only #rrggbb, so those journals (and
+  every company's copies, `AccountingSetupService` copies the template's
+  journals) could not be saved.
+- **How:** `JournalSeeder` writes null, `JournalFactory` `fake()->hexColor()`;
+  accounts migration `2026_12_17_000001_clear_invalid_journal_colors` (listed
+  in `hasMigrations`) sets `color` to null where it is not #rrggbb, checked in
+  PHP so it runs on PostgreSQL and MySQL, by query only (no user, display
+  column only). Down is a no-op: the old values were never valid colours.
+- **Benefit:** default journals can be edited again in every company.
+- **Trade-off / risk:** a journal loses a colour that was never shown anyway.
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `JournalColorTest` (2) and support `MigrationRegistrationTest` passed. Pint and `php -l` passed.
+- **Rollback:** revert the commit; cleared colours stay null (harmless).
+
+## 2026-12-17, Print & Send with nobody to email (UF-044m)
+
+- **Why:** upstream #1810 (half). With no chosen contact holding an email
+  address, Print & Send said "sent", wrote the email into the invoice's
+  history and, on a draft, confirmed the invoice first.
+- **How:** `MoveWorkflow::emailableRecipients()` (company-checked through
+  `Partner::recipientsForCompany()`, then email present) is asked by
+  `PrintAndSendAction` before any confirm, and by `sendByEmail()` itself: none
+  means a warning, no chatter message, no draft confirmation. A successful
+  send names who was emailed (escaped; names are user input). Callers that
+  pass their own notification text (reminders) keep it. Strings in seven
+  languages. The protected decision "sending a draft customer invoice
+  confirms it" is unchanged when someone can be emailed.
+- **Benefit:** no false "sent" and no invoice confirmed for a send that
+  reached nobody. **Trade-off / risk:** recurring invoices whose customer has
+  no email no longer get a "sent" history line (it was untrue).
+- **Verification actually run:** database `aureuserp_testing_uf44a` (Sail image). "names who was emailed" passed in the 14-file run and again in the rerun (13 passed, 116 assertions). "warns, sends nothing ..." first failed on test mechanics (behaviour checked correct by a debug pull): the chained Livewire `assertNotified` does not see a notification sent before `halt()`, and `Mail::assertNothingSent()` caught chatter follower mails sent by the fixture. Now `Notification::assertNotified()` and `Mail::assertNotSent(InvoiceEmail::class)`: 2 passed, 14 assertions (with `BillResourceTest` "reverses a posted bill ...", which confirms the UF-044a/d changes). Two older tests in `InvoiceEmailMessageTest` ("sends the invoice card, attaches the PDF when asked, and copies the sender once", "attaches the invoice PDF by default") fail the same way on unchanged production `66834a7c4` (baseline: 2 failed, 7 passed, 37 assertions): pre-existing, not touched. `php -l` passed on all seven `print-and-send.php` files; Pint passed.
+- **Rollback:** revert the commit.
+
+## 2026-12-17, a payment needs its type (UF-044f)
+
+- **Why:** upstream #1809 / PR #1862. The Receive/Send toggle could be
+  cleared; such a payment posted as a supplier entry of 0.00, and a payment
+  made from the Customers menu could carry the supplier partner type.
+- **How:** `payment_type` is required on `PaymentForm`; the Customers create
+  pages (invoices, accounting) set `partner_type = customer`, the Vendors
+  ones `supplier`, through `CreatePayment::$partnerType`;
+  `PaymentRegistrar::postPayment()` refuses a payment with no type
+  (`accounts::system.payment.missing-payment-type`, seven languages), which
+  covers every path that posts. The accounts API has no direct
+  payment-create endpoint: registering a payment on an invoice derives the
+  type from the invoice, so no API change was needed.
+- **Benefit:** no zero supplier entries from a blank toggle.
+- **Trade-off / risk:** an existing draft payment with no type must get one
+  before it can be confirmed.
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `PaymentTypeTest` (3), `RecordPaymentTest` (7) and `PaymentDeleteTest` (3) passed. `php -l` passed on all seven `system.php` files. No payment-create API exists (the invoice payment request takes the type from the invoice), so none needed a change.
+- **Rollback:** revert the commit.
+
+## 2026-12-17, taxes on "Default" follow the company's Tax included setting (UF-044e)
+
+- **Why:** upstream #1791. A tax saved through the form gets
+  `price_include_override = DEFAULT`, which `Tax::getPriceIncludeAttribute()`
+  read as "excluded", ignoring the company's Tax included setting, so a
+  tax-included company's prices were taxed on top.
+- **How:** null and DEFAULT now both read `TaxesSettings::account_price_include`;
+  explicit Included/Excluded are kept. `TaxesSettings` still resolves the
+  session's company, not the tax's: switching company context inside a model
+  accessor is neither small nor safe (`CompanyContext::runFor()` intersects
+  with the acting user's memberships), so it is recorded in UF-044e, not
+  changed. Documents are computed in their own company's session in practice.
+- **Benefit:** tax-included companies get correct totals from Default taxes.
+- **Trade-off / risk:** drafts recomputed after the deploy change totals for
+  such companies (that is the fix). *Corrected 2026-12-18 (review):* this
+  entry first said "posted documents are not recomputed". That was false:
+  unlinking a payment, reversing, marking checked and issuing a credit note
+  all recompute the posted original, so an invoice booked as 121 would have
+  been rebooked as 110. Fixed in the 2026-12-18 entry above (posted
+  invoices keep their booked lines). Known limit, unchanged: `account_price_include` is read
+  through `CompanyAwareSettingsRepository`, so a company without its own
+  `accounts_taxes` row inherits the default company's choice. That was so
+  before this change (the old accessor read the same setting); it is not
+  widened here.
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `TaxIncludedDefaultTest` passed. `TaxesSettings` company resolution was recorded, not changed.
+- **Rollback:** revert the commit.
+
+## 2026-12-17, reversing a reconciled entry reopens the invoice (UF-044d)
+
+- **Why:** upstream #1728. `MoveWorkflow::reverse()` with cancel deleted the
+  entry's partial reconciliations directly, so the invoice they paid stayed
+  "Paid" while the ledger said it was owed again.
+- **How:** each partial goes through `Reconciler::unReconcile()` (as
+  `resetToDraft()` does): full reconcile removed, exchange difference
+  reversed, both sides recomputed, matching numbers refreshed.
+  Found by the new test: the reversal of a journal entry (a payment's entry
+  included) repeated the entry's amounts instead of reversing them.
+  `reverse()` flipped only `balance`; posting recomputes a journal entry's
+  balance as debit - credit, which undid the flip. It now swaps debit and
+  credit with the balance.
+- **Benefit:** invoice state and ledger agree after a reversal, and a
+  reversed journal entry is booked in the opposite direction.
+- **Trade-off / risk:** journal entries reversed before this release keep
+  their wrong (repeated) reversal; they are not corrected by this change.
+  Invoice credit notes are unaffected (their lines are signed by type).
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `ReverseReconciledEntryTest` passed (alone, before and in this run), as did `CreditNoteTest` (7) and `CreditNoteFromInvoiceTest` (8).
+- **Rollback:** revert the commit.
+
+## 2026-12-17, view-only users cannot change accounting documents (UF-044a/b, hotfix branch `hotfix/uf-044-accounts`)
+
+- **Why:** upstream #1816 and #1813, confirmed here (UF-044a/b, P1 security
+  inside one company). Confirm, Cancel, Reset to draft, Set as checked and
+  Reverse on invoices, bills, credit notes, refunds and journal entries, and
+  Confirm, Cancel, Reset and Mark as sent on payments, hid by state only, so
+  a user with view permission could run them from the view pages; Print &
+  Send confirmed a draft with no check. The invoice totals box (Unlink/Add)
+  checked nothing and took `partial_id` / `lineId` from the request, so any
+  id could be unreconciled, and an unknown one gave a 500.
+- **How:** one rule, `Systems365\Account\Support\DocumentEditAccess::mayChange()`:
+  the page resource's `canEdit()` (each plugin's own policy), else the
+  `update` policy. Every action sets it through Filament's `authorize()`
+  (hidden and refused on mount) and checks again inside the action; pages
+  that override `visible()`/`hidden()` therefore keep it. Reverse asks the
+  same rule; no create check was added (an editor without create on credit
+  notes could already reverse, and `InvoiceResourceTest`/`BillResourceTest`
+  pin that). Print & Send
+  needs it only for a draft. `InvoiceSummary` uses the same rule and accepts
+  only ids from the invoice's own `getReconciledPayments()` /
+  `getReconcilablePayments()`; anything else is one warning
+  (`accounts::system.document-edit.not-on-document`). Pay keeps
+  `QuickPayment::mayRecordPayment()`. New strings in all seven languages.
+- **Benefit:** a view-only role really is view-only on accounting documents,
+  including against forged Livewire calls.
+- **Trade-off / risk:** a role that relied on view-only access to confirm or
+  cancel loses that; give it edit on the document type. The Super Admin
+  `Gate::before` still allows everything, as before.
+- **Verification actually run:** database `aureuserp_testing_uf44a` (Sail image). First run of 14 files: 106 tests, 101 passed, 553 assertions; `ViewOnlyDocumentActionsTest` (11) passed, but `InvoiceResourceTest` "reverses a posted invoice ..." and `BillResourceTest` "reverses a posted bill ..." failed: they pin that an editor without create on credit notes may reverse, and the first version also asked `canCreate()`. That check was dropped (Reverse asks `mayChange()` like the rest), and the rerun passed: `ViewOnlyDocumentActionsTest` 11 passed and the invoice reverse test passed (13 passed, 116 assertions, with the m tests); the bill reverse test was rerun separately (see UF-044m entry). Pint and `php -l` passed; `php -l` on all seven `system.php` files.
+- **Rollback:** revert the commit; no data or schema change.
+
+## 2026-12-17, credit note view page failed to open
+
+- **Why:** found while testing UF-044a. `ViewCreditNote::getHeaderActions()`
+  called `getName()` on every header action, but the invoice page it extends
+  returns ActionGroups (the More menus, since 2026-12-11), which have none:
+  "Method Filament\Actions\ActionGroup::getName does not exist". Every credit
+  note's view page (accounts, invoices and accounting clusters) failed.
+- **How:** groups pass through unchanged; only actions are filtered/mapped.
+- **Benefit:** credit notes open again. **Trade-off / risk:** none.
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `CreditNoteTest` (7) passed, opening the view page.
+- **Rollback:** revert the commit.
+
+## 2026-12-19, Hotfix v1.24.3: the UF-044 operations fixes
+
+**Why:** the upstream review of 2026-12-17 found stock, manufacturing, quotation and chatter faults that are live here too (UF-044c, g, h, i, j, k, l, o, r). The owner approved them as a hotfix on 2026-12-18.
+
+**How:** the ten reviewed commits of `hotfix/uf-044-operations` copied onto develop one by one (a branch merge was abandoned: that branch starts from the production line, whose history develop does not share). Each fix has its own entry below. Versions: app 1.24.3; accounts 1.34.1, chatter 1.12.1, inventories 1.30.1, manufacturing 1.12.1, purchases 1.33.2, sales 1.34.1.
+
+**Verification actually run:** on the combined develop, one database per run: inventories `ScrapTest`, `ScrapValidatePermissionTest`, `ReservationLockTest`, `NegativeStockWarningTest` 17 passed (61 assertions, `aureuserp_testing_claude`); manufacturing `ManufacturingOrderActionPermissionTest`, `WorkOrderTest` and chatter `ChatterPanelCloseTest` 27 passed (80, `aureuserp_testing_uf44b`); sales `QuotationCustomerChangeTest` and water-factory `CloseoutTest`, `ShiftProductionTest` 14 passed (41, `aureuserp_testing_uf44a`). Full suites were not run.
+
+**Rollback:** redeploy production `40928d67c`; there is no migration.
+
+## 2026-12-18, UF-044g follow-up: scrap compares over-reservation at the unit's rounding (hotfix)
+
+- **Why:** review of `hotfix/uf-044-operations`. `Scrap::validateLocked()`
+  released competing reservations when `$overReserved > 0`, a plain float
+  comparison, so a leftover smaller than the unit can count (or float noise)
+  released a delivery's reservation and sent it back to partially available.
+- **How:** `float_compare($overReserved, 0, precisionRounding: $this->product->uom->rounding) > 0`,
+  the project's rule for quantities. Why-comment at the line.
+- **Benefit:** a scrap that goes past free stock only by rounding noise leaves
+  the delivery assigned.
+- **Trade-off / risk:** none known; a real over-reservation of one unit
+  rounding or more is released as before.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, same run:
+  inventories `Workflows/ScrapTest` 7 passed, 24 assertions (new test: unit
+  rounding 0.01, scrap 6.0001 of 36 with 30 reserved leaves the delivery
+  assigned and 30 reserved); `OneStepDeliveryTest` 70 passed, 262
+  assertions. `php -l` and Pint clean.
+- **Rollback:** restore `$overReserved > 0`.
+
+## 2026-12-18, UF-044h follow-up: reservations lock products in one global order (hotfix)
+
+- **Why:** review of `hotfix/uf-044-operations`. After UF-044h, one
+  `reserve()` call locked the quants product by product in the order its
+  moves arrived, so two deliveries reserving A, B and B, A at the same moment
+  could each hold one lock and wait for the other (PostgreSQL deadlock 40P01).
+- **How:** `MoveReserver::reserveInTransaction()` processes the target moves
+  sorted by `product_id`. The sort is stable, so moves of the same product
+  keep the caller's order: `TransferWorkflow::reserve()` passes them in
+  priority order (deadline, then schedule), and sorting by move id there
+  would have changed who gets scarce stock first, so the review's "then move
+  id" was deliberately not applied. Why-comment at the sort.
+- **Benefit:** every caller takes quant locks in product id order, so the
+  cross-product deadlock cannot happen.
+- **Trade-off / risk:** moves of one product at different source locations
+  still lock in the caller's order (rare); reservation results are unchanged.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one run:
+  inventories `Workflows/ReservationLockTest` 3 passed, 10 assertions (new
+  test: a delivery listing B then A locks A first, captured from the
+  `FOR UPDATE` queries); `Workflows/OneStepDeliveryTest` 70 passed, 262
+  assertions; `Workflows/ScrapTest` 7 passed, 24 assertions. `php -l` and
+  Pint clean.
+- **Rollback:** remove the sort line.
+
+## 2026-12-18, UF-044r: validating a scrap needs edit rights (hotfix, security)
+
+- **Why:** found while fixing UF-044g. The Validate button on the scrap view
+  and edit pages was hidden by state only, so a user who could only view
+  scraps could validate one and take stock out, also by a crafted Livewire
+  call. The API (`ScrapController::validateScrap()`) already authorized
+  `update`.
+- **How:** `->authorize('update')` on the `validate` action in
+  `ScrapResource/Pages/ViewScrap.php` and `EditScrap.php`, with a
+  why-comment; `ScrapPolicy::update` checks `update_inventory_scrap`. No
+  service guard was added: `Scrap::validate()` has no other caller, the
+  Super Admin `Gate::before` is meant to pass, and the Multi-Company Admin
+  `Gate::before` returns null when a record is passed, so the policy still
+  decides. The record itself comes through the company-scoped page.
+- **Benefit:** the button is hidden for view-only users and a forged call is
+  refused, the same pattern as UF-044c and UF-040.
+- **Trade-off / risk:** a role that validated scraps with view rights only now
+  needs update rights on scraps.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`:
+  inventories `Filament/ScrapValidatePermissionTest` 3 passed, 10 assertions
+  (new); `Workflows/ScrapTest` 6 passed, 20 assertions. `php -l` and Pint
+  clean.
+- **Rollback:** remove the two `authorize('update')` lines.
+
+## 2026-12-17, UF-044j and UF-044k: a quotation follows its new customer, and a chosen payment term stays (hotfix)
+
+- **Why:** upstream #1802 (UF-041) and #1866. (j) Changing the customer of a
+  saved draft or sent quotation kept the first customer's delivery and
+  invoice addresses, so goods and invoice went to the wrong customer.
+  (k) Choosing a customer with no payment term (or salesperson) of its own
+  emptied the one already chosen; the term is required, so the save was
+  refused. The same pattern was on the invoice, bill and purchase order
+  forms.
+- **How:** (j) `Sale\Models\Order::resetAddressesForNewCustomer()`, called
+  in the saving hook: when `partner_id` changes on an existing draft or sent
+  quotation, both addresses follow the new customer (read past the scopes)
+  unless the same save sets them; a confirmed or cancelled order is left
+  alone. (k) The customer/vendor `afterStateUpdated` handlers set the term
+  (and, on quotations, the salesperson) only when the contact has one:
+  sales `QuotationForm.php`, purchases `OrderResource::handleVendorChange()`,
+  and one line each in accounts `InvoiceForm.php` and `BillForm.php`.
+  Why-comments at each.
+- **Benefit:** addresses match the customer on the quotation; a clerk's
+  chosen term is no longer wiped.
+- **Trade-off / risk:** an address set on a draft before a customer change is
+  replaced unless set in the same save. The accounts form lines are outside
+  this branch's plugins; no accounts test was run for them (reviewed, `php -l`
+  and Pint clean).
+- **Verification actually run:** DB `aureuserp_testing_uf44b`: sales
+  `Filament/QuotationCustomerChangeTest` 6 passed, 19 assertions (new; first
+  run had 3 failures because `OrderFactory` fills both addresses with its own
+  partner, so the tests now set them explicitly; code unchanged);
+  `QuotationResourceTest` 20 passed, 80 assertions; `OrderResourceTest` 14
+  passed, 56 assertions; purchases `PurchaseOrderResourceTest` 16 passed, 55
+  assertions.
+- **Rollback:** revert the five files.
+
+## 2026-12-17, UF-044o: chatter slide-over closes, also with the phone's back gesture (hotfix)
+
+- **Why:** upstream #1719. The chatter slide-over had no close button, and on
+  a phone the back gesture left the page instead of closing the panel.
+- **How:** `chatter-panel.blade.php` only, when the panel is in a modal
+  (`inModal`): a Filament close icon button (Filament's own label and icon
+  alias) calling `close()`; an Alpine `init()` that pushes one history entry
+  and closes the panel on `popstate`, and a `destroy()` that removes the
+  listener and steps back over that entry; the header wraps on small screens
+  and the action buttons take their own row under 640 px. Upstream's rebuilt
+  theme CSS was not taken. The Blade comment holds no directive words.
+- **Benefit:** the panel can be closed with one tap, and back behaves as
+  people expect on phones.
+- **Trade-off / risk:** opening the slide-over adds one browser history
+  entry, removed again when it closes. The panel outside a modal is
+  unchanged.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one combined
+  run: chatter `ChatterPanelCloseTest` 2 passed, 6 assertions (new);
+  `DeletedFollowerTest` 3 passed, 11 assertions. Not checked in a browser or
+  on a phone.
+- **Rollback:** revert `chatter-panel.blade.php`.
+
+## 2026-12-17, UF-044l: a work order waits for the step before it (hotfix)
+
+- **Why:** upstream #1854. A pending work order (one blocked by an earlier
+  step) could be started: time was logged on packing before baking began and
+  the order went in progress.
+- **How:** `WorkOrder::unfinishedEarlierSteps()` returns the blocking work
+  orders not yet done or cancelled, only while this one is pending, read
+  past the scopes through the dependency table. `WorkOrder::start()` throws
+  `manufacturing::system.work-order.earlier-step-not-done` naming them, so
+  every caller is covered, and the Start button in the order form
+  (`ManufacturingOrderResource.php`) and the work-order list
+  (`WorkOrdersTable.php`) is hidden while that list is not empty. New string
+  in all seven locales (`php -l` clean). Why-comments at each.
+- **Benefit:** steps run in their routing order; a pending state that lags
+  behind finished blockers does not hold a step back.
+- **Trade-off / risk:** an operator who used to start a later step early now
+  has to finish (or cancel) the earlier one first.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one combined
+  run: manufacturing `Workflows/WorkOrderTest` 16 passed, 31 assertions (2
+  new); the whole manufacturing Feature folder 58 passed, 169 assertions.
+  `php -l` and Pint clean.
+- **Rollback:** revert `WorkOrder.php`, the two visibility conditions and the
+  locale lines.
+
+## 2026-12-17, UF-044i: warn before validating more than is on hand (hotfix)
+
+- **Why:** upstream #1788 (UF-041). Validating a delivery that ships more
+  than the source location holds drove stock below zero with no word to the
+  person. Owner decision (2026-12-17): warn, still allow; refusing would
+  break valuation's deliberate handling of negative stock and the
+  water-factory and van-sale flows.
+- **How:** `TransferValidator::shortfalls(Operation)` lists, per product and
+  internal source location, open storable move lines whose total exceeds
+  what the quants hold. The Validate action (`ValidateAction.php`) shows a
+  confirmation with one line per shortfall (product, quantity, on hand,
+  location; values escaped with `e()`) and a footer that says it may still
+  validate; with no shortfall it validates at once as before. New strings
+  `shortfall.heading/line/footer` in all seven locales (`php -l` clean).
+  Protected decision added to AGENTS.md.
+- **Benefit:** the person sees the shortage before it happens and can count
+  or receive first; nothing that relies on negative stock changes.
+- **Trade-off / risk:** one more click when stock is short. The figure is on
+  hand in the source location (not free quantity), the same thing that goes
+  negative.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one combined
+  run: inventories `Workflows/NegativeStockWarningTest` 4 passed, 17
+  assertions (new); `OneStepDeliveryTest` 70 passed, 262 assertions;
+  `TransferPermissionTest` 4 passed, 15 assertions. Pint reformatted
+  `ValidateAction.php` only.
+- **Rollback:** revert `TransferValidator.php`, `ValidateAction.php` and the
+  seven `validate.php` locale files.
+
+## 2026-12-17, UF-044h: two reservations at once cannot both take the last units (hotfix)
+
+- **Why:** upstream #1785 (UF-041). `ProductQuantity::planReservation()` read
+  the free quantity without a lock, so two users checking availability on two
+  deliveries at the same moment could both reserve the same last units.
+- **How:** `planReservation()` locks the matching quants
+  (`lockForUpdate`, ordered by id) before reading them, and
+  `MoveReserver::reserve()` runs inside `DB::transaction()` (a savepoint
+  when the caller already has one) so the lock lasts until the reserved lines
+  are written. Why-comments at both.
+- **Benefit:** the second reservation waits and plans on what the first left;
+  reserved never exceeds on hand.
+- **Trade-off / risk:** reservations on the same product and location now run
+  one after another. Locks are taken in id order to avoid deadlocks between
+  two reservations; a reservation that already holds other row locks in a
+  different order (for example a long caller transaction) could still meet
+  a deadlock, which PostgreSQL detects and rolls back. Watch Sentry for
+  `40P01` after release. No schema change.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one combined
+  run: inventories `Workflows/ReservationLockTest` 2 passed, 6 assertions
+  (new); `OneStepDeliveryTest` 70 passed, 262 assertions;
+  `TransferPermissionTest` 4 passed, 15 assertions; manufacturing Feature
+  (reserves components) 58 passed, 169 assertions. The concurrency itself is
+  checked through the lock and the sequential outcome, not with two live
+  connections. `php -l` and Pint clean.
+- **Rollback:** revert `ProductQuantity.php` and `MoveReserver.php`.
+
+## 2026-12-17, UF-044g: scrap no longer takes stock reserved for a delivery (hotfix)
+
+- **Why:** upstream #1787 / PR #1852 (UF-041). `Scrap::validate()` took the
+  quantity from the quant without looking at `reserved_quantity` and without
+  a lock. Scrapping stock already reserved for a ready delivery left the
+  delivery "ready" for goods that were gone; two validations at once could
+  both pass.
+- **How:** `Scrap::validate()` runs in a transaction (`validateLocked()`):
+  it locks the scrap row and returns early when it is already done, locks
+  the quant (`lockForUpdate`), and after writing its move lines calls the
+  existing `MoveLine::releaseCompetingReservations()` when what is reserved
+  exceeds what is left, so the delivery goes back to waiting instead of
+  pointing at scrapped stock. Why-comments at each step.
+- **Benefit:** a delivery never stays reserved on stock that was scrapped; a
+  double click or a second user cannot validate the same scrap twice.
+- **Trade-off / risk:** a delivery that was ready can return to waiting after
+  a scrap; that is the correct state. No schema change.
+- **Found, not fixed (recorded as UF-044r):** the Validate button on the scrap
+  view and edit pages has no permission check; the API (`validateScrap`)
+  authorizes `update`.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`, one combined
+  run: inventories `Workflows/ScrapTest` 6 passed, 20 assertions (3 new);
+  `API/V1/ScrapTest` 20 passed, 31 assertions; `OneStepDeliveryTest` 70
+  passed, 262 assertions. `php -l` and Pint clean.
+- **Rollback:** revert the `Scrap.php` change.
+
+## 2026-12-17, UF-044c: manufacturing buttons need edit rights (hotfix, security)
+
+- **Why:** upstream #1853 / PR #1858. The order and work-order buttons
+  (Confirm, Cancel, Plan, Unplan, Start, Done; work order Start, Pause,
+  Done) were hidden by state only. A view-only user, such as the Production
+  operator template, could press them or call them with a crafted Livewire
+  request.
+- **How:** `->authorize('update')` on the six manufacturing order actions
+  (`Filament/Clusters/Operations/Actions/*Action.php`) and on the three
+  work-order actions in `ManufacturingOrderResource.php` and
+  `WorkOrderResource/Tables/WorkOrdersTable.php`, each with a why-comment.
+  The policies already check `update_manufacturing_manufacturing::order` /
+  `update_manufacturing_work::order`.
+- **Benefit:** the buttons are hidden and a forged call is refused, the same
+  pattern as inventory's transfer buttons (UF-040).
+- **Trade-off / risk:** a role that relied on view rights to run production
+  now needs update rights on the order or work order.
+- **Verification actually run:** DB `aureuserp_testing_uf44b`,
+  `ManufacturingOrderActionPermissionTest` 9 passed, 43 assertions. `php -l`
+  and Pint clean.
+- **Rollback:** remove the `authorize('update')` lines.
+
+## 2026-12-18, Hotfix v1.24.2: the company page reads its administrators once (Sentry DEKAERP-2T)
+
+**Why:** Sentry reported an N+1 on the company page (`ViewCompany`, one event on 2026-12-17): `CompanyAdministratorAccount::administrators()` ran its two queries (membership roles, then users) five times per render, from the users card (twice), the Administrator panel, the setup status and the Users and logins list.
+
+**How:** `administrators()` remembers the list per company id for the request; `CompanyAdministratorAccount` is bound `scoped` in `SecurityServiceProvider`. A `QueryExecuted` listener clears it on any insert, update or delete touching `users`, `user_allowed_companies`, `company_membership_roles`, `model_has_roles` or `roles`, and on a rolled-back transaction, the same pattern as `TenantRoleResolver` (DEKAERP-1Q). `users` is included because a legacy administrator is found by `default_company_id` and switching one off changes the list.
+
+**Benefit:** the page asks once instead of five times; no stale list after an administrator is added, removed or switched off in the same request.
+
+**Trade-off / risk:** a write by raw SQL outside those tables cannot change the list, so none is missed. A queue worker gets a fresh instance per job (scoped).
+
+**Verification actually run:** database `aureuserp_testing_claude`, one file per run in the Sail image (machine shared with four other runs, about an hour of plugin setup per file): security `CompanyProvisioningStatusTest` (new test "reads a company's administrators once per request and sees one added in it") 47 passed (150 assertions); `CompanyAdminPasswordVaultTest` 47 passed (142); `CompanyAdministratorBusinessRoleTest` 47 passed (140); `PermissionCheckQueryBudgetTest` 5 passed (22); `CompanyAdministratorPasswordTest` 61 passed, 1 failed (231): "resends a pending invitation and copies its link from its row" compared two signed links built in different seconds (expiry 1798171922 against ...921), unrelated to this change. That test now freezes the clock (`freezeSecond()`); re-run alone: 1 passed (8 assertions). php -l and Pint clean.
+
+**Rollback:** remove the `scoped` binding, the listener and the memo; the method reads as before.
+
+**Shipped:** production `40928d67c` (hotfix built from this fix only; the API username sign-in on develop stays for the monthly release). Checked on production with the test admin account, read only: What's New shows 1.24.2, company #10's page opens on every tab with no error; no new Sentry issue. DEKAERP-2T resolved.
 
 ## 2026-12-18, Mobile app API batch 1: /me, customer balance, expenses, manufacturing orders
 
