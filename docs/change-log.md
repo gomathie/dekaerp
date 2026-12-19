@@ -1,5 +1,218 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, Hotfix v1.24.4: the UF-044 accounts fixes, and the factory's daily check (Sentry DEKAERP-2V)
+
+**Why:** the owner approved the UF-044 accounts fixes (a, b, d, e, f, m, n, q; entries below) on 2026-12-18. Sentry DEKAERP-2V: `water-factory:monitor` is scheduled daily everywhere, also where Water factory was never installed, and failed on a missing table each morning.
+
+**How:** the reviewed commits of `hotfix/uf-044-accounts` copied onto develop. Two conflicts, both kept in full: `PaymentRegistrar::postPayment()` refuses a pending Mobile Money payment (D-WF-7) and a payment with no type (UF-044f); `AccountServiceProvider` lists the factory, price list and journal colour migrations. The factory schedule now has `->when(isPluginInstalled)`, as Fleet and Logistics have.
+
+**Benefit:** one daily false alarm less; nothing changes where Water factory is installed.
+
+**Verification actually run:** on develop, 2026-12-19, Sail image on a Docker-volume copy of the tree. `InvoiceListTest`, `ViewOnlyDocumentActionsTest`, `InvoiceEmailMessageTest`, `JournalColorTest` (`aureuserp_testing_claude`): 28 passed, 2 failed, both in `InvoiceEmailMessageTest`, fixed as below and that file rerun alone: 11 passed, 52 assertions. `PaymentTypeTest`, `PostedInvoiceKeepsBookedLinesTest`, `ReconcilablePaymentsCompanyTest`, `ReverseReconciledEntryTest`, `TaxIncludedDefaultTest` (`_uf44b`): 12 passed, 56 assertions. `WaterFactoryModuleTest`, `CloseoutTest`, accounts `DriverCollectionsTest` (`_uf44a`): 21 passed, 74 assertions. `php -l` and Pint passed.
+
+**The failing email tests were the tests, not the product.** They also failed on unchanged production. After the first action in a process, Livewire leaves the component object a test holds in its dehydrated form; Filament's `callAction()` then finds no mounted action name and returns without submitting or failing. Real requests start from the snapshot and work. `sendInvoiceFromItsPage()` now drives mount, fill and submit as separate requests. Anywhere else, a test that expects an action to do *nothing* can pass for this reason: assert the positive case in the same way first.
+
+**Rollback:** redeploy production `b4eab0dec`. The journal colour migration only clears values the edit form refused; nothing to undo.
+
+## 2026-12-18, the invoice totals box offers only the invoice's own company's credits (UF-044b review)
+
+- **Why:** review of `hotfix/uf-044-accounts`. `Move::getReconcilablePayments()`
+  had no company filter. In "All companies" mode, with a shared contact and a
+  shared account, Add listed another company's outstanding credit, which
+  would be reconciled with this company's invoice across two sets of books.
+- **How:** `->where('company_id', $this->company_id)` on the query, with a why
+  comment. `InvoiceSummary` already accepts only ids from this list (UF-044b).
+- **Benefit:** Add can no longer match another company's payment.
+- **Trade-off / risk:** none known; a shared (no-company) line is no longer
+  offered either, and payment lines always carry their company.
+- **Verification actually run:** database `aureuserp_testing_uf44a` (Sail image, 2026-12-18). New tests plus `TaxIncludedDefaultTest`: 8 passed, 24 assertions. Regression run of 11 accounts files (`PostedInvoiceKeepsBookedLinesTest`, `ReconcilablePaymentsCompanyTest`, `ReverseReconciledEntryTest`, `TaxIncludedDefaultTest`, `ViewOnlyDocumentActionsTest`, `InvoiceResourceTest`, `BillResourceTest`, `RecordPaymentTest`, `CreditNoteResourceTest`, `CreditNoteFromInvoiceTest`, `CreditNoteTest`): 87 passed, 471 assertions, 0 failed. Pint and `php -l` passed. The new test first checks that the scope does show the other company's credit in "All companies" mode, so only the filter keeps it out.
+- **Rollback:** revert the commit.
+
+## 2026-12-18, a posted invoice keeps the amounts it was booked with (UF-044e review)
+
+- **Why:** review of `hotfix/uf-044-accounts`. With UF-044e a tax on
+  "Default" follows the company's Tax included setting. Unlinking a payment
+  (`Reconciler::unReconcile()`), reversing (ReverseAction recomputes the
+  original), `markChecked()` and `CreditNoteFromInvoice` all recompute a posted
+  invoice, and `syncTaxLines()` and the payment-term schedule had no state
+  check. An invoice booked before the deploy as 110 + 10% = 121 would have been
+  rebooked as 110 with nobody asking, or, in a locked month, the unlink
+  refused by the period lock.
+- **How:** `MoveCalculator::keepsBookedLines()`: a posted invoice whose product
+  lines are stored as posted keeps its base, tax and payment-term lines;
+  recompute only refreshes what is still owed on them
+  (`computeAmountResidual()`) and the totals. Read from the stored lines, not
+  the move: `post()` saves the move as posted before its first computation,
+  which must still run (lines are stamped posted afterwards). Drafts, posting
+  and reset-to-draft compute as before. Files: `MoveCalculator.php`,
+  `DynamicLineSynchronizer.php`.
+- **Benefit:** no recompute can change a posted invoice's lines, whatever the
+  tax rules say today.
+- **Trade-off / risk:** a credit note made after the deploy from an invoice
+  booked under the old reading is computed with the new one (a draft), so for
+  a tax-included company with a "Default" tax its total can differ from the
+  invoice's (110 against 121). Check such invoices before crediting them in
+  full. Rounding lines on posted invoices were already left alone.
+- **Verification actually run:** database `aureuserp_testing_uf44a` (Sail image, 2026-12-18). New tests plus `TaxIncludedDefaultTest`: 8 passed, 24 assertions. Regression run of 11 accounts files (`PostedInvoiceKeepsBookedLinesTest`, `ReconcilablePaymentsCompanyTest`, `ReverseReconciledEntryTest`, `TaxIncludedDefaultTest`, `ViewOnlyDocumentActionsTest`, `InvoiceResourceTest`, `BillResourceTest`, `RecordPaymentTest`, `CreditNoteResourceTest`, `CreditNoteFromInvoiceTest`, `CreditNoteTest`): 87 passed, 471 assertions, 0 failed. Pint and `php -l` passed. With `keepsBookedLines()` forced off, `PostedInvoiceKeepsBookedLinesTest` fails 3 of 3 (lines rebooked), so the test pins the fix.
+- **Rollback:** revert the commit; nothing is stored differently.
+
+## 2026-12-17, invoices list without the "Not secured" tab (UF-044q, hotfix branch `hotfix/uf-044-accounts`)
+
+- **Why:** the tab listed invoices with an `inalterable_hash`, which nothing in
+  DEKA writes, so it was always empty. Owner decision 2026-12-17: remove it.
+- **How:** preset `not_secured` removed from `ListInvoices::getPresetTableViews()`
+  and its label from all seven `list-invoice.php` files. A session still
+  pointing at the old key falls back to the default view (`HasTableViews`
+  checks the key exists).
+- **Benefit:** one less empty tab. **Trade-off / risk:** none known.
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `InvoiceListTest` (6) all passed, including the new "no Not secured tab" test. Pint and `php -l` passed on every touched PHP file and all seven locale files.
+- **Rollback:** revert the commit.
+
+## 2026-12-17, journal colours the edit form accepts (UF-044n)
+
+- **Why:** upstream #1865. The journal seeder stored colours as "11" and "0";
+  the edit form's colour picker accepts only #rrggbb, so those journals (and
+  every company's copies, `AccountingSetupService` copies the template's
+  journals) could not be saved.
+- **How:** `JournalSeeder` writes null, `JournalFactory` `fake()->hexColor()`;
+  accounts migration `2026_12_17_000001_clear_invalid_journal_colors` (listed
+  in `hasMigrations`) sets `color` to null where it is not #rrggbb, checked in
+  PHP so it runs on PostgreSQL and MySQL, by query only (no user, display
+  column only). Down is a no-op: the old values were never valid colours.
+- **Benefit:** default journals can be edited again in every company.
+- **Trade-off / risk:** a journal loses a colour that was never shown anyway.
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `JournalColorTest` (2) and support `MigrationRegistrationTest` passed. Pint and `php -l` passed.
+- **Rollback:** revert the commit; cleared colours stay null (harmless).
+
+## 2026-12-17, Print & Send with nobody to email (UF-044m)
+
+- **Why:** upstream #1810 (half). With no chosen contact holding an email
+  address, Print & Send said "sent", wrote the email into the invoice's
+  history and, on a draft, confirmed the invoice first.
+- **How:** `MoveWorkflow::emailableRecipients()` (company-checked through
+  `Partner::recipientsForCompany()`, then email present) is asked by
+  `PrintAndSendAction` before any confirm, and by `sendByEmail()` itself: none
+  means a warning, no chatter message, no draft confirmation. A successful
+  send names who was emailed (escaped; names are user input). Callers that
+  pass their own notification text (reminders) keep it. Strings in seven
+  languages. The protected decision "sending a draft customer invoice
+  confirms it" is unchanged when someone can be emailed.
+- **Benefit:** no false "sent" and no invoice confirmed for a send that
+  reached nobody. **Trade-off / risk:** recurring invoices whose customer has
+  no email no longer get a "sent" history line (it was untrue).
+- **Verification actually run:** database `aureuserp_testing_uf44a` (Sail image). "names who was emailed" passed in the 14-file run and again in the rerun (13 passed, 116 assertions). "warns, sends nothing ..." first failed on test mechanics (behaviour checked correct by a debug pull): the chained Livewire `assertNotified` does not see a notification sent before `halt()`, and `Mail::assertNothingSent()` caught chatter follower mails sent by the fixture. Now `Notification::assertNotified()` and `Mail::assertNotSent(InvoiceEmail::class)`: 2 passed, 14 assertions (with `BillResourceTest` "reverses a posted bill ...", which confirms the UF-044a/d changes). Two older tests in `InvoiceEmailMessageTest` ("sends the invoice card, attaches the PDF when asked, and copies the sender once", "attaches the invoice PDF by default") fail the same way on unchanged production `66834a7c4` (baseline: 2 failed, 7 passed, 37 assertions): pre-existing, not touched. `php -l` passed on all seven `print-and-send.php` files; Pint passed.
+- **Rollback:** revert the commit.
+
+## 2026-12-17, a payment needs its type (UF-044f)
+
+- **Why:** upstream #1809 / PR #1862. The Receive/Send toggle could be
+  cleared; such a payment posted as a supplier entry of 0.00, and a payment
+  made from the Customers menu could carry the supplier partner type.
+- **How:** `payment_type` is required on `PaymentForm`; the Customers create
+  pages (invoices, accounting) set `partner_type = customer`, the Vendors
+  ones `supplier`, through `CreatePayment::$partnerType`;
+  `PaymentRegistrar::postPayment()` refuses a payment with no type
+  (`accounts::system.payment.missing-payment-type`, seven languages), which
+  covers every path that posts. The accounts API has no direct
+  payment-create endpoint: registering a payment on an invoice derives the
+  type from the invoice, so no API change was needed.
+- **Benefit:** no zero supplier entries from a blank toggle.
+- **Trade-off / risk:** an existing draft payment with no type must get one
+  before it can be confirmed.
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `PaymentTypeTest` (3), `RecordPaymentTest` (7) and `PaymentDeleteTest` (3) passed. `php -l` passed on all seven `system.php` files. No payment-create API exists (the invoice payment request takes the type from the invoice), so none needed a change.
+- **Rollback:** revert the commit.
+
+## 2026-12-17, taxes on "Default" follow the company's Tax included setting (UF-044e)
+
+- **Why:** upstream #1791. A tax saved through the form gets
+  `price_include_override = DEFAULT`, which `Tax::getPriceIncludeAttribute()`
+  read as "excluded", ignoring the company's Tax included setting, so a
+  tax-included company's prices were taxed on top.
+- **How:** null and DEFAULT now both read `TaxesSettings::account_price_include`;
+  explicit Included/Excluded are kept. `TaxesSettings` still resolves the
+  session's company, not the tax's: switching company context inside a model
+  accessor is neither small nor safe (`CompanyContext::runFor()` intersects
+  with the acting user's memberships), so it is recorded in UF-044e, not
+  changed. Documents are computed in their own company's session in practice.
+- **Benefit:** tax-included companies get correct totals from Default taxes.
+- **Trade-off / risk:** drafts recomputed after the deploy change totals for
+  such companies (that is the fix). *Corrected 2026-12-18 (review):* this
+  entry first said "posted documents are not recomputed". That was false:
+  unlinking a payment, reversing, marking checked and issuing a credit note
+  all recompute the posted original, so an invoice booked as 121 would have
+  been rebooked as 110. Fixed in the 2026-12-18 entry above (posted
+  invoices keep their booked lines). Known limit, unchanged: `account_price_include` is read
+  through `CompanyAwareSettingsRepository`, so a company without its own
+  `accounts_taxes` row inherits the default company's choice. That was so
+  before this change (the old accessor read the same setting); it is not
+  widened here.
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `TaxIncludedDefaultTest` passed. `TaxesSettings` company resolution was recorded, not changed.
+- **Rollback:** revert the commit.
+
+## 2026-12-17, reversing a reconciled entry reopens the invoice (UF-044d)
+
+- **Why:** upstream #1728. `MoveWorkflow::reverse()` with cancel deleted the
+  entry's partial reconciliations directly, so the invoice they paid stayed
+  "Paid" while the ledger said it was owed again.
+- **How:** each partial goes through `Reconciler::unReconcile()` (as
+  `resetToDraft()` does): full reconcile removed, exchange difference
+  reversed, both sides recomputed, matching numbers refreshed.
+  Found by the new test: the reversal of a journal entry (a payment's entry
+  included) repeated the entry's amounts instead of reversing them.
+  `reverse()` flipped only `balance`; posting recomputes a journal entry's
+  balance as debit - credit, which undid the flip. It now swaps debit and
+  credit with the balance.
+- **Benefit:** invoice state and ledger agree after a reversal, and a
+  reversed journal entry is booked in the opposite direction.
+- **Trade-off / risk:** journal entries reversed before this release keep
+  their wrong (repeated) reversal; they are not corrected by this change.
+  Invoice credit notes are unaffected (their lines are signed by type).
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `ReverseReconciledEntryTest` passed (alone, before and in this run), as did `CreditNoteTest` (7) and `CreditNoteFromInvoiceTest` (8).
+- **Rollback:** revert the commit.
+
+## 2026-12-17, view-only users cannot change accounting documents (UF-044a/b, hotfix branch `hotfix/uf-044-accounts`)
+
+- **Why:** upstream #1816 and #1813, confirmed here (UF-044a/b, P1 security
+  inside one company). Confirm, Cancel, Reset to draft, Set as checked and
+  Reverse on invoices, bills, credit notes, refunds and journal entries, and
+  Confirm, Cancel, Reset and Mark as sent on payments, hid by state only, so
+  a user with view permission could run them from the view pages; Print &
+  Send confirmed a draft with no check. The invoice totals box (Unlink/Add)
+  checked nothing and took `partial_id` / `lineId` from the request, so any
+  id could be unreconciled, and an unknown one gave a 500.
+- **How:** one rule, `Systems365\Account\Support\DocumentEditAccess::mayChange()`:
+  the page resource's `canEdit()` (each plugin's own policy), else the
+  `update` policy. Every action sets it through Filament's `authorize()`
+  (hidden and refused on mount) and checks again inside the action; pages
+  that override `visible()`/`hidden()` therefore keep it. Reverse asks the
+  same rule; no create check was added (an editor without create on credit
+  notes could already reverse, and `InvoiceResourceTest`/`BillResourceTest`
+  pin that). Print & Send
+  needs it only for a draft. `InvoiceSummary` uses the same rule and accepts
+  only ids from the invoice's own `getReconciledPayments()` /
+  `getReconcilablePayments()`; anything else is one warning
+  (`accounts::system.document-edit.not-on-document`). Pay keeps
+  `QuickPayment::mayRecordPayment()`. New strings in all seven languages.
+- **Benefit:** a view-only role really is view-only on accounting documents,
+  including against forged Livewire calls.
+- **Trade-off / risk:** a role that relied on view-only access to confirm or
+  cancel loses that; give it edit on the document type. The Super Admin
+  `Gate::before` still allows everything, as before.
+- **Verification actually run:** database `aureuserp_testing_uf44a` (Sail image). First run of 14 files: 106 tests, 101 passed, 553 assertions; `ViewOnlyDocumentActionsTest` (11) passed, but `InvoiceResourceTest` "reverses a posted invoice ..." and `BillResourceTest` "reverses a posted bill ..." failed: they pin that an editor without create on credit notes may reverse, and the first version also asked `canCreate()`. That check was dropped (Reverse asks `mayChange()` like the rest), and the rerun passed: `ViewOnlyDocumentActionsTest` 11 passed and the invoice reverse test passed (13 passed, 116 assertions, with the m tests); the bill reverse test was rerun separately (see UF-044m entry). Pint and `php -l` passed; `php -l` on all seven `system.php` files.
+- **Rollback:** revert the commit; no data or schema change.
+
+## 2026-12-17, credit note view page failed to open
+
+- **Why:** found while testing UF-044a. `ViewCreditNote::getHeaderActions()`
+  called `getName()` on every header action, but the invoice page it extends
+  returns ActionGroups (the More menus, since 2026-12-11), which have none:
+  "Method Filament\Actions\ActionGroup::getName does not exist". Every credit
+  note's view page (accounts, invoices and accounting clusters) failed.
+- **How:** groups pass through unchanged; only actions are filtered/mapped.
+- **Benefit:** credit notes open again. **Trade-off / risk:** none.
+- **Verification actually run:** Database `aureuserp_testing_uf44a` (Sail image, 2026-12-17). Run of 14 accounts/support test files: 106 tests, 101 passed, 5 failed, 553 assertions. `CreditNoteTest` (7) passed, opening the view page.
+- **Rollback:** revert the commit.
+
 ## 2026-12-19, Hotfix v1.24.3: the UF-044 operations fixes
 
 **Why:** the upstream review of 2026-12-17 found stock, manufacturing, quotation and chatter faults that are live here too (UF-044c, g, h, i, j, k, l, o, r). The owner approved them as a hotfix on 2026-12-18.

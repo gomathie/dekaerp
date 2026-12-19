@@ -14,6 +14,21 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 - The API sign-in accepts a username as well as an email (send it as `login`), like the sign-in page. Integrations that send `email` keep working.
 
+# CHANGELOG — v1.24.4 — 2026-12-19
+
+### Fixes
+
+- The invoices list no longer shows the "Not secured" tab, which was always empty.
+- The journals that came with DEKA (Customer Invoices, Vendor Bills and others) can be edited and saved again.
+- Print & Send now warns you when none of the chosen contacts has an email address, and then sends nothing and leaves a draft invoice as a draft. When it does send, it says who received the email.
+- A payment must now say whether money is received or sent before it can be saved or confirmed. Payments made from the Customers and Vendors menus are filed under the right kind of contact.
+- Taxes set to "Default" now follow your company's "Tax included" setting. Before, they were always added on top of the price.
+- A confirmed invoice keeps the amounts it was confirmed with when a payment is unlinked, it is marked as checked or a credit note is made from it.
+- Linking a payment in an invoice's totals now lists only payments and credits of the invoice's own company.
+- Reversing a journal entry that had paid an invoice now puts the invoice back to unpaid. Before, it still showed as paid. A reversed journal entry is also now booked the opposite way; before, the reversal repeated the original amounts.
+- Opening a credit note works again.
+- [Security] Someone who may only view invoices, bills, credit notes, journal entries or payments no longer sees Confirm, Cancel, Reset to draft, Mark as checked, Reverse or Mark as sent on them, and cannot run them. Sending a draft invoice, and linking or unlinking a payment in an invoice's totals, also need the right to edit it.
+
 # CHANGELOG — v1.24.3 — 2026-12-18
 
 ### Fixes
