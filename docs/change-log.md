@@ -1,13 +1,13 @@
 # Change Log (Agent-Assisted Work)
 
-## 2026-12-19, All of a product's stock can be scrapped again (fault from UF-044g, in production)
+## 2026-12-19, All of a product's stock can be scrapped again (fault from UF-044g, v1.24.6)
 
 - **Why:** since UF-044g (v1.24.3) a scrap reads the stock row again after taking its quantity. Taking the last of the stock empties the row, and `ProductQuantity::purgeEmpty()` deletes an empty row with nothing reserved, so the second read threw and the whole scrap was rolled back. Rejecting a water factory batch, which scraps what is left of it, failed the same way. No scrap test took all of the stock, and the batch test that does was not run with UF-044g.
 - **How:** `Scrap::validateLocked()` uses `fresh()`; no row left means no reservation to give back. Also: Water factory registered its cluster's resources twice, so two menu entries showed twice; the same fault as Procedures, found by the same test.
 - **Benefit:** the last of a product, or a rejected batch, can be scrapped.
 - **Trade-off / risk:** none known. Stock was never wrong: the failed scrap changed nothing.
 - **Verification actually run:** the batch rejection test failed on the old code (first run: 76 passed, 2 failed, this and the doubled menu). After the fix, on three databases: factory API, batch release and Procedures screens 38 passed (279 assertions); scrap and lot quality 50 (105); rest of Water factory 23 (77). Production, read only: no scrap has ever been recorded and Sentry has no such error, so nobody met it
-- **Rollback:** revert the commit. No migration. Production still has the fault until a hotfix ships; the user decides when.
+- **Rollback:** revert the commit. No migration. Shipped alone as hotfix v1.24.6 (user, 2026-12-20), inventories 1.30.3; the Water factory menu change waits for the monthly release.
 
 ## 2026-12-19, Batches say why they are held, and Procedures on a phone (mobile app question; U164, U165)
 

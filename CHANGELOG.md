@@ -33,6 +33,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - The API lists and shows a company's published procedures, with their photos and files, for reading on a phone.
 - The API says why a water factory batch is on hold, when someone gave a reason.
 
+# CHANGELOG — v1.24.6 — 2026-12-20
+
 ### Fixes
 
 - Inventory: all of a product's stock can be scrapped again. Scrapping the last of it stopped with an error since v1.24.3.
