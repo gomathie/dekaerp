@@ -10,6 +10,7 @@ return [
         'procedures'      => 'Taratibu, kwa mpangilio',
         'procedures-help' => 'Taratibu zilizochapishwa pekee. Buruta ili kubadilisha mpangilio.',
         'procedure'       => 'Utaratibu',
+        'add-procedure'   => 'Ongeza utaratibu',
         'roles'           => 'Majukumu',
         'roles-help'      => 'Kila mtu katika kampuni hii mwenye mojawapo ya majukumu haya.',
         'users'           => 'Watu',

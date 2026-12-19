@@ -99,6 +99,18 @@ class ReadProcedure extends Page
             && ProceduresAccess::mayRead($user, ProceduresAccess::currentCompanyId());
     }
 
+    /**
+     * No side menu while reading: this page is not an entry of it, so a
+     * phone showed an empty menu box above the first step. The breadcrumb
+     * leads back to the library.
+     *
+     * @return array<int, mixed>
+     */
+    public function getSubNavigation(): array
+    {
+        return [];
+    }
+
     public function mount(): void
     {
         $this->record();

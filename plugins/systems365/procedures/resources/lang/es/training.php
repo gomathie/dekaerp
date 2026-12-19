@@ -10,6 +10,7 @@ return [
         'procedures'      => 'Procedimientos, en orden',
         'procedures-help' => 'Solo procedimientos publicados. Arrastre para cambiar el orden.',
         'procedure'       => 'Procedimiento',
+        'add-procedure'   => 'Añadir un procedimiento',
         'roles'           => 'Roles',
         'roles-help'      => 'Todas las personas de esta empresa con uno de estos roles.',
         'users'           => 'Personas',

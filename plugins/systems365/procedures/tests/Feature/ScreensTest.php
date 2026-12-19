@@ -1,6 +1,8 @@
 <?php
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -11,10 +13,12 @@ use Systems365\Procedure\Filament\Clusters\Procedures\Pages\Library;
 use Systems365\Procedure\Filament\Clusters\Procedures\Pages\ReadProcedure;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\ProcedureResource;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\ProcedureResource\Pages\CreateProcedure;
+use Systems365\Procedure\Filament\Clusters\Procedures\Resources\ProcedureResource\Pages\EditProcedure;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\SpaceResource;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
+use Systems365\Procedure\Models\StepPhoto;
 use Systems365\Procedure\Models\Version;
 use Systems365\Procedure\Policies\SpacePolicy;
 use Systems365\Procedure\Services\ProcedureFiles;
@@ -350,6 +354,53 @@ it('creates a draft from the editor and refuses another company\'s folder', func
     expect((int) $created->company_id)->toBe($company->id)
         ->and($created->isPublished())->toBeFalse()
         ->and($created->steps()->withoutGlobalScopes()->pluck('title')->all())->toBe(['Plug it in']);
+});
+
+it('shows a saved photo in the editor and saves the procedure with it, but refuses another procedure\'s photo', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    screensEditor($company);
+
+    $own = ProcedureFiles::storePhoto(UploadedFile::fake()->image('own.jpg'), $company->id);
+    $foreign = ProcedureFiles::storePhoto(UploadedFile::fake()->image('foreign.jpg'), $company->id);
+    $procedure = screensProcedure($folder, ['steps' => [['title' => 'Open it', 'body' => 'Gently.', 'photos' => [['path' => $own, 'caption' => 'The clips']]]]]);
+    screensProcedure($folder, ['title' => 'Another one', 'steps' => [['title' => 'Other', 'body' => 'Other.', 'photos' => [['path' => $foreign, 'caption' => null]]]]]);
+
+    $page = Livewire::test(EditProcedure::class, ['record' => $procedure->getKey()]);
+    $step = array_key_first($page->get('data.steps'));
+    $photo = array_key_first($page->get("data.steps.{$step}.photos"));
+    $path = "data.steps.{$step}.photos.{$photo}.path";
+    $upload = collect($page->instance()->form->getFlatComponents(withActions: false, withHidden: true))
+        ->first(fn ($component): bool => $component instanceof FileUpload && $component->getStatePath() === $path);
+
+    expect(array_column(array_filter($upload->getUploadedFiles()), 'name'))->toBe([basename($own)]);
+
+    $page->set('data.title', 'Open the glovebox carefully')->call('save')->assertHasNoFormErrors();
+
+    expect($procedure->fresh()->title)->toBe('Open the glovebox carefully')
+        ->and(StepPhoto::withoutGlobalScopes()->where('path', $own)->count())->toBe(1);
+
+    Livewire::test(EditProcedure::class, ['record' => $procedure->getKey()])
+        ->tap(function ($page) use ($foreign): void {
+            $step = array_key_first($page->get('data.steps'));
+            $photo = array_key_first($page->get("data.steps.{$step}.photos"));
+            $page->set("data.steps.{$step}.photos.{$photo}.path", ['x' => $foreign])
+                ->call('save')
+                ->assertHasErrors("data.steps.{$step}.photos.{$photo}.path");
+        });
+
+    expect(StepPhoto::withoutGlobalScopes()->where('path', $foreign)->count())->toBe(1)
+        ->and(StepPhoto::withoutGlobalScopes()->where('path', $own)->count())->toBe(1);
+});
+
+it('reads a procedure without an empty side menu', function (): void {
+    expect((new ReadProcedure)->getSubNavigation())->toBe([]);
+});
+
+it('lists every page of every menu group once', function (): void {
+    foreach (Filament::getPanel('admin')->getClusteredComponents() as $components) {
+        expect($components)->toBe(array_values(array_unique($components)));
+    }
 });
 
 it('opens and closes spaces only for editors, and deletes only an empty space', function (): void {

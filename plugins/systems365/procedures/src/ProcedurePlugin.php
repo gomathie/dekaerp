@@ -32,17 +32,11 @@ class ProcedurePlugin implements Plugin
         $panel
             ->when($panel->getId() == 'admin', function (Panel $panel): void {
                 $panel
+                    // Finds the cluster's pages and resources too. Discovering
+                    // those folders again put every menu entry there twice.
                     ->discoverClusters(
                         in: __DIR__.'/Filament/Clusters',
                         for: 'Systems365\\Procedure\\Filament\\Clusters'
-                    )
-                    ->discoverPages(
-                        in: __DIR__.'/Filament/Clusters/Procedures/Pages',
-                        for: 'Systems365\\Procedure\\Filament\\Clusters\\Procedures\\Pages'
-                    )
-                    ->discoverResources(
-                        in: __DIR__.'/Filament/Clusters/Procedures/Resources',
-                        for: 'Systems365\\Procedure\\Filament\\Clusters\\Procedures\\Resources'
                     );
             });
     }

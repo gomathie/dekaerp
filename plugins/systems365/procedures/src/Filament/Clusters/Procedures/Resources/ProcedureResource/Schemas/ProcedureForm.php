@@ -19,6 +19,8 @@ use Systems365\Procedure\Enums\Difficulty;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
+use Systems365\Procedure\Models\Step;
+use Systems365\Procedure\Models\StepPhoto;
 use Systems365\Procedure\Services\ProcedureFiles;
 use Systems365\Procedure\Services\ProcedureWriter;
 use Systems365\Procedure\Support\ProceduresAccess;
@@ -183,7 +185,11 @@ class ProcedureForm
             ->disk('public')
             ->required()
             ->preserveFilenames(false)
-            ->preventFilePathTampering()
+            // Why: Filament looks for a saved path on the record's own
+            // attributes. These photos are rows of the steps, so without this
+            // a saved photo was not shown and every save of a procedure with
+            // photos was refused as tampered.
+            ->preventFilePathTampering(allowFilePathUsing: fn (string $file, ?Procedure $record): bool => static::isOwnPhoto($file, $record))
             ->fetchFileInformation(false)
             ->acceptedFileTypes(array_keys(ProcedureFiles::PHOTO_TYPES))
             ->maxSize(ProcedureFiles::PHOTO_MAX_KB)
@@ -198,6 +204,19 @@ class ProcedureForm
                 'url'  => (string) ProcedureFiles::urlFor(static::uploadCompanyId($livewire, $record), $file),
             ])
             ->deleteUploadedFileUsing(fn (): bool => true);
+    }
+
+    /**
+     * A path already saved on one of this procedure's steps, and nothing
+     * else: another procedure's photo, also of this company, is refused.
+     */
+    public static function isOwnPhoto(string $path, ?Procedure $record): bool
+    {
+        return $record !== null && StepPhoto::withoutGlobalScopes()
+            ->where('path', $path)
+            ->where('company_id', $record->company_id)
+            ->whereIn('step_id', Step::withoutGlobalScopes()->where('procedure_id', $record->getKey())->select('id'))
+            ->exists();
     }
 
     /**

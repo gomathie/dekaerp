@@ -608,3 +608,16 @@ Built from the approved mockup; not yet checked in a browser or on a phone.
 | U158 | Library search matches titles of drafts and published text only after publishing; an editor searching a word they just wrote in a draft step finds nothing | Task 6 search: let editors search draft text too, labelled | S | Open (Task 6) |
 | U159 | A new company has no spaces, so the editor can only point to "Manage spaces and folders" | Offer one starter space and folder on first open, or create them from the editor | S | Open |
 | U160 | The phone opens step by step automatically, but there is no way to keep the full view on a phone once closed except scrolling | Remember the reader's choice for the session | S | Open |
+
+## Procedures in a browser (local copy, sample data, 2026-12-19)
+
+Editor at 1360 px and reader at 390 px: library, reading, step by step, editor,
+spaces, tracks, import. No page or script errors, no sideways scrolling.
+
+| # | What | Better | Size | State |
+|---|---|---|---|---|
+| U161 | Every entry of the Procedures side menu appeared twice | One entry each | S | Built 2026-12-19 (unreleased) |
+| U162 | Reading a procedure on a phone showed an empty menu box above the first step | No side menu while reading; the panel with steps and owner now fits beside the text on a laptop | S | Built 2026-12-19 (unreleased) |
+| U163 | A training track's button read "Add to items" | "Add a procedure", in seven languages | S | Built 2026-12-19 (unreleased) |
+| U164 | On a phone the Library puts the list of spaces above the search box, so a worker scrolls before searching | Search first, spaces as a row of chips | S | Open |
+| U165 | The Procedures side menu cuts "Import from Google Docs" | "Import", with the full name on the page | S | Open |

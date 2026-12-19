@@ -10,6 +10,7 @@ return [
         'procedures'         => 'Procedures, in order',
         'procedures-help'    => 'Published procedures only. Drag to change the order.',
         'procedure'          => 'Procedure',
+        'add-procedure'      => 'Add a procedure',
         'roles'              => 'Roles',
         'roles-help'         => 'Everyone in this company with one of these roles.',
         'users'              => 'People',

@@ -80,7 +80,7 @@
     .sop-read__bar .sop-crumbs { flex: 1 1 14rem; }
     .sop-read__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .sop-read__cols { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
-    .sop-read__main { flex: 999 1 36rem; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
+    .sop-read__main { flex: 999 1 30rem; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
     .sop-read__aside { flex: 1 1 17rem; max-width: 21rem; display: flex; flex-direction: column; gap: 1.125rem; }
     .sop-banner { display: flex; gap: 0.75rem; align-items: flex-start; border-radius: 0.75rem; padding: 0.875rem 1rem; font-size: 0.875rem; line-height: 1.5; }
     .sop-banner svg { width: 1.25rem; height: 1.25rem; flex: none; margin-top: 0.0625rem; }

@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, Procedures: saving one with photos, and the doubled menu (found in the browser check)
+
+- **Why:** (1) the photo field uses `preventFilePathTampering()`, which looks for a saved path on the record's own attributes. Procedure photos are rows of the steps, so every saved photo counted as tampered: the editor showed an empty photo box and refused every save of a procedure that had one. (2) `ProcedurePlugin` discovered its clusters, then the pages and resources in the same folders again, so each menu entry appeared twice. (3) The reading page is not a menu entry, so a phone showed an empty menu box. No test opened the editor on a procedure with a photo.
+- **How:** `ProcedureForm::isOwnPhoto()` allows exactly the paths saved on this procedure's own steps (same company, read past the scopes by the procedure's key); another procedure's photo is still refused. The plugin registers clusters once. `ReadProcedure::getSubNavigation()` is empty, and the text column needs less width, so the side panel stays beside it on a laptop. "Add a procedure" replaces "Add to items" on a track.
+- **Benefit:** procedures with photos can be edited, and the menu reads right.
+- **Trade-off / risk:** one small query per photo when the editor opens and saves.
+- **Verification actually run:** `aureuserp_testing_uf44a`: the photo and menu tests fail on the old code (2 failed) and pass on the new; whole Procedures suite 119 passed (1,041 assertions); reading-page cases again after the side-menu change, 5 passed (31). Pint and `php -l` clean. Browser (local copy): saved a procedure with a photo, read it at 1360 px and 390 px, no page or script errors
+- **Rollback:** revert the commit. No migration. Never in production: the module is unreleased.
+
 ## 2026-12-19, Procedures for the mobile app
 
 - **Why:** the app's Procedures area had no server behind it. Field staff read instructions where there is often no connection, so one answer must hold the whole procedure, photos included.

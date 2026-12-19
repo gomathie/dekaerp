@@ -40,6 +40,7 @@ class TrackForm
                 ->schema([
                     Repeater::make('items')
                         ->hiddenLabel()
+                        ->addActionLabel(__('procedures::training.form.add-procedure'))
                         ->schema([
                             Select::make('procedure_id')
                                 ->label(__('procedures::training.form.procedure'))
