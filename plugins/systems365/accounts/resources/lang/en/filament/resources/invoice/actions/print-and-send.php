@@ -25,8 +25,14 @@ return [
 
         'notification' => [
             'invoice-sent' => [
-                'title' => 'Invoice Sent',
-                'body'  => 'Invoice has been sent successfully.',
+                'title'   => 'Invoice Sent',
+                'body'    => 'Invoice has been sent successfully.',
+                'sent-to' => 'Sent to :recipients.',
+            ],
+
+            'no-recipient' => [
+                'title' => 'Nothing was sent',
+                'body'  => 'None of the chosen contacts has an email address. Add one to the contact, or choose another contact.',
             ],
         ],
     ],

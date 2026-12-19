@@ -149,11 +149,22 @@ class MoveWorkflow
     public function reverse(Collection $moves, array $defaultValuesPerMove = [], bool $cancel = false): Collection
     {
         if ($cancel) {
-            $moves->flatMap(fn (AccountMove $move) => $move->lines)->each(function (MoveLine $line) {
-                $line->matchedDebits->each(fn ($partial) => $partial->delete());
+            // UF-044d (upstream #1728): unreconcile through the Reconciler, as
+            // resetToDraft() does. Deleting the partials bare left the other
+            // side's residual and "reconciled" flag untouched, so an invoice
+            // paid by a reversed entry stayed Paid while the ledger said the
+            // customer still owed it.
+            $reconciler = app(Reconciler::class);
 
-                $line->matchedCredits->each(fn ($partial) => $partial->delete());
+            $moves->flatMap(fn (AccountMove $move) => $move->lines)->each(function (MoveLine $line) use ($reconciler) {
+                $line->matchedDebits->each(fn ($partial) => $reconciler->unReconcile($partial));
+
+                $line->matchedCredits->each(fn ($partial) => $reconciler->unReconcile($partial));
             });
+
+            // The reversal copies these lines; read them again after the
+            // unreconcile restored their residuals.
+            $moves->each(fn (AccountMove $move) => $move->load('lines'));
         }
 
         $reversals = collect();
@@ -165,8 +176,16 @@ class MoveWorkflow
         foreach ($reversals as $reversal) {
             foreach ($reversal->lines as $line) {
                 if ($reversal->move_type === MoveType::ENTRY || $line->display_type === DisplayType::COGS) {
+                    // Debit and credit swap with the balance (UF-044d,
+                    // 2026-12-17). On a journal entry MoveLine::computeBalance()
+                    // recomputes balance as debit - credit when the reversal is
+                    // posted, so flipping the balance alone was undone: the
+                    // "reversal" of a payment entry posted the same amounts
+                    // again and the customer's account was credited twice.
                     $line->update([
                         'balance'         => -$line->balance,
+                        'debit'           => $line->credit,
+                        'credit'          => $line->debit,
                         'amount_currency' => -$line->amount_currency,
                     ]);
                 }
@@ -213,8 +232,20 @@ class MoveWorkflow
 
     public function sendByEmail(AccountMove $move, array $data, array $attachments = []): AccountMove
     {
-        // The invoice's company decides who may receive it, whoever is acting.
-        $partners = Partner::recipientsForCompany((array) $data['partners'], $move->company_id);
+        $partners = $this->emailableRecipients($move, (array) $data['partners']);
+
+        // UF-044m (upstream #1810): with nobody to email, the invoice used to
+        // get a "sent" chatter message and a success notice. Now a warning,
+        // and nothing is recorded as sent.
+        if ($partners->isEmpty()) {
+            Notification::make()
+                ->warning()
+                ->title(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.no-recipient.title'))
+                ->body(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.no-recipient.body'))
+                ->send();
+
+            return $move;
+        }
 
         $view = 'accounts::mail/invoice/actions/invoice';
 
@@ -227,10 +258,6 @@ class MoveWorkflow
         $cc = filled($data['cc'] ?? null) ? (string) $data['cc'] : null;
 
         foreach ($partners as $partner) {
-            if (! $partner->email) {
-                continue;
-            }
-
             $lastPartner = $partner;
 
             app(EmailService::class)->send(
@@ -254,10 +281,31 @@ class MoveWorkflow
         Notification::make()
             ->success()
             ->title($data['notification_title'] ?? __('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.invoice-sent.title'))
-            ->body($data['notification_body'] ?? __('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.invoice-sent.body'))
+            ->body($data['notification_body'] ?? __('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.invoice-sent.sent-to', [
+                // Names the people emailed. Escaped: names are user input and
+                // the notification body is rendered as HTML.
+                'recipients' => e($partners->map(fn (Partner $partner): string => $partner->name.' ('.$partner->email.')')->join(', ')),
+            ]))
             ->send();
 
         return $move;
+    }
+
+    /**
+     * The chosen contacts that can actually be emailed: this invoice's
+     * company's own or shared contacts (`Partner::recipientsForCompany()`,
+     * which refuses any other id) that have an email address.
+     *
+     * @param  array<int, int|string>  $partnerIds
+     * @return Collection<int, Partner>
+     */
+    public function emailableRecipients(AccountMove $move, array $partnerIds): Collection
+    {
+        // The invoice's company decides who may receive it, whoever is acting.
+        return Partner::recipientsForCompany($partnerIds, $move->company_id)
+            ->filter(fn (Partner $partner): bool => filled($partner->email))
+            ->values()
+            ->toBase();
     }
 
     /**

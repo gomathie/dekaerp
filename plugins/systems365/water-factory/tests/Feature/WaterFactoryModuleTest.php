@@ -1,18 +1,19 @@
 <?php
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Systems365\Inventory\Models\Product;
+use Systems365\PluginManager\Package;
 use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Support\Models\UOM;
 use Systems365\WaterFactory\Exceptions\WaterFactoryNotEnabledException;
 use Systems365\WaterFactory\Filament\Clusters\Configurations\Pages\ManageSettings;
-use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages\BatchRelease;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages\Setup;
-use Systems365\WaterFactory\Services\SettingsService;
 use Systems365\WaterFactory\Services\CompanyProvisioner;
+use Systems365\WaterFactory\Services\SettingsService;
 use Systems365\WaterFactory\Services\StarterCatalog;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
@@ -210,4 +211,24 @@ it('runs setup from the page without creating a second copy', function (): void 
 
     expect(Product::withoutGlobalScopes()->where('company_id', $company->id)->where('name', StarterCatalog::SACHET)->count())
         ->toBe(1);
+});
+
+it('runs the daily check only where the plugin is installed', function (): void {
+    // DEKAERP-2V: scheduled everywhere, it failed each morning on an
+    // installation without the factory's tables.
+    $event = collect(app(Schedule::class)->events())
+        ->first(fn ($event): bool => str_contains((string) $event->command, 'water-factory:monitor'));
+
+    expect($event)->not->toBeNull()
+        ->and($event->filtersPass(app()))->toBeTrue();
+
+    $plugins = Package::$plugins;
+
+    try {
+        Package::$plugins = collect($plugins)->except('water-factory');
+
+        expect($event->filtersPass(app()))->toBeFalse();
+    } finally {
+        Package::$plugins = $plugins;
+    }
 });

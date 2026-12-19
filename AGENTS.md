@@ -1158,6 +1158,17 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
   first v1.18.36 deploy failed on test company #7 this way. Run each company
   in its own `DB::transaction()` and catch `ValidationException`: skip and log
   the id, never force. Pattern: the three CR-6 `2026_12_03_000001_*` repairs.
+• **Clean up after finished work (user rule, 2026-12-19).** The last step of
+  every task: remove the DEKA test containers, run volumes, test databases,
+  clean merged worktrees and run logs that task created. By exact name, and
+  only after checking nothing uses them (`docker top`, `pg_stat_activity`,
+  `git status`). Start one-off containers with `--rm`. Keep `dekaerp-pgsql-1`,
+  its volume, `aureuserp_testing` and anything another agent is running.
+  Never run a `prune` that touches volumes, and never stop, pause or remove
+  another project's containers or volumes: "unused" volumes on this machine
+  are other projects' databases. Never close the user's editor or browser.
+  Procedure: the `docker-dev-cleanup` skill in the shared library. Say in the
+  handoff what was removed and what was kept.
 • New plugin namespace: regenerate the autoloader as root, without scripts:
     docker run --rm -v "$(pwd -W):/var/www/html" -w /var/www/html --entrypoint composer sail-8.4/app dump-autoload --no-scripts
   With scripts, `package:discover` hangs for 300 s (no DB network).
@@ -1570,6 +1581,36 @@ log named):
   planning and GPS platform ...", sales `BooksSync/BooksSyncTest` "lists
   the company's Zoho Books connection ...".
 
+• View-only users cannot change accounting documents, 2026-12-17 (UF-044a/b,
+  upstream #1816/#1813; `docs/change-log.md`): Confirm, Cancel, Reset to
+  draft, Set as checked, Reverse and Print & Send on a draft (invoices,
+  bills, credit notes, refunds, journal entries), Confirm, Cancel, Reset and
+  Mark as sent on payments, and Unlink/Add in the invoice totals box all
+  ask one rule, `Account\Support\DocumentEditAccess::mayChange()` (the
+  page resource's `canEdit()`, else the `update` policy). It sits in
+  Filament's `authorize()` (pages override `visible()`/`hidden()`, which
+  would drop it) and again inside each action, because a crafted Livewire
+  call reaches the closure. Reverse asks the same rule and no create
+  check (editors keep it). The totals box accepts only ids from the
+  invoice's own reconciled or reconcilable lines. Pay keeps
+  `QuickPayment::mayRecordPayment()`; do not merge the two or move the
+  check back to state-only visibility. Test: accounts
+  `Filament/ViewOnlyDocumentActionsTest`.
+  *Widened 2026-12-18 (review):* the reconcilable list
+  (`Move::getReconcilablePayments()`) is filtered to the invoice's own
+  company; "All companies" mode offered another company's credit. Do not
+  drop the filter. Test: accounts `Workflows/ReconcilablePaymentsCompanyTest`.
+
+• A posted invoice keeps the lines it was booked with, 2026-12-18 (UF-044e
+  review; `docs/change-log.md`): `MoveCalculator::keepsBookedLines()` keeps a
+  posted invoice's base, tax and payment-term lines on every recompute
+  (unlink, reverse, mark checked, credit note) and refreshes only what is
+  still owed. Without it a tax-rule change (UF-044e "Default" follows the
+  company setting) rebooked posted invoices silently. It reads the stored
+  lines' `parent_state`, because `post()` saves the move posted before its
+  one real computation. Do not switch it to the move's state or drop the
+  payment-term skip. Test: accounts `Workflows/PostedInvoiceKeepsBookedLinesTest`.
+
 • Manufacturing buttons need edit rights, 2026-12-17 (UF-044c, upstream
   #1853; `docs/change-log.md`): Confirm, Cancel, Plan, Unplan, Start and
   Done on a manufacturing order, and Start, Pause and Done on a work order
@@ -1589,6 +1630,16 @@ log named):
   `Inventory\Services\TransferValidator::shortfalls()`. Do not turn it into
   a refusal in `MoveCompleter` or the validator without asking the owner.
   Test: inventories `Workflows/NegativeStockWarningTest`.
+
+• A posted invoice keeps the lines it was booked with, 2026-12-18 (UF-044e
+  review; `docs/change-log.md`): `MoveCalculator::keepsBookedLines()` keeps a
+  posted invoice's base, tax and payment-term lines on every recompute
+  (unlink, reverse, mark checked, credit note) and refreshes only what is
+  still owed. Without it a tax-rule change (UF-044e "Default" follows the
+  company setting) rebooked posted invoices silently. It reads the stored
+  lines' `parent_state`, because `post()` saves the move posted before its
+  one real computation. Do not switch it to the move's state or drop the
+  payment-term skip. Test: accounts `Workflows/PostedInvoiceKeepsBookedLinesTest`.
 
 • Staff menu and report periods, 2026-12-14 (owner; U126, U112, U140;
   `docs/change-log.md`): staff keep every module in the menu (the Super

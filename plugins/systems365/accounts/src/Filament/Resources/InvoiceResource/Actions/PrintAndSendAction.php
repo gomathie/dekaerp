@@ -13,15 +13,18 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Component;
 use Systems365\Account\Enums\AutoPost;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Models\Partner;
+use Systems365\Account\Services\MoveWorkflow;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\Account\Services\SaleCurrencyQuestion;
 use Systems365\Account\Support\CustomerStatement;
+use Systems365\Account\Support\DocumentEditAccess;
 use Systems365\Support\Support\ReportPdf;
 use Systems365\Support\Traits\PDFHandler;
 use Throwable;
@@ -44,8 +47,10 @@ class PrintAndSendAction extends Action
             ->color('gray')
             // Not on a cancelled invoice (user, 2026-12-05): sending one tells
             // the customer they owe money they do not owe.
-            ->visible(fn (Move $record): bool => $record->state == MoveState::POSTED
-                || static::sendsDraft($record))
+            // UF-044a: sending a draft confirms it, so on a draft the sender
+            // needs the edit rule too; a posted invoice is only sent.
+            ->visible(fn (Move $record, Component $livewire): bool => $record->state == MoveState::POSTED
+                || (static::sendsDraft($record) && DocumentEditAccess::mayChange($record, $livewire)))
             ->modalDescription(fn (Move $record): ?string => $record->state === MoveState::DRAFT
                 ? __('accounts::filament/resources/invoice/actions/print-and-send.confirms-draft')
                 : null);
@@ -113,7 +118,25 @@ class PrintAndSendAction extends Action
         $this->modalSubmitActionLabel(__('accounts::filament/resources/invoice/actions/print-and-send.modal.action.submit.title'));
         $this->modalIcon('heroicon-m-paper-airplane');
         $this->icon('heroicon-o-envelope');
-        $this->action(function (Move $record, array $data): void {
+        $this->action(function (Move $record, array $data, Component $livewire): void {
+            if ($record->state === MoveState::DRAFT && ! DocumentEditAccess::mayChange($record, $livewire)) {
+                DocumentEditAccess::notifyRefused();
+
+                $this->halt();
+            }
+
+            // UF-044m (upstream #1810): checked before anything happens, so a
+            // draft is not confirmed for a send that reaches nobody.
+            if (app(MoveWorkflow::class)->emailableRecipients($record, (array) ($data['partners'] ?? []))->isEmpty()) {
+                Notification::make()
+                    ->warning()
+                    ->title(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.no-recipient.title'))
+                    ->body(__('accounts::filament/resources/invoice/actions/print-and-send.modal.notification.no-recipient.body'))
+                    ->send();
+
+                $this->halt();
+            }
+
             if ($record->state === MoveState::DRAFT) {
                 $record = $this->confirmBeforeSending($record);
             }

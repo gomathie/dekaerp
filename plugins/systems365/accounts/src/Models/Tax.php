@@ -134,10 +134,22 @@ class Tax extends Model implements Sortable
             ->exists();
     }
 
+    /**
+     * UF-044e (upstream #1791): "Default" follows the company's Tax included
+     * setting, exactly like no value. The form saves DEFAULT, and the old
+     * `! $this->price_include_override` read that enum as "excluded", so a
+     * tax-included company's new taxes were computed on top of the price.
+     *
+     * The setting is read for the session's company (TaxesSettings), not the
+     * tax's: recorded in UF-044e, not changed here.
+     */
     public function getPriceIncludeAttribute()
     {
-        return $this->price_include_override == TaxIncludeOverride::TAX_INCLUDED
-            || (new TaxesSettings)->account_price_include == TaxIncludeOverride::TAX_INCLUDED && ! $this->price_include_override;
+        return match ($this->price_include_override) {
+            TaxIncludeOverride::TAX_INCLUDED => true,
+            TaxIncludeOverride::TAX_EXCLUDED => false,
+            default                          => (new TaxesSettings)->account_price_include == TaxIncludeOverride::TAX_INCLUDED,
+        };
     }
 
     public function evalTaxAmountFixedAmount($batch, $rawBase, $evaluationContext)

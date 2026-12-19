@@ -28,7 +28,9 @@ class JournalFactory extends Factory
             'loss_account_id'          => null,
             'bank_account_id'          => null,
             'creator_id'               => User::query()->value('id') ?? User::factory(),
-            'color'                    => fake()->numberBetween(1, 10),
+            // UF-044n: the edit form's colour picker refuses anything but
+            // #rrggbb; a number here made factory journals uneditable.
+            'color'                    => fake()->hexColor(),
             'access_token'             => null,
             'code'                     => strtoupper(fake()->unique()->lexify('??')),
             'type'                     => JournalType::GENERAL,

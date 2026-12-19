@@ -10,6 +10,8 @@ class CreatePayment extends BaseCreatePayment
 {
     protected static string $resource = PaymentResource::class;
 
+    protected ?string $partnerType = 'supplier';
+
     public function mount(): void
     {
         parent::mount();

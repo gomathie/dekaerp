@@ -8,6 +8,7 @@ use Livewire\Component;
 use Systems365\Account\Enums\PaymentStatus;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Payment;
+use Systems365\Account\Support\DocumentEditAccess;
 use Throwable;
 
 class ConfirmAction extends Action
@@ -26,7 +27,19 @@ class ConfirmAction extends Action
             ->color('primary')
             ->requiresConfirmation()
             ->databaseTransaction()
+            // UF-044a: a view-only user could confirm this payment from its view
+            // page. authorize(), not visible()/hidden(): a page may replace
+            // those, and an unauthorized action can neither show nor be
+            // mounted.
+            ->authorize(fn (Payment $record, Component $livewire): bool => DocumentEditAccess::mayChange($record, $livewire))
             ->action(function (Payment $record, Component $livewire): void {
+                // UF-044a: asked again when it runs; a hidden button is not a guard.
+                if (! DocumentEditAccess::mayChange($record, $livewire)) {
+                    DocumentEditAccess::notifyRefused();
+
+                    $this->halt();
+                }
+
                 try {
                     $record = AccountFacade::postPayment($record);
 

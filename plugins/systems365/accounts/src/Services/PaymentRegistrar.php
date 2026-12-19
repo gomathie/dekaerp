@@ -10,6 +10,7 @@ use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\PaymentState;
 use Systems365\Account\Enums\PaymentStatus;
 use Systems365\Account\Enums\PaymentType;
+use Systems365\Account\Enums\PaymentVerificationState;
 use Systems365\Account\Events\MovePaid;
 use Systems365\Account\Models\Move as AccountMove;
 use Systems365\Account\Models\Payment;
@@ -318,8 +319,14 @@ class PaymentRegistrar
         // A typed Mobile Money reference stays a draft until a cashier
         // verifies it (D-WF-7). Confirm must not post it and reduce the
         // receivable while the cashier has not checked the company's account.
-        if ($payment->verification_state === \Systems365\Account\Enums\PaymentVerificationState::PENDING) {
+        if ($payment->verification_state === PaymentVerificationState::PENDING) {
             throw new Exception(__('accounts::collections.errors.pending-not-posted'));
+        }
+
+        // UF-044f (upstream #1809): a payment with no type was posted as a
+        // supplier entry of 0.00. Refused here, whichever screen or job posts.
+        if (blank($payment->payment_type)) {
+            throw new Exception(__('accounts::system.payment.missing-payment-type'));
         }
 
         if ($payment->require_partner_bank_account && ! $payment->partnerBank->can_send_money) {

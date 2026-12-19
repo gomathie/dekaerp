@@ -6,7 +6,6 @@ return [
         'draft'       => 'مسودة',
         'posted'      => 'مُرحَّلة',
         'cancelled'   => 'ملغاة',
-        'not-secured' => 'غير مؤمنة',
         'refund'      => 'استرداد',
         'to-check'    => 'للمراجعة',
         'to-pay'      => 'للدفع',

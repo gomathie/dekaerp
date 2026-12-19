@@ -15,6 +15,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentView;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Livewire\Component;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Facades\Account as AccountFacade;
@@ -22,6 +23,7 @@ use Systems365\Account\Filament\Resources\CreditNoteResource;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Models\MoveReversal;
 use Systems365\Account\Services\CreditNoteFromInvoice;
+use Systems365\Account\Support\DocumentEditAccess;
 use Systems365\Support\Traits\PDFHandler;
 use Throwable;
 
@@ -61,6 +63,12 @@ class ReverseAction extends Action
             ->label(__('accounts::filament/resources/invoice/actions/reverse.title'))
             ->color('gray')
             ->visible(fn (Move $record) => $record->state == MoveState::POSTED)
+            // UF-044a: a view-only user could issue a credit note or reverse an
+            // entry. authorize(), not visible(): pages replace visible() with
+            // their own condition, and an unauthorized action can neither show
+            // nor be mounted. Edit rights on the document, as before for
+            // editors; no create check was added, so no existing role loses it.
+            ->authorize(fn (Move $record, Component $livewire): bool => DocumentEditAccess::mayChange($record, $livewire))
             ->icon('heroicon-o-receipt-refund')
             ->modalHeading(__('accounts::filament/resources/invoice/actions/reverse.modal.heading'));
 
@@ -95,6 +103,12 @@ class ReverseAction extends Action
         });
 
         $this->action(function (Move $record, array $data, $livewire) {
+            if (! DocumentEditAccess::mayChange($record, $livewire)) {
+                DocumentEditAccess::notifyRefused();
+
+                $this->halt();
+            }
+
             if ($record->move_type === MoveType::OUT_INVOICE) {
                 $this->issueCustomerCreditNote($record, $data);
 
