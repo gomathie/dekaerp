@@ -120,11 +120,14 @@ request stores nothing.
 - `GET /admin/api/v1/water-factory/batches` (`filter[quality_state]`),
   `GET .../batches/{lot}`, `POST .../batches/{lot}/release` and `/hold`: for a
   person with `release_inventory_lot`. A failed check answers 422 under
-  `errors.results`, an already decided batch under `errors.lot`.
+  `errors.results`, an already decided batch under `errors.lot`. `reason` is
+  what a person wrote when they last held or rejected the batch, and null for
+  one that only waits after production.
 - `GET /admin/api/v1/water-factory/shifts/form-options` and
   `POST /admin/api/v1/water-factory/shifts`: the body's `submission_key` is the
   idempotency key. Needs create and submit on shifts. The shift makes its own
   manufacturing order, so `manufacturing_order_id` is refused.
+  `rejected_quantity` counts single sachets, never bags.
 - `GET /admin/api/v1/procedures` (`filter[search]`) and
   `GET /admin/api/v1/procedures/{id}` (read): published procedures only, for a
   person who may read them. `body_html` is built by the server from plain text

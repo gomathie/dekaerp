@@ -143,6 +143,24 @@
         .sop-h1 { font-size: 1.625rem; }
         .sop-title { font-size: 1.5rem; }
         .sop-library__side, .sop-read__aside { max-width: none; }
+
+        /* Library on a phone: search first, then the spaces as one row to
+           swipe, then the list. Side by side columns stacked put every space
+           above the search box (U164). */
+        .sop-row__body { flex-basis: 10rem; }
+        .sop-library { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 1rem; }
+        .sop-library__side, .sop-library__main { display: contents; }
+        .sop-library__main > * { order: 1; }
+        .sop-library__side > .sop-btn { order: 2; }
+        .sop-library__side > .sop-tree { order: 2; flex-direction: row; gap: 0.5rem; padding: 0; background: transparent; border: 0; border-radius: 0; overflow-x: auto; }
+        .sop-library__main > .sop-chips, .sop-library__main > .sop-list, .sop-library__main > .sop-note { order: 3; }
+        .sop-library__side > .sop-panel { order: 4; }
+        .sop-tree > .sop-eyebrow { display: none; }
+        .sop-tree__children { display: contents; }
+        .sop-tree__item, .sop-tree__children .sop-tree__item { width: auto; flex: none; min-height: 2.5rem; padding: 0.375rem 0.875rem !important; border: 1px solid var(--sop-line); border-radius: 999px; background: var(--sop-card); }
+        .sop-tree__name { flex: none; white-space: nowrap; }
+        .sop-tree__foot { flex: none; align-self: center; white-space: nowrap; }
+        .sop-panel .sop-tree__foot { align-self: flex-start; padding-inline: 0; }
     }
 
     @media (prefers-reduced-motion: reduce) {

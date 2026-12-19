@@ -73,7 +73,7 @@ class ShiftController extends Controller
     #[BodyParam('produced_on', 'string', 'The day of the shift, not in the future.', required: true, example: '2026-12-19')]
     #[BodyParam('shift_name', 'string', 'One of the company\'s shift names.', required: true, example: 'morning')]
     #[BodyParam('good_quantity', 'number', 'Good units made.', required: true, example: 400)]
-    #[BodyParam('rejected_quantity', 'number', 'Rejected units.', required: false, example: 6)]
+    #[BodyParam('rejected_quantity', 'number', 'Rejected sachets, counted one by one and never in bags, whatever the unit of the product.', required: false, example: 6)]
     #[BodyParam('materials', 'object[]', 'What was really used of every component of the product.', required: true, example: [['product_id' => 9, 'quantity' => 4.5]])]
     #[BodyParam('materials[].product_id', 'integer', 'The component.', required: true, example: 9)]
     #[BodyParam('materials[].quantity', 'number', 'The quantity used, 0 or more.', required: true, example: 4.5)]

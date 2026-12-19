@@ -1604,6 +1604,9 @@ log named):
   - A phone's push address is encrypted, never returned or logged, and goes
     with its sign-in token (cascading foreign key). `push` stays false until
     something is sent.
+  - A batch's `reason` is only what a person wrote at its newest decision;
+    production's own marker (`LotQuality::REASON_MANUFACTURED`) is sent as
+    null. `rejected_quantity` is single sachets, never bags.
   - Tests: support `Http/IdempotentWritesTest`, accounts
     `API/V1/InvoiceDocumentTest`, invoices `API/V1/OwnerHomeTest`, purchases
     `API/V1/OrderApprovalTest`, fleet `API/V1/BookingApprovalTest`, logistics

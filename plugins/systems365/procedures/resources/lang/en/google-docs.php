@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'navigation'    => 'Import from Google Docs',
+    'navigation'    => 'Import',
     'title'         => 'Import from Google Docs',
     'lead'          => 'Turn a Google Doc you already have into procedures. They arrive as drafts, so you can check each one before anyone reads it.',
     'how'           => [

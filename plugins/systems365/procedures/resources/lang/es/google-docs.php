@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'navigation'    => 'Importar de Google Docs',
+    'navigation'    => 'Importar',
     'title'         => 'Importar de Google Docs',
     'lead'          => 'Convierta un documento de Google que ya tiene en procedimientos. Llegan como borradores, para que revise cada uno antes de que alguien lo lea.',
     'how'           => [

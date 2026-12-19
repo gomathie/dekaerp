@@ -17,6 +17,7 @@ use Knuckles\Scribe\Attributes\Subgroup;
 use Knuckles\Scribe\Attributes\UrlParam;
 use Systems365\Inventory\Enums\LotQualityState;
 use Systems365\Inventory\Models\Lot;
+use Systems365\Inventory\Models\LotQualityDecision;
 use Systems365\Inventory\Services\LotQuality;
 use Systems365\Support\Services\IdempotentWrites;
 use Systems365\WaterFactory\Models\CompanySetting;
@@ -32,10 +33,10 @@ use Systems365\WaterFactory\Services\BatchReleaseService;
 #[Authenticated]
 class BatchController extends Controller
 {
-    #[Endpoint('List batches', 'Batches of the company named by X-Company-Id, oldest first. Only for a person who may release batches.')]
+    #[Endpoint('List batches', 'Batches of the company named by X-Company-Id, oldest first. reason is what a person wrote when they last held or rejected the batch, and null when nobody has: a batch held only because it was just produced has none. Only for a person who may release batches.')]
     #[QueryParam('filter[quality_state]', 'string', 'pending (waiting for a check, the default; the same as held), held, released or rejected.', required: false, example: 'pending')]
     #[QueryParam('page', 'int', 'Page number', required: false, example: 1)]
-    #[Response(status: 200, description: 'Batches', content: '{"data":[{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"held","produced_at":"2026-12-19T12:40:00+00:00"}],"meta":{"current_page":1,"last_page":1,"per_page":25,"total":1}}')]
+    #[Response(status: 200, description: 'Batches', content: '{"data":[{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"held","reason":null,"produced_at":"2026-12-19T12:40:00+00:00"}],"meta":{"current_page":1,"last_page":1,"per_page":25,"total":1}}')]
     #[Response(status: 403, description: 'Not a QC approver, or the factory is off', content: '{"message": "You cannot do this."}')]
     #[Response(status: 401, description: 'Unauthenticated', content: '{"message": "Unauthenticated."}')]
     public function index(Request $request): JsonResponse
@@ -54,8 +55,10 @@ class BatchController extends Controller
                 ->orderBy('id')
                 ->paginate(25);
 
+            $reasons = $this->reasons($companyId, $lots->getCollection()->modelKeys());
+
             return response()->json([
-                'data' => array_map($this->present(...), $lots->items()),
+                'data' => array_map(fn (Lot $lot): array => $this->present($lot, $reasons[$lot->id] ?? null), $lots->items()),
                 'meta' => [
                     'current_page' => $lots->currentPage(),
                     'last_page'    => $lots->lastPage(),
@@ -68,7 +71,7 @@ class BatchController extends Controller
 
     #[Endpoint('One batch and its checklist', 'The checks come from the company\'s own list. All are pass or fail: the company sets no limits for a measured value, so none is sent.')]
     #[UrlParam('lot', 'integer', 'The lot id.', required: true, example: 31)]
-    #[Response(status: 200, description: 'Batch', content: '{"data":{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"held","produced_at":"2026-12-19T12:40:00+00:00","checks":[{"id":"seal-test","label":"Seal test","kind":"pass_fail"},{"id":"ph","label":"pH","kind":"pass_fail"}]}}')]
+    #[Response(status: 200, description: 'Batch', content: '{"data":{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"held","reason":null,"produced_at":"2026-12-19T12:40:00+00:00","checks":[{"id":"seal-test","label":"Seal test","kind":"pass_fail"},{"id":"ph","label":"pH","kind":"pass_fail"}]}}')]
     #[Response(status: 403, description: 'Not a QC approver', content: '{"message": "You cannot do this."}')]
     #[Response(status: 404, description: 'Not in this company', content: '{"message": "Not found."}')]
     #[Response(status: 401, description: 'Unauthenticated', content: '{"message": "Unauthenticated."}')]
@@ -85,7 +88,7 @@ class BatchController extends Controller
     #[BodyParam('results[].passed', 'boolean', 'Whether it passed.', required: true, example: true)]
     #[BodyParam('results[].value', 'string', 'What was measured, at most 100 characters.', required: false, example: '7.1')]
     #[BodyParam('results[].note', 'string', 'A remark, at most 150 characters.', required: false, example: 'Second sample')]
-    #[Response(status: 200, description: 'Released', content: '{"data":{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"released","produced_at":"2026-12-19T12:40:00+00:00","checks":[{"id":"seal-test","label":"Seal test","kind":"pass_fail"}]}}')]
+    #[Response(status: 200, description: 'Released', content: '{"data":{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"released","reason":null,"produced_at":"2026-12-19T12:40:00+00:00","checks":[{"id":"seal-test","label":"Seal test","kind":"pass_fail"}]}}')]
     #[Response(status: 403, description: 'Not a QC approver', content: '{"message": "You cannot do this."}')]
     #[Response(status: 404, description: 'Not in this company', content: '{"message": "Not found."}')]
     #[Response(status: 409, description: 'Key used for another request', content: '{"message": "This Idempotency-Key was already used for a different request."}')]
@@ -148,7 +151,7 @@ class BatchController extends Controller
     #[UrlParam('lot', 'integer', 'The lot id.', required: true, example: 31)]
     #[Header('Idempotency-Key', '0e4a4a52-8f0d-4b2d-8a55-0c1f0a6f7e21')]
     #[BodyParam('reason', 'string', 'Why it is held.', required: true, example: 'Seal leaks on two bags')]
-    #[Response(status: 200, description: 'On hold', content: '{"data":{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"held","produced_at":"2026-12-19T12:40:00+00:00","checks":[{"id":"seal-test","label":"Seal test","kind":"pass_fail"}]}}')]
+    #[Response(status: 200, description: 'On hold', content: '{"data":{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"held","reason":"Seal leaks on two bags","produced_at":"2026-12-19T12:40:00+00:00","checks":[{"id":"seal-test","label":"Seal test","kind":"pass_fail"}]}}')]
     #[Response(status: 403, description: 'Not a QC approver', content: '{"message": "You cannot do this."}')]
     #[Response(status: 404, description: 'Not in this company', content: '{"message": "Not found."}')]
     #[Response(status: 409, description: 'Key used for another request', content: '{"message": "This Idempotency-Key was already used for a different request."}')]
@@ -207,7 +210,7 @@ class BatchController extends Controller
 
     protected function answer(int $companyId, Lot $lot): JsonResponse
     {
-        return response()->json(['data' => $this->present($lot) + [
+        return response()->json(['data' => $this->present($lot, $this->reasons($companyId, [$lot->id])[$lot->id] ?? null) + [
             'checks' => array_map(fn (string $key): array => [
                 'id'    => $key,
                 'label' => $this->label($key),
@@ -217,9 +220,31 @@ class BatchController extends Controller
     }
 
     /**
+     * What a person wrote at each batch's newest decision, read in one query
+     * for a whole page. Without it the phone cannot tell a batch an approver
+     * put on hold from one nobody has checked: both are "held". Production's
+     * own marker is not a person's reason, so it is left out.
+     *
+     * @param  array<int, int>  $lotIds
+     * @return array<int, string|null>
+     */
+    protected function reasons(int $companyId, array $lotIds): array
+    {
+        return LotQualityDecision::query()
+            ->where('company_id', $companyId)
+            ->whereIn('lot_id', $lotIds)
+            ->orderBy('id')
+            ->get(['lot_id', 'reason'])
+            ->mapWithKeys(fn (LotQualityDecision $decision): array => [
+                $decision->lot_id => $decision->reason === LotQuality::REASON_MANUFACTURED ? null : $decision->reason,
+            ])
+            ->all();
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    protected function present(Lot $lot): array
+    protected function present(Lot $lot, ?string $reason): array
     {
         return [
             'lot' => [
@@ -228,6 +253,7 @@ class BatchController extends Controller
                 'product' => $lot->product?->name,
             ],
             'quality_state' => $lot->quality_state?->value,
+            'reason'        => $reason,
             'produced_at'   => $lot->created_at?->toIso8601String(),
         ];
     }

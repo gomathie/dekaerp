@@ -1,5 +1,23 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, All of a product's stock can be scrapped again (fault from UF-044g, in production)
+
+- **Why:** since UF-044g (v1.24.3) a scrap reads the stock row again after taking its quantity. Taking the last of the stock empties the row, and `ProductQuantity::purgeEmpty()` deletes an empty row with nothing reserved, so the second read threw and the whole scrap was rolled back. Rejecting a water factory batch, which scraps what is left of it, failed the same way. No scrap test took all of the stock, and the batch test that does was not run with UF-044g.
+- **How:** `Scrap::validateLocked()` uses `fresh()`; no row left means no reservation to give back. Also: Water factory registered its cluster's resources twice, so two menu entries showed twice; the same fault as Procedures, found by the same test.
+- **Benefit:** the last of a product, or a rejected batch, can be scrapped.
+- **Trade-off / risk:** none known. Stock was never wrong: the failed scrap changed nothing.
+- **Verification actually run:** the batch rejection test failed on the old code (first run: 76 passed, 2 failed, this and the doubled menu). After the fix, on three databases: factory API, batch release and Procedures screens 38 passed (279 assertions); scrap and lot quality 50 (105); rest of Water factory 23 (77). Production, read only: no scrap has ever been recorded and Sentry has no such error, so nobody met it
+- **Rollback:** revert the commit. No migration. Production still has the fault until a hotfix ships; the user decides when.
+
+## 2026-12-19, Batches say why they are held, and Procedures on a phone (mobile app question; U164, U165)
+
+- **Why:** (1) a new batch and one an approver put on hold are both `held`, so the phone could not show why a batch waits. (2) The API documentation said "Rejected units" for a number the factory figures count as single sachets, 30 to a bag; the app first asked for bags, which would have made waste 30 times too low. (3) On a phone the Library put every space above the search box, and the side menu cut "Import from Google Docs".
+- **How:** batch answers carry `reason`, read in one query for a page from the newest decision of each lot, with the company filtered explicitly (`BatchController::reasons()`). Production's own marker (`LotQuality::REASON_MANUFACTURED`) is not a person's reason and is sent as null. The shift documentation names sachets. Library: styles only, below 640 pixels, search first, then the spaces as a row to swipe. The menu says "Import"; the page keeps its full name, seven languages.
+- **Benefit:** the approver sees the reason before releasing; waste is counted right.
+- **Trade-off / risk:** one more query per batch answer. A person with `release_inventory_lot` reads colleagues' hold reasons of their own company. The order on a phone is visual only; the keyboard order is unchanged.
+- **Verification actually run:** `aureuserp_testing_wfreason`: the factory API, Procedures screens, Google Doc import and API reference tests passed; its two failures are the entry above. `php -l` and Pint clean. Phone layout seen at 390 and 1200 pixels on a sample page with the real styles, not in the running app
+- **Rollback:** revert the commit. No migration.
+
 ## 2026-12-19, Procedures: saving one with photos, and the doubled menu (found in the browser check)
 
 - **Why:** (1) the photo field uses `preventFilePathTampering()`, which looks for a saved path on the record's own attributes. Procedure photos are rows of the steps, so every saved photo counted as tampered: the editor showed an empty photo box and refused every save of a procedure that had one. (2) `ProcedurePlugin` discovered its clusters, then the pages and resources in the same folders again, so each menu entry appeared twice. (3) The reading page is not a menu entry, so a phone showed an empty menu box. No test opened the editor on a procedure with a photo.

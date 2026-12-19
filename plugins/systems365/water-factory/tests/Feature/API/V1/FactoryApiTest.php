@@ -135,6 +135,21 @@ it('holds a batch only with a reason, and takes a released one back', function (
     factoryCall($token, 'POST', 'batches.hold', ['reason' => 'Recall'], ['lot' => $lot->id])->assertOk()->assertJsonPath('data.quality_state', 'held');
 });
 
+it('sends why a person held a batch, and nothing for one only waiting after production', function (): void {
+    $lot = heldBatch();
+    $token = factoryToken(['release_inventory_lot']);
+
+    factoryCall($token, 'GET', 'batches.index')->assertOk()->assertJsonPath('data.0', fn (array $row): bool => array_key_exists('reason', $row) && $row['reason'] === null);
+    factoryCall($token, 'GET', 'batches.show', parameters: ['lot' => $lot->id])->assertOk()->assertJsonPath('data.reason', null);
+
+    factoryCall($token, 'POST', 'batches.hold', ['reason' => 'Leaks'], ['lot' => $lot->id])->assertOk()->assertJsonPath('data.reason', 'Leaks');
+    factoryCall($token, 'POST', 'batches.hold', ['reason' => 'Leaks, second look'], ['lot' => $lot->id])->assertOk();
+    factoryCall($token, 'GET', 'batches.index')->assertOk()->assertJsonPath('data.0.reason', 'Leaks, second look');
+    factoryCall($token, 'GET', 'batches.show', parameters: ['lot' => $lot->id])->assertOk()->assertJsonPath('data.reason', 'Leaks, second look');
+
+    factoryCall($token, 'POST', 'batches.release', ['results' => checkResults()], ['lot' => $lot->id])->assertOk()->assertJsonPath('data.reason', null);
+});
+
 it('keeps batches from an operator, a read-only token, another company and a factory switched off', function (): void {
     $lot = heldBatch();
 

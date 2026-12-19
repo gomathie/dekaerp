@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'navigation'    => 'Ingiza kutoka Google Docs',
+    'navigation'    => 'Ingiza',
     'title'         => 'Ingiza kutoka Google Docs',
     'lead'          => 'Geuza Google Doc uliyonayo kuwa taratibu. Zinaingia kama rasimu, ili ukague kila moja kabla mtu hajaisoma.',
     'how'           => [

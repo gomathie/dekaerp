@@ -31,6 +31,11 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Vehicle bookings, purchase orders and Logistics expenses that wait for approval can be listed and decided through the API, with the same checks as on the web.
 - Water factory: batches can be released or held, and a shift submitted, through the API. Sending the same shift twice records it once.
 - The API lists and shows a company's published procedures, with their photos and files, for reading on a phone.
+- The API says why a water factory batch is on hold, when someone gave a reason.
+
+### Fixes
+
+- Inventory: all of a product's stock can be scrapped again. Scrapping the last of it stopped with an error since v1.24.3.
 
 # CHANGELOG — v1.24.5 — 2026-12-19
 

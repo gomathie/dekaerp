@@ -36,13 +36,11 @@ class WaterFactoryPlugin implements Plugin
                         in: __DIR__.'/Filament/Pages',
                         for: 'Systems365\\WaterFactory\\Filament\\Pages'
                     )
+                    // Finds the cluster's pages and resources too. Discovering
+                    // its resources again put those menu entries there twice.
                     ->discoverClusters(
                         in: __DIR__.'/Filament/Clusters',
                         for: 'Systems365\\WaterFactory\\Filament\\Clusters'
-                    )
-                    ->discoverResources(
-                        in: __DIR__.'/Filament/Clusters/WaterFactory/Resources',
-                        for: 'Systems365\\WaterFactory\\Filament\\Clusters\\WaterFactory\\Resources'
                     );
             });
     }

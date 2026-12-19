@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'navigation'    => 'Importar do Google Docs',
+    'navigation'    => 'Importar',
     'title'         => 'Importar do Google Docs',
     'lead'          => 'Transforme um Google Doc que você já tem em procedimentos. Eles chegam como rascunhos, para você conferir cada um antes que alguém leia.',
     'how'           => [
