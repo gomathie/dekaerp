@@ -1,11 +1,14 @@
 <?php
 
+use Systems365\Account\Database\Factories\PaymentMethodFactory;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Models\Invoice;
 use Systems365\Account\Models\Journal;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Models\Partner;
+use Systems365\Account\Models\Payment;
+use Systems365\Account\Models\PaymentMethodLine;
 use Systems365\Account\Models\Product;
 use Systems365\Product\Enums\PriceListKind;
 use Systems365\Product\Models\CustomerPriceList;
@@ -570,4 +573,51 @@ it('ignores a price_list_id sent on create', function () {
     $response = $this->postJson(invoiceRoute('store'), $payload)->assertCreated();
 
     expect($response->json('data.price_list_id'))->not->toBe(999999);
+});
+
+// ── Pay ────────────────────────────────────────────────────────────────────────
+
+it('refuses to record a payment through the API without the payment permission', function (string $document, string $permission) {
+    actingAsInvoiceApiUser([$permission]);
+
+    $this->postJson(route("admin.api.v1.accounts.{$document}.pay", ['id' => Invoice::factory()->posted()->create()->id]))
+        ->assertForbidden();
+})->with([
+    'invoice'      => ['invoices', 'update_account_invoice'],
+    'bill'         => ['bills', 'update_account_bill'],
+    'credit note'  => ['credit-notes', 'update_account_credit::note'],
+    'refund'       => ['refunds', 'update_account_refund'],
+]);
+
+it('refuses to pay into another company\'s journal or payment method', function () {
+    actingAsInvoiceApiUser(['create_account_invoice', 'update_account_invoice', 'create_invoice_payment']);
+
+    $invoiceId = $this->postJson(invoiceRoute('store'), invoicePayload())->assertCreated()->json('data.id');
+    $this->postJson(invoiceRoute('confirm', $invoiceId))->assertOk();
+
+    $otherCompany = Company::factory()->create();
+    $foreignJournal = Journal::withoutEvents(fn () => Journal::factory()->create(['company_id' => $otherCompany->id]));
+    $foreignLine = PaymentMethodLine::query()->create([
+        'journal_id'        => $foreignJournal->id,
+        'payment_method_id' => PaymentMethodFactory::new()->create()->id,
+        'name'              => 'Foreign line',
+    ]);
+
+    $this->postJson(invoiceRoute('pay', $invoiceId), [
+        'journal_id'             => $foreignJournal->id,
+        'payment_method_line_id' => $foreignLine->id,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['journal_id', 'payment_method_line_id']);
+
+    expect(Payment::query()->withoutGlobalScopes()->where('journal_id', $foreignJournal->id)->exists())->toBeFalse();
+});
+
+it('gets past the permission with the payment permission', function () {
+    actingAsInvoiceApiUser(['create_account_invoice', 'update_account_invoice', 'create_invoice_payment']);
+
+    $invoiceId = $this->postJson(invoiceRoute('store'), invoicePayload())->assertCreated()->json('data.id');
+
+    $this->postJson(invoiceRoute('pay', $invoiceId))
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Only posted invoices with pending payment can be paid.');
 });
