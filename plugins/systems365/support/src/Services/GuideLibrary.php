@@ -38,6 +38,8 @@ class GuideLibrary
         // Water factory pilot articles (plan 13 WF-11). Kept in their own
         // file so a re-import of the generated guide cannot drop them.
         'guide-water-factory.json',
+        // Procedures (plan 14 Task 11), its own file for the same reason.
+        'guide-procedures.json',
     ];
 
     /**
