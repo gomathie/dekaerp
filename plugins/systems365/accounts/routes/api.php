@@ -53,6 +53,9 @@ Route::name('admin.api.v1.accounts.')->prefix('admin/api/v1/accounts')->middlewa
 
     Route::apiResource('invoices', InvoiceController::class);
     Route::prefix('invoices/{id}')->name('invoices.')->group(function () {
+        // Rendering a PDF is heavy: a budget of its own per person.
+        Route::get('pdf', [InvoiceController::class, 'pdf'])->middleware('throttle:30,1')->name('pdf');
+        Route::get('payment-options', [InvoiceController::class, 'paymentOptions'])->name('payment-options');
         Route::post('confirm', [InvoiceController::class, 'confirm'])->name('confirm');
         Route::post('cancel', [InvoiceController::class, 'cancel'])->name('cancel');
         Route::post('pay', [InvoiceController::class, 'pay'])->name('pay');

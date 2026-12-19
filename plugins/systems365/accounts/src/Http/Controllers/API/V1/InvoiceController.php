@@ -3,7 +3,9 @@
 namespace Systems365\Account\Http\Controllers\API\V1;
 
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -30,6 +32,8 @@ use Systems365\Account\Http\Resources\V1\MoveResource;
 use Systems365\Account\Models\Invoice;
 use Systems365\Account\Models\MoveReversal;
 use Systems365\Account\Models\PaymentRegister;
+use Systems365\Account\Services\MovePdf;
+use Systems365\Account\Services\QuickPayment;
 use Systems365\Accounting\Models\Journal;
 
 #[Group('Account API Management')]
@@ -340,10 +344,7 @@ class InvoiceController extends Controller
 
         Gate::authorize('update', $invoice);
 
-        if (
-            $invoice->state !== MoveState::POSTED
-            || ! in_array($invoice->payment_state, [PaymentState::NOT_PAID, PaymentState::PARTIAL, PaymentState::IN_PAYMENT], true)
-        ) {
+        if (! $this->isPayable($invoice)) {
             return response()->json([
                 'message' => 'Only posted invoices with pending payment can be paid.',
             ], 422);
@@ -517,6 +518,95 @@ class InvoiceController extends Controller
 
         return (new MoveResource($invoice->refresh()))
             ->additional(['message' => 'Invoice marked as checked successfully.']);
+    }
+
+    #[Endpoint('Invoice PDF', 'The printed invoice, the same document as Print on the web, as application/pdf. Posted invoices only. There is no public link: send the bearer token.')]
+    #[UrlParam('id', 'integer', 'The invoice ID', required: true, example: 1)]
+    #[Response(status: 200, description: 'application/pdf, inline', content: '%PDF-1.7 ...')]
+    #[Response(status: 422, description: 'The invoice is not posted', content: '{"message": "Only posted invoices can be printed."}')]
+    #[Response(status: 404, description: 'Invoice not found', content: '{"message": "Resource not found."}')]
+    #[Response(status: 403, description: 'Forbidden', content: '{"message": "This action is unauthorized."}')]
+    #[Response(status: 401, description: 'Unauthenticated', content: '{"message": "Unauthenticated."}')]
+    public function pdf(string $id, MovePdf $pdf): HttpResponse|JsonResponse
+    {
+        $invoice = Invoice::where('move_type', MoveType::OUT_INVOICE)->findOrFail($id);
+
+        Gate::authorize('view', $invoice);
+
+        // The web Print button's own rule (PreviewAction): a draft is not a
+        // document yet, and a cancelled one says money is owed that is not.
+        if ($invoice->state !== MoveState::POSTED) {
+            return response()->json(['message' => 'Only posted invoices can be printed.'], 422);
+        }
+
+        return response($pdf->output($invoice), 200, [
+            'Content-Type'           => 'application/pdf',
+            'Content-Disposition'    => 'inline; filename="'.$pdf->fileName($invoice).'"',
+            'Cache-Control'          => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    #[Endpoint('Invoice payment options', 'What the Record payment window starts with: the journals this invoice can be paid into, the one to preselect (the person\'s last used way for this company), and the amount still due in the invoice currency.')]
+    #[UrlParam('id', 'integer', 'The invoice ID', required: true, example: 1)]
+    #[Response(status: 200, description: 'Payment options', content: '{"data":{"journals":[{"id":7,"name":"Mobile Money","type":"bank"},{"id":8,"name":"Cash","type":"cash"}],"default_journal_id":7,"amount_due":450,"currency":"GHS"}}')]
+    #[Response(status: 422, description: 'Nothing to pay', content: '{"message": "Only posted invoices with pending payment can be paid."}')]
+    #[Response(status: 404, description: 'Invoice not found', content: '{"message": "Resource not found."}')]
+    #[Response(status: 403, description: 'Forbidden', content: '{"message": "This action is unauthorized."}')]
+    #[Response(status: 401, description: 'Unauthenticated', content: '{"message": "Unauthenticated."}')]
+    public function paymentOptions(string $id): JsonResponse
+    {
+        $invoice = Invoice::where('move_type', MoveType::OUT_INVOICE)->findOrFail($id);
+
+        // Both halves of the web rule: Record payment needs its own
+        // permission (2026-11-26), and the pay endpoint needs update.
+        Gate::authorize('update', $invoice);
+        abort_unless(QuickPayment::mayRecordPayment(), 403);
+
+        if (! $this->isPayable($invoice)) {
+            return response()->json(['message' => 'Only posted invoices with pending payment can be paid.'], 422);
+        }
+
+        $companyId = (int) $invoice->company_id;
+
+        $register = new PaymentRegister;
+        $register->lines = $invoice->lines;
+        $register->company = $invoice->company;
+        $register->currency = $invoice->currency;
+        $register->currency_id = $invoice->currency_id;
+        $register->payment_type = PaymentType::RECEIVE;
+        $register->computeBatches();
+        $register->computeAvailableJournalIds();
+
+        // The Pay window's journals, kept to this company's own cash, bank
+        // and card ones: each listed journal can really take this payment.
+        $allowed = array_values(array_intersect(
+            array_map(intval(...), $register->available_journal_ids),
+            QuickPayment::receivableJournalIds($companyId),
+        ));
+
+        return response()->json(['data' => [
+            'journals' => Journal::query()
+                ->where('company_id', $companyId)
+                ->whereIn('id', $allowed)
+                ->orderBy('sort')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Journal $journal): array => [
+                    'id'   => $journal->id,
+                    'name' => $journal->name,
+                    'type' => $journal->type?->value,
+                ])->values(),
+            'default_journal_id' => QuickPayment::rememberedJournalId($companyId, $allowed, PaymentType::RECEIVE) ?? ($allowed[0] ?? null),
+            'amount_due'         => QuickPayment::openAmount($invoice),
+            'currency'           => $invoice->currency?->name,
+        ]]);
+    }
+
+    protected function isPayable(Invoice $invoice): bool
+    {
+        return $invoice->state === MoveState::POSTED
+            && in_array($invoice->payment_state, [PaymentState::NOT_PAID, PaymentState::PARTIAL, PaymentState::IN_PAYMENT], true);
     }
 
     protected function preparePaymentData(Invoice $invoice, array $data): array
