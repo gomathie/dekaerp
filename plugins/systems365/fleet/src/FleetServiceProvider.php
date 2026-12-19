@@ -9,6 +9,7 @@ use Systems365\Fleet\Console\Commands\TelematicsSync;
 use Systems365\Fleet\Filament\CompanyIntegrationRows;
 use Systems365\Fleet\Filament\OverviewCard;
 use Systems365\Fleet\Services\VehicleBookingService;
+use Systems365\Fleet\Support\BookingApprovals;
 use Systems365\Fleet\Support\FleetAccess;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\PluginManager\Console\Commands\InstallCommand;
@@ -17,7 +18,6 @@ use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
-use Systems365\Fleet\Support\BookingApprovals;
 use Systems365\Support\Services\AppCapabilities;
 use Systems365\Support\Services\ApprovalInbox;
 

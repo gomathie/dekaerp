@@ -35,6 +35,7 @@ use Systems365\Account\Models\PaymentRegister;
 use Systems365\Account\Services\MovePdf;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\Accounting\Models\Journal;
+use Systems365\Product\Support\DocumentPriceList;
 
 #[Group('Account API Management')]
 #[Subgroup('Invoices', 'Manage customer invoices')]
@@ -132,7 +133,7 @@ class InvoiceController extends Controller
                 $taxes = $lineData['taxes'] ?? [];
                 unset($lineData['taxes']);
 
-                $lineData = \Systems365\Product\Support\DocumentPriceList::fillMissingLinePrice(
+                $lineData = DocumentPriceList::fillMissingLinePrice(
                     $lineData,
                     (int) $invoice->company_id,
                     (int) $invoice->currency_id,
@@ -150,7 +151,7 @@ class InvoiceController extends Controller
 
             $invoice = AccountFacade::computeAccountMove($invoice);
 
-            \Systems365\Product\Support\DocumentPriceList::remember($invoice);
+            DocumentPriceList::remember($invoice);
 
             $invoice->load(['invoiceLines.product', 'invoiceLines.uom', 'invoiceLines.taxes']);
 
@@ -242,7 +243,7 @@ class InvoiceController extends Controller
 
             $invoice = AccountFacade::computeAccountMove($invoice);
 
-            \Systems365\Product\Support\DocumentPriceList::remember($invoice);
+            DocumentPriceList::remember($invoice);
 
             $invoice->load(['invoiceLines.product', 'invoiceLines.uom', 'invoiceLines.taxes']);
 
@@ -668,7 +669,7 @@ class InvoiceController extends Controller
             $taxes = $lineData['taxes'] ?? [];
             unset($lineData['taxes']);
 
-            $lineData = \Systems365\Product\Support\DocumentPriceList::fillMissingLinePrice(
+            $lineData = DocumentPriceList::fillMissingLinePrice(
                 $lineData,
                 (int) $invoice->company_id,
                 (int) $invoice->currency_id,

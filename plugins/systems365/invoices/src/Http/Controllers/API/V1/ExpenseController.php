@@ -3,7 +3,6 @@
 namespace Systems365\Invoice\Http\Controllers\API\V1;
 
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
