@@ -27,7 +27,7 @@ Fleet 128 (584), Product 311 (741), Security 240 passed and 1 failed
 (1033), Support 431 passed over two runs. The
 one Security failure (factory role template, Water factory not installed
 there) is already fixed on develop. After the fixes: Rebrand, currency
-picker scan and price list screens 9 passed (28 assertions). Not checked in
+picker scan and price list screens 9 passed (28 assertions); structure compare 27 passed (28). Not checked in
 a browser.
 **Rollback:** revert the commits; no migration.
 
