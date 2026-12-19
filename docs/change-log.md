@@ -21,6 +21,8 @@
 
 **The failing email tests were the tests, not the product.** They also failed on unchanged production. After the first action in a process, Livewire leaves the component object a test holds in its dehydrated form; Filament's `callAction()` then finds no mounted action name and returns without submitting or failing. Real requests start from the snapshot and work. `sendInvoiceFromItsPage()` now drives mount, fill and submit as separate requests. Anywhere else, a test that expects an action to do *nothing* can pass for this reason: assert the positive case in the same way first.
 
+**Shipped:** production `c29df7686`, 2026-12-19. Production check: version 1.24.4 shown, dashboard, integrations, plugins and What's New answer 200, no page errors; Sentry has no new issue and DEKAERP-2V is resolved.
+
 **Rollback:** redeploy production `b4eab0dec`. The journal colour migration only clears values the edit form refused; nothing to undo.
 
 ## 2026-12-18, the invoice totals box offers only the invoice's own company's credits (UF-044b review)
