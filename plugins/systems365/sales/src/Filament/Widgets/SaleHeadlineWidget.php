@@ -77,7 +77,7 @@ class SaleHeadlineWidget extends StatsOverviewWidget
      * Overview "Needs attention" (2026-11-13): quotations sent more than a
      * week ago and still unanswered, today's state, not the date filter.
      *
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     public static function attention(): array
     {
@@ -87,6 +87,7 @@ class SaleHeadlineWidget extends StatsOverviewWidget
             ->count();
 
         return [[
+            'key'   => 'old_quotations',
             'label' => trans_choice('invoices::filament/pages/overview.attention.old-quotations', $waiting, ['count' => $waiting]),
             'count' => $waiting,
             'url'   => QuotationResource::canViewAny() ? QuotationResource::getUrl('index') : null,

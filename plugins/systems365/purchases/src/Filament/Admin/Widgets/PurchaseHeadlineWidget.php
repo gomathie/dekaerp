@@ -83,13 +83,14 @@ class PurchaseHeadlineWidget extends StatsOverviewWidget
     /**
      * Overview "Needs attention" (2026-11-13): purchases waiting for approval.
      *
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     public static function attention(): array
     {
         $toApprove = PurchaseOrder::query()->where('state', OrderState::TO_APPROVE)->count();
 
         return [[
+            'key'   => 'purchase_orders_to_approve',
             'label' => trans_choice('invoices::filament/pages/overview.attention.rfqs-to-approve', $toApprove, ['count' => $toApprove]),
             'count' => $toApprove,
             'url'   => QuotationResource::canViewAny() ? QuotationResource::getUrl('index') : null,

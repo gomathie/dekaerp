@@ -3,6 +3,7 @@
 namespace Systems365\Invoice\Filament\Overview;
 
 use Closure;
+use Illuminate\Support\Carbon;
 use Systems365\Support\Filament\DashboardAccess;
 
 /**
@@ -61,10 +62,11 @@ class OverviewRegistry
      * @param  list<class-string>  $widgets
      * @param  Closure(): array<int, mixed>  $filters  extra filter fields, shown when only this section is selected
      * @param  Closure(): bool  $visible
-     * @param  (Closure(): list<array{label: string, count: int, url: ?string, tone: string}>)|null  $attention  what needs someone today (Needs attention and the greeting's summary line)
+     * @param  (Closure(): list<array{key: string, label: string, count: int, url: ?string, tone: string}>)|null  $attention  what needs someone today (Needs attention and the greeting's summary line); `key` is the stable name the mobile app reads, never shown
      * @param  (Closure(): list<array{label: string, url: string, icon: string}>)|null  $actions  quick "new" actions for the greeting
+     * @param  (Closure(Carbon, Carbon): array<string, float>)|null  $today  this section's figures for the mobile app's day, keyed by the app's own names
      */
-    public static function register(string $key, Closure $label, array $widgets, Closure $filters, Closure $visible, int $sort = 0, ?string $headline = null, ?Closure $attention = null, ?Closure $actions = null, int $columns = 3, ?string $group = null): void
+    public static function register(string $key, Closure $label, array $widgets, Closure $filters, Closure $visible, int $sort = 0, ?string $headline = null, ?Closure $attention = null, ?Closure $actions = null, int $columns = 3, ?string $group = null, ?Closure $today = null): void
     {
         static::$sections[$key] = [
             // The Overview tab this section sits under (DB-10, user
@@ -88,6 +90,7 @@ class OverviewRegistry
             'headline'  => $headline,
             'attention' => $attention,
             'actions'   => $actions,
+            'today'     => $today,
         ];
     }
 
@@ -97,7 +100,7 @@ class OverviewRegistry
      * so the two never disagree.
      *
      * @param  list<string>|null  $only  section keys to keep; null keeps every visible section
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key?: string, label: string, count: int, url: ?string, tone: string}>
      */
     public static function attentionItems(?array $only = null): array
     {
@@ -117,6 +120,25 @@ class OverviewRegistry
         }
 
         return $items;
+    }
+
+    /**
+     * The visible sections' figures for one day (mobile app, 2026-12-19).
+     * Read through visible(), so the module switch, the page permission and
+     * the money switch decide here as on the web; a hidden section's figure
+     * is absent, never zero.
+     *
+     * @return array<string, float>
+     */
+    public static function todayFigures(Carbon $start, Carbon $end): array
+    {
+        $figures = [];
+
+        foreach (static::visible() as $section) {
+            $figures += ((($section['today'] ?? null) ?: fn (): array => [])($start, $end));
+        }
+
+        return $figures;
     }
 
     /**

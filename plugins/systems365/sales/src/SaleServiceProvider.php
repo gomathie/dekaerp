@@ -5,6 +5,7 @@ namespace Systems365\Sale;
 use Filament\Panel;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\AliasLoader;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use Systems365\Account\Events\InvoicesDeletedFromScreen;
@@ -161,6 +162,7 @@ class SaleServiceProvider extends PackageServiceProvider
             columns: 6,
             // DB-10 (user, 2026-12-13): one Overview tab with Purchases.
             group: OverviewRegistry::GROUP_SALES_PURCHASES,
+            today: fn (Carbon $start, Carbon $end): array => ['sales' => SaleHeadlineWidget::revenueOver($start, $end)],
         );
 
         // Done and cancelled both change an order's delivery status (plan 10).

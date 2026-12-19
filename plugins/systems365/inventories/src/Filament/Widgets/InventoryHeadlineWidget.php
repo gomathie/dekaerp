@@ -56,7 +56,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
      * list's "Ready" view). Company-scoped through Operation. Only for someone
      * who may open the deliveries list, since the line leads there.
      *
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     public static function attention(): array
     {
@@ -70,6 +70,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
             ->count();
 
         $items = [[
+            'key'   => 'transfers_ready',
             'label' => trans_choice('inventories::filament/widgets/inventory-headline.ready-deliveries', $ready, ['count' => $ready]),
             'count' => $ready,
             'url'   => DeliveryResource::getUrl('index', ['activeTableView' => 'ready']),
@@ -85,7 +86,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
      * Expiring soon and Expired views. One rule each (Lot scopes). Only for
      * someone who may open the Lots list.
      *
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     protected static function expiryAttention(): array
     {
@@ -108,6 +109,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
             $count = Lot::query()->{$scope}()->where($onHand)->count();
 
             $items[] = [
+                'key'   => str_replace('-', '_', $key),
                 'label' => trans_choice("inventories::filament/widgets/inventory-headline.{$key}", $count, ['count' => $count]),
                 'count' => $count,
                 'url'   => LotResource::getUrl('index', ['activeTableView' => $view]),
@@ -126,7 +128,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
      * "All companies" mode the scope would find another company's warehouse.
      * Only for someone who may create one, since the line opens that form.
      *
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     protected static function warehouseAttention(): array
     {
@@ -137,6 +139,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
         }
 
         return [[
+            'key'   => 'no_warehouse',
             'label' => __('inventories::filament/widgets/inventory-headline.no-warehouse'),
             'count' => Warehouse::countForCompany($companyId) === 0 ? 1 : 0,
             'url'   => WarehouseResource::getUrl('create'),
@@ -150,7 +153,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
      * Each line only for someone who may open that list, since it leads
      * there; the receipts line needs only the receipts list.
      *
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     protected static function lateAttention(): array
     {
@@ -170,6 +173,7 @@ class InventoryHeadlineWidget extends StatsOverviewWidget
                 ->count();
 
             $items[] = [
+                'key'   => str_replace('-', '_', $key),
                 'label' => trans_choice("inventories::filament/widgets/inventory-headline.{$key}", $late, ['count' => $late]),
                 'count' => $late,
                 'url'   => $resource::getUrl('index', ['activeTableView' => 'late']),

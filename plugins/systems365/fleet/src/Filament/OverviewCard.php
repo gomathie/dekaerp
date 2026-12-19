@@ -71,7 +71,7 @@ class OverviewCard
     }
 
     /**
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     public static function attention(): array
     {
@@ -88,12 +88,14 @@ class OverviewCard
         $items = [
             ...$items,
             [
+                'key'   => 'vehicle_bookings_waiting',
                 'label' => trans_choice(self::LANG.'.attention-waiting', $waiting, ['count' => $waiting]),
                 'count' => $waiting,
                 'url'   => VehicleBookingResource::getUrl('index', ['tab' => 'review']),
                 'tone'  => 'warning',
             ],
             [
+                'key'   => 'vehicle_returns_late',
                 'label' => trans_choice(self::LANG.'.attention-late', $late, ['count' => $late]),
                 'count' => $late,
                 'url'   => VehicleBookingResource::getUrl('index', ['tab' => 'all']),
@@ -107,6 +109,7 @@ class OverviewCard
         // only when there is one: most companies have no GPS at all.
         if ($moved > 0) {
             $items[] = [
+                'key'   => 'vehicles_moved_unbooked',
                 'label' => trans_choice(self::LANG.'.attention-moved', $moved, ['count' => $moved]),
                 'count' => $moved,
                 'url'   => VehicleResource::getUrl('index'),
@@ -132,7 +135,7 @@ class OverviewCard
     }
 
     /**
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     protected static function documentAttention(): array
     {
@@ -144,12 +147,14 @@ class OverviewCard
 
         return [
             [
+                'key'   => 'fleet_documents_expired',
                 'label' => trans_choice('fleet::records.overview.expired', $summary['expired'], ['count' => $summary['expired']]),
                 'count' => $summary['expired'],
                 'url'   => DocumentResource::getUrl('index', ['filters' => ['attention' => ['value' => '1']]]),
                 'tone'  => 'danger',
             ],
             [
+                'key'   => 'fleet_documents_expiring',
                 'label' => trans_choice('fleet::records.overview.expiring', $summary['expiring'], ['count' => $summary['expiring']]),
                 'count' => $summary['expiring'],
                 'url'   => DocumentResource::getUrl('index', ['filters' => ['attention' => ['value' => '0']]]),

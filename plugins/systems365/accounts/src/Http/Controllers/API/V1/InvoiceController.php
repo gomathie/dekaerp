@@ -549,7 +549,7 @@ class InvoiceController extends Controller
 
     #[Endpoint('Invoice payment options', 'What the Record payment window starts with: the journals this invoice can be paid into, the one to preselect (the person\'s last used way for this company), and the amount still due in the invoice currency.')]
     #[UrlParam('id', 'integer', 'The invoice ID', required: true, example: 1)]
-    #[Response(status: 200, description: 'Payment options', content: '{"data":{"journals":[{"id":7,"name":"Mobile Money","type":"bank"},{"id":8,"name":"Cash","type":"cash"}],"default_journal_id":7,"amount_due":450,"currency":"GHS"}}')]
+    #[Response(status: 200, description: 'Payment options', content: '{"data":{"journals":[{"id":7,"name":"Mobile Money","type":"bank"},{"id":8,"name":"Cash","type":"cash"}],"default_journal_id":7,"amount_due":"450.00","currency":"GHS"}}')]
     #[Response(status: 422, description: 'Nothing to pay', content: '{"message": "Only posted invoices with pending payment can be paid."}')]
     #[Response(status: 404, description: 'Invoice not found', content: '{"message": "Resource not found."}')]
     #[Response(status: 403, description: 'Forbidden', content: '{"message": "This action is unauthorized."}')]
@@ -598,7 +598,8 @@ class InvoiceController extends Controller
                     'type' => $journal->type?->value,
                 ])->values(),
             'default_journal_id' => QuickPayment::rememberedJournalId($companyId, $allowed, PaymentType::RECEIVE) ?? ($allowed[0] ?? null),
-            'amount_due'         => QuickPayment::openAmount($invoice),
+            // Money as text, so no client rounds it through a float.
+            'amount_due'         => number_format(QuickPayment::openAmount($invoice), 2, '.', ''),
             'currency'           => $invoice->currency?->name,
         ]]);
     }

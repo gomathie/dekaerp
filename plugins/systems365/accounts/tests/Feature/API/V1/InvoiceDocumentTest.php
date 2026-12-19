@@ -100,7 +100,7 @@ it('lists the journals the invoice can be paid into, the amount due and its curr
 
     $response = fromApp('payment-options', $invoice)
         ->assertOk()
-        ->assertJsonPath('data.amount_due', 450)
+        ->assertJsonPath('data.amount_due', '450.00')
         ->assertJsonPath('data.currency', $this->company->currency->name);
 
     $ids = collect($response->json('data.journals'))->pluck('id');

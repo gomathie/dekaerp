@@ -4,9 +4,11 @@ namespace Systems365\Invoice;
 
 use Filament\Panel;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Systems365\Account\Enums\MoveType;
+use Systems365\Account\Enums\PaymentType;
 use Systems365\Account\Filament\Resources\InvoiceResource\Support\InvoiceSchemaRegistry;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Services\ExpenseRecorder;
@@ -17,6 +19,7 @@ use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\Invoice\Filament\Pages\Invoices;
 use Systems365\Invoice\Filament\Pages\Overview;
 use Systems365\Invoice\Filament\Widgets\InvoiceHeadlineWidget;
+use Systems365\Invoice\Filament\Widgets\OverviewCashFlowChart;
 use Systems365\Invoice\Livewire\InvoiceSummary;
 use Systems365\Invoice\Models\Expense;
 use Systems365\Invoice\Models\RecurringInvoiceTemplate;
@@ -113,6 +116,15 @@ class InvoiceServiceProvider extends PackageServiceProvider
             columns: 6,
             // DB-10 (user, 2026-12-13): Invoices sits with Sales and Purchases.
             group: OverviewRegistry::GROUP_SALES_PURCHASES,
+            // The mobile app's day (2026-12-19): the cash chart's own rule and
+            // permission, and the Owed to you card's.
+            today: fn (Carbon $start, Carbon $end): array => [
+                ...(OverviewCashFlowChart::canView() ? [
+                    'cash_in'  => OverviewCashFlowChart::moneyOver(PaymentType::RECEIVE, $start, $end),
+                    'cash_out' => OverviewCashFlowChart::moneyOver(PaymentType::SEND, $start, $end),
+                ] : []),
+                'owed_to_you' => InvoiceHeadlineWidget::owedByCustomers(),
+            ],
         );
 
         // The greeting's "today" line and quick actions come from the same
