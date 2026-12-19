@@ -52,7 +52,9 @@ class SendSMSNotificationListener
         $adminMessage = "Payment received | Order: {$order->name} | Customer: {$customerName} | "
             .'Invoiced: '.money($totalInvoiced, $currency).' | Paid: '.money($totalPaid, $currency).' | Remaining: '.money($totalRemaining, $currency);
 
-        $customerMobile = $customer?->mobile ?? $customer?->phone;
+        // The read above lifts the soft-delete scope too: a deleted customer is
+        // named in our own notice, never texted.
+        $customerMobile = $customer?->trashed() ? null : ($customer?->mobile ?? $customer?->phone);
 
         if ($customerMobile) {
             $this->sms->send((int) $order->company_id, $customerMobile, $customerMessage);

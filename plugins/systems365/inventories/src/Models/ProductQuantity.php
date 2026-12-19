@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Systems365\Inventory\Database\Factories\ProductQuantityFactory;
 use Systems365\Inventory\Enums\LocationType;
 use Systems365\Inventory\Enums\MoveState;
@@ -219,17 +220,32 @@ class ProductQuantity extends Model
      */
     public function applyCount(): void
     {
+        DB::transaction(fn () => $this->applyLockedCount());
+    }
+
+    protected function applyLockedCount(): void
+    {
+        // The difference is worked out now, from the quantity on hand now
+        // (UF-041, upstream #1741). The one stored when the count was typed is
+        // out of date once goods moved in between, and the adjustment move then
+        // disagreed with the stock.
+        static::withoutGlobalScopes()->whereKey($this->getKey())->lockForUpdate()->first();
+        $this->refresh();
+
+        $difference = (float) $this->counted_quantity - (float) $this->quantity;
+
         // WF-2: refuse before the quantity is written. The updated hook
         // runs after the new quantity is already on the row.
         app(LotQuality::class)->assertMayAdjust(
             $this,
-            (float) $this->counted_quantity - (float) $this->quantity,
+            $difference,
         );
 
         $this->update([
-            'quantity'               => $this->counted_quantity,
-            'counted_quantity'       => 0,
-            'inventory_quantity_set' => false,
+            'quantity'                => $this->counted_quantity,
+            'inventory_diff_quantity' => $difference,
+            'counted_quantity'        => 0,
+            'inventory_quantity_set'  => false,
         ]);
     }
 
@@ -261,16 +277,27 @@ class ProductQuantity extends Model
             $isIncrease ? $this->package : null,
         );
 
-        static::updateOrCreate([
+        // The adjustment location moves by what this count found, and keeps
+        // what earlier counts left there (UF-041, upstream #1743). It was
+        // overwritten with minus the product's whole stock on hand.
+        $adjustment = static::firstOrNew([
             'location_id' => $adjustmentLocation->id,
             'product_id'  => $this->product_id,
             'lot_id'      => $this->lot_id,
-        ], [
-            'quantity'    => -$this->product->available_qty,
-            'company_id'  => $this->company_id,
-            'creator_id'  => Auth::id(),
-            'incoming_at' => now(),
         ]);
+
+        static::$applyingMove++;
+
+        try {
+            $adjustment->fill([
+                'quantity'    => (float) $adjustment->quantity - (float) $difference,
+                'company_id'  => $this->company_id,
+                'creator_id'  => Auth::id(),
+                'incoming_at' => now(),
+            ])->save();
+        } finally {
+            static::$applyingMove--;
+        }
 
         $this->updateQuietly([
             'inventory_diff_quantity' => 0.0,

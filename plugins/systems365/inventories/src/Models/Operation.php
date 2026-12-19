@@ -179,7 +179,10 @@ class Operation extends Model
 
     public function partner(): BelongsTo
     {
-        return $this->belongsTo(Partner::class);
+        // A deleted contact keeps its name on its old documents (UF-041, upstream
+        // #1732/#1739); without it they showed no name and could not be printed.
+        // Emails and SMS still refuse a deleted contact.
+        return $this->belongsTo(Partner::class)->withTrashed();
     }
 
     public function company(): BelongsTo

@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Systems365\Account\Enums\AccountType;
+use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Models\Account;
 use Systems365\Accounting\Filament\Clusters\Reporting\Pages\ProfitLoss;
 use Systems365\PluginManager\Models\Plugin;
@@ -187,4 +188,31 @@ it('keeps two sections and no gross profit line when no cost of goods sold accou
 
     expect($data['sections'])->toHaveCount(2)
         ->and(collect($data['sections'])->contains(fn (array $section): bool => isset($section['subtotal'])))->toBeFalse();
+});
+
+/**
+ * UF-041 (upstream #1727), 2026-12-19: an expense account left in credit was
+ * shown without its sign and added to expenses.
+ */
+it('takes an expense account left in credit off the expenses', function () {
+    $refunded = AccountHelper::account('expense');
+
+    ReportHelper::postedSale('2026-03-10', 5, 100, $this->income, $this->partner);
+    billOnAccount('2026-03-12', 300, $this->expense, $this->partner);
+
+    $refund = AccountHelper::invoice(MoveType::IN_REFUND, $this->partner, null, ['invoice_date' => '2026-03-15', 'date' => '2026-03-15']);
+    AccountHelper::productLine($refund, $refunded, qty: 1, priceUnit: 100);
+    AccountHelper::post($refund);
+
+    DB::table('accounts_account_move_lines')
+        ->where('move_id', $refund->id)
+        ->where('display_type', 'product')
+        ->update(['account_id' => $refunded->id]);
+
+    $data = ReportHelper::data(ProfitLoss::class, 'profitLossData', ['date_range' => '2026-03-01 - 2026-03-31']);
+    $expenses = $data['sections'][1];
+
+    expect((float) ReportHelper::rowValue($expenses['accounts'], $refunded->id))->toBe(-100.0)
+        ->and((float) $expenses['total'])->toBe(200.0)
+        ->and((float) $data['net_income'])->toBe(300.0);
 });

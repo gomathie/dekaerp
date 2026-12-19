@@ -139,7 +139,10 @@ class Order extends Model
 
     public function partner()
     {
-        return $this->belongsTo(Partner::class);
+        // A deleted contact keeps its name on its old documents (UF-041, upstream
+        // #1732/#1739); without it they showed no name and could not be printed.
+        // Emails and SMS still refuse a deleted contact.
+        return $this->belongsTo(Partner::class)->withTrashed();
     }
 
     public function getQtyToInvoiceAttribute()
@@ -169,7 +172,7 @@ class Order extends Model
 
     public function partnerInvoice()
     {
-        return $this->belongsTo(Partner::class, 'partner_invoice_id');
+        return $this->belongsTo(Partner::class, 'partner_invoice_id')->withTrashed();
     }
 
     public function tags()
@@ -179,7 +182,7 @@ class Order extends Model
 
     public function partnerShipping()
     {
-        return $this->belongsTo(Partner::class, 'partner_shipping_id');
+        return $this->belongsTo(Partner::class, 'partner_shipping_id')->withTrashed();
     }
 
     public function fiscalPosition()

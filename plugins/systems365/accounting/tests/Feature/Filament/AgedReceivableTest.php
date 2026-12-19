@@ -117,3 +117,28 @@ it('keeps only the selected partner when filtering', function () {
     expect($data['partners'])->toHaveKey($this->partner->id)
         ->and($data['partners'])->not->toHaveKey($other->id);
 });
+
+/**
+ * UF-041 (upstream #1722), 2026-12-19: an instalment is aged from its own due
+ * date. It was aged from the invoice's, the last instalment's, and a late
+ * first instalment was shown as not due. The customer's own lines agree.
+ */
+it('ages an instalment from its own due date', function () {
+    $invoice = ReportHelper::postedSaleDueOn('2026-01-01', '2026-06-30', 2, 100, $this->income, $this->partner);
+
+    DB::table('accounts_account_move_lines')
+        ->where('move_id', $invoice->id)
+        ->where('display_type', 'payment_term')
+        ->update(['date_maturity' => '2026-03-20']);
+
+    $component = Livewire::test(AgedReceivable::class)
+        ->set('data.as_of_date', '2026-03-31')
+        ->set('data.period', 30);
+
+    $row = $component->instance()->agedReceivableData()['partners'][$this->partner->id];
+    $line = $component->instance()->getPartnerLines($this->partner->id)[0];
+
+    expect((float) $row['period_1'])->toBe(200.0)
+        ->and((float) $row['at_date'])->toBe(0.0)
+        ->and((float) $line['period_1'])->toBe(200.0);
+});

@@ -30,11 +30,19 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - The API shows what needs attention and today's sales, cash and money owed, the same figures as the Overview.
 - Vehicle bookings, purchase orders and Logistics expenses that wait for approval can be listed and decided through the API, with the same checks as on the web.
 - Water factory: batches can be released or held, and a shift submitted, through the API. Sending the same shift twice records it once.
+- The Difference column on a stock count follows the stock on hand until you apply the count.
 
 ### Fixes
 
 - Price lists: the currency list now shows only the currencies your company uses.
 - A purchase order made through the API can be confirmed: its goods receipt is made in the company's own warehouse. Before, confirming it showed an error.
+- Balance Sheet: a loss now lowers equity, so the sheet balances. A sheet for a date in an earlier year counts profit only up to that date.
+- Profit & Loss: an expense account with more money back than out, for example after a supplier refund, now lowers your expenses. Before, it was added to them.
+- General Ledger: accounts that moved during the period are listed even when they end on zero.
+- [Security] Recording a payment through the API needs the same "record payment" permission as the screen, and accepts only your own company's journals and payment methods.
+- Aged receivable and payable: each instalment is aged from its own due date.
+- Applying a stock count books the difference with the stock on hand at that moment, also when goods moved after you typed the count.
+- Invoices, bills, payments, orders and transfers keep the name of a contact that was deleted later, on screen and in print. Deleted customers no longer receive the payment SMS.
 
 # CHANGELOG — v1.24.4 — 2026-12-19
 

@@ -112,4 +112,12 @@ class ReportHelper
     {
         return collect($rows)->firstWhere($key, $value);
     }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $accounts
+     */
+    public static function rowValue(array $accounts, int $accountId): mixed
+    {
+        return collect($accounts)->firstWhere('id', $accountId)['balance'] ?? null;
+    }
 }

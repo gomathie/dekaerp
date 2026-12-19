@@ -275,6 +275,8 @@ class AgedPayable extends Page implements HasForms
             'accounts_account_moves.reference',
             'accounts_journals.name as journal_name',
             'accounts_account_move_lines.amount_residual',
+            'accounts_account_move_lines.date_maturity',
+            'accounts_account_move_lines.date',
             'accounts_account_moves.company_id as move_company_id'
         )
             ->join('accounts_account_moves', 'accounts_account_move_lines.move_id', '=', 'accounts_account_moves.id')
@@ -294,17 +296,13 @@ class AgedPayable extends Page implements HasForms
         $lines = [];
 
         foreach ($moveLines as $line) {
-            $referenceDate = $basis === 'due_date'
-                ? Carbon::parse($line->invoice_date_due)
-                : Carbon::parse($line->invoice_date);
-
-            $daysOverdue = $referenceDate->diffInDays($asOfDate, false);
+            $daysOverdue = AgedBalanceReport::referenceDate($line, $basis)->diffInDays($asOfDate, false);
             $amount = -(float) $line->amount_residual * $rateMap->rateFor((int) $line->move_company_id);
 
             $lineData = [
                 'move_name'        => $line->move_name,
                 'invoice_date'     => $line->invoice_date,
-                'invoice_date_due' => $line->invoice_date_due,
+                'invoice_date_due' => AgedBalanceReport::dueDate($line),
                 'reference'        => $line->reference,
                 'journal_name'     => $line->journal_name,
                 'days_overdue'     => $daysOverdue,
