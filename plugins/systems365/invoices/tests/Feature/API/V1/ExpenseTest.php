@@ -125,7 +125,7 @@ it('stores nothing on a refusal, so the same key with a corrected body records i
     postExpense(apiExpense(['receipt' => $script]), 'phone-4')->assertUnprocessable();
 
     expect(Expense::withoutGlobalScopes()->where('company_id', $this->company->id)->count())->toBe(0)
-        ->and(DB::table('invoices_expense_api_requests')->where('idempotency_key', 'phone-4')->exists())->toBeFalse();
+        ->and(DB::table('support_api_idempotency_keys')->where('idempotency_key', 'phone-4')->exists())->toBeFalse();
 
     postExpense(apiExpense(), 'phone-4')->assertCreated();
 
@@ -141,8 +141,9 @@ it('reads a key another request already stored as that request\'s result, never 
     // there, so its insert is ignored and it answers with the stored expense.
     // Run in a savepoint: PostgreSQL aborts the test's own transaction on
     // the refused insert otherwise.
-    expect(fn () => DB::transaction(fn () => DB::table('invoices_expense_api_requests')->insert([
+    expect(fn () => DB::transaction(fn () => DB::table('support_api_idempotency_keys')->insert([
         'company_id'      => $this->company->id,
+        'scope'           => 'expense',
         'idempotency_key' => 'phone-10',
         'request_hash'    => str_repeat('0', 64),
         'created_at'      => now(),
@@ -163,15 +164,16 @@ it('keeps one key per company, so another company may use the same key', functio
 
     $other = CompanyHelper::asNobody(fn () => Company::factory()->create());
 
-    DB::table('invoices_expense_api_requests')->insert([
+    DB::table('support_api_idempotency_keys')->insert([
         'company_id'      => $other->id,
+        'scope'           => 'expense',
         'idempotency_key' => 'shared-key',
         'request_hash'    => str_repeat('0', 64),
         'created_at'      => now(),
         'updated_at'      => now(),
     ]);
 
-    expect(DB::table('invoices_expense_api_requests')->where('idempotency_key', 'shared-key')->count())->toBe(2);
+    expect(DB::table('support_api_idempotency_keys')->where('idempotency_key', 'shared-key')->count())->toBe(2);
 });
 
 it('refuses a bank journal of another company', function (): void {

@@ -208,7 +208,7 @@ endpoints:
     description: 'Same Idempotency-Key and body: the expense recorded the first time'
   - custom: []
     status: 409
-    content: '{"message": "This Idempotency-Key was already used for a different expense."}'
+    content: '{"message": "This Idempotency-Key was already used for a different request."}'
     headers: []
     description: Idempotency-Key reused with a different body
   - custom: []

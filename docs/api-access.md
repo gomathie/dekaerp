@@ -83,7 +83,7 @@ Four endpoints the mobile app needs. Each runs under `auth:sanctum`, the
   return the first expense with 200; another body answers 409. Form options
   also give `defaults` (`currency_id`, `journal_id`, `account_id`): the web
   form's starting values, null where it has none. Keys are kept
-  per company in `invoices_expense_api_requests`; a refused request does not
+  per company in `support_api_idempotency_keys`; a refused request does not
   spend its key. Needs `create_invoice_expense`.
 - `GET /admin/api/v1/manufacturing/orders` (read): `filter[scheduled]=today`
   or a date, `filter[state]=confirmed,progress`, `per_page` up to 100.
