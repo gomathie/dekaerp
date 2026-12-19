@@ -1729,6 +1729,23 @@ log named):
   time.
   Tests: procedures `TrainingTest`.
 
+• Procedures from a Google Doc and on products, 2026-12-19 (plan 14
+  Task 10, D-SOP-6, D-SOP-13; `docs/change-log.md`): a Doc becomes
+  procedures only through `Procedure\Services\GoogleDocImport`, which makes
+  **drafts only**, through `ProcedureWriter` and
+  `ProcedureFiles::storePhoto()`; never publish from an import. The zip is
+  hostile input: never unpack it to disk (entries are read by number into
+  memory), refuse a name with `..`, a backslash, a drive or a leading `/`,
+  and keep the caps (50 MB, 200 MB unpacked, 2,000 entries, 20 MB of page,
+  100 procedures, 500 photos). Text leaves `GoogleDocHtml` as plain lines;
+  do not keep any HTML or link from the Doc, and never fetch a picture by
+  web address. All drafts or none: a failed import removes the photos it
+  stored. "How to set this up" on a product comes from Procedures through
+  `ProductSchemaRegistry` (`ProductContributions::proceduresFor()`):
+  Products never names Procedures, and the link is read from the published
+  version, never the draft's products. Tests: procedures
+  `GoogleDocImportTest`, `ProductLinkTest`.
+
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
   scrollbar; every other scrollbar stays hidden (2026-11-15). Styled only in

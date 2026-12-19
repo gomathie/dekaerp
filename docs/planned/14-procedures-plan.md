@@ -378,6 +378,16 @@ tells the model only the number found, and the rules live in
 
 ### Task 10: Products show "How to set this up", and Google Docs import
 
+*Built 2026-12-19.* Differences from the text below: `preview()` also takes
+the person (the service repeats its own guards) and returns how many
+pictures cannot be used; text leaves the page as plain lines through the DOM,
+so there is no HTML for HTMLPurifier to clean; the test zips are built in the
+tests, so no binary file is committed. **Still unverified: whether Google puts
+every tab of a Doc in its HTML export** (it needs a Google account). The
+import handles one or several pages and every Heading 1, shows what it found
+before saving, and the page says to download a missing tab on its own. Check
+it with the HiTrace Doc at rollout (§5 step 3).
+
 **Files:**
 - Create: `Filament/ProductContributions.php`, service `GoogleDocImport`, page `ImportGoogleDoc` + blade, tests `ProductLinkTest.php`, `GoogleDocImportTest.php`, fixtures `tests/Fixtures/google-doc-two-tabs.zip`, `google-doc-script.zip`.
 
@@ -397,6 +407,10 @@ tells the model only the number found, and the rules live in
 - [ ] **Step 5:** commit "Procedures: product link and Google Docs import".
 
 ### Task 11: Translations, guide article, records and full run
+
+*Built 2026-12-19.* Guide file is `support/resources/data/guide-procedures.json`
+(that is where GuideLibrary reads); administrators' articles are a category of
+their own, because the guide gates by category.
 
 **Files:**
 - Create: lang files in ar, es, fr, pt_BR, ru, sw for every en file; `support/resources/guides/guide-procedures.json` (articles: "Write a procedure", "Follow a procedure on your phone", "Training tracks", "Import from Google Docs"; audience user and admin).

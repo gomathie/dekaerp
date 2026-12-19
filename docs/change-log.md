@@ -1,5 +1,56 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, Procedures: translations and guide (plan 14 Task 11)
+
+**Why:** the library, editor and reader texts existed in English only, so
+every other language showed English on those screens, and Help had nothing
+on Procedures.
+**How:** `procedures.php`, `enums/difficulty.php` and
+`enums/procedure-state.php` in ar, es, fr, pt_BR, ru and sw (166 texts
+each, same lines and placeholders as English; checked by script). New
+`support/resources/data/guide-procedures.json`, listed in
+`GuideLibrary::SOURCE_FILES`: "Follow a procedure on your phone", "Write a
+procedure" and "Import from Google Docs" for everyone, "Training tracks"
+and "Who may read, write and publish" for administrators (the guide gates
+by category, so the administrators' articles are a category of their own).
+Deka AI reads the same guide.
+**Trade-off / risk:** the translations were written by the agent and not
+read by a native speaker.
+**Verification:** (Task 11 run pending)
+**Rollback:** revert the commits; no migration.
+
+## 2026-12-19, Procedures: shown on products, and import from Google Docs (plan 14 Task 10)
+
+**Why:** HiTrace's install guide is one long Google Doc, and retyping it
+would stop the library being used; and a person looking at a tracker's
+product page needs its set-up procedure there.
+**How:** `GoogleDocImport` reads the zip Google gives for "Web page (.html,
+zipped)": each Heading 1 (or page) becomes a draft, the headings below it or
+the numbered lines become steps, pictures stay with their step. "Check the
+file" shows what was found and how many pictures cannot be used, and writes
+nothing; Import makes the drafts, all or none, through `ProcedureWriter` and
+`ProcedureFiles::storePhoto()`. The file is treated as hostile: read in
+memory only, names that climb out of the archive refuse it, sizes and counts
+are capped, text is taken out as plain lines (`GoogleDocHtml`), nothing is
+fetched from the web. Page `ImportGoogleDoc` in the Procedures menu, for
+people who may create procedures (no Shield page permission of its own, like
+the Library). "How to set this up" on a product's page lists the published
+procedures whose published version names it, for readers, contributed
+through `ProductSchemaRegistry`.
+**Benefit:** an existing Doc becomes checked drafts in minutes.
+**Trade-off / risk:** photos are stored while the person waits; a Doc with
+hundreds of pictures may reach the request's time limit, and then nothing is
+saved. Whether Google puts every tab of a Doc in this export was not
+checked (it needs a Google account): the import handles one or several
+pages, lists what it found, and the page says to download a missing tab on
+its own.
+**Verification:** `aureuserp_testing_sop`, Sail image.
+`GoogleDocImportTest` (10 tests) and `ProductLinkTest` (4 tests) passed;
+together with Task 9's files: 116 passed, 2 failed (717 assertions), both
+failures in the tests, then 13 passed (96 assertions) for the two corrected
+files. Not checked in a browser or with a real Google export.
+**Rollback:** revert the commit; no migration.
+
 ## 2026-12-19, Deka AI answers from the company's own procedures (plan 14 Task 9)
 
 **Why:** staff ask Deka AI "how do we install this tracker?", and the answer
@@ -26,7 +77,11 @@ did not agree still gets the right link.
 **Trade-off / risk:** with the agreement, procedure text (which can hold
 device commands or passwords an editor typed) reaches the AI provider. The
 wording says so.
-**Verification:** (Task 9 run pending)
+**Verification:** `aureuserp_testing_sop`, Sail image. Assistant
+`ProcedureToolsTest` (9 tests), `ToolsTest`, `AnswersWithoutAiTest`,
+`AskingTest`, `AccessTest` and support `MigrationRegistrationTest`: all
+passed after one test was corrected (it created the other company while
+signed in, which makes the creator a member of it).
 **Rollback:** revert the commit; the three columns can stay.
 
 ## 2026-12-18, Procedures: training tracks and reads (plan 14 Task 8)
@@ -105,7 +160,12 @@ read permission as "No access to procedures".
 *Outside the plugin:* security `SeatCapacityService` and
 `TenantRoleResolver`, both additive. *Risk:* a wrong preloaded answer would
 be a permission error; it stores the same rows the single reads return and
-is dropped on any write to those tables. *Verification:* (run pending)
+is dropped on any write to those tables. *Verification:*
+`aureuserp_testing_sop`, Sail image. `TrainingTest`,
+`ChecksAndNotesTest`, `ScreensTest`, security `SeatCapacityTest` and
+`PermissionCheckQueryBudgetTest`: 66 passed, 1 failed (533 assertions); the
+failing test sent an incomplete form (no difficulty). Corrected, and
+`TrainingTest` passed in full in the next run.
 *Rollback:* revert the commit; no migration.
 
 ## 2026-12-18, Procedures: owners, checks and field notes (plan 14 Task 7)

@@ -18,6 +18,9 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Help has a new Inventory article: how to set up a new warehouse or depot, choose how goods are received and delivered there, resupply it from your other warehouses and add shelves. Deka AI uses it to answer warehouse questions.
 - The side menus show a thin scrollbar again, so you can see there is more below. Other scrollbars stay hidden.
 - New Procedures module: write how your company does things, step by step with photos, products, tools, a safety note and commands to copy. Staff find them in the Library by space and folder, read them on screen or printed, and follow them one step at a time on a phone. Changes reach readers only when an editor publishes them.
+- Procedures: turn a Google Doc you already have into drafts, with its steps and pictures in place. You see what was found before anything is saved, and nothing is published for you.
+- A product's page shows the procedures that use it under "How to set this up".
+- Procedures is available in Arabic, French, Portuguese, Russian, Spanish and Swahili, and Help has guides on following, writing and importing procedures and on training tracks.
 
 ### Features
 
