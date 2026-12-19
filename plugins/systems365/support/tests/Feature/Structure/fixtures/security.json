@@ -96,6 +96,9 @@
                                         "type": "Filament\\Schemas\\Components\\Text"
                                     },
                                     {
+                                        "type": "Filament\\Schemas\\Components\\Text"
+                                    },
+                                    {
                                         "type": "Filament\\Schemas\\Components\\Actions",
                                         "children": [
                                             {

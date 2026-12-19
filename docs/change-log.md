@@ -15,7 +15,7 @@
 - **How:** Procedures registers the `procedures` flag (`ProceduresAccess::mayRead()`) and gives its two attention items the keys `procedures_overdue` and `procedure_notes_open`. Its plan is number 12 since the renumbering of 2026-12-17, so "plan 14" became "plan 12" in code and documents; its screen findings are U156 to U160.
 - **Benefit:** the app shows Procedures to the right people, and their attention items reach the phone.
 - **Trade-off / risk:** none known; a company without the module reads false, as before.
-- **Verification actually run:** VERIFYMERGE
+- **Verification actually run:** merged branch in parts on separate databases: SupportFeature 437 passed (2,253 assertions, `aureuserp_testing_int1`), security 141 (503) and 163 (747), procedures and assistant 181 passed and 3 failed, API files 54 passed and 3 failed. The failures came from several runs dropping schemas at once (PostgreSQL lock table full) and their after-effects: each file passes when run again (ProductLinkTest and ChecksAndNotesTest 18, ToolsTest 20, accounts API InvoiceTest 37, BankTest 11; ChecksAndNotesTest followed by ToolsTest 34, so order is not the cause). `ResourceStructureSnapshotTest` differed by one text on the company form, added on purpose in v1.24.1 (plan price); `security.json` was recorded again from the full Support suite and differs by that one component only
 - **Rollback:** revert the merge. The modules' migrations add tables only.
 
 ## 2026-12-19, A purchase order made through the API can be confirmed
@@ -60,6 +60,14 @@
 **Verification actually run:** database `aureuserp_testing_mobileapi`, the new API tests and the suites' files they touch: 159 passed, 1 failed (772 assertions). The failure was `OrderApprovalTest` "approves an order once ...": the order had no receipt type, a real bug fixed in the entry above, where the same file passes. `php -l` and Pint clean. Full suites were not run.
 
 **Rollback:** revert the commits. The two migrations add tables only.
+
+## 2026-12-19, Hotfix v1.24.5: UF-041 last items, and the payment permission on the API
+
+- **Why:** the owner approved both sets (entries below) on 2026-12-19.
+- **How:** commits `4f6d4bbb2` and `111e14ec0` only, applied onto production. The mobile app API of batch 1, also on develop, is not part of it.
+- **Benefit / trade-off:** see the two entries. Profit & Loss and Balance Sheet figures change where a loss or a supplier credit was shown with the wrong sign.
+- **Verification actually run:** on the exact release files, Sail image, databases `aureuserp_testing_claude`, `_uf44b`, `_uf44c`, `_int2`: Profit & Loss, Balance Sheet, General Ledger and Aged Receivable 36 passed (89 assertions); invoice API and printed documents 53 passed (155); stock counts and cross-company reads 15 passed (55); Record payment, bill and credit note API 66 passed (195). `php -l` clean. An earlier run failed in full because the test copy belonged to root.
+- **Rollback:** deploy v1.24.4. No migration.
 
 ## 2026-12-19, report signs, instalment ageing, stock counts and deleted contacts (UF-041, last items)
 

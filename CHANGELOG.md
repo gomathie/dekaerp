@@ -31,7 +31,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Vehicle bookings, purchase orders and Logistics expenses that wait for approval can be listed and decided through the API, with the same checks as on the web.
 - Water factory: batches can be released or held, and a shift submitted, through the API. Sending the same shift twice records it once.
 - The API lists and shows a company's published procedures, with their photos and files, for reading on a phone.
-- The Difference column on a stock count follows the stock on hand until you apply the count.
+
+# CHANGELOG — v1.24.5 — 2026-12-19
 
 ### Fixes
 
@@ -44,6 +45,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Aged receivable and payable: each instalment is aged from its own due date.
 - Applying a stock count books the difference with the stock on hand at that moment, also when goods moved after you typed the count.
 - Invoices, bills, payments, orders and transfers keep the name of a contact that was deleted later, on screen and in print. Deleted customers no longer receive the payment SMS.
+- The Difference column on a stock count follows the stock on hand until you apply the count.
 
 # CHANGELOG — v1.24.4 — 2026-12-19
 
