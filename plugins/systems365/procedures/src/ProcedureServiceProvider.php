@@ -12,6 +12,7 @@ use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Procedure\Filament\OverviewCard;
+use Systems365\Procedure\Filament\ProductContributions;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
@@ -98,6 +99,9 @@ class ProcedureServiceProvider extends PackageServiceProvider
         Gate::policy(Space::class, SpacePolicy::class);
         Gate::policy(Folder::class, SpacePolicy::class);
         Gate::policy(Track::class, TrackPolicy::class);
+
+        // Plan 14 Task 10: "How to set this up" on a product's page.
+        ProductContributions::register();
 
         // Plan 14 Task 7: checks overdue, due soon and field notes to review
         // on the Overview, for editors of the current company only

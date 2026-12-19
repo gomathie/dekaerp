@@ -1,6 +1,7 @@
 <?php
 
 use Systems365\Procedure\Filament\Clusters\Procedures;
+use Systems365\Procedure\Filament\Clusters\Procedures\Pages\ImportGoogleDoc;
 use Systems365\Procedure\Filament\Clusters\Procedures\Pages\Library;
 use Systems365\Procedure\Filament\Clusters\Procedures\Pages\ReadProcedure;
 use Systems365\Procedure\Filament\Clusters\Procedures\Resources\ProcedureResource;
@@ -33,6 +34,8 @@ return [
             // A cluster is a page; Shield refuses a permission for one.
             Procedures::class,
             Library::class,
+            // Opens to whoever may write a new procedure (Task 10).
+            ImportGoogleDoc::class,
             ReadProcedure::class,
         ],
     ],

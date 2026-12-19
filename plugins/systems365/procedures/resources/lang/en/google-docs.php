@@ -1,0 +1,38 @@
+<?php
+
+return [
+    'navigation'    => 'Import from Google Docs',
+    'title'         => 'Import from Google Docs',
+    'lead'          => 'Turn a Google Doc you already have into procedures. They arrive as drafts, so you can check each one before anyone reads it.',
+    'how'           => [
+        'download' => 'In Google Docs, choose File, Download, Web page (.html, zipped).',
+        'headings' => 'Each main heading becomes a procedure. The headings below it, or the numbered lines, become its steps, and each picture stays with its step.',
+        'upload'   => 'Choose the file here and check what was found. If your Doc has tabs and one is missing from the list, download that tab on its own.',
+    ],
+    'file'          => 'File from Google Docs',
+    'file-help'     => 'The .zip file as Google gave it, up to :max MB.',
+    'folder'        => 'Put the drafts in',
+    'check'         => 'Check the file',
+    'found'         => '{1} :count procedure found|[2,*] :count procedures found',
+    'steps'         => '{1} :count step|[2,*] :count steps',
+    'photos'        => '{0} no photos|{1} :count photo|[2,*] :count photos',
+    'skipped'       => '{1} :count picture will be left out: only JPG, PNG and WebP up to 10 MB can be used.|[2,*] :count pictures will be left out: only JPG, PNG and WebP up to 10 MB can be used.',
+    'drafts-only'   => 'Nothing is published. Readers see a procedure only after you publish it.',
+    'import'        => '{1} Import :count draft|[2,*] Import :count drafts',
+    'done'          => '{1} :count draft added|[2,*] :count drafts added',
+    'done-body'     => 'Open each one, check it, then publish it.',
+    'untitled'      => 'Untitled',
+    'introduction'  => 'Before you start',
+    'product-title' => 'How to set this up',
+    'errors'        => [
+        'too-large'         => 'The file is larger than :max MB.',
+        'unpacks-too-large' => 'This file becomes too large when opened. Split the Doc and import it in parts.',
+        'not-a-zip'         => 'This is not a zip file. In Google Docs choose File, Download, Web page (.html, zipped).',
+        'unsafe'            => 'This file was not made by Google Docs and cannot be opened safely.',
+        'no-html'           => 'There is no web page in this zip. In Google Docs choose File, Download, Web page (.html, zipped).',
+        'empty'             => 'No text was found in this file.',
+        'unreadable'        => 'This file could not be read. Download it from Google Docs again.',
+        'too-many-steps'    => '":title" has more than :max steps. Split it in the Doc first.',
+        'too-many'          => 'One file can hold at most :procedures procedures and :photos photos. Split the Doc and import it in parts.',
+    ],
+];

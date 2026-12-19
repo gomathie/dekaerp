@@ -187,6 +187,18 @@ class ProcedureFiles
     }
 
     /**
+     * Remove a stored step photo whose procedure was refused (the Google
+     * Docs import stores photos before the rows that name them). Never for a
+     * photo a saved procedure showed: a published version may still use it.
+     */
+    public static function forgetPhoto(int $companyId, string $path): void
+    {
+        if (static::isPath($path, self::PHOTO)) {
+            CompanyStorage::run($companyId, fn (): bool => Storage::disk('public')->delete($path));
+        }
+    }
+
+    /**
      * Whether a well-shaped photo path is a file stored for that company.
      * With the tenant disk the lookup runs under that company's prefix, so
      * another company's file is never found.

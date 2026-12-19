@@ -174,7 +174,7 @@ class ProcedureWriter
      * folder elsewhere gets the same answer as a missing one, so its
      * existence is not revealed.
      */
-    protected function folderFor(mixed $folderId, User $actor): Folder
+    public function folderFor(mixed $folderId, User $actor): Folder
     {
         $folder = filter_var($folderId, FILTER_VALIDATE_INT) !== false
             ? Folder::withoutGlobalScopes()->whereKey((int) $folderId)->first()
