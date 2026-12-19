@@ -32,10 +32,11 @@ class IdempotentWrites
      * @param  array<string, mixed>  $body  what the request asks for; a file is named by its content hash
      * @param  Closure(): int  $write  writes the record and returns its id
      * @param  Closure(int, bool): ?JsonResponse  $respond  (id, replayed); null when the record no longer exists
+     * @param  ?string  $key  a key the body carries under its own name (a shift's submission_key); otherwise the header's
      */
-    public function run(Request $request, int $companyId, string $scope, array $body, Closure $write, Closure $respond): JsonResponse
+    public function run(Request $request, int $companyId, string $scope, array $body, Closure $write, Closure $respond, ?string $key = null): JsonResponse
     {
-        $key = $this->key($request);
+        $key ??= $this->key($request);
         $hash = $this->hash($body);
 
         return DB::transaction(function () use ($companyId, $scope, $key, $hash, $write, $respond): JsonResponse {

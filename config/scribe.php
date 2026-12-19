@@ -205,6 +205,7 @@ return [
             'Account API Management',
             'Invoice API Management',
             'Manufacturing API Management',
+            'Water Factory API Management',
             'Project API Management',
         ],
     ],
