@@ -276,6 +276,8 @@ it('leaves the procedure tools out of guide-only preparation', function (): void
 
 it('lets only a Company Admin of the company agree, and stores who and when', function (): void {
     $company = AssistantHelper::enable(ProcedureHelper::company());
+    // Made before anyone signs in: whoever creates a company joins it.
+    $other = ProcedureHelper::company();
 
     // May manage the settings page, but is not the company's administrator.
     AssistantHelper::user($company, [AssistantAccess::USE_PERMISSION, AssistantAccess::SETTINGS_PERMISSION]);
@@ -314,5 +316,5 @@ it('lets only a Company Admin of the company agree, and stores who and when', fu
     expect(AssistantAccess::procedureTextAllowed($company->id))->toBeFalse();
 
     // An administrator of another company cannot agree for this one.
-    expect(AssistantAccess::mayAgreeToProcedureText($admin, ProcedureHelper::company()->id))->toBeFalse();
+    expect(AssistantAccess::mayAgreeToProcedureText($admin, $other->id))->toBeFalse();
 });

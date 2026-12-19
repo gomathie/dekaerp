@@ -1,5 +1,7 @@
 <?php
 
+use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Systems365\Procedure\Enums\Difficulty;
@@ -8,6 +10,7 @@ use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Services\ProcedureWriter;
 use Systems365\Procedure\Services\Publisher;
 use Systems365\Procedure\Support\ProceduresAccess;
+use Systems365\Product\Filament\Resources\ProductResource;
 use Systems365\Product\Filament\Resources\ProductResource\Pages\ViewProduct;
 use Systems365\Product\Filament\Resources\ProductResource\Support\ProductSchemaRegistry;
 use Systems365\Product\Models\Product;
@@ -24,6 +27,29 @@ beforeEach(function (): void {
     ProcedureHelper::install();
     FilamentHelper::bootAdminPanel();
 });
+
+/**
+ * The products plugin ships only the base resource; its pages are registered
+ * by Sales, Inventory and the others. This is that base page with somewhere
+ * to link back to, so the real page is drawn without installing them.
+ */
+class ProductLinkResource extends ProductResource
+{
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return '/';
+    }
+
+    public static function getRecordSubNavigation(Page $page): array
+    {
+        return [];
+    }
+}
+
+class ProductLinkViewPage extends ViewProduct
+{
+    protected static string $resource = ProductLinkResource::class;
+}
 
 function productLinkProcedure(Company $company, array $products, string $title, bool $publish = true): Procedure
 {
@@ -66,7 +92,7 @@ it('lists the published procedures of a product on its page, for readers only', 
     expect(array_column($found, 'title'))->toBe(['Fit <b>the</b> FMB120'])
         ->and($found[0]['url'])->toContain('procedure='.$procedure->id);
 
-    Livewire::test(ViewProduct::class, ['record' => $product->id])
+    Livewire::test(ProductLinkViewPage::class, ['record' => $product->id])
         ->assertOk()
         ->assertSee(__('procedures::google-docs.product-title'))
         ->assertSee('Fit <b>the</b> FMB120')
@@ -77,7 +103,7 @@ it('lists the published procedures of a product on its page, for readers only', 
 
     expect(ProductContributions::proceduresFor($product, $person))->toBe([]);
 
-    Livewire::test(ViewProduct::class, ['record' => $product->id])
+    Livewire::test(ProductLinkViewPage::class, ['record' => $product->id])
         ->assertOk()
         ->assertDontSee(__('procedures::google-docs.product-title'));
 });
