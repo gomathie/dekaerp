@@ -1,0 +1,38 @@
+<?php
+
+return [
+    'navigation'    => 'Importar de Google Docs',
+    'title'         => 'Importar de Google Docs',
+    'lead'          => 'Convierta un documento de Google que ya tiene en procedimientos. Llegan como borradores, para que revise cada uno antes de que alguien lo lea.',
+    'how'           => [
+        'download' => 'En Google Docs, elija Archivo, Descargar, Página web (.html, comprimido).',
+        'headings' => 'Cada título principal se convierte en un procedimiento. Los títulos de debajo, o las líneas numeradas, se convierten en sus pasos, y cada imagen queda con su paso.',
+        'upload'   => 'Elija el archivo aquí y revise lo que se encontró. Si su documento tiene pestañas y falta alguna en la lista, descargue esa pestaña por separado.',
+    ],
+    'file'          => 'Archivo de Google Docs',
+    'file-help'     => 'El archivo .zip tal como lo entregó Google, hasta :max MB.',
+    'folder'        => 'Guardar los borradores en',
+    'check'         => 'Revisar el archivo',
+    'found'         => '{1} :count procedimiento encontrado|[2,*] :count procedimientos encontrados',
+    'steps'         => '{1} :count paso|[2,*] :count pasos',
+    'photos'        => '{0} sin fotos|{1} :count foto|[2,*] :count fotos',
+    'skipped'       => '{1} Se dejará fuera :count imagen: solo se aceptan JPG, PNG y WebP de hasta 10 MB.|[2,*] Se dejarán fuera :count imágenes: solo se aceptan JPG, PNG y WebP de hasta 10 MB.',
+    'drafts-only'   => 'No se publica nada. Los lectores ven un procedimiento solo después de que usted lo publique.',
+    'import'        => '{1} Importar :count borrador|[2,*] Importar :count borradores',
+    'done'          => '{1} :count borrador añadido|[2,*] :count borradores añadidos',
+    'done-body'     => 'Abra cada uno, revíselo y publíquelo.',
+    'untitled'      => 'Sin título',
+    'introduction'  => 'Antes de empezar',
+    'product-title' => 'Cómo instalarlo',
+    'errors'        => [
+        'too-large'         => 'El archivo supera los :max MB.',
+        'unpacks-too-large' => 'Este archivo resulta demasiado grande al abrirse. Divida el documento e impórtelo por partes.',
+        'not-a-zip'         => 'Esto no es un archivo zip. En Google Docs, elija Archivo, Descargar, Página web (.html, comprimido).',
+        'unsafe'            => 'Este archivo no fue creado por Google Docs y no se puede abrir de forma segura.',
+        'no-html'           => 'Este zip no contiene una página web. En Google Docs, elija Archivo, Descargar, Página web (.html, comprimido).',
+        'empty'             => 'No se encontró texto en este archivo.',
+        'unreadable'        => 'No se pudo leer este archivo. Descárguelo de nuevo de Google Docs.',
+        'too-many-steps'    => '«:title» tiene más de :max pasos. Divídalo primero en el documento.',
+        'too-many'          => 'Un archivo puede contener como máximo :procedures procedimientos y :photos fotos. Divida el documento e impórtelo por partes.',
+    ],
+];

@@ -69,7 +69,7 @@ The endpoints the mobile app needs. Each runs under `auth:sanctum`, the
   Each is the web's own rule for that company, registered by the plugin that
   owns it in `Support\Services\AppCapabilities`; a rule that cannot be
   decided reads false. `push` and `driver` have no server rule yet;
-  `procedures` stays false until the Procedures plugin is merged. A Super
+  `procedures` is true for whoever may read that company's procedures. A Super
   Admin with no membership gets an empty company list.
 - `GET /admin/api/v1/accounts/customers/{id}/balance` (read): `total_due`,
   `overdue` and `oldest_due_date` in the company's own currency, from the

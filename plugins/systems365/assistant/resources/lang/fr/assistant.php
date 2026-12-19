@@ -22,6 +22,7 @@ return [
         'failed-with-guide'  => 'Deka AI n\'a pas pu joindre son service d\'IA pour le moment. Ces articles du guide correspondent à votre question.',
         'failed-with-answer' => 'Deka AI n\'a pas pu joindre son service d\'IA pour le moment. Voici ce que dit le guide :',
         'matching'           => 'Articles du guide correspondants',
+        'procedures'         => 'Les procédures de votre société',
         'new'                => 'Nouvelle question',
         'clear'              => 'Effacer l\'historique',
         'clear-confirm'      => 'Supprimer toutes vos conversations Deka AI dans cette société ?',
@@ -33,9 +34,10 @@ return [
     ],
 
     'guide-only' => [
-        'answered' => 'Les réponses par IA ne sont pas disponibles pour le moment. Voici ce que dit le guide :',
-        'found'    => 'Les réponses par IA ne sont pas encore disponibles. Voici les articles du guide qui correspondent le mieux à votre question.',
-        'none'     => 'Les réponses par IA ne sont pas encore disponibles, et aucun article du guide ne correspond à ces mots. Essayez d\'autres mots, ou ouvrez l\'aide.',
+        'answered'   => 'Les réponses par IA ne sont pas disponibles pour le moment. Voici ce que dit le guide :',
+        'found'      => 'Les réponses par IA ne sont pas encore disponibles. Voici les articles du guide qui correspondent le mieux à votre question.',
+        'none'       => 'Les réponses par IA ne sont pas encore disponibles, et aucun article du guide ne correspond à ces mots. Essayez d\'autres mots, ou ouvrez l\'aide.',
+        'procedures' => 'Les réponses de l\'IA ne sont pas disponibles pour le moment. Ces procédures de votre société correspondent à votre question.',
     ],
 
     'suggestions' => [
@@ -133,10 +135,13 @@ return [
         'data-help'        => 'Deka AI peut aussi répondre sur les chiffres de cette société, comme les factures en retard, les livraisons en retard et les commandes d\'achat en attente de marchandises. Ces chiffres sont alors envoyés au service d\'IA. Chacun ne voit que les chiffres que son rôle permet.',
         'data-off'         => 'Non autorisé. Deka AI répond uniquement à partir du guide.',
         'data-on'          => 'Autorisé par :name le :date.',
+        'procedures-help'  => 'Avec votre accord, Deka AI peut répondre à partir des procédures publiées de votre société. Sans cet accord, chacun voit quand même les liens vers les procédures qui correspondent à sa question.',
+        'procedures-off'   => 'Non autorisé. Deka AI affiche les liens vers les procédures qui correspondent et ne les lit pas.',
 
         'sections' => [
-            'status' => 'Statut',
-            'data'   => 'Questions sur vos propres chiffres',
+            'status'     => 'Statut',
+            'data'       => 'Questions sur vos propres chiffres',
+            'procedures' => 'Vos procédures',
         ],
 
         'actions' => [
@@ -146,6 +151,9 @@ return [
             'allow-data'             => 'Autoriser les questions sur nos chiffres',
             'allow-data-description' => 'Les chiffres de cette société (nombres et totaux, jamais de noms ni de notes) seront envoyés au service d\'IA quand quelqu\'un les demande. Votre accord est enregistré avec votre nom et la date. Vous pouvez l\'arrêter à tout moment.',
             'stop-data'              => 'Arrêter les questions sur nos chiffres',
+            'allow-procedures'       => 'Autoriser Deka AI à lire nos procédures',
+            'agree-procedures'       => 'Deka AI peut lire vos procédures publiées pour répondre aux questions. Leur texte est envoyé au fournisseur d\'IA.',
+            'stop-procedures'        => 'Empêcher Deka AI de lire nos procédures',
         ],
     ],
 

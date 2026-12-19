@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, Procedures and mobile API batch 2 joined
+
+- **Why:** both were built in parallel. The app needs to know who may read procedures, and drops an Overview attention item that has no stable key.
+- **How:** Procedures registers the `procedures` flag (`ProceduresAccess::mayRead()`) and gives its two attention items the keys `procedures_overdue` and `procedure_notes_open`. Its plan is number 12 since the renumbering of 2026-12-17, so "plan 14" became "plan 12" in code and documents; its screen findings are U156 to U160.
+- **Benefit:** the app shows Procedures to the right people, and their attention items reach the phone.
+- **Trade-off / risk:** none known; a company without the module reads false, as before.
+- **Verification actually run:** VERIFYMERGE
+- **Rollback:** revert the merge. The modules' migrations add tables only.
+
 ## 2026-12-19, A purchase order made through the API can be confirmed
 
 **Why:** `POST purchase-orders` never stores "Deliver to" (`operation_type_id`); only the screen fills it. Confirming such an order crashed in `ReceiptPlanner::buildOperationAttributes()` (500). Found by the mobile app's approval test.
@@ -706,8 +715,8 @@ numbers. Status lines of the Fleet, Logistics, price lists and water
 factory plans and both README indexes updated. **Benefit:** the queue shows
 only waiting work; the security suite no longer fails depending on which
 plugins an earlier test installed. **Trade-off / risk:** the Procedures
-branch still edits `docs/planned/14-procedures-plan.md`; git follows the
-rename when it is merged, and its "plan 14" comments are corrected then.
+branch still edits `docs/planned/12-procedures-plan.md`; git follows the
+rename when it is merged, and its "plan 12" comments are corrected then.
 **Verification:** `php -l` on every changed PHP file (Sail image): clean;
 a search for every old planned path outside this change log finds none;
 `RoleTemplateTest` on `aureuserp_testing_claude`: still running when this
@@ -733,6 +742,868 @@ browser: 2, 2 and 1 columns, no card clipped, no sideways scroll; invoices
 assertions. Real
 iPhone and Android: not yet, after the next deploy. **Rollback:** remove the
 media rule.
+
+## 2026-12-19, Procedures: translations and guide (plan 12 Task 11)
+
+**Why:** the library, editor and reader texts existed in English only, so
+every other language showed English on those screens, and Help had nothing
+on Procedures.
+**How:** `procedures.php`, `enums/difficulty.php` and
+`enums/procedure-state.php` in ar, es, fr, pt_BR, ru and sw (166 texts
+each, same lines and placeholders as English; checked by script). New
+`support/resources/data/guide-procedures.json`, listed in
+`GuideLibrary::SOURCE_FILES`: "Follow a procedure on your phone", "Write a
+procedure" and "Import from Google Docs" for everyone, "Training tracks"
+and "Who may read, write and publish" for administrators (the guide gates
+by category, so the administrators' articles are a category of their own).
+Deka AI reads the same guide.
+**Trade-off / risk:** the translations were written by the agent and not
+read by a native speaker.
+**Also fixed (found by the Support suite):** the price list form offered
+every currency in the system; it now offers the company's permitted, active
+ones (`permittedFor()`, CR-6), like every other form. Nine structure
+fixtures re-recorded: stale since the price lists and lot release of
+2026-12-14, plus our section on product pages.
+**Verification:** full suites on `aureuserp_testing_sop` and
+`aureuserp_testing_sop2`: Procedures 116 passed (1025 assertions), Assistant 66 (327),
+Fleet 128 (584), Product 311 (741), Security 240 passed and 1 failed
+(1033), Support 431 passed over two runs. The
+one Security failure (factory role template, Water factory not installed
+there) is already fixed on develop. After the fixes: Rebrand, currency
+picker scan and price list screens 9 passed (28 assertions); structure compare 27 passed (28). Not checked in
+a browser.
+**Rollback:** revert the commits; no migration.
+
+## 2026-12-19, Procedures: shown on products, and import from Google Docs (plan 12 Task 10)
+
+**Why:** HiTrace's install guide is one long Google Doc, and retyping it
+would stop the library being used; and a person looking at a tracker's
+product page needs its set-up procedure there.
+**How:** `GoogleDocImport` reads the zip Google gives for "Web page (.html,
+zipped)": each Heading 1 (or page) becomes a draft, the headings below it or
+the numbered lines become steps, pictures stay with their step. "Check the
+file" shows what was found and how many pictures cannot be used, and writes
+nothing; Import makes the drafts, all or none, through `ProcedureWriter` and
+`ProcedureFiles::storePhoto()`. The file is treated as hostile: read in
+memory only, names that climb out of the archive refuse it, sizes and counts
+are capped, text is taken out as plain lines (`GoogleDocHtml`), nothing is
+fetched from the web. Page `ImportGoogleDoc` in the Procedures menu, for
+people who may create procedures (no Shield page permission of its own, like
+the Library). "How to set this up" on a product's page lists the published
+procedures whose published version names it, for readers, contributed
+through `ProductSchemaRegistry`.
+**Benefit:** an existing Doc becomes checked drafts in minutes.
+**Trade-off / risk:** photos are stored while the person waits; a Doc with
+hundreds of pictures may reach the request's time limit, and then nothing is
+saved. Whether Google puts every tab of a Doc in this export was not
+checked (it needs a Google account): the import handles one or several
+pages, lists what it found, and the page says to download a missing tab on
+its own.
+**Verification:** `aureuserp_testing_sop`, Sail image.
+`GoogleDocImportTest` (10 tests) and `ProductLinkTest` (4 tests) passed;
+together with Task 9's files: 116 passed, 2 failed (717 assertions), both
+failures in the tests, then 13 passed (96 assertions) for the two corrected
+files. Not checked in a browser or with a real Google export.
+**Rollback:** revert the commit; no migration.
+
+## 2026-12-19, Deka AI answers from the company's own procedures (plan 12 Task 9)
+
+**Why:** staff ask Deka AI "how do we install this tracker?", and the answer
+is in the company's procedures, not in our guide. The existing agreement
+(`data_tools_enabled`) tells the company that only counts and totals leave,
+never names or notes, so it cannot cover sending procedure text.
+**How:** assistant migration `2026_12_19_000001` adds
+`procedures_text_enabled`, `procedures_text_agreed_at` and
+`procedures_text_agreed_by_id` to `assistant_company_settings` (off by
+default). Only a member Company Admin of that company may agree, with a tick
+under plain wording, on the Deka AI settings page; anyone who manages the
+settings may withdraw. `Assistant\Support\ProcedureAnswers` is the one rule
+for what may be found and read: Procedures enabled, the person's own read
+permission, the published snapshot only. Tools `search_procedures` and
+`read_procedure`: without the agreement the second is not offered and the
+first gives the model only the number found, while the person sees titles
+and links made by our code. The same titles and links are shown when no AI
+answers. Photos, field notes, owner and product names are never sent.
+Answers that used a procedure are marked `used_company_data`, so
+`AnswerLearning` never learns from them, and earlier answers of that kind
+are left out of the resent history once the agreement is withdrawn.
+**Benefit:** Deka AI answers from the company's own rules, and a company that
+did not agree still gets the right link.
+**Trade-off / risk:** with the agreement, procedure text (which can hold
+device commands or passwords an editor typed) reaches the AI provider. The
+wording says so.
+**Verification:** `aureuserp_testing_sop`, Sail image. Assistant
+`ProcedureToolsTest` (9 tests), `ToolsTest`, `AnswersWithoutAiTest`,
+`AskingTest`, `AccessTest` and support `MigrationRegistrationTest`: all
+passed after one test was corrected (it created the other company while
+signed in, which makes the creator a member of it).
+**Rollback:** revert the commit; the three columns can stay.
+
+## 2026-12-18, Procedures: training tracks and reads (plan 12 Task 8)
+
+**Why:** plan 12 Task 8 (D-SOP-9, D-SOP-14). A company that trains new
+installers needs to say "read these, in this order" and see who has.
+Readers confirm a read; a version that changes something important asks
+everyone to read it again.
+**How:** migration 000008 creates `procedures_tracks`,
+`procedures_track_items` (procedure, sort; unique per track),
+`procedures_track_assignees` (a role or a person, one of the two by a
+database check) and `procedures_reads` (unique person, procedure,
+version). Models `Track`, `TrackItem`, `TrackAssignee`, `Read`; child rows
+take their parent's company (`InheritsParentCompany`). Every rule is in
+`Procedure\Services\Training`: `save()`/`delete()` (module, membership,
+`manage_procedure_track` in the track's company; every procedure, role
+and person id checked against that company, one foreign id refuses the
+save; a procedure already on the track may stay after it is archived so
+the track can still be saved), `confirmRead()` (published version, the
+procedure in one of the person's tracks, row lock, one row per version),
+`hasRead()` (a read of the newest `asks_reread` version or later),
+`progress()`, `teamProgress()` and `assignedCount()` (managers only),
+`tracksFor()` (named or by a role, members only: a role is global, so
+membership decides). `TrackResource` now opens for
+`manage_procedure_track` in the current company (list, create, edit with
+the team's progress below the form; delete through Training), lists the
+current company's tracks only, and `TrackPolicy` is registered. The read
+page shows "I have read this" after the last step (and on the last step
+of step by step) when the procedure is in one of the person's tracks,
+and "You have read this version" once done. The Library shows "Your
+training" (progress and a link to the next procedure) and, for track
+managers, "Team training". Translations in a new `training.php` for all
+seven locales.
+**Benefit:** training is tracked per version, and a re-read request
+reaches everyone at once, without another company's people, roles or
+procedures ever entering a track.
+**Trade-off / risk:** progress is computed on each view (a few queries
+per track; tracks are capped at 100 procedures and 200 assignees, the
+Library lists at most 20 of a person's tracks and 10 team tracks). A
+track can name a role that only some members hold; people who gain the
+role later are included automatically. Reads stay when a track is
+deleted (they belong to the person and the procedure).
+**Verification actually run:** database `aureuserp_testing_sop`, Sail
+image, one container at a time. Run 1 (`TrainingTest`, `ScreensTest`,
+`ProceduresModuleTest`, support `Plugins/MigrationRegistrationTest`): 29
+passed, 1 failed (340 assertions), 1749 s. The failure was the test's
+own expectation: it waited for an exception where Livewire answers 404
+for another company's track. Corrected, and a test of the create, list,
+edit and delete screens added; no source file changed. Run 2
+(`TrainingTest`): 8 passed (118 assertions), 3467 s. `php -l` and Pint
+clean on every changed PHP file and all seven locale files. Not checked
+in a browser.
+**Rollback:** revert the commit; roll back migration 000008 (drops the
+four tables).
+
+**Review follow-up, 2026-12-19.** *Why:* the review found that a person
+could confirm a version published after they opened the page; that reading
+past the scopes also lifts soft deletes, so deleted people were offered,
+assigned and counted (and could be made a procedure's owner); that
+support staff and platform role names were offered to clients; that a
+person or role gone from the company made every later save of a track
+fail; and that progress cost several queries per person and per track.
+*How:* `ReadProcedure::$shownVersion` (locked) is compared in
+`Training::confirmRead()`, which refuses with "This procedure changed
+while you were reading" and opens the page again; the server's number is
+still what is stored. A company's people now come from
+`SeatCapacityService::activeMembersQuery()`, the seat definition taken out
+of `activeMembershipCount()` unchanged; `roleOptions()` also leaves out
+system roles. `ProcedureWriter::ownerFor()` refuses a deleted person.
+`assigneesForForm()` drops stale people and roles when the edit form opens
+and names them in a notice. Re-read thresholds, reads, track contents and
+assigned people are each read once for a whole team or panel;
+`TenantRoleResolver::preload()` (new, memory only, cleared by `forget()`)
+answers the access check for a whole team, which marks people without
+read permission as "No access to procedures".
+*Outside the plugin:* security `SeatCapacityService` and
+`TenantRoleResolver`, both additive. *Risk:* a wrong preloaded answer would
+be a permission error; it stores the same rows the single reads return and
+is dropped on any write to those tables. *Verification:*
+`aureuserp_testing_sop`, Sail image. `TrainingTest`,
+`ChecksAndNotesTest`, `ScreensTest`, security `SeatCapacityTest` and
+`PermissionCheckQueryBudgetTest`: 66 passed, 1 failed (533 assertions); the
+failing test sent an incomplete form (no difficulty). Corrected, and
+`TrainingTest` passed in full in the next run.
+*Rollback:* revert the commit; no migration.
+
+## 2026-12-18, Procedures: owners, checks and field notes (plan 12 Task 7)
+
+**Why:** plan 12 Task 7 (D-SOP-7, D-SOP-8). Procedures carried an owner
+and a check interval but nothing told anyone a procedure was due, and
+people doing the work had no way to tell editors what they learnt.
+**How:**
+- `Procedure\Services\ProcedureChecks`: `markChecked()` (owner while still
+  a reader of that company, or an editor; published only; row locked,
+  re-read past the scopes; grant re-checked), `due()`, `overdue()`,
+  `overdueCount()`. The list rule is the SQL form of
+  `Procedure::nextCheckAt()` (last check, else publication, plus
+  `check_every_days`; 0 never), with an explicit `company_id` filter.
+- Field notes: migration `2026_12_18_000006_create_procedures_field_notes_table`
+  (in `hasMigrations`), model `FieldNote` (`BelongsToCompany`,
+  `InheritsParentCompany` from the procedure; only `body` fillable; a
+  photo path is saved only if `ProcedureFiles::isPath(..., NOTE_PHOTO)`
+  accepts it), enum `NoteState`, service `FieldNotes` (add for anyone
+  `ProcedurePolicy::view` allows, step re-read as that procedure's own,
+  body 1-2000 characters, 30 per person per hour; use or dismiss for an
+  editor of the note's company, once, row locked).
+- Note photos on the private company disk (`ProcedureFiles::storeNotePhoto()`),
+  served by route `procedures.note-photo` (`NotePhotoController`) to an
+  editor of the company or the author; every refusal one 404; `nosniff`,
+  sandbox CSP, `private, no-store`. A refused insert deletes the stored
+  photo.
+- Screens: read page "Add a note" under each step (also step by step),
+  "Mark as still correct" in the owner panel, and an editors-only Field
+  notes panel (body escaped) with Add to the steps (opens the editor) and
+  Dismiss. Library "To review" panel. Overview card
+  (`DashboardCardRegistry`, editors of the current company) and Needs
+  attention (`OverviewRegistry`, guarded by `class_exists`): editors see
+  the company's overdue checks and open notes, a reader only their own
+  overdue procedures.
+- Translations: new `checks-and-notes.php` in en, ar, es, fr, pt_BR, ru, sw.
+**Benefit:** procedures are re-confirmed on a schedule, and field
+knowledge reaches editors without leaving the company or the procedure.
+**Trade-off / risk:** no email (D-SOP-7), so a due check is seen only in
+the app. No `checked_by` column: who checked is not recorded. All writes
+are model saves, so the read-only guard applies and no
+`CompanyWrites::assertAllowed()` is needed.
+**Verification actually run:** database `aureuserp_testing_sop`, Sail
+image, one container: procedures `ChecksAndNotesTest`, `ScreensTest` and
+support `Plugins/MigrationRegistrationTest`: 26 passed (232 assertions),
+2770 s. `php -l` clean on every changed PHP file and all seven locale
+files; Pint clean (it reformatted `ProcedureServiceProvider.php`).
+**Rollback:** revert the commit; roll back migration 000006 (drops
+`procedures_field_notes`). Stored note photos under `procedures/notes`
+on the private disk can be deleted.
+
+**Review follow-up (same day, coordinator decisions 1-3, findings L1-L3):**
+*Superseded:* "No `checked_by` column: who checked is not recorded."
+Migration 000007 adds `procedures_procedures.checked_by_id` (nullable,
+users, null on delete). Only `ProcedureChecks::markChecked()` sets it
+(not fillable), and the read page shows "Checked by X on <date>". L1:
+page tests send `dismissNote`/`useNote` with a note id of a sibling
+procedure and of another company (refused with "not found", nothing
+changes), and another company's editor cannot confirm a check. L2: the
+notes limit is one `RateLimiter::attempt()` around the photo store and
+insert, so a refused photo or a failed insert uses no slot. L3:
+`FieldNotes::add()` refuses an archived procedure (translated
+`notes.archived`), and the Add note button is hidden there.
+**Verification actually run:** database `aureuserp_testing_sop`, one
+container: `ChecksAndNotesTest` and support
+`Plugins/MigrationRegistrationTest`: 15 passed, 1 failed (147
+assertions), 1791 s. The one failure is MigrationRegistrationTest naming
+the Task 8 migration file 000008, which was on disk but not yet
+registered while this run was going; it is registered in the Task 8
+commit and the test is re-run there. `php -l` and Pint clean.
+**Rollback:** revert the commit; roll back migration 000007 (drops the
+column).
+
+## 2026-12-18, Procedures: search by product, make, model and year (plan 12 Task 6)
+
+**Why:** plan 12 Task 6 (D-SOP-5, Review Focus 5). The Library filtered on
+one `search_text` ILIKE and the draft title, so "hilux 2018" found nothing
+tagged "Hilux" and "2016–2020", products were not searched, and the result
+was sorted by title, not by how well it matched.
+**How:**
+- `Procedure\Services\ProcedureSearch::search()` is the one search. It
+  reads past the scopes and filters `company_id` explicitly (procedures,
+  versions, tags, steps, products), so another company's procedure or a
+  shared (null) row is never returned. A published procedure is matched
+  only on its newest version: snapshot title, snapshot tags, snapshot
+  product ids and `search_text`; never on its draft, for anyone. A draft
+  is searched only with `includeDrafts`, which the Library passes only for
+  an editor. Every word must match; title scores 3, tag 2, other text or a
+  product name 1; ties by shown title, then id. Words go into ILIKE only as
+  bound values with `\`, `%` and `_` escaped. Caps: 100 characters, 8
+  words, 50 results.
+- Year words (four digits, 1950-2100) also match a year tag ("2018") or a
+  range written with a hyphen or an en dash ("2016–2020"), decided only by
+  `ProcedureSearch::yearInRange()` in PHP; the matching tag names are bound.
+- `Folder::subtreeIds()` is the one folder walker, shared by the Library
+  and the search; a folder not owned by the company matches nothing.
+- `Library` calls the search when there is a query; without one it keeps
+  its title-sorted list unchanged.
+- No index: `ILIKE '%…%'` cannot use a btree, and pg_trgm is not justified
+  at this size. No migration.
+**Benefit:** readers find procedures by make, model, year and linked
+product, best match first, and a draft word can neither surface nor rank
+a published procedure.
+**Trade-off / risk:** each query scans the company's procedures with
+correlated subqueries; fine for hundreds of procedures, to revisit with
+pg_trgm if a company reaches many thousands. An editor searching a
+published procedure does not match words that are only in its new draft.
+**Verification actually run:** on database
+`aureuserp_testing_sop`, Sail image. First, SearchTest alone: 9 passed,
+1 failed (the Library test; `search()` returned a support collection, so
+`load()` failed); fixed. Then one batch of procedures `SearchTest`,
+`ScreensTest`, `PublishingTest`, `ProcedureFilesTest`,
+`ProceduresModuleTest` and support `Plugins/MigrationRegistrationTest`:
+56 passed (493 assertions), 4201 s. `php -l` and Pint clean on every
+changed PHP file.
+**Review fixes (same day, review of aae32a92c):** a year word dropped the
+plain tag match, so tags such as "Hilux 2018" or "MY2018" were no longer
+found; the year list is now added to the plain match (`either()`, published
+and draft). Year tag names are read from each procedure's newest version
+only (`distinct on (procedure_id)`), company filter kept. The Library
+applies a chosen tag after the search, so the other chips stay. An em dash
+is accepted in a year range. Shared rows: `company_id` is NOT NULL on
+procedures and versions, so a shared row cannot be inserted; the new test
+pins that refusal and that the search returns only the company's own row,
+instead of inserting one. Verified on `aureuserp_testing_sop`, Sail image:
+procedures `SearchTest` and `ScreensTest`, 27 passed (202 assertions),
+5892 s; `php -l` and Pint clean. PublishingTest, ProcedureFilesTest,
+ProceduresModuleTest and MigrationRegistrationTest were not re-run (no
+file they cover changed except Library, which ScreensTest covers).
+**Rollback:** revert the commit; nothing to migrate back.
+
+## 2026-12-18, Procedures: published attachments only, private attachment disk (plan 12 Task 5 review)
+
+**Why:** fresh review of f057d4b8d (FIX NEEDED). Attachments live on the
+procedure, not in the version, so a file an editor added while preparing
+v2 showed on the read page and downloaded for readers at once. On
+tenant-s3 attachments sat on the public disk, where `/secure-storage`
+serves any `companies/{id}/` key to any member of that company, skipping
+the Procedures permission and the draft rule. The Library sorted readers
+by the draft title.
+**How:**
+- `Publisher::snapshot()` stores `attachment_ids` (the procedure's files at
+  publish). `ProcedureFiles::publishedAttachmentIds()` reads them from
+  `currentVersion()`; `ProcedureFiles::mayDownload()` (policy view asked
+  directly, then editor of that company or a published file) is the one
+  rule, used by `AttachmentController`. `ReadProcedure::attachments()`
+  lists only published files on the published view and every file in the
+  editor's draft preview. Restore needs nothing extra: attachment rows are
+  never deleted, so the restored draft keeps the procedure's files.
+- New disk `company-private` (`config/filesystems.php`,
+  `CompanyStorage::PRIVATE_DISK`): same driver and bucket as `public`,
+  under a `private` root, no url. Its keys never match
+  `SecureStorageController`'s `^companies/(\d+)/` after the public root, so
+  only `procedures.attachment` (download, stored name, `nosniff`, sandbox
+  CSP, no-store) reaches them. `CompanyStorage::run()` forgets both tenant
+  disks; `CompanyFiles::storeFile()` takes the disk as its last argument
+  (default `public`, so Fleet is unchanged). `ProcedureFiles` stores,
+  cleans up and streams attachments on it. Photos stay public (pages show
+  them inline; a draft-only photo's 40-character random key is shown to no
+  reader).
+- `Library` orders by the shown title: the newest version's
+  `snapshot->>'title'` for published rows, the draft title for drafts.
+- Plan line: folder, owner and next check are procedure-level, read from
+  the procedure, not the snapshot (as Task 4 restore keeps them).
+**Benefit:** readers see and download only what was published; nobody
+reaches an attachment by key outside the permission and draft checks.
+**Trade-off / risk:** no data migration: Procedures is unreleased, so no
+attachment exists on the public disk in production. A version published
+before this change has no `attachment_ids`, so readers see no files until
+the next publish (local and test data only). Fleet scans still sit on the
+public disk with the old exposure (separate change).
+**Verification actually run:** database `aureuserp_testing_sop`, Sail
+image. Batch (ScreensTest, PublishingTest, ProcedureFilesTest,
+ProceduresModuleTest, support `Plugins/MigrationRegistrationTest`): 45
+passed, 1 failed (430 assertions, 2,918 s); the failure was the new test
+using `callAction()`, whose helper asserts the action is visible. Changed
+to forged `mountAction`/`callMountedAction` calls; that test alone: 1
+passed (9 assertions, 731 s). The other 45 were not re-run. `php -l` and
+Pint on every changed PHP file.
+**Rollback:** revert the commit; no migration. Files uploaded meanwhile
+stay on the private disk and would need moving back.
+
+## 2026-12-18, Procedures: library, read page, step by step and editor (plan 12 Task 5)
+
+**Why:** plan 12 Task 5; the approved mockup (Main, Procedure, Phone). Tasks
+1-4 had the data, writer, files and versions but no screen.
+**How:**
+- `Pages\Library`: spaces and folder tree with counts, a title/text search
+  (published rows on `search_text`, drafts by title for editors; the plain
+  filter until Task 6), tag chips, rows with first photo, meta and status
+  (`Procedure::checkStatus()`: checked, check soon, check overdue, draft).
+  Readers' rows come from the newest version's snapshot in one query.
+- `Pages\ReadProcedure` (`?procedure=&step=&draft=`): breadcrumb, facts,
+  safety note, products, tools, steps (lines, photos, command in `<code>`
+  with Copy), steps list, owner and next check, files (download route),
+  history with Restore; Print (`@media print`: navigation and side panels
+  hidden, one step per block, photos half width); step by step with dots
+  and sticky Back/Next, opened by `?step=n` and automatically on phones.
+  Publish (note, ask to re-read) on the page. `Support\ProcedureDocument`
+  builds the one shape both sources render (snapshot or draft).
+- The id is read past the scopes, then the session's companies and
+  `ProcedurePolicy::view()` called directly, on every request; a draft, a
+  foreign id, a missing id and a reader's `?draft=1` are one 404.
+- `ProcedureResource` opens (grant + viewAny): create and edit through
+  `ProcedureWriter` (repeater item keys mapped back onto writer errors),
+  step photos through `ProcedureFiles::storePhoto()` (company of the
+  record, or of the chosen folder for a new one; anything else refused),
+  "Add a file" through `ProcedureFiles::attach()`; the list route redirects
+  to the Library. `SpaceResource` (spaces, folders relation manager) for
+  editors, `SpacePolicy`, delete only when empty.
+- Library, ReadProcedure and SpaceResource excluded from Shield (they use
+  the procedure read and update permissions, D-SOP-14). Module menu entry:
+  `NavigationGroup::Procedures` (Operations section, 7 languages in
+  `lang/*/admin.php`). Scoped CSS partial; no Tailwind build.
+- `ProceduresModuleTest` "keeps the cluster closed while nothing inside it
+  opens" inverted (docblock says so): the cluster now opens to readers.
+**Benefit:** staff read published procedures and follow them step by step;
+editors write and publish them; nobody reads a draft or another company's
+procedure.
+**Trade-off / risk:** not checked in a browser or on a phone yet (tests
+only). Photos removed in the editor stay in storage (versions show them).
+Other locales of `procedures.php` are Task 11.
+**Verification actually run:** database `aureuserp_testing_sop`, Sail image.
+Batched run (ScreensTest, ProceduresModuleTest, PublishingTest, support
+`Plugins/MigrationRegistrationTest`, `Filament/ModuleSidebarSectionsTest`):
+55 passed, 1 failed (482 assertions, 5,659 s); the failure was the test
+storing a photo before anyone was signed in (`CompanyStorage` refused).
+After moving that line, ScreensTest alone: 10 passed (98 assertions, 1,428 s). The other files'
+46 tests passed in the batched run; they were not re-run.
+`php -l` and Pint on every changed PHP file.
+**Rollback:** revert the commit; no migration.
+
+## 2026-12-18, Procedures: publish second review follow-up (plan 12 Task 4)
+
+**Why:** fresh review of 1a1f2f848 (FIX NEEDED). A double click with a note
+or "ask everyone to read it again" still made two versions and would reset
+reads twice (D-SOP-9). The snapshot comparison used PHP's loose `==`
+("1.10" == "1.1"), which could swallow a real change. The trigger allowed
+a direct UPDATE that cleared `published_by_id`. TRUNCATE was not refused.
+**How:**
+- `Publisher::publish()` returns the newest version when its snapshot, note
+  and `asks_reread` all equal the new publish. The snapshots are compared
+  with `===` after a recursive key sort (`sortedKeys()`), because jsonb
+  returns keys in its own order.
+- Migration 000005 (unreleased, edited in place): an UPDATE passes only
+  inside a foreign key's own trigger (`pg_trigger_depth() > 1`) and only
+  when it clears `published_by_id` alone. A new statement trigger,
+  `procedures_versions_no_truncate`, refuses TRUNCATE. The migration's
+  docblock says a new column must join the UPDATE comparison. All three
+  rules were first checked by hand with temporary tables on the local
+  PostgreSQL 17.
+- Tests in `PublishingTest`:
+  - New: "keeps one version for a double publish with a note and a re-read
+    request".
+  - New: "makes a new version when only 1.10 becomes 1.1 in a step".
+  - The trigger test now refuses a direct clear of `published_by_id` and a
+    TRUNCATE, then hard-deletes the publisher and sees `published_by_id`
+    become null.
+  - The read-only and deleted-product refusals now pin their messages
+    (`CompanyReadOnlyWriteGuard::MESSAGE`, `writer.product-not-allowed`).
+- No company-cascade test: a hard company delete in a test fights the
+  folder's restrict key and every other table that references companies
+  (see the plan's Task 4 notes). The cascade rule is the same
+  `pg_trigger_depth()` check that the user SET NULL test now exercises,
+  and the hand check covered a cascade delete.
+
+**Benefit:** one version per double click whatever the dialog sent; no
+change is mistaken for a repeat; a version cannot be rewritten or wiped by
+any direct statement.
+**Trade-off / risk:** publishing again with exactly the same note and
+re-read choice and no change makes nothing.
+**Verification actually run:** Sail image, database
+`aureuserp_testing_sop`: procedures `PublishingTest` (12 tests),
+`ProcedureWriterTest` and support `Plugins/MigrationRegistrationTest` in one
+run, 30 passed, 208 assertions, 0 failed (4,561 s). `php -l` and Pint passed
+on the changed PHP files. The trigger's depth rule was also checked by hand in
+psql (cascade delete and SET NULL pass, direct update, delete and TRUNCATE are
+refused).
+**Rollback:** revert the commit.
+
+## 2026-12-18, Procedures: publish review follow-up (plan 12 Task 4)
+
+**Why:** fresh review of 666b2165c (FIX NEEDED, no leak). A double click
+made two versions (Review Focus 4 asks for one). The concurrency test
+could not fail. Immutability rested on model hooks only. `publish()` and
+`restore()` answered an outsider differently for an existing id than for a
+missing one.
+**How:** inside the row lock, `Publisher::publish()` now returns the newest
+version, without inserting, when the procedure is already published, the
+new snapshot `==` that version's snapshot (as arrays, since jsonb reorders
+keys), no note was sent and no re-read was asked. A note or a re-read
+request always makes a new version. Both methods ask
+`ProceduresAccess::worksIn()` first and answer the not-found message for a
+company the actor does not work in, as `ProcedureWriter::folderFor()`
+does. New migration `2026_12_18_000005_make_procedures_versions_immutable`
+(in `hasMigrations`): PostgreSQL function and trigger
+`procedures_versions_are_immutable()` / `procedures_versions_immutable`.
+The function is dropped before it is created, because `migrate:fresh`
+leaves it behind. The trigger refuses every UPDATE except clearing
+`published_by_id` alone (the users foreign key's SET NULL), and every
+DELETE sent directly. A DELETE fired by the company cascade passes,
+because it runs inside the foreign key's trigger: `pg_trigger_depth()` is
+2 or more there and 1 for a direct DELETE. This was checked first with
+temporary tables on the local PostgreSQL 17. Tests in `PublishingTest`:
+- "numbers a double publish once" now asserts one version, and asserts
+  from the query log that the `for update` on `procedures_procedures`
+  runs before `max("number")` on `procedures_versions`.
+- New: "gives number 2 to a second publish after the draft changed"
+  (a note also makes a new version).
+- New: "refuses a query-builder change or delete of a version, but lets a
+  deleted publisher be cleared".
+- New: "refuses publish in a read-only company, of an archived
+  procedure, and with a note that is too long".
+- New: "refuses a restore of a missing version, and one whose product was
+  deleted since".
+- New: "answers someone of another company as if the procedure or
+  version did not exist".
+- The outsider assertion in "refuses publish without
+  publish_procedure_procedure" now expects the not-found refusal instead of
+  `AuthorizationException`.
+
+The plan and the AGENTS.md decision now say that nothing displays the
+snapshot yet: Task 5's read page must. The hard company delete finding is
+recorded in the plan's Task 4 notes: Force delete exists on the Archived
+tab and catches `QueryException`, so no code change was needed.
+**Benefit:** one version per double click; a version cannot be rewritten
+even by a raw query; another tenant's ids reveal nothing.
+**Trade-off / risk:** publishing an unchanged procedure with no note
+creates nothing, so a deliberate "publish again" needs a note. The
+trigger's cascade exception relies on `pg_trigger_depth()`; a future user
+trigger that deletes versions would also pass it (there is none).
+**Verification actually run:** one run on database `aureuserp_testing_sop`,
+alone on that database. Procedures `PublishingTest` (10 tests) and
+`ProcedureWriterTest`, plus support `Plugins/MigrationRegistrationTest`:
+28 passed, 199 assertions, 0 failed (5,336 s). `php -l` and Pint clean on
+every changed PHP file. The trigger's cascade rule was also checked by
+hand with temporary tables on the local PostgreSQL 17: a direct DELETE was
+refused at depth 1, and a cascade DELETE passed.
+**Rollback:** revert the commit and roll back migration 000005 (drops the
+trigger and function).
+
+## 2026-12-18, Procedures: publish, versions and restore (plan 12 Task 4)
+
+**Why:** plan 12 D-SOP-4 and Review Focus 4. Readers must see only what
+was published, and an editor must be able to undo a wrong edit without
+losing the old text. A double click must not make two versions numbered 1.
+**How:** migration `2026_12_18_000004_create_procedures_versions_table`
+(listed in `hasMigrations`): `company_id`, `procedure_id` (no ON DELETE
+action, so a procedure with versions cannot be hard-deleted, while a
+company delete still cascades), `number`, `snapshot` jsonb,
+`published_by_id`, `published_at`, `note`, `asks_reread`, unique
+`(procedure_id, number)`. Model `Version`: company from its procedure
+(`InheritsParentCompany`), nothing fillable, its `updating` and `deleting`
+hooks throw `LogicException`. `Procedure::versions()` and
+`currentVersion()` (highest number, read past the scopes by the
+procedure's key). Service `Publisher`:
+`publish(Procedure, User, ?string $note, bool $askReread): Version`
+re-reads the procedure past the scopes, then checks the company's grant
+and `ProceduresAccess::mayPublish()` (membership first, then
+`publish_procedure_procedure`) in the procedure's own company. In one
+transaction it asks `CompanyWrites::assertAllowed()`, locks the procedure
+row (`lockForUpdate`), numbers max+1, snapshots the header, steps, tags,
+product ids and photo paths, and sets `state=published`, `published_at`
+and `search_text` (the published text, for Task 6). It refuses an
+archived procedure (`procedure`), one with no steps (`steps`) and a note
+over 2,000 characters (`note`). `restore(Version, User): Procedure` needs
+edit rights in the version's company. It copies the content into the
+draft through `ProcedureWriter::save()`, so the product, photo-path and
+step-id checks all apply. Folder, owner and check interval stay; a step
+that still exists keeps its row; the state and the version are not
+touched. Plan deviations: `company_id` on the table, plus the three extra
+refusals above.
+**Benefit:** one version per publish, numbered once; history can be
+restored but never rewritten; the draft can change while readers keep the
+published text. *(Corrected by the review follow-up below: as first built,
+a double click made versions 1 and 2, not one version.)*
+**Trade-off / risk:** immutability is enforced by model hooks only, not a
+database trigger: a raw `DB::table()` update would still change a row (no
+code does). *(Superseded by the follow-up: migration 000005 adds the
+trigger.)* A restore whose product was deleted or moved since is refused
+naming `product_ids`, not partly applied. The read page (Task 5) must
+show `currentVersion()->snapshot`, not the draft columns.
+**Verification actually run** (database `aureuserp_testing_sop`, one run
+at a time): procedures `PublishingTest` 5 passed (57 assertions); support
+`Plugins/MigrationRegistrationTest` plus procedures `ProcedureWriterTest`
+18 passed (109 assertions), 0 failed. `php -l` and Pint clean on every
+changed PHP file.
+**Rollback:** revert the commit. On a database that has run the
+migration, also roll it back (drops `procedures_versions`; procedures
+then show their draft state only).
+
+## 2026-12-17, Procedures: file rule review follow-up (plan 12 Task 3)
+
+**Why:** fresh review of c1906da62 (passed, with follow-ups). **How:**
+`FleetFiles` calls `CompanyFiles` instead of extending it, so it no longer
+inherits a public `storeFile()` that skips `FleetAccess`; its own API is
+unchanged. `ProcedureFiles::attach()` deletes the stored file (under the
+company prefix) when the attachment insert is refused, then rethrows.
+Wording in this log and AGENTS.md now states the `/secure-storage`
+exposure exactly (below the Task 3 entry), and the plan records that a
+non-public disk for attachments is a separate later change. New tests:
+`ProcedureWriterTest` "refuses a step photo path from another company's
+folder on the tenant disk" (a local stand-in for the tenant-s3 driver with
+the same `companies/<current company>` prefix rule, since S3 is not
+available in tests); `ProcedureFilesTest` "sends a guest to sign in and
+gives no file", "stores a zip named .docx as .docx ...", "removes the
+stored file when the attachment row is refused", and CSP and
+Cache-Control asserted on the download. **Benefit:** the "another
+company's photo is refused" claim is now pinned on a prefixing disk; no
+fleet file can be stored past the Fleet check; no orphan file after a
+refused attachment. **Trade-off / risk:** the tenant test uses a local
+stand-in, not S3. **Verification actually run** (database `aureuserp_testing_sop`, one run
+at a time): procedures `ProcedureFilesTest` 10 passed (summary line lost:
+the docker client was stopped by a shell timeout after the file finished;
+every test printed ✓); `ProcedureWriterTest` plus fleet
+`VehicleDocumentsTest`, `VehicleLogTest`, `VehicleBookingTest` 57 passed,
+250 assertions, 0 failed. `php -l` and Pint clean. **Rollback:** revert the commit.
+
+## 2026-12-17, Support: one rule for company files; Procedures photos and attachments (plan 12 Task 3)
+
+**Why:** plan 12 D-SOP-10 and Review Focus 3: procedures need step photos
+and attachments, and the file rule (type from the bytes, random name,
+company prefix, stored-path check) lived only in Fleet's `FleetFiles`;
+copying it a third time is how a corrected rule comes back wrong.
+**How:** new `Support\Support\CompanyFiles` holds FleetFiles' former body:
+`storeFile()` (reported size refused before the file is read, bytes
+measured again, finfo on the content, `FORBIDDEN_TYPES` (SVG, HTML, XML,
+scripts) refused even when a caller lists them, a caller's folder or
+extension that could leave the company prefix throws, random 40-character
+name with our extension, written through `CompanyStorage::run`),
+`isStoredPath()`, `urlFor()`; default messages in new
+`support::company-files` (7 locales). `storeFile()` takes an optional
+`$message` beyond the plan's signature, so Fleet keeps its own message.
+`FleetFiles` now delegates to it (*superseded the same day:* built as a
+subclass, changed to calling it; see the follow-up entry), keeping `TYPES`, `MAX_KB`, its
+message and `FleetAccess::ensureEnabled()`; Fleet behaviour unchanged.
+Procedures: `Services\ProcedureFiles` (`storePhoto` 10 MB jpg/png/webp in
+`procedures/photos`; `storeAttachment` 20 MB pdf, images, docx, xlsx,
+txt, csv, zip in `procedures/files`, where the upload name only chooses
+between harmless extensions for the same content (a zip named .docx,
+text named .csv); `isPath()`; `photoExists()`; `attach()` (grant and
+`mayEdit` repeated, procedure re-read past the scopes); `downloadResponse()`).
+Migration `2026_12_18_000003_create_procedures_photos_and_attachments_table`
+(listed in `hasMigrations`); models `StepPhoto` and `Attachment` (company
+from the parent, not fillable; a `saving` hook refuses any path not in
+ProcedureFiles' shape). `ProcedureWriter` now takes step photos
+(`{path, caption}`): a path in another shape or not on that company's disk
+is refused naming `steps.N.photos.M.path`; a step sent without `photos`
+keeps them; rows replaced, files never deleted (versions may show them).
+Route `procedures.attachment` (`routes/web.php`, `hasRoutes(['web'])`,
+`web` + `auth:web`, outside `/admin` so the refused-page redirect cannot
+turn its 404 into a redirect): attachment and procedure read past the
+scopes by id, `ProcedurePolicy::view()` called directly (drafts for
+editors only), one 404 for every refusal; response always
+`Content-Disposition: attachment`, name = sanitised upload name + our
+extension, type from our extension, `nosniff`, `default-src 'none';
+sandbox`, `private, no-store`. *Superseded:* the Task 2 interim refusal
+`writer.photos-not-available`; its assertion in `ProcedureWriterTest`
+now expects `steps.0.photos.0.path`. **Benefit:** one place decides which
+uploads are accepted; a script or SVG named .jpg, a 25 MB PDF and a
+typed path are refused before storage; attachments never render as a
+page of our domain. **Trade-off / risk:** attachments sit on the public
+disk like Fleet scans. On tenant-s3, `/secure-storage/...` serves an
+attachment to any signed-in member of that company who knows its
+40-character key, skipping the Procedures permission and the draft rule;
+no page shows the key (the same exposure as Fleet scans). Moving
+attachments to a non-public disk is a separate later change.
+`CompanyStorage::run` refuses an actor who is not in
+that company (an `AuthorizationException`, by design). Expense receipts
+and booking photos still keep their own copies of the rule (separate
+change). Only English Procedures messages until Task 11. **Verification
+actually run:** database `aureuserp_testing_sop`, Sail image, pest.
+Run 1, procedures `ProcedureFilesTest` + `ProcedureWriterTest`, fleet
+`VehicleDocumentsTest`, `VehicleLogTest`, `VehicleBookingTest`, support
+`Plugins/MigrationRegistrationTest`: 62 passed, 3 failed (302 assertions);
+the three were in `ProcedureFilesTest` (two tests stored files with no
+member signed in, which `CompanyStorage::run` refuses; one download-name
+trim that dropped a trailing "_"); fleet and migration registration all
+passed. Run 2, the two procedures files: 21 passed, 1 failed (a test
+read a fake file after its temp file was gone). Run 3,
+`ProcedureFilesTest`: 7 passed, 70 assertions. No separate failing run
+before the code. `php -l` and Pint clean on every touched PHP file.
+**Rollback:** revert the commit; migration 000003 `down()` drops both
+tables (not released). Fleet returns to its own copy with the revert.
+
+## 2026-12-17, Procedures: tag matching follow-up (plan 12 Task 2)
+
+**Why:** a second review found that both tag look-ups compared
+PostgreSQL's `LOWER(name)` with PHP's `mb_strtolower()`. The two disagree
+for some letters ("İ"), so a repeated "İzmir" missed the stored tag, the
+insert hit the unique index, the re-read found nothing, and `(int) null`
+became tag id 0, which failed on the foreign key (500). Also, an explicit
+`owner_id: null` on an update was read as "not sent" (coordinator decision:
+a procedure always has an owner, who gets the review reminders).
+**How:** `ProcedureWriter::tagIds()` matches with
+`LOWER(name) = LOWER(?)`, the same function as the index, in both
+look-ups; a unique conflict with no row to reuse rethrows instead of
+casting null; ids are de-duplicated. On an update `owner_id` is
+`sometimes|required|integer`: left out keeps the stored owner, sent empty
+is refused on `owner_id`. `Tag` docblock now says unique
+`(company_id, lower(name))` on PostgreSQL. **Benefit:** non-ASCII tags are
+reused instead of answering 500; an owner cannot be removed by an update.
+**Trade-off / risk:** none known; the conflict path now fails closed with
+the database error. **Verification actually run:** database
+`aureuserp_testing_sop`, Sail image, `pest --compact` on procedures
+`ProcedureWriterTest.php`: 14 passed, 86 assertions. New tests: "reuses a
+non-ASCII tag typed again, matched by the database lower()", "refuses an
+update that empties the owner, and keeps the stored one". **Rollback:**
+revert the commit.
+
+## 2026-12-17, Procedures: writer review fixes (plan 12 Task 2)
+
+**Why:** an independent review of the Task 2 commits found that an update
+missing `tags`, `product_ids` or `steps` was read as an empty list and
+deleted the stored ones, and one missing `owner_id` or `check_every_days`
+reset them to the actor and 90; that two people adding "Hilux" and "hilux"
+at once could create both tags (or one failed with a 500); that "create"
+reused the update permission; and that the policy and read-only refusals
+had no test. **How:** `ProcedureWriter::validated()` requires the three
+lists to be present on an update (`present` rule, refused by field name)
+and keeps the stored owner and interval when they are not sent; defaults
+apply only when creating. Tags: the unique index is now
+`(company_id, lower(name))` on PostgreSQL (`DB::statement` in migration
+`2026_12_18_000002`, edited in place because it has not shipped; other
+drivers keep the plain unique), and a new tag is inserted inside a
+savepoint, reading the existing row back after a unique conflict.
+`ProceduresAccess::mayCreate()` (`create_procedure_procedure`) decides new
+procedures in the writer and `ProcedurePolicy::create()`; updates keep
+`mayEdit()`. Index on `procedures_procedures.creator_id`. The stale
+`ProcedureResource::canAccess()` comment was corrected. *Superseded:* the
+Task 2 entry's "unique `company_id, name`" on tags. **Benefit:** a partial
+save can no longer wipe steps, tags or products, a tag cannot be doubled
+by case or by a race, and who may start a procedure is its own permission.
+**Trade-off / risk:** a caller (Task 5 screens) must always send the three
+lists on update. **Verification actually run:** database
+`aureuserp_testing_sop`, Sail image, `pest --compact` on procedures
+`ProcedureWriterTest.php`, `ProceduresModuleTest.php` and support
+`Plugins/MigrationRegistrationTest.php`: 21 passed, 200 assertions. New tests:
+"keeps what an update leaves out ...", "reuses a tag that already exists in
+another case ...", "shows a draft or archived procedure only to editors
+...", "writes nothing into a read-only company", "needs create for a new
+procedure and update for an existing one". **Rollback:** revert the
+commit; the migration has not run anywhere outside tests.
+
+## 2026-12-17, Procedures: procedures, steps, tags, products and the writer (plan 12 Task 2)
+
+**Why:** plan `docs/planned/12-procedures-plan.md` Task 2 (D-SOP-3, D-SOP-5,
+D-SOP-6; Review Focus 1 and 5). **How:** migration
+`2026_12_18_000002_create_procedures_table` (listed in `hasMigrations`):
+`procedures_procedures` (company, folder with restrict on delete, header,
+owner, `check_every_days` default 90, `checked_at`, `state` default draft,
+`published_at`, `search_text`, creator), `procedures_steps` (company,
+procedure, sort, title, body, command), `procedures_tags` (unique
+`company_id, name`), and the pivots `procedures_procedure_tag` and
+`procedures_procedure_product`. Columns later tasks read are here already, so
+Tasks 4, 6 and 7 add no migration to this table. Models `Procedure` (folder's
+company through `InheritsParentCompany`; company, state, dates and
+`search_text` not fillable; `published()` scope), `Step` (procedure's company),
+`Tag`; enums `ProcedureState` (draft, published, archived) and `Difficulty`;
+factories for Space, Folder, Procedure, Step. `Services\ProcedureWriter::save(?Procedure, array, User)`
+is the only writer of the draft. In order: the folder is read past the scopes
+and must be in a company the actor works in (`ProceduresAccess::worksIn()`,
+new: administers or member), else `folder_id` with the same answer as a
+missing folder; an existing procedure is re-read and may not move to another
+company's folder (`folder_id`); `ProceduresAccess::ensureEnabled()` (Super
+Admin included); `mayEdit()`, else `AuthorizationException`; then shape and
+lengths; the owner (default the actor) must be an active member read through
+`TenantRoleResolver::membershipIds()` (`owner_id`); every product must be the
+company's or shared and not deleted, one foreign id refuses the list
+(`product_ids`). Inside one transaction: `CompanyWrites::assertAllowed()` (the
+pivot syncs are query writes), the procedure row locked on edit,
+`company_id` forced from the folder, steps replaced in order keeping existing
+ids (so Task 7 field notes stay attached) and refusing another procedure's
+step id (`steps.N.id`), tags matched case-insensitively within the company
+and created there, then the pivots synced. The command is stored as typed. A
+non-empty step `photos` list is refused (`steps.N.photos`) until Task 3 stores
+photos through `ProcedureFiles`. `Folder` now refuses a parent in another
+space and a loop (`parent_id`), reading parents past the scopes; `Space.company_id`
+is no longer fillable (reviewer: a request field must not move a space).
+`ProcedurePolicy` registered in the provider: drafts and archived procedures
+only for editors; delete uses the new `ProceduresAccess::mayDelete()`.
+`ProcedureResource` still refuses every visit (screens in Task 5); Shield
+names are unchanged. **Benefit:** later tasks (publish, search, checks, the
+editor, the import) write through one guarded service; another company's id is
+refused by name, never stored or dropped. **Trade-off / risk:** nothing
+user-visible yet. Changing an existing folder's space while it has children is
+not refused yet (no screen can do it before Task 5's SpaceResource, which must
+keep a folder in its space or move its subtree). Only English messages; the
+other locales come in Task 11. **Verification:** database
+`aureuserp_testing_sop`, pest in the Sail image, one run of procedures
+`ProcedureWriterTest` (7 tests) and `ProceduresModuleTest` (7) plus support
+`Plugins/MigrationRegistrationTest` (2): 16 passed, 169 assertions. The
+writer tests were written with the code (no separate failing run). `php -l`
+and Pint clean on every touched PHP file; autoloader regenerated
+(`composer dump-autoload --no-scripts`, Sail image) for the factory namespace.
+**Rollback:** revert the commit; the migration's `down()` drops the five
+tables (no production data: the plugin is not released).
+
+## 2026-12-17, Procedures: read granted on first install, Task 1 review follow-ups (plan 12)
+
+**Why:** the reviewer of plan 12 Task 1 found that existing roles could
+lose procedure read before the plugin is installed: security migration
+`2026_12_18_000001_grant_procedures_read_to_roles` ran at deploy, but until
+Procedures is installed the Roles screen shows no Procedures boxes, so saving
+any role (`EditRole::afterSave()` → `Role::syncPermissionsByNames()`) deleted
+the grant. Four smaller points came with it. **How:** the grant moved to
+`ProcedureServiceProvider::grantReadToExistingRoles()` (same query and the
+same exclusions: system roles and Company Admin), run from the install
+command's `endWith` only on the first install, recorded in `startWith`
+(`rememberWhetherFirstInstall()` / `grantReadOnFirstInstall()`), as Deka AI
+does. A re-install, direct or as another plugin's dependency, grants
+nothing, so a removal on the Roles screen survives. The security migration
+and its `hasMigrations` entry were removed: the branch is unreleased, so no
+database has run it. `Procedures` cluster `canAccess()` now also requires
+`canAccessClusteredComponents()`, so a reader no longer lands on an empty
+`/admin/procedures` while every resource inside refuses. `Auth::shouldUse('web')`
+moved from the test into `ProcedureHelper::useWebGuard()` (called by
+`giveRole()` and the new `actingAsMember()`), with the reason. AGENTS.md:
+the protected decision "Business role covers the role templates" is widened
+with `BUSINESS_ROLE_PLUGINS`. Plan 12: D-SOP-14 and Task 1 Steps 3-4
+reworded to what was built. **Benefit:** no window in which saving a role
+silently removes read from everyone. **Trade-off / risk:** roles created
+between deploy and install get read only from their template (templates
+include it) or by hand; that is the same as any role made later. **Verification:**
+database `aureuserp_testing_sop`, pest in the Sail image, one run of
+procedures `ProceduresModuleTest`, security `SaaSAdministration/RoleTemplateTest`
+and support `Plugins/MigrationRegistrationTest`: 14 passed, 2 failed (149
+assertions). All 7 `ProceduresModuleTest` tests passed, including the new
+"gives existing roles read on the first install only ..." and "keeps the
+cluster closed while nothing inside it opens". The two failures are not
+this change: `RoleTemplateTest` "keeps factory templates narrow" fails on
+develop too (pre-existing, reviewer-confirmed), and `MigrationRegistrationTest`
+flagged `2026_12_18_000002_create_procedures_table`, the Task 2 migration
+file that was already in the working tree during the run and is registered
+in the next commit (re-run there). `php -l` and Pint clean on every touched
+PHP file. **Rollback:** restore the security migration and
+its `hasMigrations` line from commit 5d1f79ce, and drop the two install
+hooks.
+
+## 2026-12-18, Procedures plugin skeleton, access and permissions (plan 12 Task 1)
+
+**Why:** plan `docs/planned/12-procedures-plan.md` Task 1 (D-SOP-1, D-SOP-2,
+D-SOP-14; owner approved the plan 2026-12-17). **How:** new plugin
+`plugins/systems365/procedures` (`Systems365\Procedure`, version 1.0.0,
+depends on products, registered in `bootstrap/providers.php`, suite
+`ProceduresFeature`). `Support\ProceduresAccess` is the one rule:
+`enabledFor()` is the company's grant only (no company switch, D-SOP-1);
+`mayRead/mayEdit/mayPublish/mayManageTracks` refuse an inactive user, no
+company and an ungranted company, admit installation staff and a member
+Company Admin, then require membership (`TenantRoleResolver::membershipIds()`)
+before `hasPermissionInCompany()`. Migration `2026_12_18_000001` creates
+`procedures_spaces` and `procedures_folders`; `Folder` takes its space's
+company (`InheritsParentCompany`). Permissions: Shield names resource
+permissions from registered resources, so a minimal `ProcedureResource`
+(view_any, view, create, update, delete, publish) and `TrackResource`
+(manage) are registered in a `Procedures` cluster; both refuse every visit
+(`canAccess()` false) and stay off the menu until their screens and tables
+exist (Tasks 5 and 8). `Procedure` and `Track` are class-only stubs whose
+tables Tasks 2 and 8 create. Security: every role template gets
+`'procedure' => VIEW`; `RoleTemplateProvisioner::BUSINESS_ROLE_PLUGINS`
+gives the administrators' business role procedure FULL through
+`coverBusinessRole()`; migration `2026_12_18_000001_grant_procedures_read_to_roles`
+gives existing non-system roles (not Company Admin) read once, creating the
+two permission rows by name because `migrate` runs before the plugin is
+installed. **Benefit:** later tasks build on one tested access rule and on
+generated permission names. **Trade-off / risk:** nothing user-visible yet
+(cluster and resources hidden). The business role receives edit, publish and
+track rights at the next `erp:sync-permissions` after install; until then a
+Company Admin is admitted by `ProceduresAccess` itself, so Task 5 screens
+must gate through `ProceduresAccess`, not a bare `can()`. Roles and
+permissions are installation rows written by query, so a read-only company
+is not involved. **Verification:** database `aureuserp_testing_sop`, pest in the
+Sail image: procedures `ProceduresModuleTest` 6 passed (109 assertions);
+security `RoleTemplateTest` plus support `Plugins/MigrationRegistrationTest`
+8 passed, 1 failed (35 assertions). The failure is "keeps factory templates
+narrow" (`submit_water_factory_shift` missing): run on this file alone, no
+water-factory permission row exists (checked in the database), so the
+factory extras cannot be attached; it does not touch procedure permissions
+and needs the full Security suite. `php -l` and Pint clean on every touched
+PHP file. **Rollback:** remove
+the plugin folder, its provider and suite lines, the `procedure` template
+entries and `BUSINESS_ROLE_PLUGINS`, and the security migration (its grants
+stay; remove them on the Roles screen if wanted).
 
 ## 2026-12-16, Integrations lists company connections
 

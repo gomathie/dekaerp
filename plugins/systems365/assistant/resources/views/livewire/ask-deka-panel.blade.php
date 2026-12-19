@@ -79,7 +79,8 @@
                             @elseif ($guideOnly)
                                 <p>{{ __(match (true) {
                                     filled($message->content) => 'assistant::assistant.guide-only.answered',
-                                    filled($message->sources) => 'assistant::assistant.guide-only.found',
+                                    collect($message->sources)->contains('kind', 'guide') => 'assistant::assistant.guide-only.found',
+                                    filled($message->sources) => 'assistant::assistant.guide-only.procedures',
                                     default => 'assistant::assistant.guide-only.none',
                                 }) }}</p>
                             @endif
@@ -113,17 +114,26 @@
                                 @include('assistant::livewire.partials.answer-blocks', ['blocks' => $otherBlocks])
                             @endif
 
-                            @if (filled($message->sources))
-                                <div style="margin-top: .5rem; display: flex; flex-direction: column; gap: .25rem;">
-                                    <span style="font-size: .75rem; color: rgb(var(--gray-500));">{{ __($guideOnly ? 'assistant::assistant.panel.matching' : 'assistant::assistant.panel.sources') }}</span>
+                            @php
+                                [$procedureSources, $otherSources] = collect($message->sources)->partition(fn ($source): bool => ($source['kind'] ?? '') === 'procedure');
+                            @endphp
 
-                                    @foreach ($message->sources as $source)
-                                        <x-filament::link :href="$source['url']" size="sm" icon="{{ ($source['kind'] ?? '') === 'guide' ? 'heroicon-m-book-open' : 'heroicon-m-arrow-top-right-on-square' }}">
-                                            {{ $source['title'] }}
-                                        </x-filament::link>
-                                    @endforeach
-                                </div>
-                            @endif
+                            @foreach ([
+                                [$procedureSources, 'assistant::assistant.panel.procedures', 'heroicon-m-clipboard-document-list'],
+                                [$otherSources, $guideOnly ? 'assistant::assistant.panel.matching' : 'assistant::assistant.panel.sources', null],
+                            ] as [$group, $groupLabel, $groupIcon])
+                                @if ($group->isNotEmpty())
+                                    <div style="margin-top: .5rem; display: flex; flex-direction: column; gap: .25rem;">
+                                        <span style="font-size: .75rem; color: rgb(var(--gray-500));">{{ __($groupLabel) }}</span>
+
+                                        @foreach ($group as $source)
+                                            <x-filament::link :href="$source['url']" size="sm" icon="{{ $groupIcon ?? (($source['kind'] ?? '') === 'guide' ? 'heroicon-m-book-open' : 'heroicon-m-arrow-top-right-on-square') }}">
+                                                {{ $source['title'] }}
+                                            </x-filament::link>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            @endforeach
 
                             <div style="margin-top: .5rem; display: flex; align-items: center; gap: .25rem;">
                                 @if ($message->helpful === null)

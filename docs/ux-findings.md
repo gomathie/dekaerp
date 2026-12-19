@@ -596,3 +596,15 @@ Settings › Integrations answers 404 as expected: it ships with v1.24.0.
 | # | What | Better | Size | State |
 |---|---|---|---|---|
 | U151 | The empty bookings list reads "No Vehicle bookings", with a capital V in the middle of the sentence | "No vehicle bookings yet", with a short line on what to do | S | Built 2026-12-17 (unreleased): "No vehicle bookings yet", in all seven languages |
+
+## Procedures screens (plan 12 Task 5, 2026-12-18, tests only)
+
+Built from the approved mockup; not yet checked in a browser or on a phone.
+
+| # | What | Better | Size | State |
+|---|---|---|---|---|
+| U156 | Step photos open full size in a new tab | A lightbox with swipe between a step's photos | S | Open |
+| U157 | The editor is one long form; a 30-step procedure scrolls far | Collapse finished steps by default on edit, or a step list beside the form | M | Open |
+| U158 | Library search matches titles of drafts and published text only after publishing; an editor searching a word they just wrote in a draft step finds nothing | Task 6 search: let editors search draft text too, labelled | S | Open (Task 6) |
+| U159 | A new company has no spaces, so the editor can only point to "Manage spaces and folders" | Offer one starter space and folder on first open, or create them from the editor | S | Open |
+| U160 | The phone opens step by step automatically, but there is no way to keep the full view on a phone once closed except scrolling | Remember the reader's choice for the session | S | Open |

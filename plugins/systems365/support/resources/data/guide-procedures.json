@@ -1,0 +1,147 @@
+[
+  {
+    "id": "procedures",
+    "audience": "user",
+    "name": "Procedures",
+    "icon": "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z\"></path><path d=\"M9 9h6\"></path><path d=\"M9 13h6\"></path></svg>",
+    "source": "authored",
+    "items": [
+      {
+        "id": "procedures-follow",
+        "title": "Follow a procedure on your phone",
+        "group": null,
+        "module": "Procedures",
+        "readTime": "3 min read",
+        "summary": "Find the procedure, then take it one step at a time with the photos in front of you.",
+        "toc": [
+          {
+            "id": "find",
+            "text": "Find it"
+          },
+          {
+            "id": "steps",
+            "text": "One step at a time"
+          },
+          {
+            "id": "note",
+            "text": "Tell the editors what you learnt"
+          },
+          {
+            "id": "confirm",
+            "text": "When it is part of your training"
+          }
+        ],
+        "htmlContent": "<h2 id=\"find\" class=\"doc-heading doc-heading--h2\">Find it<a class=\"doc-anchor\" href=\"#find\" aria-label=\"Link to Find it\">#</a></h2><p>Open <strong>Procedures → Library</strong>. Search by title or by any word in the steps, or choose a space and a folder. You see only what has been published, so what you read is what your company agreed on.</p><h2 id=\"steps\" class=\"doc-heading doc-heading--h2\">One step at a time<a class=\"doc-anchor\" href=\"#steps\" aria-label=\"Link to One step at a time\">#</a></h2><ol><li><p>Open the procedure and read the safety note first, if there is one.</p></li><li><p>Press <strong>Step by step</strong>. Each step fills the screen with its photos.</p></li><li><p>Press <strong>Next</strong> when a step is finished. <strong>Show all steps</strong> brings the whole list back.</p></li><li><p>Where a step has a command, press <strong>Copy</strong> instead of typing it.</p></li></ol><h2 id=\"note\" class=\"doc-heading doc-heading--h2\">Tell the editors what you learnt<a class=\"doc-anchor\" href=\"#note\" aria-label=\"Link to Tell the editors what you learnt\">#</a></h2><p>If a step is wrong or something is missing, press <strong>Add a note</strong> on that step. You can add a photo. An editor decides whether it goes into the steps, and other readers do not see your note before that.</p><h2 id=\"confirm\" class=\"doc-heading doc-heading--h2\">When it is part of your training<a class=\"doc-anchor\" href=\"#confirm\" aria-label=\"Link to When it is part of your training\">#</a></h2><p>If the procedure is in one of your training tracks, press <strong>I have read this</strong> at the end. If it changed while you were reading, DEKA asks you to read the new version first.</p>"
+      },
+      {
+        "id": "procedures-write",
+        "title": "Write a procedure",
+        "group": null,
+        "module": "Procedures",
+        "readTime": "4 min read",
+        "summary": "A title, a few steps and a photo are enough for a first version. Nobody else reads it until it is published.",
+        "toc": [
+          {
+            "id": "start",
+            "text": "Before you write"
+          },
+          {
+            "id": "write",
+            "text": "Write the draft"
+          },
+          {
+            "id": "publish",
+            "text": "Publish it"
+          },
+          {
+            "id": "check",
+            "text": "Keep it correct"
+          }
+        ],
+        "htmlContent": "<h2 id=\"start\" class=\"doc-heading doc-heading--h2\">Before you write<a class=\"doc-anchor\" href=\"#start\" aria-label=\"Link to Before you write\">#</a></h2><p>A procedure lives in a folder, and a folder lives in a space such as Vehicles or Customer support. If there is no space yet, open <strong>Manage spaces and folders</strong> in the Library. You need permission to create procedures.</p><h2 id=\"write\" class=\"doc-heading doc-heading--h2\">Write the draft<a class=\"doc-anchor\" href=\"#write\" aria-label=\"Link to Write the draft\">#</a></h2><ol><li><p>Press <strong>New procedure</strong>, give it a title and choose its folder.</p></li><li><p>Write one action per step. Each line under <strong>Details</strong> shows as its own point.</p></li><li><p>Add a photo where it helps. A command or code is shown exactly as typed, with a Copy button.</p></li><li><p>Add the products used and the tools needed. The procedure then also shows on the page of those products.</p></li><li><p>Save. It is a draft, and only editors see it.</p></li></ol><h2 id=\"publish\" class=\"doc-heading doc-heading--h2\">Publish it<a class=\"doc-anchor\" href=\"#publish\" aria-label=\"Link to Publish it\">#</a></h2><p>Press <strong>Publish</strong> and say in a few words what changed. Readers see the new version at once. Earlier versions stay in <strong>History</strong>, and restoring one puts it back as a draft for you to check and publish.</p><h2 id=\"check\" class=\"doc-heading doc-heading--h2\">Keep it correct<a class=\"doc-anchor\" href=\"#check\" aria-label=\"Link to Keep it correct\">#</a></h2><p>Give the procedure an owner and a number of days between checks. When a check is due, it appears in the owner's <strong>Needs attention</strong>. If nothing changed, press <strong>Mark as still correct</strong>.</p>"
+      },
+      {
+        "id": "procedures-import",
+        "title": "Import from Google Docs",
+        "group": null,
+        "module": "Procedures",
+        "readTime": "3 min read",
+        "summary": "Turn a Google Doc you already have into drafts, with the steps and the pictures in place.",
+        "toc": [
+          {
+            "id": "download",
+            "text": "Download the Doc"
+          },
+          {
+            "id": "import",
+            "text": "Import it"
+          },
+          {
+            "id": "result",
+            "text": "How the Doc is read"
+          },
+          {
+            "id": "after",
+            "text": "Afterwards"
+          }
+        ],
+        "htmlContent": "<h2 id=\"download\" class=\"doc-heading doc-heading--h2\">Download the Doc<a class=\"doc-anchor\" href=\"#download\" aria-label=\"Link to Download the Doc\">#</a></h2><p>In Google Docs choose <strong>File → Download → Web page (.html, zipped)</strong>. Keep the .zip file as it is. Do not open it first.</p><h2 id=\"import\" class=\"doc-heading doc-heading--h2\">Import it<a class=\"doc-anchor\" href=\"#import\" aria-label=\"Link to Import it\">#</a></h2><ol><li><p>Open <strong>Procedures → Import from Google Docs</strong>.</p></li><li><p>Choose the file and the folder for the drafts.</p></li><li><p>Press <strong>Check the file</strong>. You see each procedure found, with its number of steps and photos. Nothing is saved yet.</p></li><li><p>Press <strong>Import</strong>. Each one arrives as a draft.</p></li></ol><h2 id=\"result\" class=\"doc-heading doc-heading--h2\">How the Doc is read<a class=\"doc-anchor\" href=\"#result\" aria-label=\"Link to How the Doc is read\">#</a></h2><ul><li><p>Each main heading (Heading 1) becomes a procedure.</p></li><li><p>The headings below it, or the numbered lines, become the steps.</p></li><li><p>A picture stays with the step it was in. Only JPG, PNG and WebP up to 10 MB can be used.</p></li><li><p>If your Doc has tabs and one is missing from the list, download that tab on its own and import it.</p></li></ul><h2 id=\"after\" class=\"doc-heading doc-heading--h2\">Afterwards<a class=\"doc-anchor\" href=\"#after\" aria-label=\"Link to Afterwards\">#</a></h2><p>Open each draft, check the steps, then publish it. Importing never publishes anything.</p>"
+      }
+    ]
+  },
+  {
+    "id": "procedures-administration",
+    "audience": "admin",
+    "name": "Procedures for administrators",
+    "icon": "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z\"></path><path d=\"M9 9h6\"></path><path d=\"M9 13h6\"></path></svg>",
+    "source": "authored",
+    "items": [
+      {
+        "id": "admin-procedures-tracks",
+        "title": "Training tracks",
+        "group": null,
+        "module": "Procedures",
+        "readTime": "3 min read",
+        "summary": "A track is a list of procedures that new staff read in order. You see who has read what.",
+        "toc": [
+          {
+            "id": "create",
+            "text": "Create a track"
+          },
+          {
+            "id": "progress",
+            "text": "Follow progress"
+          },
+          {
+            "id": "again",
+            "text": "When a procedure changes"
+          }
+        ],
+        "htmlContent": "<h2 id=\"create\" class=\"doc-heading doc-heading--h2\">Create a track<a class=\"doc-anchor\" href=\"#create\" aria-label=\"Link to Create a track\">#</a></h2><ol><li><p>Open <strong>Procedures → Tracks</strong> and press <strong>New track</strong>.</p></li><li><p>Add published procedures and drag them into order.</p></li><li><p>Choose roles, people or both. Everyone in your company with a chosen role is included, also people who join later.</p></li><li><p>Save. The track appears under <strong>Your training</strong> in the Library for the people assigned.</p></li></ol><h2 id=\"progress\" class=\"doc-heading doc-heading--h2\">Follow progress<a class=\"doc-anchor\" href=\"#progress\" aria-label=\"Link to Follow progress\">#</a></h2><p>Open the track to see <strong>Team progress</strong>: who has started, how many procedures each person has read, and who has no access to procedures yet. A person sees only their own progress.</p><h2 id=\"again\" class=\"doc-heading doc-heading--h2\">When a procedure changes<a class=\"doc-anchor\" href=\"#again\" aria-label=\"Link to When a procedure changes\">#</a></h2><p>When you publish a new version, tick <strong>Ask people who completed it to read it again</strong> if the change matters for safety or quality. Leave it off for a spelling correction. Earlier reads stay recorded.</p>"
+      },
+      {
+        "id": "admin-procedures-access",
+        "title": "Who may read, write and publish",
+        "group": null,
+        "module": "Procedures",
+        "readTime": "3 min read",
+        "summary": "Reading, writing and publishing are separate permissions, and Deka AI reads your procedures only if you agree.",
+        "toc": [
+          {
+            "id": "roles",
+            "text": "Permissions"
+          },
+          {
+            "id": "files",
+            "text": "Photos and files"
+          },
+          {
+            "id": "deka-ai",
+            "text": "Deka AI"
+          }
+        ],
+        "htmlContent": "<h2 id=\"roles\" class=\"doc-heading doc-heading--h2\">Permissions<a class=\"doc-anchor\" href=\"#roles\" aria-label=\"Link to Permissions\">#</a></h2><p>The ready-made roles can read procedures. Writing, publishing and managing tracks are given per role under <strong>Settings → Roles</strong>. Someone who may write but not publish prepares drafts for someone else to publish.</p><h2 id=\"files\" class=\"doc-heading doc-heading--h2\">Photos and files<a class=\"doc-anchor\" href=\"#files\" aria-label=\"Link to Photos and files\">#</a></h2><p>Photos and files in a procedure are private to your company. Each is opened only by someone signed in who may read that procedure.</p><h2 id=\"deka-ai\" class=\"doc-heading doc-heading--h2\">Deka AI<a class=\"doc-anchor\" href=\"#deka-ai\" aria-label=\"Link to Deka AI\">#</a></h2><p>Without your agreement, Deka AI shows people links to the procedures that match their question and does not read them. Under <strong>Settings → Deka AI</strong> a company administrator can press <strong>Let Deka AI read our procedures</strong>. The text of published procedures is then sent to the AI provider to answer questions. You can stop it at any time.</p>"
+      }
+    ]
+  }
+]

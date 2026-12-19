@@ -51,11 +51,71 @@ class TenantRoleResolver
     /** @var array<int, array<int, array<string, true>>> */
     protected array $tenantGrants = [];
 
+    /**
+     * Tenant role names (lower case) of preloaded people only, by user and
+     * company. Without preload() hasRoleInCompany() asks the database.
+     *
+     * @var array<int, array<int, array<string, true>>>
+     */
+    protected array $tenantRoleNames = [];
+
     /** Drop every remembered answer. */
     public function forget(): void
     {
         $this->membershipIds = [];
         $this->tenantGrants = [];
+        $this->tenantRoleNames = [];
+    }
+
+    /**
+     * Read the memberships, tenant roles and tenant grants of many people in
+     * three queries, before a list asks the same access question about each of
+     * them (training progress of a whole team cost three queries per person).
+     * It only fills the memory the answers already come from, with exactly the
+     * rows each person has, and forget() drops it with the rest.
+     *
+     * @param  array<int, int>  $userIds
+     */
+    public function preload(array $userIds): void
+    {
+        $userIds = array_values(array_unique(array_map('intval', $userIds)));
+
+        if ($userIds === [] || ! $this->supported()) {
+            return;
+        }
+
+        $empty = array_fill_keys($userIds, []);
+        $memberships = $empty;
+        $roleNames = $empty;
+        $grants = $empty;
+
+        foreach (DB::table('user_allowed_companies')->whereIn('user_id', $userIds)->distinct()->get(['user_id', 'company_id']) as $row) {
+            $memberships[(int) $row->user_id][] = (int) $row->company_id;
+        }
+
+        $roles = DB::table('company_membership_roles')
+            ->join('roles', 'roles.id', '=', 'company_membership_roles.role_id')
+            ->whereIn('company_membership_roles.user_id', $userIds)
+            ->get(['company_membership_roles.user_id', 'company_membership_roles.company_id', 'roles.name']);
+
+        foreach ($roles as $row) {
+            $roleNames[(int) $row->user_id][(int) $row->company_id][mb_strtolower((string) $row->name)] = true;
+        }
+
+        $permissions = DB::table('company_membership_roles')
+            ->join('role_has_permissions', 'role_has_permissions.role_id', '=', 'company_membership_roles.role_id')
+            ->join('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
+            ->whereIn('company_membership_roles.user_id', $userIds)
+            ->distinct()
+            ->get(['company_membership_roles.user_id', 'company_membership_roles.company_id', 'permissions.name']);
+
+        foreach ($permissions as $row) {
+            $grants[(int) $row->user_id][(int) $row->company_id][$row->name] = true;
+        }
+
+        $this->membershipIds = $memberships + $this->membershipIds;
+        $this->tenantRoleNames = $roleNames + $this->tenantRoleNames;
+        $this->tenantGrants = $grants + $this->tenantGrants;
     }
 
     /**
@@ -196,6 +256,12 @@ class TenantRoleResolver
 
     public function hasRoleInCompany(User $user, string $roleName, int $companyId): bool
     {
+        $userId = (int) $user->getKey();
+
+        if (isset($this->tenantRoleNames[$userId])) {
+            return isset($this->tenantRoleNames[$userId][$companyId][mb_strtolower(trim($roleName))]);
+        }
+
         return $this->roleQuery($user, $companyId)
             ->whereRaw('LOWER(roles.name) = ?', [mb_strtolower(trim($roleName))])
             ->exists();

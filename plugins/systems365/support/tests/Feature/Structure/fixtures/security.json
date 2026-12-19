@@ -1562,6 +1562,15 @@
                                                 "children": [
                                                     {
                                                         "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Invoice\\Filament\\Clusters\\Configuration\\Resources\\PriceListResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
                                                         "name": "Systems365\\Invoice\\Filament\\Clusters\\Configuration\\Resources\\ProductAttributeResource"
                                                     }
                                                 ]
@@ -2510,6 +2519,15 @@
                                                     {
                                                         "type": "Filament\\Forms\\Components\\CheckboxList",
                                                         "name": "Systems365\\Sale\\Filament\\Clusters\\Configuration\\Resources\\PackagingResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Sale\\Filament\\Clusters\\Configuration\\Resources\\PriceListResource"
                                                     }
                                                 ]
                                             },

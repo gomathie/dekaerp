@@ -22,6 +22,7 @@ return [
         'failed-with-guide'  => 'Deka AI no pudo conectar con su servicio de IA en este momento. Estos artículos de la guía coinciden con su pregunta.',
         'failed-with-answer' => 'Deka AI no pudo conectar con su servicio de IA en este momento. Esto es lo que dice la guía:',
         'matching'           => 'Artículos de la guía que coinciden',
+        'procedures'         => 'Procedimientos de su empresa',
         'new'                => 'Nueva pregunta',
         'clear'              => 'Borrar historial',
         'clear-confirm'      => '¿Eliminar todas sus conversaciones de Deka AI en esta empresa?',
@@ -33,9 +34,10 @@ return [
     ],
 
     'guide-only' => [
-        'answered' => 'Las respuestas con IA no están disponibles en este momento. Esto es lo que dice la guía:',
-        'found'    => 'Las respuestas con IA aún no están disponibles. Estos son los artículos de la guía que mejor coinciden con su pregunta.',
-        'none'     => 'Las respuestas con IA aún no están disponibles y ningún artículo de la guía coincide con estas palabras. Pruebe con otras palabras o abra la Ayuda.',
+        'answered'   => 'Las respuestas con IA no están disponibles en este momento. Esto es lo que dice la guía:',
+        'found'      => 'Las respuestas con IA aún no están disponibles. Estos son los artículos de la guía que mejor coinciden con su pregunta.',
+        'none'       => 'Las respuestas con IA aún no están disponibles y ningún artículo de la guía coincide con estas palabras. Pruebe con otras palabras o abra la Ayuda.',
+        'procedures' => 'Las respuestas de IA no están disponibles en este momento. Estos procedimientos de su empresa coinciden con su pregunta.',
     ],
 
     'suggestions' => [
@@ -133,10 +135,13 @@ return [
         'data-help'        => 'Deka AI también puede responder sobre las cifras de esta empresa, como facturas vencidas, entregas atrasadas y órdenes de compra pendientes de mercancía. Esas cifras se envían entonces al servicio de IA. Cada persona solo ve las cifras que su rol permite.',
         'data-off'         => 'No permitido. Deka AI responde solo con la guía.',
         'data-on'          => 'Permitido por :name el :date.',
+        'procedures-help'  => 'Con su acuerdo, Deka AI puede responder a partir de los procedimientos publicados de su empresa. Sin él, las personas siguen viendo enlaces a los procedimientos que coinciden con su pregunta.',
+        'procedures-off'   => 'No permitido. Deka AI muestra enlaces a los procedimientos que coinciden y no los lee.',
 
         'sections' => [
-            'status' => 'Estado',
-            'data'   => 'Preguntas sobre sus propias cifras',
+            'status'     => 'Estado',
+            'data'       => 'Preguntas sobre sus propias cifras',
+            'procedures' => 'Sus procedimientos',
         ],
 
         'actions' => [
@@ -146,6 +151,9 @@ return [
             'allow-data'             => 'Permitir preguntas sobre nuestras cifras',
             'allow-data-description' => 'Las cifras de esta empresa (cantidades y totales, nunca nombres ni notas) se enviarán al servicio de IA cuando alguien pregunte por ellas. Su acuerdo queda registrado con su nombre y la fecha. Puede detenerlo en cualquier momento.',
             'stop-data'              => 'Detener las preguntas sobre nuestras cifras',
+            'allow-procedures'       => 'Permitir que Deka AI lea nuestros procedimientos',
+            'agree-procedures'       => 'Deka AI puede leer sus procedimientos publicados para responder preguntas. Su texto se envía al proveedor de IA.',
+            'stop-procedures'        => 'Impedir que Deka AI lea nuestros procedimientos',
         ],
     ],
 

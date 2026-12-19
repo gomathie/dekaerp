@@ -3,6 +3,7 @@
 namespace Systems365\Security\Services;
 
 use Closure;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Systems365\Security\Models\Invitation;
@@ -90,6 +91,17 @@ class SeatCapacityService
      */
     public function activeMembershipCount(Company|int $company): int
     {
+        return $this->activeMembersQuery($company)->distinct()->count('users.id');
+    }
+
+    /**
+     * The people activeMembershipCount() counts, as a query on users joined to
+     * their membership. Public so that a screen which names a company's people
+     * to that company (Procedures training) leaves out support staff, inactive
+     * and deleted accounts by this same definition instead of a copy of it.
+     */
+    public function activeMembersQuery(Company|int $company): Builder
+    {
         $companyId = $company instanceof Company ? (int) $company->getKey() : $company;
 
         $platformRoleIds = DB::table('roles')
@@ -120,9 +132,7 @@ class SeatCapacityService
                         ->whereColumn('company_membership_roles.user_id', 'users.id')
                         ->where('company_membership_roles.company_id', $companyId));
                 }
-            })
-            ->distinct()
-            ->count('users.id');
+            });
     }
 
     /**

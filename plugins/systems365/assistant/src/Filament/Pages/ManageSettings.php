@@ -4,6 +4,7 @@ namespace Systems365\Assistant\Filament\Pages;
 
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -14,6 +15,7 @@ use Systems365\Assistant\Models\CompanySetting;
 use Systems365\Assistant\Services\AssistantService;
 use Systems365\Assistant\Services\ProviderChain;
 use Systems365\Assistant\Support\AssistantAccess;
+use Systems365\Assistant\Support\ProcedureAnswers;
 use Systems365\Support\Filament\Clusters\Settings;
 
 /**
@@ -109,6 +111,26 @@ class ManageSettings extends Page
                             ]);
                         }),
                 ]),
+
+            Section::make(__('assistant::assistant.settings.sections.procedures'))
+                ->description(__('assistant::assistant.settings.procedures-help'))
+                ->visible(fn (): bool => ProcedureAnswers::enabledFor($this->companyId()))
+                ->schema([
+                    TextEntry::make('procedures')
+                        ->hiddenLabel()
+                        ->state(function (): string {
+                            $setting = $this->setting();
+
+                            if (! $setting->procedures_text_enabled) {
+                                return __('assistant::assistant.settings.procedures-off');
+                            }
+
+                            return __('assistant::assistant.settings.data-on', [
+                                'name' => $setting->proceduresTextAgreedBy?->name ?? '—',
+                                'date' => $setting->procedures_text_agreed_at?->toFormattedDateString() ?? '—',
+                            ]);
+                        }),
+                ]),
         ]);
     }
 
@@ -155,6 +177,41 @@ class ManageSettings extends Page
                 ->visible(fn (): bool => $this->setting()->data_tools_enabled)
                 ->requiresConfirmation()
                 ->action(fn () => $this->write(['data_tools_enabled' => false])),
+
+            // Its own agreement (2026-12-19): the one above promises counts
+            // and totals, never names or notes; a procedure is the company's
+            // own text. Given only by a Company Admin of this company, who
+            // ticks the sentence; stored with who and when.
+            Action::make('allowProcedures')
+                ->label(__('assistant::assistant.settings.actions.allow-procedures'))
+                ->icon('heroicon-o-book-open')
+                ->visible(fn (): bool => ! $this->setting()->procedures_text_enabled
+                    && ProcedureAnswers::enabledFor($this->companyId())
+                    && AssistantAccess::mayAgreeToProcedureText(auth()->user(), $this->companyId()))
+                ->modalHeading(__('assistant::assistant.settings.actions.allow-procedures'))
+                ->schema([
+                    Checkbox::make('agree')
+                        ->label(__('assistant::assistant.settings.actions.agree-procedures'))
+                        ->accepted(),
+                ])
+                ->action(function (): void {
+                    // Repeated: hiding a button does not stop a direct call.
+                    abort_unless(AssistantAccess::mayAgreeToProcedureText(auth()->user(), $this->companyId()), 403);
+
+                    $this->write([
+                        'procedures_text_enabled'      => true,
+                        'procedures_text_agreed_at'    => now(),
+                        'procedures_text_agreed_by_id' => auth()->id(),
+                    ]);
+                }),
+
+            Action::make('stopProcedures')
+                ->label(__('assistant::assistant.settings.actions.stop-procedures'))
+                ->icon('heroicon-o-eye-slash')
+                ->color('gray')
+                ->visible(fn (): bool => $this->setting()->procedures_text_enabled)
+                ->requiresConfirmation()
+                ->action(fn () => $this->write(['procedures_text_enabled' => false])),
         ];
     }
 

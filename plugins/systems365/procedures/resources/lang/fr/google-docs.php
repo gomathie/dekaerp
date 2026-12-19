@@ -1,0 +1,38 @@
+<?php
+
+return [
+    'navigation'    => 'Importer depuis Google Docs',
+    'title'         => 'Importer depuis Google Docs',
+    'lead'          => 'Transformez un Google Doc existant en procédures. Elles arrivent comme brouillons, pour que vous vérifiiez chacune avant que quelqu\'un la lise.',
+    'how'           => [
+        'download' => 'Dans Google Docs, choisissez Fichier, Télécharger, Page Web (.html, compressé).',
+        'headings' => 'Chaque titre principal devient une procédure. Les titres en dessous, ou les lignes numérotées, deviennent ses étapes, et chaque image reste avec son étape.',
+        'upload'   => 'Choisissez le fichier ici et vérifiez ce qui a été trouvé. Si votre document a des onglets et qu\'il en manque un dans la liste, téléchargez cet onglet séparément.',
+    ],
+    'file'          => 'Fichier de Google Docs',
+    'file-help'     => 'Le fichier .zip tel que Google l\'a donné, jusqu\'à :max Mo.',
+    'folder'        => 'Ranger les brouillons dans',
+    'check'         => 'Vérifier le fichier',
+    'found'         => '{1} :count procédure trouvée|[2,*] :count procédures trouvées',
+    'steps'         => '{1} :count étape|[2,*] :count étapes',
+    'photos'        => '{0} aucune photo|{1} :count photo|[2,*] :count photos',
+    'skipped'       => '{1} :count image sera laissée de côté : seuls les formats JPG, PNG et WebP jusqu\'à 10 Mo sont acceptés.|[2,*] :count images seront laissées de côté : seuls les formats JPG, PNG et WebP jusqu\'à 10 Mo sont acceptés.',
+    'drafts-only'   => 'Rien n\'est publié. Les lecteurs voient une procédure seulement après sa publication.',
+    'import'        => '{1} Importer :count brouillon|[2,*] Importer :count brouillons',
+    'done'          => '{1} :count brouillon ajouté|[2,*] :count brouillons ajoutés',
+    'done-body'     => 'Ouvrez chacun, vérifiez-le, puis publiez-le.',
+    'untitled'      => 'Sans titre',
+    'introduction'  => 'Avant de commencer',
+    'product-title' => 'Comment l\'installer',
+    'errors'        => [
+        'too-large'         => 'Le fichier dépasse :max Mo.',
+        'unpacks-too-large' => 'Ce fichier devient trop volumineux une fois ouvert. Divisez le document et importez-le en plusieurs parties.',
+        'not-a-zip'         => 'Ce n\'est pas un fichier zip. Dans Google Docs, choisissez Fichier, Télécharger, Page Web (.html, compressé).',
+        'unsafe'            => 'Ce fichier n\'a pas été créé par Google Docs et ne peut pas être ouvert sans risque.',
+        'no-html'           => 'Ce zip ne contient pas de page Web. Dans Google Docs, choisissez Fichier, Télécharger, Page Web (.html, compressé).',
+        'empty'             => 'Aucun texte n\'a été trouvé dans ce fichier.',
+        'unreadable'        => 'Ce fichier n\'a pas pu être lu. Téléchargez-le à nouveau depuis Google Docs.',
+        'too-many-steps'    => '« :title » a plus de :max étapes. Divisez-le d\'abord dans le document.',
+        'too-many'          => 'Un fichier peut contenir au plus :procedures procédures et :photos photos. Divisez le document et importez-le en plusieurs parties.',
+    ],
+];
