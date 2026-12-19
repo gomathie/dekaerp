@@ -1572,8 +1572,8 @@ log named):
   `CompanyContext::runFor()` for that company; support never names a module,
   and an unregistered or failing rule reads false. Do not compute a flag in
   the controller. Every flag is a boolean and always sent; `push` and
-  `driver` stay false until a server rule exists, `procedures` until the
-  Procedures plugin's `ProceduresAccess` exists. The expense paid-from
+  `driver` stay false until a server rule exists, `procedures` is
+  `ProceduresAccess::mayRead()` (2026-12-19). The expense paid-from
   default is `ExpenseRecorder::defaultJournalId()` for the form and the
   API alike; order components are read past the scopes by the order's key. The customer balance reads only
   `CustomerStatement::openReceivableLines()` with the request's company.
@@ -1586,6 +1586,253 @@ log named):
   policy's `viewAny`. Tests: security `API/V1/MeTest`, accounts
   `API/V1/CustomerBalanceTest`, invoices `API/V1/ExpenseTest`,
   manufacturing `API/V1/OrderTest`.
+  *Widened 2026-12-19 (mobile plan batch 2):*
+  - `Support\Services\IdempotentWrites` is the only Idempotency-Key store
+    (`support_api_idempotency_keys`, per company and scope). A new API write
+    uses it; never a second table, and never a check before the claim.
+  - A web-guard rule runs for a token user only inside
+    `WebSession::during()`; never log the token user in for the request.
+  - `attention` and `dashboard/today` only read what the Overview registers
+    (item `key`, section `today`). Do not compute a figure there, do not send
+    an admin URL, and do not rename a key: the app maps it to a screen.
+  - Approvals are registered in `ApprovalInbox` by the module that owns the
+    rule, and only where the web has an approval. Invoices expenses have
+    none; do not invent one. Not allowed on that item answers 404.
+  - Batches change state only through `BatchReleaseService` and `LotQuality`;
+    the row is locked before its state is read. Shifts go through
+    `ShiftService`, keyed by `submission_key`.
+  - A phone's push address is encrypted, never returned or logged, and goes
+    with its sign-in token (cascading foreign key). `push` stays false until
+    something is sent.
+  - Tests: support `Http/IdempotentWritesTest`, accounts
+    `API/V1/InvoiceDocumentTest`, invoices `API/V1/OwnerHomeTest`, purchases
+    `API/V1/OrderApprovalTest`, fleet `API/V1/BookingApprovalTest`, logistics
+    `API/V1/ExpenseApprovalTest`, water-factory `API/V1/FactoryApiTest`,
+    security `API/V1/DeviceTest`.
+
+• Receipt type of a purchase order, 2026-12-19 (`docs/change-log.md`): an
+  order without `operation_type_id` (made through the API) gets its own
+  company's receipt type when a receipt is planned. The one rule is
+  `ReceiptPlanner::receiptTypeId()`, filtered by the order's company past the
+  scopes; `OrderFromBill` uses it too. No warehouse: the order confirms with
+  no receipt. Do not add a second lookup or read the session's company.
+  Test: purchases `Workflows/ReceiptTypeFallbackTest`.
+• One rule for company files, 2026-12-17 (plan 12 Task 3, D-SOP-10;
+  `docs/change-log.md`): every upload a module keeps for a company goes
+  through `Support\Support\CompanyFiles::storeFile()`: type read from the
+  bytes (finfo), never the name or the browser; SVG, HTML, XML and scripts
+  refused even if a caller lists them (`FORBIDDEN_TYPES`); a random name
+  with our own extension; written under the record company's prefix
+  (`CompanyStorage::run`); and a stored path accepted back only by
+  `isStoredPath()` (one file, our folder, our extensions). Support names no
+  module: Fleet's `FleetFiles` and Procedures' `ProcedureFiles` call it
+  (never extend it: a subclass inherits a public `storeFile()` that skips
+  the module check), keep their own folders, types, sizes and messages, and repeat
+  their own module check (FleetAccess, ProceduresAccess). Do not copy the
+  finfo check into a module again; add types through the caller. Procedure
+  attachments are served only by route `procedures.attachment` (outside
+  `/admin`, web + `auth:web`): read past the scopes by id, judged by
+  `ProcedurePolicy::view()` called directly (Gate::before skips it), one
+  404 for every refusal, always `Content-Disposition: attachment`, named
+  from the sanitised upload name plus our own extension, `nosniff` and a
+  sandboxing CSP. Never serve an attachment inline. *Superseded
+  2026-12-18 (review of f057d4b8d):* "Known exposure: files sit on the
+  public disk ... Moving attachments to a non-public disk is a separate
+  later change." Procedure attachments now live on the private company
+  disk (see "Procedure versions" below). Fleet scans still sit on the
+  public disk with that exposure; step photos stay public because pages
+  show them inline (a draft-only photo's key is random and shown to no
+  reader). `CompanyFiles::storeFile()` takes the disk as its last
+  argument (default `public`). Step photo
+  and attachment rows refuse any other path in their own `saving` hook,
+  `ProcedureWriter` takes a new photo path only if that company's disk
+  has it, and a failed attachment insert deletes the stored file. Expense receipts (`ExpenseRecorder::storeReceipt()`) and booking
+  photos (`VehicleBookingService::storePhoto()`) still keep their own copy;
+  moving them is a separate change with their own tests. Tests: procedures
+  `ProcedureFilesTest`, `ProcedureWriterTest` "refuses a step photo path
+  it did not store", "refuses a step photo path from another company's
+  folder on the tenant disk" (local stand-in with the tenant prefix rule;
+  S3 is not used in tests); fleet `VehicleDocumentsTest`, `VehicleLogTest`.
+
+• Procedure versions, 2026-12-17 (plan 12 Task 4, D-SOP-4; Review Focus
+  4; `docs/change-log.md`): `procedures_versions` is written only by
+  `Procedure\Services\Publisher::publish()`, which repeats the grant,
+  membership and `publish_procedure_procedure` in the procedure's own
+  company (read past the scopes by key), locks the procedure row and
+  numbers max+1; unique `(procedure_id, number)` is the backstop. A
+  publish that would repeat the newest version (the same snapshot, note
+  and re-read request, compared strictly with keys sorted, never PHP's
+  loose `==`) returns that version: a double click makes one, and resets
+  reads once.
+  Someone outside the company gets the not-found answer
+  (`ProceduresAccess::worksIn()` first). A `Version` is immutable: its
+  updating and deleting hooks throw, and the PostgreSQL trigger
+  `procedures_versions_immutable` (migration 000005) refuses query-builder
+  writes and any TRUNCATE. It allows only what a foreign key does inside
+  its own trigger (`pg_trigger_depth() > 1`): clearing `published_by_id`
+  when a user is deleted, and the company cascade delete. A new column on
+  the table must be added to the trigger's UPDATE comparison. Restore (`Publisher::restore()`, editors) copies
+  the snapshot into the draft through `ProcedureWriter::save()` and never
+  edits a version or changes the state; folder, owner and check interval
+  stay. Readers must see `Procedure::currentVersion()`'s snapshot, never
+  the draft columns: nothing displays it yet, and the read page (Task 5)
+  must read the snapshot. `search_text` follows the published version. Do
+  not let a version be edited, renumbered or deleted, and do not publish
+  without the lock. Test: procedures `PublishingTest`.
+  *Widened 2026-12-18 (plan 12 Task 5):* the read page
+  (`Pages\ReadProcedure`) and the Library list readers only from
+  `currentVersion()`'s snapshot (`Support\ProcedureDocument`); the draft is
+  shown only to editors (`?draft=1`, or never published) under a banner.
+  The id in the address is a pointer: read past the scopes, then the
+  session's companies and `ProcedurePolicy::view()` asked directly, on
+  every request; a draft, another company's id, a missing id and a
+  reader's `?draft=1` are one 404. The Library searches published rows on
+  `search_text` only (draft words never reach a reader). *Superseded
+  2026-12-18 (Task 6):* the Library searches through `ProcedureSearch`;
+  see "Procedure search" below. Library and
+  ReadProcedure open on `view_any_procedure_procedure`, Spaces and folders
+  (`SpaceResource`, `SpacePolicy`) on `update_procedure_procedure`; all
+  three are in the plugin's Shield exclude lists, because a permission of
+  their own would be ticked nowhere. A space or folder is deleted only while
+  no procedure sits in it or below. The editor saves only through
+  `ProcedureWriter`; photos only through `ProcedureFiles::storePhoto()`,
+  attachments only through `ProcedureFiles::attach()`. User text is printed
+  escaped; a command only inside `<code>`. Tests: procedures `ScreensTest`.
+  *Widened 2026-12-18 (review of f057d4b8d):* readers see and download
+  only the attachments listed in the published version
+  (`snapshot.attachment_ids`, written by `Publisher::snapshot()`); a file
+  added while preparing the next version stays an editor's until it is
+  published. One rule for the read page and the download route:
+  `ProcedureFiles::publishedAttachmentIds()` and `mayDownload()` (policy
+  view, then editor of that company or a published file). Attachments are
+  stored only on `CompanyStorage::PRIVATE_DISK` (`company-private`: same
+  driver and bucket as `public`, under a `private` root that
+  `/secure-storage` never serves, no url) and reach a browser only through
+  `procedures.attachment`. Do not put them back on `public`, do not give
+  the private disk a url, and do not list a draft's files to readers. The
+  Library sorts by the title it shows (the newest version's for published
+  rows). Folder, owner and next check are procedure-level and read from
+  the procedure, not the snapshot (as restore keeps them). Tests:
+  procedures `ScreensTest` "shows readers only the attachments of the
+  published version", "answers 404 when a reader changes the procedure
+  ...", "refuses a reader who calls publish or restore directly ...",
+  "sorts a reader's library by the published titles ...";
+  `ProcedureFilesTest` "keeps attachments on the private company disk".
+
+• Procedure search, 2026-12-18 (plan 12 Task 6, D-SOP-5; Review Focus 5;
+  `docs/change-log.md`): every search of procedures is
+  `Procedure\Services\ProcedureSearch::search()` (Library now, Deka AI in
+  Task 9); do not write a second filter. It filters by an explicit
+  `company_id` past the scopes, never the session scope, so another
+  company's or a shared (null) row never comes back. A **published**
+  procedure is matched and ranked only on its newest version: the
+  snapshot's title, tags and product ids, and `search_text` (written only
+  by `Publisher` from that snapshot). Never read draft columns, draft tag
+  or product links or draft steps for a published procedure, even for an
+  editor: an unpublished word must not find it for a reader or change its
+  rank. Draft-state procedures are searched (on their draft) only with
+  `includeDrafts`, which the caller passes only for an editor
+  (`ProceduresAccess::mayEdit`). Words go into ILIKE only bound, with
+  `\ % _` escaped; query capped at 100 characters and 8 words, results at
+  50. A year word (four digits, 1950-2100) also matches a tag that is that
+  year or a range with a hyphen, en dash or em dash (`yearInRange()`, the
+  one rule), on top of the plain tag match: never drop the plain match
+  for a year word, or "Hilux 2018" and "MY2018" tags are lost (tags are
+  not in `search_text`). Folder filtering walks `Folder::subtreeIds()`,
+  shared with the Library. The Library applies a chosen tag after the
+  search, so the other chips stay. Tests: procedures `SearchTest`
+  (draft-only title, step, tag and product; wildcards literal; another
+  company's same tag; a tag that only contains the year).
+
+• Procedure checks and field notes, 2026-12-18 (plan 12 Task 7, D-SOP-7,
+  D-SOP-8; `docs/change-log.md`): when a procedure is due is only
+  `Procedure::nextCheckAt()` for one row and `ProcedureChecks::dueQuery()`
+  for lists (last check, else first publication, plus
+  `check_every_days`; 0 means never; only published). Do not compute it a
+  third time. "Mark as still correct" is only
+  `ProcedureChecks::markChecked()`: the owner while still a reader of that
+  company, or an editor of that company (`mayMarkChecked()`, also behind
+  the button), only on a published procedure; it alone writes
+  `checked_by_id` (not fillable; the read page shows "Checked by X on
+  <date>"). Notes are only
+  `FieldNotes`: added by anyone `ProcedurePolicy::view` allows, never on an
+  archived procedure, on a step
+  re-read as that procedure's own (never an id from the page as given),
+  body 1-2000 characters, 30 per person per hour through one
+  `RateLimiter::attempt()` (a refused photo or insert uses no slot; do not
+  split it back into check-then-hit); used or dismissed only
+  by an editor of the note's company, once (row locked). Readers never see
+  open notes. A note's body is printed escaped only. Its photo lives on
+  the private company disk (`ProcedureFiles::storeNotePhoto()`, saved only
+  as a path `isPath(..., NOTE_PHOTO)` accepts) and is served only by the
+  `procedures.note-photo` route to an editor of the note's company or its
+  author; every refusal is one 404. Every count (Overview card, Needs
+  attention, the Library's To review) filters the current company
+  explicitly past the scopes; the card shows only to editors, and a
+  non-editor's Needs attention counts only procedures they own. No email
+  in v1 (D-SOP-7). Test: procedures `ChecksAndNotesTest`.
+
+• Procedures on the phone, 2026-12-19 (`docs/change-log.md`): the API
+  (`Http\Controllers\API\V1\ProcedureController`) gives published versions
+  only, to editors too, and filters `company_id` explicitly. `body_html` comes
+  only from `Support\ProcedureHtml`, which escapes every value; never pass
+  stored text through as HTML. The attachment link carries its reader inside
+  the signature and `ProcedureFiles::mayDownload()` judges them again when it
+  opens: do not drop that check or lengthen the ten minutes. Test: procedures
+  `API/V1/ProcedureApiTest`.
+
+• Procedure training tracks, 2026-12-18 (plan 12 Task 8, D-SOP-9,
+  D-SOP-14; `docs/change-log.md`): tracks and reads are written only by
+  `Procedure\Services\Training`, which repeats the module, membership and
+  `manage_procedure_track` (tracks) or read permission (reads) in the
+  record's company; the super-admin Gate::before skips `TrackPolicy`.
+  Every id in a save (procedure, role, person) is checked against the
+  track's company and one foreign id refuses the whole save: published
+  procedures of that company (one already on the track may stay after
+  it is archived, uncounted), roles someone holds in that company,
+  active members. Who a track is for is only `tracksFor()`: named, or
+  holding a named role, and a reader of that company. A role is global,
+  so membership decides, never the role. What counts as read is only
+  `hasRead()`/`readStatus()`: a read of the newest version with
+  `asks_reread`, or later; with none, any read. "I have read this" is
+  only `confirmRead()`: published version, the procedure in one of the
+  person's tracks, once per person and version (row lock, unique key).
+  The version the page opened on (`ReadProcedure::$shownVersion`, locked)
+  is only **compared**: if a newer one is current the confirm is refused,
+  and the number stored is always the server's. Other people's progress
+  (`teamProgress()`, `assignedCount()`, the track pages, the Library's
+  Team training) only for `manage_procedure_track` in that company.
+  *Tightened 2026-12-19 (review):* a company's people are
+  `SeatCapacityService::activeMembersQuery()` (active, not deleted, no
+  platform role unless also a tenant role there), the same query that
+  counts seats; do not write another member query here, or support staff
+  and platform role names reach a client's form. `roleOptions()` never
+  offers a system role, nor a role held only by staff or only in another
+  company. A person or role no longer allowed is left out when the edit
+  form opens, by name (`assigneesForForm()`); an id sent in a save is
+  still refused, never dropped. Someone named who may not read shows "no
+  access". Team and Library figures use a fixed number of queries
+  (`readStatuses()`, `progressFor()`, `assignedCounts()`,
+  `TenantRoleResolver::preload()`); do not loop one person or track at a
+  time.
+  Tests: procedures `TrainingTest`.
+
+• Procedures from a Google Doc and on products, 2026-12-19 (plan 12
+  Task 10, D-SOP-6, D-SOP-13; `docs/change-log.md`): a Doc becomes
+  procedures only through `Procedure\Services\GoogleDocImport`, which makes
+  **drafts only**, through `ProcedureWriter` and
+  `ProcedureFiles::storePhoto()`; never publish from an import. The zip is
+  hostile input: never unpack it to disk (entries are read by number into
+  memory), refuse a name with `..`, a backslash, a drive or a leading `/`,
+  and keep the caps (50 MB, 200 MB unpacked, 2,000 entries, 20 MB of page,
+  100 procedures, 500 photos). Text leaves `GoogleDocHtml` as plain lines;
+  do not keep any HTML or link from the Doc, and never fetch a picture by
+  web address. All drafts or none: a failed import removes the photos it
+  stored. "How to set this up" on a product comes from Procedures through
+  `ProductSchemaRegistry` (`ProductContributions::proceduresFor()`):
+  Products never names Procedures, and the link is read from the published
+  version, never the draft's products. Tests: procedures
+  `GoogleDocImportTest`, `ProductLinkTest`.
 
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
@@ -2265,6 +2512,20 @@ log named):
     only ranks and amounts, never a name", sales
     `SalesDashboardAgreementTest` and purchases
     `PurchaseDashboardAgreementTest` "ranks the same ...".
+  - *Widened 2026-12-19 (plan 12 Task 9; D-SOP-12 amended):* a company's
+    own procedures. Their text goes to the provider only under a separate
+    agreement, `assistant_company_settings.procedures_text_enabled` (who and
+    when stored; off by default), given only by a member Company Admin of
+    that company (`AssistantAccess::mayAgreeToProcedureText()`, no Super
+    Admin shortcut). Never use `data_tools_enabled` for it: that agreement
+    promises counts and totals, never names or notes. Without it, or
+    without AI, the person gets titles and links from our own code and the
+    model only the number found. One rule, `Assistant\Support\ProcedureAnswers`:
+    published snapshots only (never the draft columns), the person's own read
+    permission, never photos, field notes, owners or product names. An answer
+    that used a procedure counts as `used_company_data`, so it is never
+    learned, and once an agreement is withdrawn earlier answers of that kind
+    are no longer resent as history. Test: assistant `ProcedureToolsTest`.
   - Tests: assistant `AccessTest`, `AskingTest`, `ToolsTest`.
 
 • Zoho Books sync, 2026-12-07 (plan `docs/planned/03-zoho-books-sync-plan.md`,
@@ -3478,6 +3739,15 @@ log named):
     stops at delete. Without this, five templates never reached a Company
     Admin's list (production check, 2026-11-14). Test: "keeps every template
     free of what a Company Admin may not hand out".
+  - *Widened 2026-12-17 (plan 12 D-SOP-14, "Company Admin gets all"):* the
+    business role also gets `RoleTemplateProvisioner::BUSINESS_ROLE_PLUGINS`
+    (today procedure FULL) beyond what the templates cover. Templates only
+    read procedures, so without it no Company Admin could edit, publish or
+    manage tracks, nor hand those rights to a role (they assign only what
+    they hold); the Company Admin role itself stays free of business
+    permissions. Adding only, like the rest. Test: procedures
+    `ProceduresModuleTest` "gives every role template read and the Company
+    Admin everything".
 
 • Country chart templates, 2026-11-14 (`docs/completed/accounting-plan.md`, A4):
   - A country with no template, or a company with no country, keeps the

@@ -9,6 +9,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Systems365\Product\Enums\PriceListKind;
+use Systems365\Product\Models\PriceList;
 use Systems365\Product\Models\Product;
 use Systems365\Support\Models\Currency;
 
@@ -26,7 +27,8 @@ class PriceListForm
                     ->maxLength(255),
                 Select::make('currency_id')
                     ->label(__($lang.'.currency'))
-                    ->options(fn (): array => Currency::query()->orderBy('name')->pluck('name', 'id')->all())
+                    // A company picks only its own currencies (CR-6), like every other form.
+                    ->options(fn (?PriceList $record): array => Currency::query()->active()->permittedFor($record?->company_id ?: current_company_id())->orderBy('name')->pluck('name', 'id')->all())
                     ->required()
                     ->searchable(),
                 Select::make('kind')

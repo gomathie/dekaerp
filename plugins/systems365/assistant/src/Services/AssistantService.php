@@ -19,6 +19,7 @@ use Systems365\Assistant\Models\SavedAnswer;
 use Systems365\Assistant\Support\AnswerLearning;
 use Systems365\Assistant\Support\AssistantAccess;
 use Systems365\Assistant\Support\GuidePassages;
+use Systems365\Assistant\Support\ProcedureAnswers;
 use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Pages\Guide;
 use Throwable;
@@ -91,7 +92,7 @@ class AssistantService
 
         RateLimiter::hit($rateKey, 3600);
 
-        $history = $this->history($conversation);
+        $history = $this->history($conversation, $companyId);
 
         $questionMessage = $this->store($conversation, [
             'role'    => Message::ROLE_USER,
@@ -100,7 +101,7 @@ class AssistantService
 
         if ($guideOnly || $overBudget) {
             $answer = $this->store($conversation, [
-                ...$this->answerWithoutAi($user, $question),
+                ...$this->answerWithoutAi($user, $companyId, $question),
                 'error_code' => $overBudget ? 'budget' : null,
             ]);
 
@@ -109,7 +110,12 @@ class AssistantService
             return ['conversation' => $conversation, 'question' => $questionMessage, 'answer' => $answer];
         }
 
-        $context = new ToolContext($user, $companyId, AssistantAccess::dataToolsAllowed($companyId));
+        $context = new ToolContext(
+            $user,
+            $companyId,
+            AssistantAccess::dataToolsAllowed($companyId),
+            AssistantAccess::procedureTextAllowed($companyId),
+        );
         $agent = new DekaAgent($context, $history, $pageTitle, $this->language());
 
         try {
@@ -126,7 +132,7 @@ class AssistantService
             // The person still gets the matching guide articles, so a provider
             // outage or an empty credit balance never leaves them with nothing.
             $answer = $this->store($conversation, [
-                ...$this->answerWithoutAi($user, $question),
+                ...$this->answerWithoutAi($user, $companyId, $question),
                 'error_code' => 'provider-failed',
             ]);
 
@@ -165,14 +171,18 @@ class AssistantService
      *
      * @return array<string, mixed>
      */
-    protected function answerWithoutAi(User $user, string $question): array
+    protected function answerWithoutAi(User $user, int $companyId, string $question): array
     {
-        $sources = static::guideSources($question);
+        // The company's own matching procedures, as links our code built: the
+        // person may read them, and nothing is sent anywhere.
+        $procedures = ProcedureAnswers::sources(ProcedureAnswers::find($user, $companyId, $question));
+        $sources = [...$procedures, ...static::guideSources($question)];
         $answer = [
-            'role'     => Message::ROLE_ASSISTANT,
-            'content'  => '',
-            'sources'  => $sources,
-            'provider' => Message::PROVIDER_GUIDE,
+            'role'              => Message::ROLE_ASSISTANT,
+            'content'           => '',
+            'sources'           => $sources,
+            'provider'          => Message::PROVIDER_GUIDE,
+            'used_company_data' => $procedures !== [],
         ];
 
         $saved = SavedAnswer::bestFor($question, $user, app()->getLocale());
@@ -300,8 +310,11 @@ class AssistantService
     /**
      * @return array<int, UserMessage|AssistantMessage>
      */
-    protected function history(Conversation $conversation): array
+    protected function history(Conversation $conversation, int $companyId): array
     {
+        $figures = AssistantAccess::dataToolsAllowed($companyId);
+        $procedureText = AssistantAccess::procedureTextAllowed($companyId);
+
         return $conversation->messages()
             ->whereNull('error_code')
             // A guide-only answer has no text of its own to remember.
@@ -310,11 +323,30 @@ class AssistantService
             ->limit(max(0, (int) config('assistant.history_messages', 10)))
             ->get()
             ->reverse()
+            ->filter(fn (Message $message): bool => $this->mayResend($message, $figures, $procedureText))
             ->map(fn (Message $message): UserMessage|AssistantMessage => $message->role === Message::ROLE_USER
                 ? new UserMessage((string) $message->content)
                 : new AssistantMessage((string) $message->content))
             ->values()
             ->all();
+    }
+
+    /**
+     * Earlier answers go to the provider again with every follow-up. One
+     * that was written from the company's procedures or figures goes only
+     * while the company still agrees to that: withdrawing an agreement has
+     * to stop the text in old answers too.
+     */
+    protected function mayResend(Message $message, bool $figures, bool $procedureText): bool
+    {
+        if (! $message->used_company_data) {
+            return true;
+        }
+
+        $fromProcedures = collect((array) $message->sources)->contains('kind', ProcedureAnswers::SOURCE_KIND);
+        $fromFigures = ! $fromProcedures || filled($message->blocks);
+
+        return (! $fromProcedures || $procedureText) && (! $fromFigures || $figures);
     }
 
     /**

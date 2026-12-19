@@ -3,14 +3,10 @@
 namespace Systems365\Account\Http\Controllers;
 
 use Illuminate\Http\Response;
-use Illuminate\Support\Str;
-use Systems365\Account\Filament\Resources\InvoiceResource\Actions\PreviewAction;
 use Systems365\Account\Models\InvoiceShareLink;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Services\InvoiceShareLinks;
-use Systems365\Account\Support\MoveDocument;
-use Systems365\Support\Services\CompanyContext;
-use Systems365\Support\Traits\PDFHandler;
+use Systems365\Account\Services\MovePdf;
 
 /**
  * IZ-8 (invoice parity plan): the public page of a shared invoice and its PDF.
@@ -24,8 +20,6 @@ use Systems365\Support\Traits\PDFHandler;
  */
 class InvoiceShareController
 {
-    use PDFHandler;
-
     /**
      * Never indexed, never cached by a shared proxy, and the token never
      * leaves in a Referer header when the PDF or the company logo loads.
@@ -36,7 +30,10 @@ class InvoiceShareController
         'Cache-Control'   => 'no-store, private',
     ];
 
-    public function __construct(protected InvoiceShareLinks $links) {}
+    public function __construct(
+        protected InvoiceShareLinks $links,
+        protected MovePdf $pdf,
+    ) {}
 
     public function show(string $token): Response
     {
@@ -44,7 +41,7 @@ class InvoiceShareController
 
         $this->links->recordOpen($link);
 
-        $html = $this->render($move, [
+        $html = $this->pdf->html($move, [
             'view' => 'accounts::invoice.share-bar',
             'data' => [
                 'pdfUrl'    => route('accounts.invoice-share.pdf', ['token' => $token]),
@@ -59,13 +56,10 @@ class InvoiceShareController
     {
         [, $move] = $this->resolveOrFail($token);
 
-        $output = $this->generatePDF($this->render($move))->output();
-        $fileName = Str::slug(PreviewAction::fileName($move)).'.pdf';
-
-        return response($output, 200, [
+        return response($this->pdf->output($move), 200, [
             ...self::HEADERS,
             'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.$fileName.'"',
+            'Content-Disposition' => 'attachment; filename="'.$this->pdf->fileName($move).'"',
         ]);
     }
 
@@ -75,16 +69,5 @@ class InvoiceShareController
     protected function resolveOrFail(string $token): array
     {
         return $this->links->resolve($token) ?? abort(404);
-    }
-
-    /**
-     * @param  array{view: string, data: array<string, mixed>}|null  $webBar
-     */
-    protected function render(Move $move, ?array $webBar = null): string
-    {
-        return app(CompanyContext::class)->runFor((int) $move->company_id, fn (): string => view('support::pdfs.document', [
-            'document' => MoveDocument::data($move),
-            'webBar'   => $webBar,
-        ])->render());
     }
 }

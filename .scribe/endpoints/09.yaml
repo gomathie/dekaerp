@@ -208,7 +208,7 @@ endpoints:
     description: 'Same Idempotency-Key and body: the expense recorded the first time'
   - custom: []
     status: 409
-    content: '{"message": "This Idempotency-Key was already used for a different expense."}'
+    content: '{"message": "This Idempotency-Key was already used for a different request."}'
     headers: []
     description: Idempotency-Key reused with a different body
   - custom: []
@@ -228,6 +228,114 @@ endpoints:
     description: Unauthenticated
   responseFields: []
   auth: *id001
+  controller: null
+  method: null
+  route: null
+-
+  custom: []
+  httpMethods:
+    - GET
+  uri: admin/api/v1/attention
+  metadata:
+    custom: []
+    groupName: 'Invoice API Management'
+    groupDescription: ''
+    subgroup: 'Owner home'
+    subgroupDescription: "Today's figures and what needs attention, from the web Overview"
+    title: 'Needs attention'
+    description: "The open items of the web Overview for the company named by X-Company-Id. id is a stable name; type names the app screen (approvals, overdue_invoices, transfers_ready) or repeats the id. Labels are in the person's language. No web address is sent."
+    authenticated: true
+    deprecated: false
+  headers:
+    Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+    Content-Type: application/json
+    Accept: application/json
+    X-Company-Id: '1'
+  urlParameters: []
+  cleanUrlParameters: []
+  queryParameters: []
+  cleanQueryParameters: []
+  bodyParameters: []
+  cleanBodyParameters: []
+  fileParameters: []
+  responses:
+    -
+      custom: []
+      status: 200
+      content: '{"data":[{"id":"overdue_invoices","type":"overdue_invoices","label":"3 customer invoices overdue","count":3},{"id":"purchase_orders_to_approve","type":"approvals","label":"1 purchase order to approve","count":1}]}'
+      headers: []
+      description: 'Open items'
+    -
+      custom: []
+      status: 403
+      content: '{"message": "This action is unauthorized."}'
+      headers: []
+      description: 'No dashboard'
+    -
+      custom: []
+      status: 401
+      content: '{"message": "Unauthenticated."}'
+      headers: []
+      description: Unauthenticated
+  responseFields: []
+  auth:
+    - headers
+    - Authorization
+    - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+  controller: null
+  method: null
+  route: null
+-
+  custom: []
+  httpMethods:
+    - GET
+  uri: admin/api/v1/dashboard/today
+  metadata:
+    custom: []
+    groupName: 'Invoice API Management'
+    groupDescription: ''
+    subgroup: 'Owner home'
+    subgroupDescription: "Today's figures and what needs attention, from the web Overview"
+    title: Today
+    description: "Today's money in the company currency, as text: sales invoiced, cash in, cash out and what customers owe now. A figure the person may not see is left out. Days follow the application time zone."
+    authenticated: true
+    deprecated: false
+  headers:
+    Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+    Content-Type: application/json
+    Accept: application/json
+    X-Company-Id: '1'
+  urlParameters: []
+  cleanUrlParameters: []
+  queryParameters: []
+  cleanQueryParameters: []
+  bodyParameters: []
+  cleanBodyParameters: []
+  fileParameters: []
+  responses:
+    -
+      custom: []
+      status: 200
+      content: '{"data":{"currency":"GHS","as_of":"2026-12-19T14:05:00+00:00","sales":"12450.00","cash_in":"8200.00","cash_out":"1350.00","owed_to_you":"48200.00"}}'
+      headers: []
+      description: "Today's figures"
+    -
+      custom: []
+      status: 403
+      content: '{"message": "This action is unauthorized."}'
+      headers: []
+      description: 'No dashboard'
+    -
+      custom: []
+      status: 401
+      content: '{"message": "Unauthenticated."}'
+      headers: []
+      description: Unauthenticated
+  responseFields: []
+  auth:
+    - headers
+    - Authorization
+    - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
   controller: null
   method: null
   route: null

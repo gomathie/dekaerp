@@ -16,6 +16,13 @@ use Systems365\Support\Services\CompanyContext;
  */
 class CompanyStorage
 {
+    /**
+     * Company files never fetched by address (config/filesystems.php):
+     * same driver and company prefix as 'public', outside what
+     * /secure-storage serves. A module streams them through its own route.
+     */
+    public const PRIVATE_DISK = 'company-private';
+
     public static function url(int $companyId, string $path): string
     {
         if (config('filesystems.disks.public.driver') !== 'tenant-s3') {
@@ -49,21 +56,30 @@ class CompanyStorage
         $context->setActive(array_values(array_unique([...$activeIds, $companyId])), $companyId);
 
         if ($usesTenantDisk) {
-            Storage::forgetDisk('public');
+            static::forgetTenantDisks();
         }
 
         try {
             return $callback();
         } finally {
             if ($usesTenantDisk) {
-                Storage::forgetDisk('public');
+                static::forgetTenantDisks();
             }
 
             $context->setActive($activeIds, $currentId);
 
             if ($usesTenantDisk) {
-                Storage::forgetDisk('public');
+                static::forgetTenantDisks();
             }
         }
+    }
+
+    /**
+     * Both tenant disks take their company prefix when resolved, so both
+     * are resolved again for the company in context.
+     */
+    protected static function forgetTenantDisks(): void
+    {
+        Storage::forgetDisk(['public', self::PRIVATE_DISK]);
     }
 }

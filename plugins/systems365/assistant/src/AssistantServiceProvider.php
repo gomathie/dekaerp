@@ -73,6 +73,7 @@ class AssistantServiceProvider extends PackageServiceProvider
                 '2026_12_14_000001_create_assistant_saved_answers_table',
                 '2026_12_14_000002_add_used_company_data_to_assistant_messages',
                 '2026_12_14_000003_add_blocks_to_assistant_messages',
+                '2026_12_19_000001_add_procedures_text_agreement_to_assistant_company_settings',
             ])
             ->runsMigrations()
             ->hasCommand(PruneConversations::class)

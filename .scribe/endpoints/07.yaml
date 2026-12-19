@@ -177,3 +177,159 @@ endpoints:
     controller: null
     method: null
     route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: admin/api/v1/me/devices
+    metadata:
+      custom: []
+      groupName: 'Security API Management'
+      groupDescription: ''
+      subgroup: Devices
+      subgroupDescription: 'The phones a person is signed in on'
+      title: 'Register this phone'
+      description: "Stores the phone's push address for the signed-in person in the company named by X-Company-Id. Nothing is sent yet. Sending the same address again answers 200 with the same id; signing in on the phone as someone else, or for another company, moves it. Signing out removes it."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      platform:
+        custom: []
+        name: platform
+        description: 'android or ios.'
+        required: true
+        example: android
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      token:
+        custom: []
+        name: token
+        description: 'The native FCM or APNs address.'
+        required: true
+        example: fcm-address-of-this-phone
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      platform: android
+      token: fcm-address-of-this-phone
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 201
+        content: '{"data":{"id":5}}'
+        headers: []
+        description: Registered
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"id":5}}'
+        headers: []
+        description: 'Already registered'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "This action is unauthorized."}'
+        headers: []
+        description: 'Not a member of the company'
+      -
+        custom: []
+        status: 422
+        content: '{"message": "The selected platform is invalid.", "errors": {"platform": ["The selected platform is invalid."]}}'
+        headers: []
+        description: 'Validation error'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: 'admin/api/v1/me/devices/{id}'
+    metadata:
+      custom: []
+      groupName: 'Security API Management'
+      groupDescription: ''
+      subgroup: Devices
+      subgroupDescription: 'The phones a person is signed in on'
+      title: 'Remove a phone'
+      description: "Removes one of the signed-in person's own phones."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters:
+      id:
+        custom: []
+        name: id
+        description: 'The id from registering.'
+        required: true
+        example: 5
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      id: 5
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 204
+        content: null
+        headers: []
+        description: Removed
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not found."}'
+        headers: []
+        description: 'Not one of yours'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null

@@ -115,6 +115,8 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_12_10_000001_move_slash_order_sequences_to_the_modern_number_layout',
                 // Settings › Integrations: DEKA-wide service keys (2026-12-16).
                 '2026_12_16_000001_create_support_platform_integrations_table',
+                // Mobile app, 2026-12-19: one Idempotency-Key store for every API write.
+                '2026_12_19_000001_create_support_api_idempotency_keys_table',
             ])
             ->runsMigrations()
             ->hasSettings([

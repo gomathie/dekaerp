@@ -9,6 +9,7 @@ use Systems365\Fleet\Console\Commands\TelematicsSync;
 use Systems365\Fleet\Filament\CompanyIntegrationRows;
 use Systems365\Fleet\Filament\OverviewCard;
 use Systems365\Fleet\Services\VehicleBookingService;
+use Systems365\Fleet\Support\BookingApprovals;
 use Systems365\Fleet\Support\FleetAccess;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
 use Systems365\PluginManager\Console\Commands\InstallCommand;
@@ -18,6 +19,7 @@ use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 use Systems365\Support\Services\AppCapabilities;
+use Systems365\Support\Services\ApprovalInbox;
 
 /**
  * Fleet: vehicles, drivers, vehicle types and GPS (docs/completed/fleet-plan.md).
@@ -133,6 +135,7 @@ class FleetServiceProvider extends PackageServiceProvider
         // booking of the company, VehicleBookingService's own rule
         // (membership, Fleet on, approve or manage). Keyed: re-boot replaces.
         AppCapabilities::approval('vehicle_booking', fn (User $user, int $companyId): bool => app(VehicleBookingService::class)->mayReview($user, $companyId));
+        ApprovalInbox::register('vehicle_booking', BookingApprovals::class);
 
         // Fleet plan B6: requests waiting, vehicles out now and late returns on
         // the Overview, for booking reviewers of the current company only

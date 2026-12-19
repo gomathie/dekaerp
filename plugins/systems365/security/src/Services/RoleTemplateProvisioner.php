@@ -46,59 +46,91 @@ class RoleTemplateProvisioner
      * Role name => [permission plugin key => access]. The plugin key is the
      * one Shield builds names from (`<affix>_<plugin>_<model>`, `page_<plugin>_...`).
      *
+     * Every template reads procedures (plan 12 D-SOP-14, 2026-12-18: readers
+     * are everyone, writers are few). Existing roles get read once, on
+     * Procedures' first install (ProcedureServiceProvider::grantReadToExistingRoles(),
+     * not a deploy migration: until the plugin is installed the Roles screen
+     * has no Procedures boxes and saving a role there deleted the grant);
+     * writing stays a deliberate grant.
+     *
      * @var array<string, array<string, string>>
      */
     public const TEMPLATES = [
-        'Finance Manager' => ['account' => self::FULL, 'accounting' => self::FULL, 'invoice' => self::FULL],
-        'Accountant'      => ['account' => self::STANDARD, 'accounting' => self::STANDARD, 'invoice' => self::STANDARD],
+        'Finance Manager' => ['account' => self::FULL, 'accounting' => self::FULL, 'invoice' => self::FULL, 'procedure' => self::VIEW],
+        'Accountant'      => ['account' => self::STANDARD, 'accounting' => self::STANDARD, 'invoice' => self::STANDARD, 'procedure' => self::VIEW],
         'HR Manager'      => [
             'employee'   => self::FULL, 'time_off' => self::FULL, 'recruitment' => self::FULL,
-            'attendance' => self::FULL, 'timesheet' => self::FULL,
+            'attendance' => self::FULL, 'timesheet' => self::FULL, 'procedure' => self::VIEW,
         ],
         // Payroll is built on another branch; its permissions join this role
         // the first time it is created after that plugin is installed.
         'Payroll Officer' => [
             'payroll'    => self::STANDARD, 'employee' => self::VIEW, 'time_off' => self::VIEW,
-            'attendance' => self::VIEW, 'timesheet' => self::VIEW,
+            'attendance' => self::VIEW, 'timesheet' => self::VIEW, 'procedure' => self::VIEW,
         ],
         // Messages to customers are part of Contacts (user, 2026-12-07), so
         // the role that works with customers may write and send them. An
         // existing Sales Manager role got them once, from customer-messages
         // migration 2026_12_07_000001.
         'Sales Manager' => [
-            'sale'    => self::FULL, 'contact' => self::STANDARD, 'partner' => self::STANDARD,
-            'product' => self::VIEW, 'invoice' => self::VIEW, 'customer_message' => self::STANDARD,
+            'sale'      => self::FULL, 'contact' => self::STANDARD, 'partner' => self::STANDARD,
+            'product'   => self::VIEW, 'invoice' => self::VIEW, 'customer_message' => self::STANDARD,
+            'procedure' => self::VIEW,
         ],
-        'Inventory Manager' => ['inventory' => self::FULL, 'product' => self::STANDARD, 'purchase' => self::VIEW],
+        'Inventory Manager' => ['inventory' => self::FULL, 'product' => self::STANDARD, 'purchase' => self::VIEW, 'procedure' => self::VIEW],
         // fleet: vehicles and drivers left Logistics in F0 (2026-12-10).
-        'Logistics Manager' => ['logistics' => self::FULL, 'fleet' => self::FULL, 'contact' => self::VIEW, 'partner' => self::VIEW],
-        'Standard Employee' => ['project' => self::VIEW, 'timesheet' => self::STANDARD, 'time_off' => self::VIEW],
+        'Logistics Manager' => [
+            'logistics' => self::FULL, 'fleet' => self::FULL, 'contact' => self::VIEW, 'partner' => self::VIEW,
+            'procedure' => self::VIEW,
+        ],
+        'Standard Employee' => ['project' => self::VIEW, 'timesheet' => self::STANDARD, 'time_off' => self::VIEW, 'procedure' => self::VIEW],
         // Plan 11 WF-1 (2026-12-14): factory roles. Drivers keep no login (D6).
         // A new installation gets these when the template is first created.
         // Deploy sync creates a missing template; an existing one is never reset.
         'Production operator' => [
             'water_factory' => self::VIEW, 'manufacturing' => self::VIEW,
-            'inventory'     => self::VIEW, 'product' => self::VIEW,
+            'inventory'     => self::VIEW, 'product' => self::VIEW, 'procedure' => self::VIEW,
         ],
         'QC approver' => [
             'water_factory' => self::VIEW, 'inventory' => self::VIEW, 'product' => self::VIEW,
+            'procedure'     => self::VIEW,
         ],
         'Storekeeper' => [
             'inventory'     => self::STANDARD, 'logistics' => self::VIEW,
-            'water_factory' => self::VIEW, 'product' => self::VIEW,
+            'water_factory' => self::VIEW, 'product' => self::VIEW, 'procedure' => self::VIEW,
         ],
         'Dispatcher' => [
             'logistics'     => self::STANDARD, 'fleet' => self::VIEW,
-            'water_factory' => self::VIEW, 'contact' => self::VIEW,
+            'water_factory' => self::VIEW, 'contact' => self::VIEW, 'procedure' => self::VIEW,
         ],
         'Cashier' => [
-            'invoice' => self::VIEW, 'account' => self::VIEW, 'water_factory' => self::VIEW,
+            'invoice'   => self::VIEW, 'account' => self::VIEW, 'water_factory' => self::VIEW,
+            'procedure' => self::VIEW,
         ],
         'Factory manager' => [
             'water_factory' => self::STANDARD, 'manufacturing' => self::STANDARD,
             'inventory'     => self::STANDARD, 'logistics' => self::STANDARD,
             'invoice'       => self::VIEW, 'product' => self::VIEW, 'fleet' => self::VIEW,
+            'procedure'     => self::VIEW,
         ],
+    ];
+
+    /**
+     * Plugins the company administrators' business role holds beyond what
+     * the templates cover (coverBusinessRole()).
+     *
+     * Procedures (plan 12 D-SOP-14, "Company Admin gets all"): templates only
+     * read, so without this no Company Admin could edit, publish or manage
+     * tracks, nor hand those rights to a role (a Company Admin assigns only
+     * what they hold). The Company Admin role itself stays free of business
+     * permissions (CompanyAdminRoleProvisioner); ProceduresAccess also admits
+     * a member Company Admin directly, so this matters for Filament's own
+     * permission checks and for role assignment.
+     *
+     * @var array<string, string>
+     */
+    public const BUSINESS_ROLE_PLUGINS = [
+        'procedure' => self::FULL,
     ];
 
     /**
@@ -261,6 +293,7 @@ class RoleTemplateProvisioner
 
         $ids = collect(self::TEMPLATES)
             ->flatMap(fn (array $plugins, string $name): Collection => $this->templatePermissionIds($name, $plugins))
+            ->merge($this->permissionIdsFor(self::BUSINESS_ROLE_PLUGINS))
             ->unique();
 
         $held = DB::table('role_has_permissions')->where('role_id', $roleId)->pluck('permission_id')->map(fn ($id): int => (int) $id);

@@ -9,8 +9,6 @@ use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Models\MoveLine;
 use Systems365\Inventory\Enums\OperationState;
-use Systems365\Inventory\Enums\OperationType as OperationTypeKind;
-use Systems365\Inventory\Models\OperationType;
 use Systems365\Inventory\Services\StockValuation;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\Support\PluginEntitlement;
@@ -55,7 +53,7 @@ class OrderFromBill
             return null;
         }
 
-        $operationTypeId = $this->receiptTypeId((int) $bill->company_id);
+        $operationTypeId = app(ReceiptPlanner::class)->receiptTypeId((int) $bill->company_id);
 
         // No receipt type means no warehouse for this company: nothing can be
         // received, so no order is made rather than one stuck for ever.
@@ -159,19 +157,6 @@ class OrderFromBill
             ->all();
 
         return $lines->filter(fn (MoveLine $line): bool => in_array($line->product_id, $storable, true))->values();
-    }
-
-    /**
-     * The company's receipt type, read scope-free for that company: the
-     * screen helper reads through the session's company.
-     */
-    protected function receiptTypeId(int $companyId): ?int
-    {
-        return OperationType::withoutGlobalScopes()
-            ->where('type', OperationTypeKind::INCOMING)
-            ->whereHas('warehouse', fn ($query) => $query->withoutGlobalScopes()->where('company_id', $companyId))
-            ->orderBy('id')
-            ->value('id');
     }
 
     protected function createOrder(Move $bill, $lines, int $operationTypeId): Order

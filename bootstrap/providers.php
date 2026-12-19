@@ -26,6 +26,7 @@ use Systems365\Partner\PartnerServiceProvider;
 use Systems365\Payment\PaymentServiceProvider;
 use Systems365\PlatformBilling\PlatformBillingServiceProvider;
 use Systems365\PluginManager\PluginManagerServiceProvider;
+use Systems365\Procedure\ProcedureServiceProvider;
 use Systems365\Product\ProductServiceProvider;
 use Systems365\Project\ProjectServiceProvider;
 use Systems365\Purchase\PurchaseServiceProvider;
@@ -64,6 +65,7 @@ return [
     PartnerServiceProvider::class,
     PaymentServiceProvider::class,
     PlatformBillingServiceProvider::class,
+    ProcedureServiceProvider::class,
     ProductServiceProvider::class,
     ProjectServiceProvider::class,
     PurchaseServiceProvider::class,

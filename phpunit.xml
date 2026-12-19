@@ -62,6 +62,9 @@
         <testsuite name="WaterFactoryFeature">
             <directory>plugins/systems365/water-factory/tests/Feature</directory>
         </testsuite>
+        <testsuite name="ProceduresFeature">
+            <directory>plugins/systems365/procedures/tests/Feature</directory>
+        </testsuite>
         <testsuite name="LogisticsFeature">
             <directory>plugins/systems365/logistics/tests/Feature</directory>
         </testsuite>

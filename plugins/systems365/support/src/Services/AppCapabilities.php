@@ -118,6 +118,15 @@ final class AppCapabilities
         return false;
     }
 
+    /** One approval type for one person, the same answer `/me` gives. */
+    public static function mayApprove(User $user, int $companyId, string $type): bool
+    {
+        return app(CompanyContext::class)->runFor(
+            $companyId,
+            fn (): bool => self::decide(self::$approvals[$type] ?? null, $user, $companyId, 'approval:'.$type),
+        );
+    }
+
     public static function forget(string $key): void
     {
         unset(self::$flags[$key]);

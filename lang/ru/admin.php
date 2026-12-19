@@ -24,6 +24,7 @@ return [
         'setting'       => 'Настройки',
         'help'          => 'Справка',
         'barcode'       => 'Штрихкоды',
+        'procedures'    => 'Процедуры',
     ],
 
     'navigation-not-in-plan' => 'Не в тарифе',

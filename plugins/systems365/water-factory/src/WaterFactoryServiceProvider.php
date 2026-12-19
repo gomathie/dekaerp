@@ -57,6 +57,7 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         $package->name(static::$name)
             ->hasViews()
             ->hasTranslations()
+            ->hasRoute('api')
             // A literal list: support's MigrationRegistrationTest reads it as
             // text, and a constant would make it skip this plugin.
             ->hasMigrations([

@@ -157,13 +157,14 @@ class OverviewCard
     }
 
     /**
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     public static function attention(): array
     {
         $count = static::figures()['to_reconcile'];
 
         return [[
+            'key'   => 'bank_lines_to_reconcile',
             'label' => trans_choice('accounting::filament/overview-card.attention', $count, ['count' => $count]),
             'count' => $count,
             'url'   => BankReconciliation::canAccess() ? BankReconciliation::getUrl() : null,

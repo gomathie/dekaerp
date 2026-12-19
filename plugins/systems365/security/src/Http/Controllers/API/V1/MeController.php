@@ -13,6 +13,7 @@ use Systems365\Security\Models\User;
 use Systems365\Security\Services\TenantRoleResolver;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\AppCapabilities;
+use Systems365\Support\Support\WebSession;
 
 #[Group('Security API Management')]
 #[Subgroup('Session', 'The signed-in person, their companies and what they may do in each')]
@@ -48,9 +49,12 @@ class MeController extends Controller
 
         $capabilities = [];
 
-        foreach ($companyIds as $companyId) {
-            $capabilities[(string) $companyId] = AppCapabilities::forCompany($user, $companyId);
-        }
+        // Some rules are a screen's own canAccess(), which asks the web guard.
+        WebSession::during($user, function () use ($user, $companyIds, &$capabilities): void {
+            foreach ($companyIds as $companyId) {
+                $capabilities[(string) $companyId] = AppCapabilities::forCompany($user, $companyId);
+            }
+        });
 
         return response()->json([
             'user' => [

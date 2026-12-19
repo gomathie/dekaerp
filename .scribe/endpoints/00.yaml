@@ -18692,3 +18692,159 @@ endpoints:
     controller: null
     method: null
     route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'admin/api/v1/accounts/invoices/{id}/pdf'
+    metadata:
+      custom: []
+      groupName: 'Account API Management'
+      groupDescription: ''
+      subgroup: Invoices
+      subgroupDescription: 'Manage customer invoices'
+      title: 'Invoice PDF'
+      description: 'The printed invoice, the same document as Print on the web, as application/pdf. Posted invoices only. There is no public link: send the bearer token.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters:
+      id:
+        custom: []
+        name: id
+        description: 'The invoice ID'
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      id: 1
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '%PDF-1.7 ...'
+        headers: []
+        description: 'application/pdf, inline'
+      -
+        custom: []
+        status: 422
+        content: '{"message": "Only posted invoices can be printed."}'
+        headers: []
+        description: 'The invoice is not posted'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Resource not found."}'
+        headers: []
+        description: 'Invoice not found'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "This action is unauthorized."}'
+        headers: []
+        description: Forbidden
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'admin/api/v1/accounts/invoices/{id}/payment-options'
+    metadata:
+      custom: []
+      groupName: 'Account API Management'
+      groupDescription: ''
+      subgroup: Invoices
+      subgroupDescription: 'Manage customer invoices'
+      title: 'Invoice payment options'
+      description: "What the Record payment window starts with: the journals this invoice can be paid into, the one to preselect (the person's last used way for this company), and the amount still due in the invoice currency."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters:
+      id:
+        custom: []
+        name: id
+        description: 'The invoice ID'
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      id: 1
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"journals":[{"id":7,"name":"Mobile Money","type":"bank"},{"id":8,"name":"Cash","type":"cash"}],"default_journal_id":7,"amount_due":"450.00","currency":"GHS"}}'
+        headers: []
+        description: 'Payment options'
+      -
+        custom: []
+        status: 422
+        content: '{"message": "Only posted invoices with pending payment can be paid."}'
+        headers: []
+        description: 'Nothing to pay'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Resource not found."}'
+        headers: []
+        description: 'Invoice not found'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "This action is unauthorized."}'
+        headers: []
+        description: Forbidden
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null

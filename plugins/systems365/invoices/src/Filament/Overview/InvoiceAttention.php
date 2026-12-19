@@ -21,7 +21,7 @@ use Systems365\Support\Filament\DashboardAccess;
 class InvoiceAttention
 {
     /**
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     public static function items(): array
     {
@@ -52,12 +52,14 @@ class InvoiceAttention
 
         return [
             [
+                'key'   => 'overdue_invoices',
                 'label' => trans_choice('invoices::filament/pages/overview.attention.overdue-invoices', $overdueInvoices, ['count' => $overdueInvoices]),
                 'count' => $overdueInvoices,
                 'url'   => $invoiceUrl,
                 'tone'  => 'warning',
             ],
             [
+                'key'   => 'draft_invoices',
                 // The amount only for someone whose money switch is on.
                 'label' => DashboardAccess::mayViewMoney()
                     ? trans_choice('invoices::filament/pages/overview.attention.draft-invoices-amount', $draftCount, [
@@ -70,12 +72,14 @@ class InvoiceAttention
                 'tone'  => 'info',
             ],
             [
+                'key'   => 'overdue_bills',
                 'label' => trans_choice('invoices::filament/pages/overview.attention.overdue-bills', $overdueBills, ['count' => $overdueBills]),
                 'count' => $overdueBills,
                 'url'   => $billUrl,
                 'tone'  => 'danger',
             ],
             [
+                'key'   => 'bills_due_soon',
                 'label' => trans_choice('invoices::filament/pages/overview.attention.bills-due-soon', $billsDueSoon, ['count' => $billsDueSoon]),
                 'count' => $billsDueSoon,
                 'url'   => $billUrl,
@@ -94,7 +98,7 @@ class InvoiceAttention
      * The logo is the company contact's picture, which
      * `PrintedDocument::logo()` prints.
      *
-     * @return list<array{label: string, count: int, url: ?string, tone: string}>
+     * @return list<array{key: string, label: string, count: int, url: ?string, tone: string}>
      */
     protected static function missingLogo(): array
     {
@@ -119,6 +123,7 @@ class InvoiceAttention
         }
 
         return [[
+            'key'   => 'missing_logo',
             'label' => __('invoices::filament/pages/overview.attention.missing-logo'),
             'count' => 1,
             'url'   => CompanyResource::getUrl('edit', ['record' => $record]),

@@ -74,7 +74,7 @@ it('sends every flag of the app contract, each a boolean', function (): void {
         ->and($flags['approvals'])->toBeFalse();
 });
 
-it('keeps push, driver and procedures off while the server has no rule for them', function (): void {
+it('keeps push and driver off while the server has no rule for them, and procedures off without the module', function (): void {
     $company = Company::factory()->create();
     CompanyHelper::actingAsCompanyUser($company);
 
@@ -82,7 +82,6 @@ it('keeps push, driver and procedures off while the server has no rule for them'
 
     expect($flags['push'])->toBeFalse()
         ->and($flags['driver'])->toBeFalse()
-        ->and(class_exists('Systems365\\Procedure\\Support\\ProceduresAccess'))->toBeFalse()
         ->and($flags['procedures'])->toBeFalse();
 });
 

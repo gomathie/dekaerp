@@ -24,6 +24,7 @@ return [
         'setting'       => 'Settings',
         'help'          => 'Help',
         'barcode'       => 'Barcode',
+        'procedures'    => 'Procedures',
     ],
 
     'navigation-not-in-plan' => 'Not in plan',

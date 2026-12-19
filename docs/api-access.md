@@ -56,7 +56,7 @@ price is kept. The document returns `price_list_id`.
 
 ### Mobile app endpoints (2026-12-18)
 
-Four endpoints the mobile app needs. Each runs under `auth:sanctum`, the
+The endpoints the mobile app needs. Each runs under `auth:sanctum`, the
 `X-Company-Id` selector and its plugin's module switch, like every plugin route.
 
 - `GET /admin/api/v1/me` (read): the person (`id`, `name`, `email`,
@@ -69,7 +69,7 @@ Four endpoints the mobile app needs. Each runs under `auth:sanctum`, the
   Each is the web's own rule for that company, registered by the plugin that
   owns it in `Support\Services\AppCapabilities`; a rule that cannot be
   decided reads false. `push` and `driver` have no server rule yet;
-  `procedures` stays false until the Procedures plugin is merged. A Super
+  `procedures` is true for whoever may read that company's procedures. A Super
   Admin with no membership gets an empty company list.
 - `GET /admin/api/v1/accounts/customers/{id}/balance` (read): `total_due`,
   `overdue` and `oldest_due_date` in the company's own currency, from the
@@ -83,7 +83,7 @@ Four endpoints the mobile app needs. Each runs under `auth:sanctum`, the
   return the first expense with 200; another body answers 409. Form options
   also give `defaults` (`currency_id`, `journal_id`, `account_id`): the web
   form's starting values, null where it has none. Keys are kept
-  per company in `invoices_expense_api_requests`; a refused request does not
+  per company in `support_api_idempotency_keys`; a refused request does not
   spend its key. Needs `create_invoice_expense`.
 - `GET /admin/api/v1/manufacturing/orders` (read): `filter[scheduled]=today`
   or a date, `filter[state]=confirmed,progress`, `per_page` up to 100.
@@ -91,6 +91,49 @@ Four endpoints the mobile app needs. Each runs under `auth:sanctum`, the
   produced, `scheduled_at` the scheduled start, `components` the planned raw
   materials (`product_id`, `name`, `uom`, `quantity`). Needs the manufacturing order
   `viewAny`.
+
+Added 2026-12-19. **Every write below and the expense above takes an
+`Idempotency-Key`** except phones (the address is the key): one store,
+`Support\Services\IdempotentWrites`, per company and kind of write. The same
+key and body answer with the first result; another body answers 409; a refused
+request stores nothing.
+
+- `GET /admin/api/v1/accounts/invoices/{id}/pdf` (read): the printed document
+  the web makes, inline `application/pdf`, `private, no-store`, never a public
+  link. Customer invoices and credit notes the person may `view`.
+- `GET /admin/api/v1/accounts/invoices/{id}/payment-options` (read): `journals`
+  (`id`, `name`, `type`), `default_journal_id` (last used, else the first),
+  `amount_due` (text) and `currency`: what Record payment offers on the web,
+  for the same people.
+- `GET /admin/api/v1/attention` (read): the Overview's Needs attention items the
+  person sees: `id` (a stable key the app maps to its own screen), `type`,
+  `label`, `count`. Never an admin address.
+- `GET /admin/api/v1/dashboard/today` (read): `currency`, `as_of`, and
+  `sales`, `cash_in`, `cash_out`, `owed_to_you`, each left out when the person
+  may not see that section. Both answer 403 to a person without the Overview.
+- `GET /admin/api/v1/approvals` (read) and
+  `POST /admin/api/v1/approvals/{type}/{id}/decision` (write; `decision`
+  approve or refuse, `reason` required to refuse): `vehicle_booking`,
+  `purchase_order` and `expense` (a **Logistics** expense; expenses of the
+  Expenses screen have no approval). Each item lists the `actions` open to the
+  person. An item they may not decide answers 404.
+- `GET /admin/api/v1/water-factory/batches` (`filter[quality_state]`),
+  `GET .../batches/{lot}`, `POST .../batches/{lot}/release` and `/hold`: for a
+  person with `release_inventory_lot`. A failed check answers 422 under
+  `errors.results`, an already decided batch under `errors.lot`.
+- `GET /admin/api/v1/water-factory/shifts/form-options` and
+  `POST /admin/api/v1/water-factory/shifts`: the body's `submission_key` is the
+  idempotency key. Needs create and submit on shifts. The shift makes its own
+  manufacturing order, so `manufacturing_order_id` is refused.
+- `GET /admin/api/v1/procedures` (`filter[search]`) and
+  `GET /admin/api/v1/procedures/{id}` (read): published procedures only, for a
+  person who may read them. `body_html` is built by the server from plain text
+  with small photos inside it; an attachment's `url` works for ten minutes
+  without a token and stops when the person loses access.
+- `POST /admin/api/v1/me/devices` (`platform`, `token`) and
+  `DELETE /admin/api/v1/me/devices/{id}`: the phone's push address, stored
+  encrypted, for a member of the company. Signing out removes it. Nothing is
+  sent yet, so `push` stays false in `/me`.
 
 ## Token scopes
 

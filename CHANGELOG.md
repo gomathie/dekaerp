@@ -10,6 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Features
+
+- New Procedures module: write how your company does things, step by step with photos, products, tools, a safety note and commands to copy. Staff find them in the Library by space and folder, read them on screen or printed, and follow them one step at a time on a phone. Changes reach readers only when an editor publishes them.
+- Procedures: turn a Google Doc you already have into drafts, with its steps and pictures in place. You see what was found before anything is saved, and nothing is published for you.
+- A product's page shows the procedures that use it under "How to set this up".
+- Deka AI can answer from your company's own procedures. A company administrator agrees first on the Deka AI settings page, because the procedure text is then sent to the AI service. Without that, Deka AI still shows you links to the procedures that match your question.
+- Procedures is available in Arabic, French, Portuguese, Russian, Spanish and Swahili, and Help has guides on following, writing and importing procedures and on training tracks.
+
 ### Improvements
 
 - The API sign-in accepts a username as well as an email (send it as `login`), like the sign-in page. Integrations that send `email` keep working.
@@ -18,11 +26,18 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - The API can show what a customer owes: the total due, the overdue part and the oldest due date, in the company's currency.
 - Expenses can be recorded through the API with a photo or PDF of the receipt, with the same checks as the Expenses screen. A phone that sends the same expense twice records it once.
 - The API lists manufacturing orders, for example the ones scheduled today, with their product, quantities and state.
+- The API gives an invoice's PDF and the accounts a payment can be recorded in.
+- The API shows what needs attention and today's sales, cash and money owed, the same figures as the Overview.
+- Vehicle bookings, purchase orders and Logistics expenses that wait for approval can be listed and decided through the API, with the same checks as on the web.
+- Water factory: batches can be released or held, and a shift submitted, through the API. Sending the same shift twice records it once.
+- The API lists and shows a company's published procedures, with their photos and files, for reading on a phone.
 
 # CHANGELOG — v1.24.5 — 2026-12-19
 
 ### Fixes
 
+- Price lists: the currency list now shows only the currencies your company uses.
+- A purchase order made through the API can be confirmed: its goods receipt is made in the company's own warehouse. Before, confirming it showed an error.
 - Balance Sheet: a loss now lowers equity, so the sheet balances. A sheet for a date in an earlier year counts profit only up to that date.
 - Profit & Loss: an expense account with more money back than out, for example after a supplier refund, now lowers your expenses. Before, it was added to them.
 - General Ledger: accounts that moved during the period are listed even when they end on zero.

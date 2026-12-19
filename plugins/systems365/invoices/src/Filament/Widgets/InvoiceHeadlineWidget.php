@@ -12,6 +12,7 @@ use Systems365\Account\Support\RecordedExpenses;
 use Systems365\Invoice\Filament\Clusters\Customers\Resources\InvoiceResource;
 use Systems365\Invoice\Filament\Clusters\Vendors\Resources\BillResource;
 use Systems365\Invoice\Filament\Clusters\Vendors\Resources\ExpenseResource;
+use Systems365\Invoice\Filament\Overview\InvoiceAttention;
 use Systems365\Invoice\Filament\Pages\Invoices;
 use Systems365\Invoice\Filament\Widgets\Concerns\HasInvoiceDashboardFilters;
 use Systems365\Invoice\Models\Invoice;
@@ -43,6 +44,15 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
     public static function canView(): bool
     {
         return Invoices::canAccess();
+    }
+
+    /**
+     * What customers owe the company now, in company currency, outside a
+     * dashboard: the card's own sum over every open customer invoice.
+     */
+    public static function owedByCustomers(): float
+    {
+        return (new static)->owed(InvoiceAttention::open(MoveType::OUT_INVOICE));
     }
 
     public function getHeading(): ?string
