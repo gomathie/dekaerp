@@ -323,7 +323,10 @@ class BalanceSheet extends Page implements HasForms
 
     protected function buildEquitySection($accounts, $balances, $date, CompanyRateMap $rateMap, $journalIds): array
     {
-        $currentYearStart = now()->startOfYear();
+        // The year of the report date, not today's: a sheet drawn for a date in
+        // an earlier year counted that whole year's profit, entries after the
+        // date included, and did not balance.
+        $currentYearStart = $date->copy()->startOfYear();
 
         $currentYearEarnings = $this->calculateEarnings($rateMap, $currentYearStart, $date, $journalIds);
 
@@ -350,7 +353,9 @@ class BalanceSheet extends Page implements HasForms
             'retained_accounts'       => $retainedEarningsAccounts,
             'total_equity'            => $totalEquity,
             'total_retained'          => $totalRetained,
-            'total'                   => abs($totalUnallocated) + $totalEquity + $totalRetained,
+            // A loss lowers equity (UF-041, upstream #1723). With abs() it was
+            // added, and the sheet was out by twice the loss.
+            'total'                   => $totalUnallocated + $totalEquity + $totalRetained,
         ];
     }
 

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Systems365\Inventory\Filament\Clusters\Operations\Resources\QuantityResource\Pages\ManageQuantities;
 use Systems365\Inventory\Models\Move;
@@ -148,6 +149,22 @@ it('keeps other pending counts when one count is applied', function () {
 });
 
 /**
+ * Add Quantity, one request per step. Not `callTableAction()`: Livewire leaves
+ * the component the test holds in its dehydrated form, so the helper finds no
+ * mounted action and returns without submitting (2026-12-19; the same fault as
+ * accounts `InvoiceEmailMessageTest`). A browser starts from the snapshot.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function addQuantity(array $data): Testable
+{
+    return Livewire::test(ManageQuantities::class)
+        ->mountTableAction('create')
+        ->setTableActionData($data)
+        ->callMountedTableAction();
+}
+
+/**
  * U58 (2026-12-01): Add Quantity applies the count at once by default, through
  * the same rule as the list's Apply (ProductQuantity::applyCount), so the
  * inventory adjustment move is recorded. Off keeps the two-step count.
@@ -155,13 +172,11 @@ it('keeps other pending counts when one count is applied', function () {
 it('applies a new quantity at once and records the adjustment move', function () {
     FilamentHelper::actingAs(['view_any_inventory_quantity', 'create_inventory_quantity', 'update_inventory_quantity']);
 
-    Livewire::test(ManageQuantities::class)
-        ->callTableAction('create', data: [
-            'location_id'      => $this->stock->id,
-            'product_id'       => $this->product->id,
-            'counted_quantity' => 12,
-        ])
-        ->assertHasNoTableActionErrors();
+    addQuantity([
+        'location_id'      => $this->stock->id,
+        'product_id'       => $this->product->id,
+        'counted_quantity' => 12,
+    ])->assertHasNoTableActionErrors();
 
     $quant = ProductQuantity::query()
         ->where('product_id', $this->product->id)
@@ -180,14 +195,12 @@ it('applies a new quantity at once and records the adjustment move', function ()
 it('keeps a new quantity as a pending count when apply now is off', function () {
     FilamentHelper::actingAs(['view_any_inventory_quantity', 'create_inventory_quantity', 'update_inventory_quantity']);
 
-    Livewire::test(ManageQuantities::class)
-        ->callTableAction('create', data: [
-            'location_id'      => $this->stock->id,
-            'product_id'       => $this->product->id,
-            'counted_quantity' => 5,
-            'apply_now'        => false,
-        ])
-        ->assertHasNoTableActionErrors();
+    addQuantity([
+        'location_id'      => $this->stock->id,
+        'product_id'       => $this->product->id,
+        'counted_quantity' => 5,
+        'apply_now'        => false,
+    ])->assertHasNoTableActionErrors();
 
     $quant = ProductQuantity::query()
         ->where('product_id', $this->product->id)
@@ -197,4 +210,53 @@ it('keeps a new quantity as a pending count when apply now is off', function () 
     expect((float) $quant->quantity)->toBe(0.0)
         ->and((bool) $quant->inventory_quantity_set)->toBeTrue()
         ->and((float) $quant->counted_quantity)->toBe(5.0);
+});
+
+/**
+ * UF-041 (upstream #1741, #1743), 2026-12-19: goods can leave between typing
+ * a count and applying it. The adjustment is worked out when applied, and the
+ * adjustment location moves by it instead of being overwritten with minus the
+ * product's whole stock.
+ */
+it('books the difference found when the count is applied, not when it was typed', function () {
+    $quant = InventoryHelper::stockUp($this->product, $this->stock, 10);
+    $adjustment = InventoryHelper::inventoryAdjustmentLocation();
+
+    $adjusted = fn (): float => (float) ProductQuantity::query()
+        ->where('product_id', $this->product->id)
+        ->where('location_id', $adjustment->id)
+        ->sum('quantity');
+
+    $before = $adjusted();
+
+    $quant->update(['counted_quantity' => 8, 'inventory_quantity_set' => true, 'inventory_diff_quantity' => -2]);
+
+    // One is sold before the count is applied.
+    ProductQuantity::applyQuantityDelta($this->product, $this->stock, -1);
+
+    $quant->applyCount();
+
+    expect((float) $quant->fresh()->quantity)->toBe(8.0)
+        ->and((float) Move::query()
+            ->where('product_id', $this->product->id)
+            ->where('is_inventory', true)
+            ->where('source_location_id', $this->stock->id)
+            ->where('destination_location_id', $adjustment->id)
+            ->sum('quantity'))->toBe(1.0)
+        ->and($adjusted() - $before)->toBe(1.0);
+});
+
+it('books nothing when stock already matches the count', function () {
+    $quant = InventoryHelper::stockUp($this->product, $this->stock, 10);
+    $moves = fn (): int => Move::query()->where('product_id', $this->product->id)->where('is_inventory', true)->count();
+
+    $quant->update(['counted_quantity' => 9, 'inventory_quantity_set' => true, 'inventory_diff_quantity' => -1]);
+    ProductQuantity::applyQuantityDelta($this->product, $this->stock, -1);
+
+    $before = $moves();
+    $quant->applyCount();
+
+    expect((float) $quant->fresh()->quantity)->toBe(9.0)
+        ->and((bool) $quant->fresh()->inventory_quantity_set)->toBeFalse()
+        ->and($moves())->toBe($before);
 });

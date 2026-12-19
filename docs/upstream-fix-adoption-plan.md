@@ -1574,7 +1574,20 @@ waiting for the owner's go-ahead.
 | - | #1806, #1864, #1737, #1730 | Overdue tab with partly paid; "Paid on" day; deleting a reconciled posted entry; a user manager making themselves Admin | - | Already fixed here |
 | - | #1860, #1855, #1856, #1851 | Plugin availability resolver (Octane), Point of Sale | - | Not applicable |
 
-UF-041 items still not checked: #1741-#1744, #1723/#1727/#1775/#1722, #1739/#1732, #1731.
+**UF-041, the last unchecked items (checked 2026-12-19, every one read against our code).** Details and tests: `docs/change-log.md`, 2026-12-19.
+
+| Upstream | Finding | Local state |
+|---|---|---|
+| #1723 | Balance Sheet added a loss to equity | **Fixed 2026-12-19**. Also ours: earnings were split at today's 1 January, not the report date's year |
+| #1727 | Profit & Loss dropped the sign of an account | **Fixed 2026-12-19** |
+| #1775 | General Ledger left out an account that moved and ended on zero | **Fixed 2026-12-19** |
+| #1722 | Ageing: instalments aged from the last due date | **Fixed 2026-12-19** (pages and monthly summary share `AgedBalanceReport::referenceDate()`) |
+| #1722 | Ageing: "As of" a past date shows today's unpaid amounts | **Open, owner's decision**: not rebuilding past balances is a recorded rule (2026-11-30, backlog G) |
+| #1741, #1743 | A count applied after stock moved booked the old difference; adjustment location overwritten | **Fixed 2026-12-19** |
+| #1742 | A count below what is reserved keeps the full reservation | **Deferred, P3**: validating such a delivery already warns and names the shortage (UF-044i) |
+| #1744 | Deleting a done stock line | Already fixed (UF-043b) |
+| #1732, #1739 | Documents of a deleted contact lose its name, preview fails | **Fixed 2026-12-19**. No warning was added on delete: nothing is lost any more |
+| #1731 | Employee save fails on the distance unit | Already fixed (UF-003) |
 
 ## Already Present Locally
 

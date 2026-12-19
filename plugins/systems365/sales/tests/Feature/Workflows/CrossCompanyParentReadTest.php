@@ -84,4 +84,11 @@ it('notifies a cross-company order customer when a payment event has no company 
     Http::assertSent(fn ($request): bool => str_starts_with($request->url(), 'https://api.twilio.com/2010-04-01/Accounts/AC'.str_repeat('a', 32).'/Messages.json')
         && $request->data()['To'] === $partner->mobile
         && str_contains($request->data()['Body'], $partner->name));
+
+    // 2026-12-19: the same read lifts soft deletes, and a deleted customer
+    // was texted when a payment arrived. They are not told anything more.
+    $partner->delete();
+    (new SendSMSNotificationListener(app(CompanySms::class)))->handle(new MovePaid($move));
+
+    Http::assertSentCount(1);
 });

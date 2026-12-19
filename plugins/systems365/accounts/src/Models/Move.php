@@ -241,17 +241,20 @@ class Move extends Model implements Sortable
 
     public function partner()
     {
-        return $this->belongsTo(Partner::class, 'partner_id');
+        // A deleted contact keeps its name on its old documents (UF-041, upstream
+        // #1732/#1739); without it they showed no name and could not be printed.
+        // Emails and SMS still refuse a deleted contact.
+        return $this->belongsTo(Partner::class, 'partner_id')->withTrashed();
     }
 
     public function commercialPartner()
     {
-        return $this->belongsTo(Partner::class, 'commercial_partner_id');
+        return $this->belongsTo(Partner::class, 'commercial_partner_id')->withTrashed();
     }
 
     public function partnerShipping()
     {
-        return $this->belongsTo(Partner::class, 'partner_shipping_id');
+        return $this->belongsTo(Partner::class, 'partner_shipping_id')->withTrashed();
     }
 
     public function partnerBank()

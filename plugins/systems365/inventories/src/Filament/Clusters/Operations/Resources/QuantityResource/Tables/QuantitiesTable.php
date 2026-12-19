@@ -106,8 +106,8 @@ class QuantitiesTable
                     ->label(__('inventories::filament/clusters/operations/resources/quantity.table.columns.difference'))
                     ->visibleFrom('sm')
                     ->sortable()
-                    ->formatStateUsing(fn ($record) => $record->inventory_quantity_set ? $record->inventory_diff_quantity : '')
-                    ->color(fn ($record) => $record->inventory_diff_quantity > 0 ? 'success' : 'danger'),
+                    ->formatStateUsing(fn ($record) => $record->inventory_quantity_set ? $record->counted_quantity - $record->quantity : '')
+                    ->color(fn ($record) => $record->counted_quantity - $record->quantity > 0 ? 'success' : 'danger'),
                 TextColumn::make('scheduled_at')
                     ->label(__('inventories::filament/clusters/operations/resources/quantity.table.columns.scheduled-at'))
                     ->visibleFrom('lg')

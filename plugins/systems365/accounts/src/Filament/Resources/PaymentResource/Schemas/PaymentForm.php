@@ -99,8 +99,10 @@ class PaymentForm
                                             ->relationship(
                                                 'partner',
                                                 'name',
-                                                fn (Builder $query, Get $get) => $query->orderBy('id'),
+                                                fn (Builder $query, Get $get) => $query->orderBy('id')->withTrashed(),
                                             )
+                                            ->getOptionLabelFromRecordUsing(fn ($record): string => $record->name.($record->trashed() ? ' (Deleted)' : ''))
+                                            ->disableOptionWhen(fn ($label) => str_contains($label, ' (Deleted)'))
                                             ->reactive()
                                             ->afterStateUpdated(function (Set $set, $state, Component $livewire) {
                                                 $partner = $state ? Partner::find($state) : null;

@@ -172,3 +172,26 @@ it('shows the tax computation only when the invoice carries tax', function () {
         ->and($untaxed)->toContain(__('support::documents.total'))
         ->and(count($untaxed))->toBe(2); // Total and Balance due only.
 });
+
+/**
+ * UF-041 (upstream #1732, #1739), 2026-12-19: once the customer was deleted,
+ * their old invoices showed no name and the printed copy had no customer.
+ */
+it('keeps the customer name on an invoice after the contact is deleted', function () {
+    FilamentHelper::actingAs(['view_any_account_invoice', 'view_account_invoice']);
+
+    $invoice = printedInvoice();
+    $name = $invoice->partner->name;
+
+    $invoice->partner->delete();
+
+    $invoice = Move::query()->findOrFail($invoice->getKey());
+
+    expect($invoice->partner?->name)->toBe($name)
+        ->and($invoice->partner->trashed())->toBeTrue()
+        ->and(view('accounts::invoice.actions.preview.index', ['record' => $invoice])->render())->toContain(e($name));
+
+    Livewire::test(ViewInvoice::class, ['record' => $invoice->getKey()])
+        ->assertOk()
+        ->assertSee($name);
+});
