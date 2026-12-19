@@ -240,13 +240,11 @@ class ProfitLoss extends Page implements HasForms
         $incomeAccounts = $this->getAccountsByTypes($accounts, $balances, [
             AccountType::INCOME->value,
             AccountType::INCOME_OTHER->value,
-        ]);
-
-        $totalRevenue = collect($incomeAccounts)->sum('balance');
+        ], creditIsPositive: true);
 
         return [
             'accounts' => $incomeAccounts,
-            'total'    => abs($totalRevenue),
+            'total'    => collect($incomeAccounts)->sum('balance'),
         ];
     }
 
@@ -257,15 +255,20 @@ class ProfitLoss extends Page implements HasForms
     {
         $expenseAccounts = $this->getAccountsByTypes($accounts, $balances, $types);
 
-        $totalExpenses = collect($expenseAccounts)->sum('balance');
-
         return [
             'accounts' => $expenseAccounts,
-            'total'    => abs($totalExpenses),
+            'total'    => collect($expenseAccounts)->sum('balance'),
         ];
     }
 
-    protected function getAccountsByTypes($accounts, $balances, array $types): array
+    /**
+     * Every amount keeps its sign (UF-041, upstream #1727). An expense account
+     * left in credit (a supplier refund, a corrected entry) lowers expenses; with
+     * abs() it was added to them, and the profit was wrong by twice the amount.
+     *
+     * @param  array<int, string>  $types
+     */
+    protected function getAccountsByTypes($accounts, $balances, array $types, bool $creditIsPositive = false): array
     {
         return $accounts->filter(function ($account) use ($types, $balances) {
             $accountType = $account->account_type instanceof AccountType
@@ -277,14 +280,14 @@ class ProfitLoss extends Page implements HasForms
             }
 
             return isset($balances[$account->id]);
-        })->map(function ($account) use ($balances) {
-            $balance = $balances[$account->id]->balance ?? 0;
+        })->map(function ($account) use ($balances, $creditIsPositive) {
+            $balance = (float) ($balances[$account->id]->balance ?? 0);
 
             return [
                 'id'      => $account->id,
                 'code'    => $account->code,
                 'name'    => $account->name,
-                'balance' => abs($balance),
+                'balance' => $creditIsPositive ? 0 - $balance : $balance,
             ];
         })->sortBy('code')->values()->all();
     }

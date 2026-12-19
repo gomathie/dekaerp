@@ -1549,6 +1549,21 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Report signs, ageing dates, counts and deleted contacts, 2026-12-19
+  (UF-041; `docs/change-log.md`): Profit & Loss and the Balance Sheet keep
+  every amount's sign; never put `abs()` back on an account, a section or
+  earnings (a loss was added to equity). Balance Sheet earnings split at the
+  report date's year, not today's. Ageing dates come only from
+  `AgedBalanceReport::referenceDate()` (the instalment's own due date).
+  `ProductQuantity::applyCount()` works out the difference when applied, under
+  a lock, never from the stored one. The `partner` relations of documents use
+  `withTrashed()`; a deleted contact is shown, never emailed or texted, and
+  pickers refuse it as "(Deleted)". Tests: accounting `ProfitLossTest`,
+  `BalanceSheetTest`, `GeneralLedgerTest`, `AgedReceivableTest`; inventories
+  `QuantityResourceTest` "books the difference found when the count is
+  applied ..."; accounts `PrintedDocumentTest` "keeps the customer name ...";
+  sales `CrossCompanyParentReadTest`.
+
 • Mobile app API, 2026-12-18 (mobile plan batch 1; `docs/change-log.md`,
   `docs/api-access.md`): `GET /me` lists only companies the person is a
   member of (`TenantRoleResolver::membershipIds()`), and each capability is
@@ -3744,6 +3759,10 @@ log named):
   and Paid now (form, direct-sale preset, `confirmAndPay()`). Do not put the
   check in `Account::createPayments`: jobs and other paths with no signed-in
   user use it. Test: accounts `Filament/RecordPaymentTest`.
+  - *Widened 2026-12-19:* the four API `pay` endpoints ask the same rule, in
+    `MovePaymentRequest`, and take only the document's own company's journal
+    and method line. Do not go back to edit rights alone. Test: accounts
+    `API/V1/InvoiceTest` "refuses to record a payment through the API ...".
   - Pay and Paid now start on the way this user last used for that company
     (`QuickPayment::rememberedJournalId()`), and only if that journal is still
     allowed for the document. Do not remember another company's journal, and

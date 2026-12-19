@@ -1,5 +1,23 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-19, report signs, instalment ageing, stock counts and deleted contacts (UF-041, last items)
+
+- **Why:** the eleven upstream reports still unchecked were read against our code. Wrong here: the Balance Sheet used `abs()` on unallocated earnings, so a loss was added to equity and the sheet was out by twice the loss (#1723); Profit & Loss used `abs()` on every account, so an expense account left in credit counted as an expense (#1727); the General Ledger listed only accounts with a closing balance, hiding one invoiced and paid in the same period (#1775); ageing used the invoice's last due date for every instalment (#1722); applying a stock count booked the difference from when it was typed, and overwrote the adjustment location with minus the product's whole stock (#1741, #1743); a deleted contact disappeared from its own documents (#1732, #1739). Found on the way: the Balance Sheet for a date in an earlier year counted that whole year's profit, and the payment SMS was still sent to a deleted customer.
+- **How:** signs kept in `ProfitLoss` and `BalanceSheet`, with the year taken from the report date. `GeneralLedger` also lists accounts with a movement in the period. `AgedBalanceReport::referenceDate()` is the one ageing date (the line's due date, then the invoice's, then the entry's own date), used by both ageing pages and the monthly summary. `ProductQuantity::applyCount()` locks the row and works out the difference then; the adjustment location moves by that difference. The `partner` relations of invoices, entries, payments, expenses, sales orders, purchase orders and transfers include deleted contacts; the pickers mark them "(Deleted)" and refuse them, as the invoice form already did. `Partner::recipientsForCompany()` still refuses to email them, and `SendSMSNotificationListener` no longer texts them.
+- **Benefit:** the Balance Sheet balances in a loss, profit is right when a supplier refunds, and old documents keep their customer.
+- **Trade-off / risk:** figures on Profit & Loss and the Balance Sheet change for a company with a loss or a credit on an expense account: they were wrong before. Revenue below zero now shows negative. Adjustment location balances already overwritten are not rewritten; no report reads them. Not changed: "As of" a past date still ages today's unpaid amounts (recorded decision, backlog G).
+- **Verification actually run:** Sail image, databases `aureuserp_testing_claude`, `_uf44a`, `_uf44b`, `_uf44c`. Accounting reports (Profit & Loss, Balance Sheet, General Ledger, both aged reports, monthly summary, company isolation): 57 passed (307 assertions). Inventories: every `Filament` test 89 passed (304), every `Workflows` test plus the quantity API passed over three runs (the first run was stopped once the other two covered the rest; its only 2 failures were two old tests whose helper submitted nothing, corrected, then `QuantityResourceTest` 13 passed, 51). Accounts `Documents` and `Filament` with sales `CrossCompanyParentReadTest`: 132 passed (723). Sales and purchases `Documents` and `Workflows`: 228 passed (774). `php -l` and Pint passed. Not checked in a browser.
+- **Rollback:** revert the commit. No migration.
+
+## 2026-12-19, paying through the API needs the payment permission
+
+- **Why:** the four API `pay` endpoints (invoice, bill, credit note, refund) asked only for edit rights on the document, against the user's rule of 2026-11-26 that recording money needs `create_invoice_payment`. They also accepted any existing journal or payment method id, the same gap as UF-035.
+- **How:** `MovePaymentRequest`, which all four use, now asks `QuickPayment::mayRecordPayment()` and checks the journal and the method line against the document's own company, read past the scopes.
+- **Benefit:** one rule for screen and API, and no payment in another client's journal.
+- **Trade-off / risk:** an API token whose user lacks the payment permission now gets 403 on `pay`. Give that user's role the permission.
+- **Verification actually run:** database `aureuserp_testing_claude`, Sail image: `InvoiceTest`, `BillTest`, `CreditNoteTest` and `RefundTest` (API V1), 130 passed and 1 failed (the new test used a factory the model cannot resolve); corrected, then `InvoiceTest` 43 passed (122 assertions). `php -l` and Pint passed.
+- **Rollback:** revert the commit. No migration.
+
 ## 2026-12-19, the billing lists say which company they show (U139)
 
 - **Why:** Subscriptions, Invoices and Payments under Billing follow the company switcher. On "My Company" they were empty and read "No subscriptions yet", as if nobody had subscribed (investor demo dry run).

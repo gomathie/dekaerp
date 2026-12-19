@@ -18,6 +18,17 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - The API can show what a customer owes: the total due, the overdue part and the oldest due date, in the company's currency.
 - Expenses can be recorded through the API with a photo or PDF of the receipt, with the same checks as the Expenses screen. A phone that sends the same expense twice records it once.
 - The API lists manufacturing orders, for example the ones scheduled today, with their product, quantities and state.
+- The Difference column on a stock count follows the stock on hand until you apply the count.
+
+### Fixes
+
+- Balance Sheet: a loss now lowers equity, so the sheet balances. A sheet for a date in an earlier year counts profit only up to that date.
+- Profit & Loss: an expense account with more money back than out, for example after a supplier refund, now lowers your expenses. Before, it was added to them.
+- General Ledger: accounts that moved during the period are listed even when they end on zero.
+- [Security] Recording a payment through the API needs the same "record payment" permission as the screen, and accepts only your own company's journals and payment methods.
+- Aged receivable and payable: each instalment is aged from its own due date.
+- Applying a stock count books the difference with the stock on hand at that moment, also when goods moved after you typed the count.
+- Invoices, bills, payments, orders and transfers keep the name of a contact that was deleted later, on screen and in print. Deleted customers no longer receive the payment SMS.
 
 # CHANGELOG — v1.24.4 — 2026-12-19
 

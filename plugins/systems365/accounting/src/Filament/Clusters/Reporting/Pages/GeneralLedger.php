@@ -191,7 +191,14 @@ class GeneralLedger extends Page implements HasForms
             })
             ->addBinding([$dateFrom, $dateFrom, $dateTo, $dateFrom, $dateTo, $dateTo], 'select')
             ->groupBy('accounts_accounts.id', 'accounts_accounts.code', 'accounts_accounts.name', 'accounts_accounts.account_type')
-            ->havingRaw('COALESCE(SUM(CASE WHEN accounts_account_moves.date <= ? THEN accounts_account_move_lines.balance ELSE 0 END), 0) != 0', [$dateTo])
+            // An account that moved in the period is listed even when it ends on
+            // zero (UF-041, upstream #1775): a receivable invoiced and paid in the
+            // same month vanished, and its entries could not be read.
+            ->havingRaw(
+                'COALESCE(SUM(CASE WHEN accounts_account_moves.date <= ? THEN accounts_account_move_lines.balance ELSE 0 END), 0) != 0'
+                .' OR SUM(CASE WHEN accounts_account_moves.date BETWEEN ? AND ? AND (accounts_account_move_lines.debit != 0 OR accounts_account_move_lines.credit != 0) THEN 1 ELSE 0 END) > 0',
+                [$dateTo, $dateFrom, $dateTo],
+            )
             ->orderBy('accounts_accounts.code');
 
         if (! empty($journalIds)) {

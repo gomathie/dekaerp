@@ -79,8 +79,7 @@ class AgedBalanceReport
                 'total'        => 0.0,
             ];
 
-            $referenceDate = Carbon::parse($basis === 'due_date' ? $line->invoice_date_due : $line->invoice_date);
-            $daysOverdue = $referenceDate->diffInDays($asOfDate, false);
+            $daysOverdue = self::referenceDate($line, $basis)->diffInDays($asOfDate, false);
             $amount = $factor * (float) $line->amount_residual * $rateMap->rateFor((int) $line->move_company_id);
             $bucket = match (true) {
                 $daysOverdue < 0            => 'at_date',
@@ -110,5 +109,26 @@ class AgedBalanceReport
             'period'       => $period,
             'has_unposted' => $hasUnposted,
         ];
+    }
+
+    /**
+     * The date a line is aged from. Each instalment has its own due date
+     * (UF-041, upstream #1722): aged by the invoice's, the last one, an
+     * instalment two months late was shown as not due. An entry with no invoice
+     * date (a payment, an opening balance) is aged from its own date, never
+     * from today.
+     */
+    public static function referenceDate(MoveLine $line, string $basis): Carbon
+    {
+        $date = $basis === 'due_date'
+            ? self::dueDate($line) ?? $line->invoice_date ?? $line->date
+            : $line->invoice_date ?? $line->date;
+
+        return Carbon::parse($date);
+    }
+
+    public static function dueDate(MoveLine $line): mixed
+    {
+        return $line->date_maturity ?? $line->invoice_date_due;
     }
 }

@@ -195,7 +195,10 @@ class Payment extends Model
 
     public function partner()
     {
-        return $this->belongsTo(Partner::class, 'partner_id');
+        // A deleted contact keeps its name on its old documents (UF-041, upstream
+        // #1732/#1739); without it they showed no name and could not be printed.
+        // Emails and SMS still refuse a deleted contact.
+        return $this->belongsTo(Partner::class, 'partner_id')->withTrashed();
     }
 
     public function outstandingAccount()
