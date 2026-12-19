@@ -6,7 +6,7 @@
 - **How:** `Scrap::validateLocked()` uses `fresh()`; no row left means no reservation to give back. Also: Water factory registered its cluster's resources twice, so two menu entries showed twice; the same fault as Procedures, found by the same test.
 - **Benefit:** the last of a product, or a rejected batch, can be scrapped.
 - **Trade-off / risk:** none known. Stock was never wrong: the failed scrap changed nothing.
-- **Verification actually run:** the batch rejection test failed on the old code (first run: 76 passed, 2 failed, this and the doubled menu). After the fix, on three databases: factory API, batch release and Procedures screens 38 passed (279 assertions); scrap and lot quality 50 (105); rest of Water factory 23 (77). Production, read only: no scrap has ever been recorded and Sentry has no such error, so nobody met it
+- **Verification actually run:** the batch rejection test failed on the old code (first run: 76 passed, 2 failed, this and the doubled menu). After the fix, on three databases: factory API, batch release and Procedures screens 38 passed (279 assertions); scrap and lot quality 50 (105); rest of Water factory 23 (77). The exact production commit on its own database `aureuserp_testing_rel1246`: scrap, lot quality, batch release, Help and plugin versions 68 passed (262). Production, read only: no scrap has ever been recorded and Sentry has no such error, so nobody met it
 - **Rollback:** revert the commit. No migration. Shipped alone as hotfix v1.24.6 (user, 2026-12-20), inventories 1.30.3; the Water factory menu change waits for the monthly release.
 
 ## 2026-12-19, Batches say why they are held, and Procedures on a phone (mobile app question; U164, U165)
