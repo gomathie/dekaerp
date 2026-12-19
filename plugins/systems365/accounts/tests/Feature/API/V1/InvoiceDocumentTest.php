@@ -114,7 +114,7 @@ it('lists the journals the invoice can be paid into, the amount due and its curr
 it('preselects the way this person last used for this company', function (): void {
     $cash = Journal::factory()->create(['company_id' => $this->company->id, 'type' => JournalType::CASH, 'default_account_id' => $this->bank->default_account_id]);
 
-    foreach (Journal::getDefaultInboundPaymentMethodLines() as $data) {
+    foreach ([...Journal::getDefaultInboundPaymentMethodLines(), ...Journal::getDefaultOutboundPaymentMethodLines()] as $data) {
         PaymentMethodLine::create(array_merge($data, ['journal_id' => $cash->id]));
     }
 

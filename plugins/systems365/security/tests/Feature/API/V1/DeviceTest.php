@@ -25,9 +25,7 @@ beforeEach(function (): void {
 function phoneUser(array $abilities = ['read', 'write'], ?Company $company = null): array
 {
     $user = CompanyHelper::actingAsCompanyUser($company ?? test()->company);
-    $token = $user->createToken('app', $abilities)->plainTextToken;
-    auth()->guard('web')->forgetUser();
-    auth()->forgetGuards();
+    $token = SecurityHelper::appToken($user, $abilities);
 
     return [$user, $token];
 }

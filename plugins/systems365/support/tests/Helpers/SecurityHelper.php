@@ -55,6 +55,21 @@ class SecurityHelper
         return $user;
     }
 
+    /**
+     * Sign in as the mobile app does: a real token, and nobody left in the
+     * session. authenticateWithPermissions() logs in on the web guard too, and
+     * Sanctum prefers that sign-in to the token unless it is gone.
+     */
+    public static function appToken(User $user, array $abilities = ['read', 'write']): string
+    {
+        $token = $user->createToken('app', $abilities)->plainTextToken;
+
+        session()->forget(Auth::guard('web')->getName());
+        Auth::forgetGuards();
+
+        return $token;
+    }
+
     public static function actingAsTagApiUser(
         array $permissionNames = [],
         bool $useGlobalResourcePermission = false

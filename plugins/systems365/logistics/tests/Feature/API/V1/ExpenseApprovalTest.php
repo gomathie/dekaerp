@@ -33,9 +33,7 @@ function submittedExpense(Company $company, array $overrides = []): Expense
 function decideExpense(Expense $expense, array $body, array $permissions = ['approve_logistics_expense']): TestResponse
 {
     $user = CompanyHelper::actingAsCompanyUser(test()->company, $permissions);
-    $token = $user->createToken('app', ['read', 'write'])->plainTextToken;
-    auth()->guard('web')->forgetUser();
-    auth()->forgetGuards();
+    $token = SecurityHelper::appToken($user, ['read', 'write']);
 
     return test()->withToken($token)
         ->withHeaders(['X-Company-Id' => (string) test()->company->id])

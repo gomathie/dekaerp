@@ -27,11 +27,8 @@ beforeEach(function (): void {
 function factoryToken(array $permissions, array $abilities = ['read', 'write']): string
 {
     $user = CompanyHelper::actingAsCompanyUser(test()->company, $permissions);
-    $token = $user->createToken('app', $abilities)->plainTextToken;
-    auth()->guard('web')->forgetUser();
-    auth()->forgetGuards();
 
-    return $token;
+    return SecurityHelper::appToken($user, $abilities);
 }
 
 function factoryCall(string $token, string $method, string $route, array $body = [], array $parameters = [], ?string $key = null): TestResponse

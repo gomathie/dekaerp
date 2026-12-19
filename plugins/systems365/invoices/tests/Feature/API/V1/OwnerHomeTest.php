@@ -58,12 +58,8 @@ function ownerToken(?array $permissions = null, array $switches = []): string
 
     $user = CompanyHelper::actingAsCompanyUser(test()->company, $permissions);
     $user->forceFill(['resource_permission' => PermissionType::GLOBAL, ...$switches])->saveQuietly();
-    $token = $user->createToken('app', ['read'])->plainTextToken;
 
-    auth()->guard('web')->forgetUser();
-    auth()->forgetGuards();
-
-    return $token;
+    return SecurityHelper::appToken($user, ['read']);
 }
 
 function ownerHome(string $route, string $token, ?Company $company = null): TestResponse

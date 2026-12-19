@@ -18,6 +18,8 @@ require_once __DIR__.'/../../../Helpers/PurchaseHelper.php';
  * 2026-12-19). Approve is the web's Confirm, refuse is the web's Cancel.
  */
 beforeEach(function (): void {
+    // Stock columns on products come with inventories.
+    TestBootstrapHelper::ensurePluginInstalled('inventories');
     TestBootstrapHelper::ensurePluginInstalled('purchases');
     PluginAccess::flush();
 
@@ -44,12 +46,8 @@ function approverToken(array $permissions = ['update_purchase_purchase::order'],
 {
     $user = CompanyHelper::actingAsCompanyUser(test()->company, $permissions);
     $user->forceFill(['resource_permission' => $visibility])->saveQuietly();
-    $token = $user->createToken('app', $abilities)->plainTextToken;
 
-    auth()->guard('web')->forgetUser();
-    auth()->forgetGuards();
-
-    return $token;
+    return SecurityHelper::appToken($user, $abilities);
 }
 
 function decideOrder(string $token, int $id, array $body, ?string $key = null, ?int $companyId = null): TestResponse
