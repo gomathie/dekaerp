@@ -97,4 +97,19 @@ jobs:
           php artisan key:generate
 
       - name: Run ${{ matrix.suite }}
-        run: vendor/bin/pest --colors=always --testsuite=${{ matrix.suite }}
+        run: vendor/bin/pest --colors=always --testsuite=${{ matrix.suite }} --log-junit=junit.xml
+
+      # The job log needs repository admin rights to read; annotations do not.
+      # Without this a suite can stay red for days with nobody able to see why.
+      - name: Name the failing tests
+        if: failure()
+        run: |
+          php -r '
+            if (! is_file("junit.xml")) { echo "::error::No test report was written: the run stopped early.\n"; exit; }
+            $report = simplexml_load_file("junit.xml");
+            foreach (array_slice($report->xpath("//testcase[failure or error]"), 0, 9) as $case) {
+                $text = trim((string) ($case->failure[0] ?? $case->error[0]));
+                $text = str_replace(["%", "\r", "\n"], ["%25", "", "%0A"], substr($text, 0, 1500));
+                echo "::error::".$case["class"].": ".$text."\n";
+            }
+          '
