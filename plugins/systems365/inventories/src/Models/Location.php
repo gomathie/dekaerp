@@ -142,7 +142,7 @@ class Location extends Model
             $location->creator_id ??= Auth::id();
 
             $location->warehouse_id = $location->parent_id
-                ? Location::find($location->parent_id)?->warehouse_id
+                ? $location->parentPastScopes()?->warehouse_id
                 : null;
 
             $location->refreshNextInventoryDate();
@@ -646,13 +646,26 @@ class Location extends Model
         ]) || $this->is_scrap;
     }
 
+    /**
+     * The parent whoever is acting. Read through the company scope it came
+     * back null for someone working in another company, and "Stock" was filed
+     * beside its warehouse instead of under it (2026-12-20).
+     */
+    protected function parentPastScopes(): ?self
+    {
+        return $this->parent
+            ?? ($this->parent_id ? static::withoutGlobalScopes()->find($this->parent_id) : null);
+    }
+
     public function updateFullName()
     {
         if ($this->type === LocationType::VIEW) {
             $this->full_name = $this->name;
         } else {
-            $this->full_name = $this->parent
-                ? $this->parent->full_name.'/'.$this->name
+            $parent = $this->parentPastScopes();
+
+            $this->full_name = $parent
+                ? $parent->full_name.'/'.$this->name
                 : $this->name;
         }
     }
@@ -671,8 +684,10 @@ class Location extends Model
         if ($this->type === LocationType::VIEW) {
             $this->parent_path = $this->id.'/';
         } else {
-            $this->parent_path = $this->parent
-                ? $this->parent->parent_path.$this->id.'/'
+            $parent = $this->parentPastScopes();
+
+            $this->parent_path = $parent
+                ? $parent->parent_path.$this->id.'/'
                 : $this->id.'/';
         }
     }
@@ -680,7 +695,7 @@ class Location extends Model
     public function updateChildrenFullNames(): void
     {
         $children = $this->children()->getModel()
-            ->withTrashed()
+            ->withoutGlobalScopes()
             ->where('parent_id', $this->id)
             ->get();
 
@@ -695,7 +710,7 @@ class Location extends Model
     public function updateChildrenParentPaths(): void
     {
         $children = $this->children()->getModel()
-            ->withTrashed()
+            ->withoutGlobalScopes()
             ->where('parent_id', $this->id)
             ->get();
 

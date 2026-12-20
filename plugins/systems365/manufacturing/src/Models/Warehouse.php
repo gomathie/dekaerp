@@ -116,6 +116,20 @@ class Warehouse extends BaseWarehouse
         );
     }
 
+    /**
+     * Once per warehouse: running it again would make a second set of types.
+     */
+    public function setUpManufacturing(): void
+    {
+        if ($this->manu_type_id !== null) {
+            return;
+        }
+
+        $this->handleManufacturingWarehouseCreation();
+
+        $this->finalizeManufacturingWarehouseCreation();
+    }
+
     public function handleManufacturingWarehouseCreation(): void
     {
         $this->manufacture_steps ??= ManufactureStep::ONE_STEP;
@@ -133,7 +147,7 @@ class Warehouse extends BaseWarehouse
 
     public function finalizeManufacturingWarehouseCreation(): void
     {
-        Location::withTrashed()->whereIn('id', [
+        Location::withoutGlobalScopes()->whereIn('id', [
             $this->pbm_loc_id,
             $this->sam_loc_id,
         ])->update(['warehouse_id' => $this->id]);
@@ -144,15 +158,15 @@ class Warehouse extends BaseWarehouse
             $this->manu_type_id,
         ];
 
-        OperationType::withTrashed()->whereIn('id', $operationTypeIds)->update(['warehouse_id' => $this->id]);
+        OperationType::withoutGlobalScopes()->whereIn('id', $operationTypeIds)->update(['warehouse_id' => $this->id]);
 
-        OperationType::withTrashed()->whereIn('id', $operationTypeIds)->get()->each(
+        OperationType::withoutGlobalScopes()->whereIn('id', $operationTypeIds)->get()->each(
             fn (OperationType $operationType) => $operationType->syncSequence()
         );
 
         $this->routes()->attach($this->pbm_route_id);
 
-        Rule::withTrashed()->whereIn('id', $this->manufactureRuleIds)->update(['warehouse_id' => $this->id]);
+        Rule::withoutGlobalScopes()->whereIn('id', $this->manufactureRuleIds)->update(['warehouse_id' => $this->id]);
     }
 
     public function createManufacturingLocations(): void
@@ -294,7 +308,10 @@ class Warehouse extends BaseWarehouse
 
     protected function createManufacturingRules(): void
     {
-        $productionLocation = Location::where('type', LocationType::PRODUCTION)
+        // This warehouse's company, whoever is acting (2026-12-20).
+        $productionLocation = Location::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('type', LocationType::PRODUCTION)
             ->where('company_id', $this->company_id)
             ->first();
 
@@ -433,7 +450,9 @@ class Warehouse extends BaseWarehouse
             'deleted_at' => $this->manufacture_steps === ManufactureStep::ONE_STEP ? now() : null,
         ]);
 
-        $productionLocation = Location::where('type', LocationType::PRODUCTION)
+        $productionLocation = Location::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('type', LocationType::PRODUCTION)
             ->where('company_id', $this->company_id)
             ->first();
 

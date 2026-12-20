@@ -20,9 +20,7 @@ class DatabaseSeeder extends Seeder
         $warehouses = Warehouse::all();
 
         foreach ($warehouses as $warehouse) {
-            $warehouse->handleManufacturingWarehouseCreation();
-
-            $warehouse->finalizeManufacturingWarehouseCreation();
+            $warehouse->setUpManufacturing();
         }
     }
 }

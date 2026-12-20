@@ -38,6 +38,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - A payment sent twice through the API with the same `Idempotency-Key` is recorded once, on invoices, bills, credit notes and refunds.
 - Aged receivable and Aged payable show what was still open on the "As of" date you choose. Payments made after that date no longer change the report, and the monthly summary PDF follows the same rule.
 
+### Fixes
+
+- Inventory: a new company's Head office warehouse is now complete from the start, with its receipts, deliveries, locations and manufacturing. Companies added since 9 December are repaired automatically.
+
 # CHANGELOG — v1.24.6 — 2026-12-20
 
 ### Fixes

@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-20, New companies' warehouses were only half set up (found by the v1.25.0 test run)
+
+- **Why:** one inventory test failed with an empty id. Production confirmed a real fault: every company added since 2026-12-09 (4 of 10 warehouses: one commercial dry-run company, two test companies and one deleted) had a Head office warehouse whose transfer types, locations and rules pointed at no warehouse, "Stock" filed beside "HQ" instead of under it, numbers without the warehouse code, and no manufacturing setup. A Super Admin adds a company while working in another one, and every step after the first read through the company scope and missed the new rows, without an error. Saving such a warehouse with Manufacturing installed failed. No stock had moved in any of them, so no figures were wrong. TRACE365 and the older companies were not affected.
+- **How:** the warehouse reaches its own locations, types, routes and rules by key past the scopes (`Inventory\Models\Warehouse` from `finalizeWarehouseCreation()` down, `Location::parentPastScopes()`, `OperationType::sequenceDefaults()`, `Manufacturing\Models\Warehouse`, `WarehouseObserver`). Manufacturing setup is one method, `setUpManufacturing()`, that runs once per warehouse; saving a warehouse without it completes it. Two repairs run at deploy: inventories `2026_12_20_000001` (links, location tree, numbers) and manufacturing `2026_12_20_000002` (missing setup).
+- **Benefit:** a new company can receive, deliver and manufacture from its first day, whoever adds it.
+- **Trade-off / risk:** the repair touches only a warehouse whose receipt type has no warehouse, or that has no manufacturing type; both can run again. A read-only company is skipped and logged, never forced.
+- **Verification actually run:** the five new tests all fail on the old code and pass on the new (inventories `WarehouseOfAnotherCompanyTest` 2 passed, 9 assertions; manufacturing `WarehouseSetupTest` 3 passed, 13). Full suites: see the v1.25.0 entry.
+- **Rollback:** revert the commit; the repaired links are right either way.
+
 ## 2026-12-20, Two stale tests repaired before v1.25.0
 
 - **Why:** the full run on the v1.25.0 version failed on two tests. Both were stale since earlier releases, when only the affected tests were run; the product was right both times.

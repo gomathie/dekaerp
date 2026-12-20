@@ -3600,6 +3600,21 @@ log named):
   about 20 minutes. Test: inventories `Workflows/LotExpiryTest` "leaves the
   expiry items out when the lots list has no route".
 
+• A warehouse is set up past the scopes, 2026-12-20 (found in production;
+  `docs/change-log.md`): `Inventory\Models\Warehouse` (from
+  `finalizeWarehouseCreation()` down), `Location::parentPastScopes()`,
+  `OperationType::sequenceDefaults()`, `Manufacturing\Models\Warehouse` and its
+  observer reach the warehouse's own records by key with
+  `withoutGlobalScopes()`. Do not go back to `withTrashed()` or a relation
+  alone: a Super Admin adds a company while working in another one, and four
+  companies got a warehouse whose types, locations and rules pointed nowhere,
+  without any error. Manufacturing setup goes only through
+  `setUpManufacturing()`, once per warehouse. Tests: inventories
+  `Workflows/WarehouseOfAnotherCompanyTest`, manufacturing
+  `Workflows/WarehouseSetupTest`. A test that creates a company must check it
+  from another company too: the older provisioning test passed because it
+  only counted the types.
+
 • Lot expiry, 2026-12-02 (I7, user): a product with expiry dates always
   goes out earliest-expiry first (`ProductQuantity::resolveRemovalStrategy()`),
   and automatic reservation skips lots past their removal date

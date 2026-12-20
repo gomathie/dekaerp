@@ -87,6 +87,8 @@ class ManufacturingServiceProvider extends PackageServiceProvider
                 '2026_04_02_000003_alter_inventories_moves_table',
                 '2026_04_02_000004_alter_inventories_move_lines_table',
                 '2026_08_03_130000_seed_manufacturing_sequences',
+                // Repair: warehouses the observer missed (2026-12-20).
+                '2026_12_20_000002_set_up_manufacturing_for_warehouses_without_it',
             ])
             ->runsMigrations()
             ->hasRoute('api')

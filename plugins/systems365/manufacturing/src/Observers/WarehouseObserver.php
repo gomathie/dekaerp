@@ -17,9 +17,7 @@ class WarehouseObserver implements ShouldHandleEventsAfterCommit
             return;
         }
 
-        $warehouse->handleManufacturingWarehouseCreation();
-
-        $warehouse->finalizeManufacturingWarehouseCreation();
+        $warehouse->setUpManufacturing();
     }
 
     public function updated(InventoryWarehouse $warehouse): void
@@ -27,6 +25,14 @@ class WarehouseObserver implements ShouldHandleEventsAfterCommit
         $warehouse = static::resolveManufacturingWarehouse($warehouse);
 
         if (! $warehouse) {
+            return;
+        }
+
+        // A warehouse without its manufacturing types has nothing to sync: the
+        // update ran with an empty id and the save failed (2026-12-20).
+        if ($warehouse->manu_type_id === null) {
+            $warehouse->setUpManufacturing();
+
             return;
         }
 
@@ -39,7 +45,10 @@ class WarehouseObserver implements ShouldHandleEventsAfterCommit
             return null;
         }
 
-        return ManufacturingWarehouse::find($warehouse->id);
+        // Past the scopes: a Super Admin adds a company while working in
+        // another one, and the scoped read found nothing, so the new
+        // warehouse silently got no manufacturing setup (2026-12-20).
+        return ManufacturingWarehouse::withoutGlobalScopes()->whereNull('deleted_at')->find($warehouse->id);
     }
 
     public function deleted(InventoryWarehouse $warehouse): void {}
