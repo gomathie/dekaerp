@@ -65,6 +65,10 @@ return [
         'installing-already' => [
             'title' => ':name ya se está instalando',
         ],
+        'too-little-memory' => [
+            'title' => 'No se instaló :name',
+            'body'  => 'El servidor no tiene suficiente memoria libre para una instalación, y empezarla interrumpiría a todos. Añada este comando de despliegue para un solo despliegue y luego quítelo: :command',
+        ],
         'installed-failed' => [
             'title' => 'Error en la instalación',
         ],

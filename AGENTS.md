@@ -1549,6 +1549,29 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• A module's install skips dependencies that are already installed,
+  2026-12-20 (Sentry DEKAERP-2W; `docs/change-log.md`):
+  `InstallCommand::installDependency()` skips one that is installed with no
+  migration left to run, and only the command that was asked for rebuilds the
+  caches. Do not install every dependency again "to be safe": each pass
+  rebuilds all caches in one process, and a deployment ran out of its 256 MB.
+  Test: plugin-manager `InstallDependenciesTest`.
+
+• Frequent scheduled commands ask first, 2026-12-20 (memory limit reached in
+  production; `docs/change-log.md`): every scheduled command starts a second
+  copy of the application (about 180 MB). A command that runs more often than
+  hourly gets a check in `when()` through `Support\Services\ScheduledWork`,
+  with the same query the command uses. Do not drop the check, and do not add
+  a frequent command without one. Install on the Plugins page is refused below
+  900 MB free (`PluginInstallRunner::hasEnoughMemory()`): do not remove it;
+  a large install belongs in the deploy commands. The tenant-s3 disk makes no
+  call for folders (`ObjectStoreDisk`, test support `ObjectStoreDiskTest`):
+  a package makes one on every start. Tests: support
+  `Workflows/ScheduledWorkTest`, customer-messages `SendingTest` "starts the
+  minute command only when a message is waiting", fleet `VehicleBookingTest`,
+  attendances `AttendanceServiceTest`, plugin-manager
+  `InstallInBackgroundTest`.
+
 • Report signs, ageing dates, counts and deleted contacts, 2026-12-19
   (UF-041; `docs/change-log.md`): Profit & Loss and the Balance Sheet keep
   every amount's sign; never put `abs()` back on an account, a section or

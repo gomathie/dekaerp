@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -10,6 +11,7 @@ use Systems365\CustomerMessage\Enums\Audience;
 use Systems365\CustomerMessage\Enums\MessageStatus;
 use Systems365\CustomerMessage\Mail\CustomerMessageMail;
 use Systems365\CustomerMessage\Models\CompanySetting;
+use Systems365\CustomerMessage\Models\Message;
 use Systems365\CustomerMessage\Models\Recipient;
 use Systems365\CustomerMessage\Services\MessageAudience;
 use Systems365\CustomerMessage\Services\MessageSender;
@@ -259,4 +261,31 @@ it('does not let a sent message be edited or deleted', function () {
     expect($this->user->can('update', $message->fresh()))->toBeFalse()
         ->and($this->user->can('delete', $message->fresh()))->toBeFalse()
         ->and(fn () => $this->sender->schedule($message->fresh(), null, $this->user))->toThrow(ValidationException::class);
+});
+
+/**
+ * 2026-12-20: every scheduled command starts a second copy of the
+ * application. This one ran every minute to find nothing, so the scheduler
+ * now asks first.
+ */
+it('starts the minute command only when a message is waiting', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->first(fn ($event): bool => str_contains((string) $event->command, 'customer-messages:send-due'));
+    $customer = CustomerMessageHelper::customer($this->company);
+    $message = CustomerMessageHelper::message($this->company, ['partner_ids' => [$customer->id]]);
+    $this->sender->schedule($message, now()->addHour(), $this->user);
+
+    expect($event->filtersPass(app()))->toBeFalse();
+
+    $this->travel(61)->minutes();
+
+    expect($event->filtersPass(app()))->toBeTrue();
+
+    Message::withoutGlobalScopes()->whereKey($message->id)->update(['status' => MessageStatus::Sending->value, 'updated_at' => now()]);
+
+    expect($event->filtersPass(app()))->toBeFalse();
+
+    $this->travel(6)->minutes();
+
+    expect($event->filtersPass(app()))->toBeTrue();
 });

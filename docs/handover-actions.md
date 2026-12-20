@@ -221,6 +221,18 @@ customer.
 
 ---
 
+## 0f. Give the server more memory, and install Procedures and Water factory in a deployment (2026-12-20)
+
+**Found:** the app instance very probably runs out of memory during an install; the Metrics page can confirm it (`docs/change-log.md`, 2026-12-20).
+
+**Do, in the Laravel Cloud dashboard (environment, App cluster):**
+1. Stay on 1 GB, the most the current plan allows (owner, 2026-12-20). The owner moves to the $25 plan when real customers start using DEKA, or at about 50 to 100 users.
+   Set the managed queue to 512 MB: it peaks at 95% of 256 MB.
+2. For one deployment, add these lines to the Deploy commands after `php artisan migrate --force`, then remove them:
+   `php artisan procedures:install --no-interaction`
+   `php artisan water-factory:install --no-interaction`
+3. Watch Metrics > Compute > Resources for a day. Memory should stay under about 75%.
+
 ## 0e. Turn on a queue worker (and check the scheduler) in Laravel Cloud (2026-11-12) — DONE (queue) 2026-11-12
 
 **Done:** worker clusters need the Growth plan, so a Laravel Cloud **managed

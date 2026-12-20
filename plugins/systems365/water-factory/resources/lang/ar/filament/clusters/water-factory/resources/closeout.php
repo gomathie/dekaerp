@@ -1,5 +1,7 @@
 <?php
 
 return [
-    'navigation' => ['title' => 'الإقفالات'],
+    'navigation' => [
+        'title' => 'الإقفالات',
+    ],
 ];

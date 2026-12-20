@@ -65,6 +65,10 @@ return [
         'installing-already' => [
             'title' => ':name tayari inasakinishwa',
         ],
+        'too-little-memory' => [
+            'title' => ':name haijasakinishwa',
+            'body'  => 'Seva haina kumbukumbu ya kutosha kwa usakinishaji, na kuuanzisha kungekatiza kazi ya kila mtu. Ongeza amri hii ya uwekaji kwa uwekaji mmoja tu, kisha iondoe: :command',
+        ],
         'installed-failed' => [
             'title' => 'Usakinishaji umeshindwa',
         ],

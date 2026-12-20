@@ -17,6 +17,14 @@ class PluginInstallRunner
     public const TIMEOUT_SECONDS = 600;
 
     /**
+     * An install runs up to three copies of the application at once (the
+     * background command, the install and the permission generation), about
+     * 180 MB each, measured 2026-12-20. More than their sum: the 1 GB
+     * instance, about 60% free, still ran out that day.
+     */
+    public const MEMORY_MB = 900;
+
+    /**
      * @return array{ok: bool, exitCode: int, output: string}
      */
     public function install(string $plugin): array
@@ -37,6 +45,41 @@ class PluginInstallRunner
             'exitCode' => $exitCode,
             'output'   => implode(PHP_EOL, array_slice($output, -10)),
         ];
+    }
+
+    /**
+     * Whether this server can hold an install beside the website.
+     *
+     * Why: on 2026-12-20 two installs in production used up the instance's
+     * memory. It restarted each time, every customer got an error page for a
+     * moment, and nothing was installed. Where the limit cannot be read
+     * (no container, other hosting) the install is allowed, as before.
+     */
+    public function hasEnoughMemory(): bool
+    {
+        $free = $this->freeMemoryMb();
+
+        return $free === null || $free >= static::MEMORY_MB;
+    }
+
+    /**
+     * Megabytes left under the container's memory limit, or null when there
+     * is no limit to read. File cache counts as free: it is given back.
+     */
+    protected function freeMemoryMb(): ?int
+    {
+        $read = fn (string $file): string => trim((string) @file_get_contents('/sys/fs/cgroup/'.$file));
+
+        $limit = $read('memory.max');
+        $used = $read('memory.current');
+
+        if (! ctype_digit($limit) || ! ctype_digit($used)) {
+            return null;
+        }
+
+        $cache = preg_match('/^inactive_file (\d+)$/m', $read('memory.stat'), $match) ? (int) $match[1] : 0;
+
+        return intdiv((int) $limit - (int) $used + $cache, 1024 * 1024);
     }
 
     /**

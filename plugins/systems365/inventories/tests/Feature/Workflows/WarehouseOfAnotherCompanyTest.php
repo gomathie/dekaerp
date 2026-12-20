@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Systems365\Inventory\Models\Location;
 use Systems365\Inventory\Models\OperationType;
 use Systems365\Inventory\Models\Rule;
@@ -38,17 +39,37 @@ function warehouseMadeFromAnotherCompany(string $name): Warehouse
 }
 
 /**
+ * The warehouse's own Manufacturing records. In a full run of this suite
+ * another test has installed Manufacturing, which adds its types, rules and
+ * locations to every warehouse; this file is about Inventory's. Manufacturing
+ * tests its own in WarehouseSetupTest.
+ *
+ * @param  array<int, string>  $columns
+ * @return array<int, int>
+ */
+function manufacturingRecordIds(Warehouse $warehouse, array $columns): array
+{
+    if (! Schema::hasColumns('inventories_warehouses', $columns)) {
+        return [];
+    }
+
+    return array_values(array_filter((array) DB::table('inventories_warehouses')->where('id', $warehouse->id)->first($columns)));
+}
+
+/**
  * @return array<string, mixed>
  */
 function warehouseLinks(Warehouse $warehouse): array
 {
-    $of = fn (string $model) => $model::withoutGlobalScopes()->where('company_id', $warehouse->company_id);
+    $of = fn (string $model, array $manufacturing, string $by = 'id') => $model::withoutGlobalScopes()
+        ->where('company_id', $warehouse->company_id)
+        ->whereNotIn($by, manufacturingRecordIds($warehouse, $manufacturing));
     $stock = Location::withoutGlobalScopes()->findOrFail($warehouse->lot_stock_location_id);
 
     return [
-        'types without warehouse'     => $of(OperationType::class)->whereNull('warehouse_id')->count(),
-        'rules without warehouse'     => $of(Rule::class)->whereNull('warehouse_id')->count(),
-        'locations in the warehouse'  => $of(Location::class)->where('warehouse_id', $warehouse->id)->count(),
+        'types without warehouse'     => $of(OperationType::class, ['manu_type_id', 'pbm_type_id', 'sam_type_id'])->whereNull('warehouse_id')->count(),
+        'rules without warehouse'     => $of(Rule::class, ['pbm_route_id'], 'route_id')->whereNull('warehouse_id')->count(),
+        'locations in the warehouse'  => $of(Location::class, ['pbm_loc_id', 'sam_loc_id'])->where('warehouse_id', $warehouse->id)->count(),
         'stock name'                  => $stock->full_name,
         'stock path'                  => $stock->parent_path,
         'receipt number starts with'  => substr((string) Sequence::withoutGlobalScopes()

@@ -1,12 +1,17 @@
 <?php
 
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Cache;
+use Livewire\Livewire;
 use Systems365\PluginManager\Console\Commands\InstallInBackground;
+use Systems365\PluginManager\Filament\Resources\PluginResource\Pages\ListPlugins;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Services\PluginInstallRunner;
 use Systems365\Security\Models\User;
 
 require_once __DIR__.'/../../../support/tests/Helpers/TestBootstrapHelper.php';
+require_once __DIR__.'/../../../support/tests/Helpers/FilamentHelper.php';
+require_once __DIR__.'/../../../support/tests/Helpers/SecurityHelper.php';
 
 beforeEach(function (): void {
     TestBootstrapHelper::ensureERPInstalled();
@@ -131,3 +136,46 @@ it('tells the user to switch on a plugin that has its own per-company switch', f
 it('lists the assistant, attendance, fleet, logistics and water factory, and no longer customer messages, as switched on per company', function (): void {
     expect(config('plugin-manager.switched_on_per_company'))->toBe(['assistant', 'attendances', 'fleet', 'logistics', 'water-factory']);
 });
+
+/**
+ * 2026-12-20: two installs in production used up the instance's memory, so it
+ * restarted and everyone got an error page while nothing was installed.
+ */
+it('refuses to start an install the server has no memory for', function (): void {
+    $runner = fn (?int $free): PluginInstallRunner => new class($free) extends PluginInstallRunner
+    {
+        public array $started = [];
+
+        public function __construct(private ?int $free) {}
+
+        protected function freeMemoryMb(): ?int
+        {
+            return $this->free;
+        }
+
+        public function startInBackground(string $plugin, ?int $userId): void
+        {
+            $this->started[] = $plugin;
+        }
+    };
+
+    expect($runner(null)->hasEnoughMemory())->toBeTrue()
+        ->and($runner(PluginInstallRunner::MEMORY_MB)->hasEnoughMemory())->toBeTrue()
+        ->and($runner(PluginInstallRunner::MEMORY_MB - 1)->hasEnoughMemory())->toBeFalse();
+
+    FilamentHelper::bootAdminPanel();
+    $admin = User::factory()->create();
+    SecurityHelper::grantPermissions($admin, ['view_any_plugin_manager_plugin', 'update_plugin_manager_plugin']);
+    $this->actingAs($admin->fresh());
+    $plugin = backgroundTestPlugin();
+
+    foreach ([100 => [], 4000 => [$plugin->name]] as $free => $started) {
+        app()->instance(PluginInstallRunner::class, $fake = $runner($free));
+
+        Livewire::test(ListPlugins::class)
+            ->set('activeTab', 'not_installed')
+            ->callAction(TestAction::make('install')->table($plugin));
+
+        expect($fake->started)->toBe($started);
+    }
+})->skip(PHP_OS_FAMILY === 'Windows', 'Windows installs inside the request.');

@@ -10,8 +10,10 @@ use Systems365\CustomerMessage\Console\Commands\SendDueMessages;
 use Systems365\CustomerMessage\Filament\PartnerContributions;
 use Systems365\CustomerMessage\Models\Message;
 use Systems365\CustomerMessage\Policies\MessagePolicy;
+use Systems365\CustomerMessage\Services\MessageSender;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\Support\Services\ScheduledWork;
 
 /**
  * Messages to a company's own customers, part of Contacts for every company
@@ -70,7 +72,8 @@ class CustomerMessageServiceProvider extends PackageServiceProvider
             $schedule->command('customer-messages:send-due')
                 ->everyMinute()
                 ->withoutOverlapping()
-                ->when(fn (): bool => Schema::hasTable('customer_messages_messages'));
+                ->when(fn (): bool => Schema::hasTable('customer_messages_messages')
+                    && ScheduledWork::waiting(fn (): bool => app(MessageSender::class)->hasDue()));
         });
     }
 }

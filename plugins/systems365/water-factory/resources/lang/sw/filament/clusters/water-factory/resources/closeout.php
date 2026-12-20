@@ -1,5 +1,7 @@
 <?php
 
 return [
-    'navigation' => ['title' => 'Kufunga safari'],
+    'navigation' => [
+        'title' => 'Kufunga safari',
+    ],
 ];

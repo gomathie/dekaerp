@@ -65,6 +65,10 @@ return [
         'installing-already' => [
             'title' => ':name já está sendo instalado',
         ],
+        'too-little-memory' => [
+            'title' => ':name não foi instalado',
+            'body'  => 'O servidor tem pouca memória livre para uma instalação, e iniciá-la interromperia todos. Adicione este comando de implantação para uma única implantação e depois remova-o: :command',
+        ],
         'installed-failed' => [
             'title' => 'Falha na instalação',
         ],

@@ -6,6 +6,7 @@ use Illuminate\Filesystem\FilesystemManager;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
+use Systems365\Support\Support\ObjectStoreDisk;
 use Throwable;
 
 /**
@@ -56,7 +57,9 @@ class TenantFilesystemServiceProvider extends ServiceProvider
             /** @var FilesystemManager $manager */
             $manager = $app->make('filesystem');
 
-            return $manager->createS3Driver($config);
+            $disk = $manager->createS3Driver($config);
+
+            return new ObjectStoreDisk($disk->getDriver(), $disk->getAdapter(), $disk->getConfig(), $disk->getClient());
         });
     }
 

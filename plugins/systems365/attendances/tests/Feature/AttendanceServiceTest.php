@@ -206,3 +206,20 @@ it('does not auto-check-out an attendance that is still within its company limit
     expect(app(AttendanceService::class)->autoCheckOut(Carbon::parse('2026-11-11 11:59:59', 'UTC')))->toBe(0)
         ->and($attendance->refresh()->check_out_at)->toBeNull();
 });
+
+/**
+ * 2026-12-20: see ScheduledWork. The quarter-hour command starts only while
+ * someone is clocked in.
+ */
+it('has rows to check only while someone is clocked in', function (): void {
+    $company = AttendanceHelper::company();
+    [$user] = attendanceEmployeeForCompany($company);
+    app(CompanyProvisioner::class)->enable($company);
+    $service = app(AttendanceService::class);
+
+    expect($service->hasOpenRows())->toBeFalse();
+
+    $service->clockIn($user);
+
+    expect($service->hasOpenRows())->toBeTrue();
+});

@@ -564,3 +564,28 @@ it('stores pick-up photos by their content under its own name, and refuses forge
 
     expect($booking->photos_out)->toBe([$path]);
 });
+
+/**
+ * 2026-12-20: the quarter-hour command starts a second copy of the
+ * application, so the scheduler asks first whether a booking needs it.
+ */
+it('starts the follow-up command only when a booking needs it', function () {
+    $company = FleetHelper::enable(FleetHelper::company());
+    $vehicle = Vehicle::factory()->create(['company_id' => $company->id]);
+    $service = app(VehicleBookingService::class);
+    $booking = approvedBooking($company, $vehicle, bookingMember($company));
+
+    expect($service->hasFollowUps())->toBeFalse();
+
+    $this->travel(31)->minutes();
+    expect($service->hasFollowUps())->toBeTrue();
+
+    VehicleBooking::withoutGlobalScopes()->whereKey($booking->id)->update(['state' => BookingState::IN_USE->value]);
+    expect($service->hasFollowUps())->toBeFalse();
+
+    $this->travel(3)->hours();
+    expect($service->hasFollowUps())->toBeTrue();
+
+    $service->reportLateReturns();
+    expect($service->hasFollowUps())->toBeFalse();
+});

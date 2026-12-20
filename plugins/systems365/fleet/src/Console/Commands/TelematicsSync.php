@@ -3,6 +3,7 @@
 namespace Systems365\Fleet\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Systems365\Fleet\Jobs\SyncTelematics;
 use Systems365\Fleet\Models\CompanySetting;
 use Systems365\Fleet\Models\TelematicsRun;
@@ -21,15 +22,22 @@ class TelematicsSync extends Command
 
     protected $description = 'Queue the GPS sync of every company that has a GPS platform set up';
 
+    /**
+     * @return Builder<CompanySetting>
+     */
+    public static function connectedCompanies(): Builder
+    {
+        return CompanySetting::withoutGlobalScope(CompanyScope::class)
+            ->whereNotNull('telematics_provider')
+            ->where('is_enabled', true);
+    }
+
     public function handle(TelematicsPositions $positions): int
     {
         $kind = $this->option('positions') ? TelematicsRun::KIND_POSITIONS : TelematicsRun::KIND_FLEET;
         $queued = 0;
 
-        $settings = CompanySetting::withoutGlobalScope(CompanyScope::class)
-            ->whereNotNull('telematics_provider')
-            ->where('is_enabled', true)
-            ->get();
+        $settings = static::connectedCompanies()->get();
 
         foreach ($settings as $setting) {
             if ($setting->hasTelematics() && FleetAccess::enabledFor((int) $setting->company_id)) {
