@@ -1,5 +1,13 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-20, v1.25.0 prepared and tested, not shipped
+
+- **State:** the production commit is built on v1.24.6 and equals `develop` except for the two change logs. It waits for the owner's go.
+- **Contents:** Procedures, the mobile app API (batches 1 and 2), aged reports as of a date, the once-only payment through the API, the app's searches, and the warehouse repair. 13 new migrations: 11 only add tables, columns or a guard, and two repair warehouses.
+- **Verification actually run:** every module with a suite, 5,232 tests passed (19,661 assertions), none failed, one empty database per group. Groups the warehouse fix does not touch ran before it; every stock, sales, purchase, manufacturing, logistics, water factory, security, plugin and accounts workflow test ran after it. Sentry: no unresolved issue in the last 24 hours. Not run: a browser check of the new version, which needs it live or on a local server.
+- **After it is live:** Procedures must be installed from the Plugins page, which gives it to every company (D-SOP-1).
+- **Test server limit:** resetting several full databases at once exhausts PostgreSQL's lock table ("out of shared memory", "max_locks_per_transaction"). It looks like many failing tests. Give each group a new empty database and start the groups 20 seconds apart.
+
 ## 2026-12-20, New companies' warehouses were only half set up (found by the v1.25.0 test run)
 
 - **Why:** one inventory test failed with an empty id. Production confirmed a real fault: every company added since 2026-12-09 (4 of 10 warehouses: one commercial dry-run company, two test companies and one deleted) had a Head office warehouse whose transfer types, locations and rules pointed at no warehouse, "Stock" filed beside "HQ" instead of under it, numbers without the warehouse code, and no manufacturing setup. A Super Admin adds a company while working in another one, and every step after the first read through the company scope and missed the new rows, without an error. Saving such a warehouse with Manufacturing installed failed. No stock had moved in any of them, so no figures were wrong. TRACE365 and the older companies were not affected.
