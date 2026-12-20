@@ -109,6 +109,12 @@ request stores nothing.
   takes the `Idempotency-Key` too (2026-12-20). A repeated part payment
   answers with the document and books nothing. Without a key every request is
   a new payment.
+- `filter[search]` (2026-12-20): `inventories/products` finds part of the
+  name, reference or barcode; `accounts/invoices` part of the number or the
+  customer's name. `inventories/products` also takes the exact
+  `filter[barcode]`, a product's own or one of its packagings' (one rule,
+  `BarcodeFilter`). The `inventory` flag of `/me` needs both
+  `view_any_inventory_product` and `view_any_inventory_quantity`.
 - `GET /admin/api/v1/attention` (read): the Overview's Needs attention items the
   person sees: `id` (a stable key the app maps to its own screen), `type`,
   `label`, `count`. Never an admin address.

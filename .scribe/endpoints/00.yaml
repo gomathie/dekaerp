@@ -12458,6 +12458,17 @@ endpoints:
         exampleWasSpecified: false
         nullable: false
         deprecated: false
+      'filter[search]':
+        custom: []
+        name: 'filter[search]'
+        description: 'One text found in part of the invoice number or the customer name'
+        required: false
+        example: null
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
       'filter[partner_id]':
         custom: []
         name: 'filter[partner_id]'

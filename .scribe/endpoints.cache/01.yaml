@@ -5642,6 +5642,28 @@ endpoints:
         exampleWasSpecified: false
         nullable: false
         deprecated: false
+      'filter[search]':
+        custom: []
+        name: 'filter[search]'
+        description: 'One text found in part of the name, the reference or the barcode'
+        required: false
+        example: null
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      'filter[barcode]':
+        custom: []
+        name: 'filter[barcode]'
+        description: "Exact barcode, as scanned. Matches the product's own barcode or one of its packagings'. Comma-separate several codes."
+        required: false
+        example: null
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
       'filter[type]':
         custom: []
         name: 'filter[type]'

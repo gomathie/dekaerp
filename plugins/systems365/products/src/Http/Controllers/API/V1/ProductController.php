@@ -2,7 +2,6 @@
 
 namespace Systems365\Product\Http\Controllers\API\V1;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Knuckles\Scribe\Attributes\Authenticated;
 use Knuckles\Scribe\Attributes\Endpoint;
@@ -15,9 +14,9 @@ use Knuckles\Scribe\Attributes\UrlParam;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
 use Systems365\Product\Enums\ProductType;
+use Systems365\Product\Http\Filters\BarcodeFilter;
 use Systems365\Product\Http\Requests\ProductRequest;
 use Systems365\Product\Http\Resources\V1\ProductResource;
-use Systems365\Product\Models\Packaging;
 use Systems365\Product\Models\Product;
 
 #[Group('Product API Management')]
@@ -49,18 +48,7 @@ class ProductController extends Controller
                 AllowedFilter::exact('enable_sales'),
                 AllowedFilter::exact('enable_purchase'),
                 AllowedFilter::exact('category_id'),
-                // Any app with a scanner (browser, mobile, point of sale) asks
-                // "what is this code?" here (owner, 2026-12-14). Exact match on
-                // the product's own barcode or one of its packagings' (a box of
-                // twelve has its own code). Both reads stay inside the caller's
-                // company scopes, so another company's code finds nothing.
-                AllowedFilter::callback('barcode', function (Builder $query, mixed $value): void {
-                    $codes = array_values(array_filter((array) $value, fn (mixed $code): bool => is_string($code) && $code !== ''));
-
-                    $query->where(fn (Builder $query): Builder => $query
-                        ->whereIn('barcode', $codes)
-                        ->orWhereIn('id', Packaging::query()->whereIn('barcode', $codes)->select('product_id')));
-                }),
+                AllowedFilter::custom('barcode', new BarcodeFilter),
                 AllowedFilter::trashed(),
             )
             ->allowedSorts('id', 'name', 'price', 'cost', 'created_at', 'sort')

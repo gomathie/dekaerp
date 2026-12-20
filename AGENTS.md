@@ -1612,6 +1612,12 @@ log named):
     the claim, with its row locked; judged before, a repeated full payment is
     refused instead of answered. Do not give a controller its own copy again.
     Test: accounts `API/V1/DocumentPaymentOnceTest`.
+  - Same day: a scanned code is looked up only by products' `BarcodeFilter`
+    (the product's own barcode or a packaging's), and `filter[search]` only by
+    support's `TextSearchFilter`. An exact `barcode` match of its own made
+    Inventory's list miss a scanned box. The `inventory` flag needs both the
+    product and the quantity permission. Test: inventories
+    `API/V1/ProductTest`.
   - Tests: support `Http/IdempotentWritesTest`, accounts
     `API/V1/InvoiceDocumentTest`, invoices `API/V1/OwnerHomeTest`, purchases
     `API/V1/OrderApprovalTest`, fleet `API/V1/BookingApprovalTest`, logistics

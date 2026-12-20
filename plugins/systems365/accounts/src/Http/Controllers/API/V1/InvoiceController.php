@@ -36,6 +36,7 @@ use Systems365\Account\Services\MovePdf;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\Accounting\Models\Journal;
 use Systems365\Product\Support\DocumentPriceList;
+use Systems365\Support\Http\Filters\TextSearchFilter;
 
 #[Group('Account API Management')]
 #[Subgroup('Invoices', 'Manage customer invoices')]
@@ -49,6 +50,7 @@ class InvoiceController extends Controller
     #[QueryParam('include', 'string', 'Comma-separated list of relationships to include. </br></br><b>Available options:</b> partner, currency, journal, company, invoicePaymentTerm, fiscalPosition, invoiceUser, partnerShipping, partnerBank, invoiceIncoterm, invoiceCashRounding, paymentMethodLine, campaign, source, medium, creator, invoiceLines, invoiceLines.product, invoiceLines.uom, invoiceLines.taxes, invoiceLines.account, invoiceLines.currency, invoiceLines.companyCurrency, invoiceLines.partner, invoiceLines.creator, invoiceLines.journal, invoiceLines.company, invoiceLines.groupTax, invoiceLines.taxGroup, invoiceLines.payment, invoiceLines.taxRepartitionLine', required: false, example: 'partner,invoiceLines.product')]
     #[QueryParam('filter[id]', 'string', 'Comma-separated list of IDs to filter by', required: false, example: 'No-example')]
     #[QueryParam('filter[name]', 'string', 'Filter by invoice number (partial match)', required: false, example: 'No-example')]
+    #[QueryParam('filter[search]', 'string', 'One text found in part of the invoice number or the customer name', required: false, example: 'No-example')]
     #[QueryParam('filter[partner_id]', 'string', 'Comma-separated list of partner IDs to filter by', required: false, example: 'No-example')]
     #[QueryParam('filter[state]', 'string', 'Filter by state (draft, posted, cancel)', required: false, example: 'No-example')]
     #[QueryParam('filter[payment_state]', 'string', 'Filter by payment state', required: false, example: 'No-example')]
@@ -65,6 +67,7 @@ class InvoiceController extends Controller
             ->allowedFilters(
                 AllowedFilter::exact('id'),
                 AllowedFilter::partial('name'),
+                AllowedFilter::custom('search', new TextSearchFilter('name', 'partner.name')),
                 AllowedFilter::exact('partner_id'),
                 AllowedFilter::exact('state'),
                 AllowedFilter::exact('payment_state'),

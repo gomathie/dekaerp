@@ -144,3 +144,23 @@ it('answers that nothing is left to pay on a draft', function (): void {
 
     fromApp('payment-options', $draft)->assertUnprocessable();
 });
+
+it('finds invoices by part of the number or of the customer name, in this company only', function (): void {
+    $invoice = appInvoice();
+    $other = appInvoice();
+    DB::table('partners_partners')->where('id', $invoice->partner_id)->update(['name' => 'Lagoon, Traders Ltd']);
+    DB::table('partners_partners')->where('id', $other->partner_id)->update(['name' => 'Someone Else']);
+
+    $theirs = appInvoice();
+    $company = CompanyHelper::asNobody(fn () => Company::factory()->create());
+    DB::table('accounts_account_moves')->where('id', $theirs->id)->update(['company_id' => $company->id, 'partner_id' => $invoice->partner_id]);
+
+    actingAsCashier(['view_any_account_invoice']);
+
+    $ids = fn (string $text): array => collect(test()->withHeaders(['X-Company-Id' => (string) test()->company->id])
+        ->getJson(route('admin.api.v1.accounts.invoices.index').'?'.http_build_query(['filter' => ['search' => $text]]))
+        ->assertOk()->json('data'))->pluck('id')->all();
+
+    expect($ids('lagoon, trad'))->toBe([$invoice->id])
+        ->and($ids($other->name))->toBe([$other->id]);
+});

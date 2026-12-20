@@ -26,6 +26,7 @@ use Systems365\Inventory\Models\Move;
 use Systems365\Inventory\Models\MoveLine;
 use Systems365\Inventory\Models\Operation;
 use Systems365\Inventory\Models\OperationType;
+use Systems365\Inventory\Models\Product as InventoryProduct;
 use Systems365\Inventory\Models\ProductQuantity;
 use Systems365\Inventory\Models\Receipt;
 use Systems365\Inventory\Models\Route;
@@ -236,7 +237,10 @@ class InventoryServiceProvider extends PackageServiceProvider
     {
         $module = fn (int $companyId): bool => PluginEntitlement::enabledForCompany(static::$name, $companyId);
 
+        // The app's Stock screen lists products, then their quantities: with
+        // one permission it would open on a refusal.
         AppCapabilities::flag('inventory', fn (User $user, int $companyId): bool => $module($companyId)
+            && $user->can('viewAny', InventoryProduct::class)
             && $user->can('viewAny', ProductQuantity::class));
 
         AppCapabilities::flag('transfers', fn (User $user, int $companyId): bool => $module($companyId)

@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-20, Search and scanning for the mobile app (its agent's questions before the release)
+
+- **Why:** the app's fields say "Search name or code" and "Search by number or customer", but the lists searched one column. Scanning used `products/products`, which a storekeeper's own role may not open. The `inventory` flag asked for quantities only, while the Stock screen starts with products.
+- **How:** `filter[search]` through support's `TextSearchFilter` (bound text, wildcards escaped, commas joined again, at most 100 characters) on `inventories/products` and `accounts/invoices`. `filter[barcode]` on `inventories/products` through products' `BarcodeFilter`, which the Products list now uses too. The flag asks for both permissions.
+- **Benefit:** one search field finds what people type or scan, with the permissions of the screen it is on.
+- **Trade-off / risk:** "a,b" and "a, b" are different texts. Someone with only the quantity permission no longer sees Stock in the app.
+- **Verification actually run:** databases `aureuserp_testing_rel1` to `_rel3`: inventory and product API 84 passed (209 assertions), invoice documents and `/me` 18 (56), plugin versions, API reference and Help 24 (178). `php -l` and Pint clean
+- **Rollback:** revert the commit. No migration.
+
 ## 2026-12-20, A payment sent twice through the API is recorded once (found by the mobile app's agent)
 
 - **Why:** the four `pay` endpoints never read the `Idempotency-Key`. A phone that loses the answer to a part payment sends it again; the document was still open, so the money was booked twice. The screens do not use these endpoints.
