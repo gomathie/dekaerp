@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.2 — 2026-12-20
+
+### Fixes
+
+- The API follows the person's role again. It refused every request that needs a permission, so connected apps could sign in but not read or record anything.
+
 # CHANGELOG — v1.25.1 — 2026-12-20
 
 ### Fixes
