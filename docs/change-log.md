@@ -1,5 +1,23 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-20, Less memory on the server, a safe install button, and security updates (prepared, not shipped)
+
+- **Why:** installing Procedures from the Plugins page failed in production three times (11:07, 11:10, 11:19). The first and third time the instance restarted, every customer got error 503 for a few seconds, and nothing was installed. One copy of the application takes about 180 MB (measured: 177 MB resident); an install runs two before its first migration and three while it writes permissions. Sentry also showed that scheduled commands used about six times the running time of web pages in 24 hours: five commands start every minute, 5 or 15 minutes, nearly always to find nothing. That the instance ran out of memory is inferred from this and from Laravel Cloud's own documentation; its memory chart was not seen. Separately, `composer audit` (the red "Translations Check" on GitHub) reports 37 advisories in 11 packages that ship, one critical.
+- **How:**
+  - `Support\Services\ScheduledWork::waiting()` in the schedule's `when()`: the scheduler asks the database first and starts the command only for real work. Used by customer messages, the Zoho Books sync, attendance check-out, booking follow-up and GPS positions. Each service answers with the same query its command uses. The demo command `inspire` no longer runs hourly.
+  - `PluginInstallRunner::hasEnoughMemory()`: Install is refused, with the deploy command to use instead, when the container has less than 600 MB free.
+  - Dependencies: 12 patch or minor updates, Symfony held on 7.4 (7.4.27), Guzzle 7.19.1, NativePHP 3.3.12. No major version.
+- **Benefit:** hundreds of needless application starts a day are gone, an install cannot take the site down, and the advisories are closed.
+- **Trade-off / risk:** a check that fails starts the command, so nothing is missed silently. Where no memory limit can be read, the install is allowed as before. The scheduler itself still starts every minute.
+- **Upstream:** AureusERP has nothing better. It runs the install inside the web request, with permissions in a second process that it stops after 60 seconds.
+- **Rollback:** revert the commit and the lock file. No migration.
+
+## 2026-12-20, v1.25.0 shipped; company #10 partly set up
+
+- **Shipped** 10:42 (production commit `95d3476f4`). Five migrations ran. The warehouses of companies 10, 19 and 21 are repaired. No Sentry issue.
+- **Company #10 "DEKA Demo Ghana (dry run)"** (owner's request): Manufacturing switched on. Procedures and Water factory could not be installed, see above.
+- **GitHub:** the production commit's InventoryFeature job failed although the same tests passed locally in groups; being looked into.
+
 ## 2026-12-20, v1.25.0 prepared and tested, not shipped
 
 - **State:** the production commit is built on v1.24.6 and equals `develop` except for the two change logs. It waits for the owner's go.

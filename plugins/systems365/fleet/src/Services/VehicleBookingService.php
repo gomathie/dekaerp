@@ -5,6 +5,7 @@ namespace Systems365\Fleet\Services;
 use Carbon\CarbonInterface;
 use Filament\Notifications\Notification;
 use finfo;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -464,6 +465,42 @@ class VehicleBookingService
     }
 
     /**
+     * Whether markNoShows() or reportLateReturns() has a booking to look at
+     * (see ScheduledWork).
+     */
+    public function hasFollowUps(): bool
+    {
+        return $this->startedBookings()->exists() || $this->lateBookings()->exists();
+    }
+
+    /**
+     * Approved bookings past their start and not picked up.
+     *
+     * @return Builder<VehicleBooking>
+     */
+    protected function startedBookings(): Builder
+    {
+        return VehicleBooking::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('state', BookingState::APPROVED->value)
+            ->where('starts_at', '<', now());
+    }
+
+    /**
+     * Vehicles still out after their end, not reported yet.
+     *
+     * @return Builder<VehicleBooking>
+     */
+    protected function lateBookings(): Builder
+    {
+        return VehicleBooking::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('state', BookingState::IN_USE->value)
+            ->where('ends_at', '<', now())
+            ->whereNull('late_return_notified_at');
+    }
+
+    /**
      * VB6 (B5): an approved booking not picked up within the company's
      * no-show minutes of its start becomes a no-show, which frees the
      * vehicle; the person who booked is told.
@@ -477,10 +514,7 @@ class VehicleBookingService
     {
         $marked = 0;
 
-        VehicleBooking::withoutGlobalScopes()
-            ->whereNull('deleted_at')
-            ->where('state', BookingState::APPROVED->value)
-            ->where('starts_at', '<', now())
+        $this->startedBookings()
             ->orderBy('id')
             ->get()
             ->groupBy('company_id')
@@ -520,11 +554,7 @@ class VehicleBookingService
     {
         $reported = 0;
 
-        VehicleBooking::withoutGlobalScopes()
-            ->whereNull('deleted_at')
-            ->where('state', BookingState::IN_USE->value)
-            ->where('ends_at', '<', now())
-            ->whereNull('late_return_notified_at')
+        $this->lateBookings()
             ->orderBy('id')
             ->get()
             ->each(function (VehicleBooking $booking) use (&$reported): void {

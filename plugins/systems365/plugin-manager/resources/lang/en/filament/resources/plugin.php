@@ -65,6 +65,10 @@ return [
         'installing-already' => [
             'title' => ':name is already being installed',
         ],
+        'too-little-memory' => [
+            'title' => ':name was not installed',
+            'body'  => 'The server has too little free memory for an install, and starting it would interrupt everyone. Add this deploy command for one deployment, then remove it: :command',
+        ],
         'installed-failed' => [
             'title' => 'Installation Failed',
         ],

@@ -12,6 +12,7 @@ use Systems365\Attendance\Filament\AttendanceBannerContribution;
 use Systems365\Attendance\Livewire\ClockButton;
 use Systems365\Attendance\Models\Attendance;
 use Systems365\Attendance\Policies\AttendancePolicy;
+use Systems365\Attendance\Services\AttendanceService;
 use Systems365\Attendance\Services\CompanyProvisioner;
 use Systems365\Attendance\Support\AttendanceAccess;
 use Systems365\Attendance\Support\UninstallGuard;
@@ -20,6 +21,7 @@ use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Support\Models\Company;
+use Systems365\Support\Services\ScheduledWork;
 
 class AttendanceServiceProvider extends PackageServiceProvider
 {
@@ -103,7 +105,8 @@ class AttendanceServiceProvider extends PackageServiceProvider
             $schedule->command('attendances:auto-check-out')
                 ->everyFifteenMinutes()
                 ->withoutOverlapping()
-                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name)
+                    && ScheduledWork::waiting(fn (): bool => app(AttendanceService::class)->hasOpenRows()));
         });
     }
 }

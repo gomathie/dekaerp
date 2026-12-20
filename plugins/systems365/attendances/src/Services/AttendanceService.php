@@ -178,6 +178,14 @@ class AttendanceService
     }
 
     /**
+     * Whether autoCheckOut() has any row to look at (see ScheduledWork).
+     */
+    public function hasOpenRows(): bool
+    {
+        return Attendance::withoutGlobalScopes()->open()->exists();
+    }
+
+    /**
      * Closes rows left open longer than the company's limit. No user is
      * logged in: the row's own company is the scope, and a company that
      * later switches attendance off still gets these closed so the hours

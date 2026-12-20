@@ -194,6 +194,17 @@ class PluginsTable
                             // once; that command notifies the user when it is done.
                             // Windows (local development) keeps the in-request path.
                             if (PHP_OS_FAMILY !== 'Windows') {
+                                if (! app(PluginInstallRunner::class)->hasEnoughMemory()) {
+                                    Notification::make()
+                                        ->danger()
+                                        ->persistent()
+                                        ->title(__('plugin-manager::filament/resources/plugin.notifications.too-little-memory.title', ['name' => $record->name]))
+                                        ->body(__('plugin-manager::filament/resources/plugin.notifications.too-little-memory.body', ['command' => "php artisan {$record->name}:install --no-interaction"]))
+                                        ->send();
+
+                                    return;
+                                }
+
                                 if (Cache::lock(InstallInBackground::lockKey($record->name), 1)->get() === false) {
                                     Notification::make()
                                         ->warning()

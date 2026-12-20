@@ -622,3 +622,4 @@ spaces, tracks, import. No page or script errors, no sideways scrolling.
 | U164 | On a phone the Library puts the list of spaces above the search box, so a worker scrolls before searching | Search first, spaces as a row of chips | S | Built 2026-12-19 (unreleased) |
 | U165 | The Procedures side menu cuts "Import from Google Docs" | "Import", with the full name on the page | S | Built 2026-12-19 (unreleased) |
 | U166 | Factory reports count 30 sachets to a bag for every product, and the shift form says "Rejected sachets" even for bottled water, so a bottled line's yield is wrong | The number of pieces in a pack set per product, and the form named after the piece | M | Open |
+| U167 | On the Plugins page Water factory has a broken picture and is called "Water-factory" | Its own icon, and "Water factory" | S | Open |

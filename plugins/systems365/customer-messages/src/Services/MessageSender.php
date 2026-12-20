@@ -4,6 +4,7 @@ namespace Systems365\CustomerMessage\Services;
 
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -154,25 +155,47 @@ class MessageSender
      */
     public function startDue(): int
     {
-        $due = Message::withoutGlobalScopes()
-            ->where('status', MessageStatus::Scheduled->value)
-            ->where('send_at', '<=', now())
-            ->pluck('id');
+        $due = $this->dueMessages()->pluck('id');
 
         foreach ($due as $id) {
             $this->start((int) $id);
         }
 
-        $stalled = Message::withoutGlobalScopes()
-            ->where('status', MessageStatus::Sending->value)
-            ->where('updated_at', '<', now()->subMinutes(self::STALLED_MINUTES))
-            ->pluck('id');
+        $stalled = $this->stalledMessages()->pluck('id');
 
         foreach ($stalled as $id) {
             SendMessageStep::dispatch((int) $id);
         }
 
         return $due->count() + $stalled->count();
+    }
+
+    /**
+     * Whether startDue() would do anything (see ScheduledWork).
+     */
+    public function hasDue(): bool
+    {
+        return $this->dueMessages()->exists() || $this->stalledMessages()->exists();
+    }
+
+    /**
+     * @return Builder<Message>
+     */
+    protected function dueMessages(): Builder
+    {
+        return Message::withoutGlobalScopes()
+            ->where('status', MessageStatus::Scheduled->value)
+            ->where('send_at', '<=', now());
+    }
+
+    /**
+     * @return Builder<Message>
+     */
+    protected function stalledMessages(): Builder
+    {
+        return Message::withoutGlobalScopes()
+            ->where('status', MessageStatus::Sending->value)
+            ->where('updated_at', '<', now()->subMinutes(self::STALLED_MINUTES));
     }
 
     /**

@@ -46,6 +46,7 @@ use Systems365\Sale\Models\Order;
 use Systems365\Sale\Models\Team;
 use Systems365\Sale\Services\BooksSync\BooksSync;
 use Systems365\Sale\Services\DeletedInvoiceOrders;
+use Systems365\Support\Services\ScheduledWork;
 use Systems365\Support\Services\SequenceService;
 
 class SaleServiceProvider extends PackageServiceProvider
@@ -226,7 +227,8 @@ class SaleServiceProvider extends PackageServiceProvider
             $schedule->command('sales:books-sync-send')
                 ->everyFiveMinutes()
                 ->withoutOverlapping()
-                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name)
+                    && ScheduledWork::waiting(fn (): bool => app(BooksSync::class)->companiesWithDueItems() !== []));
         });
     }
 }

@@ -10,6 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.1 — 2026-12-20
+
+### Fixes
+
+- [Security] Updated components that handle uploads, emails and web requests.
+- DEKA uses less of the server: background jobs start only when there is something to do.
+- Installing a module no longer interrupts everyone when the server is short of memory. The Plugins page says so instead.
+
 # CHANGELOG — v1.25.0 — 2026-12-20
 
 ### Features

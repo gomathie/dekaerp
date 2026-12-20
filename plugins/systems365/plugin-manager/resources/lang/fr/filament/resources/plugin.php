@@ -65,6 +65,10 @@ return [
         'installing-already' => [
             'title' => 'Installation de :name déjà en cours',
         ],
+        'too-little-memory' => [
+            'title' => ':name n’a pas été installé',
+            'body'  => 'Le serveur n’a pas assez de mémoire libre pour une installation, et la lancer interromprait tout le monde. Ajoutez cette commande de déploiement pour un seul déploiement, puis retirez-la : :command',
+        ],
         'installed-failed' => [
             'title' => "Échec de l'installation",
         ],

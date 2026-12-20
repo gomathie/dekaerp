@@ -20,6 +20,7 @@ use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 use Systems365\Support\Services\AppCapabilities;
 use Systems365\Support\Services\ApprovalInbox;
+use Systems365\Support\Services\ScheduledWork;
 
 /**
  * Fleet: vehicles, drivers, vehicle types and GPS (docs/completed/fleet-plan.md).
@@ -109,7 +110,8 @@ class FleetServiceProvider extends PackageServiceProvider
             $schedule->command('fleet:booking-follow-up')
                 ->everyFifteenMinutes()
                 ->withoutOverlapping()
-                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name)
+                    && ScheduledWork::waiting(fn (): bool => app(VehicleBookingService::class)->hasFollowUps()));
 
             // Fleet plan T5 (TQ6, D21): the vehicle list once a day, positions
             // every 15 minutes; each queues one job per company.
@@ -121,7 +123,8 @@ class FleetServiceProvider extends PackageServiceProvider
             $schedule->command('fleet:telematics-sync --positions')
                 ->everyFifteenMinutes()
                 ->withoutOverlapping()
-                ->when(fn (): bool => Package::isPluginInstalled(static::$name));
+                ->when(fn (): bool => Package::isPluginInstalled(static::$name)
+                    && ScheduledWork::waiting(fn (): bool => TelematicsSync::connectedCompanies()->exists()));
         });
     }
 
