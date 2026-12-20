@@ -12460,6 +12460,17 @@ endpoints:
         exampleWasSpecified: false
         nullable: false
         deprecated: false
+      'filter[search]':
+        custom: []
+        name: 'filter[search]'
+        description: 'One text found in part of the invoice number or the customer name'
+        required: false
+        example: null
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
       'filter[partner_id]':
         custom: []
         name: 'filter[partner_id]'
@@ -13594,7 +13605,7 @@ endpoints:
       subgroup: Invoices
       subgroupDescription: 'Manage customer invoices'
       title: 'Pay invoice'
-      description: 'Register payment for a posted invoice'
+      description: 'Register payment for a posted invoice. Send an Idempotency-Key header to repeat a request safely: the same key and body answer with the first result and book nothing'
       authenticated: true
       deprecated: false
     headers:
@@ -15191,7 +15202,7 @@ endpoints:
       subgroup: 'Credit Notes'
       subgroupDescription: 'Manage customer credit notes'
       title: 'Pay credit note'
-      description: 'Register payment for a posted credit note'
+      description: 'Register payment for a posted credit note. Send an Idempotency-Key header to repeat a request safely: the same key and body answer with the first result and book nothing'
       authenticated: true
       deprecated: false
     headers:
@@ -16705,7 +16716,7 @@ endpoints:
       subgroup: Bills
       subgroupDescription: 'Manage vendor bills'
       title: 'Pay bill'
-      description: 'Register payment for a posted bill'
+      description: 'Register payment for a posted bill. Send an Idempotency-Key header to repeat a request safely: the same key and body answer with the first result and book nothing'
       authenticated: true
       deprecated: false
     headers:
@@ -18326,7 +18337,7 @@ endpoints:
       subgroup: Refunds
       subgroupDescription: 'Manage vendor refunds'
       title: 'Pay refund'
-      description: 'Register payment for a posted refund'
+      description: 'Register payment for a posted refund. Send an Idempotency-Key header to repeat a request safely: the same key and body answer with the first result and book nothing'
       authenticated: true
       deprecated: false
     headers:

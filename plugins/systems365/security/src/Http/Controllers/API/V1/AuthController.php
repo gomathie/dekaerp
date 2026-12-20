@@ -13,6 +13,7 @@ use Knuckles\Scribe\Attributes\Response;
 use Knuckles\Scribe\Attributes\Subgroup;
 use Knuckles\Scribe\Attributes\Unauthenticated;
 use Systems365\Security\Models\User;
+use Systems365\Support\Services\Usernames;
 
 #[Group('Security API Management')]
 #[Subgroup('Authentication', 'Handle user authentication')]
@@ -20,7 +21,8 @@ class AuthController extends Controller
 {
     #[Endpoint('Login', 'Authenticate user and generate API token')]
     #[Unauthenticated]
-    #[BodyParam('email', 'string', 'User email address', required: true, example: 'admin@example.com')]
+    #[BodyParam('login', 'string', 'Email address or username, as on the sign-in page. Send this or email.', required: false, example: 'admin@example.com')]
+    #[BodyParam('email', 'string', 'User email address. Kept for existing integrations; send this or login.', required: false, example: 'admin@example.com')]
     #[BodyParam('password', 'string', 'User password', required: true, example: 'password')]
     #[BodyParam('token_name', 'string', 'Label for the issued token, shown when auditing or revoking it', required: false, example: 'acme-warehouse-sync')]
     #[BodyParam('abilities', 'string[]', 'Scopes for the token: ["read"] for a token that cannot modify anything, ["read","write"] or ["*"] for full access. Defaults to ["*"].', required: false, example: ['read'])]
@@ -30,18 +32,28 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'email'       => 'required|email',
+            'login'       => 'required_without:email|string|max:255',
+            'email'       => 'required_without:login|email',
             'password'    => 'required',
             'token_name'  => 'sometimes|string|max:255',
             'abilities'   => 'sometimes|array',
             'abilities.*' => 'in:read,write,*',
         ]);
 
-        $user = User::whereRaw(db_dialect()->caseInsensitiveEquals('email'), [$request->email])->first();
+        // Email or username, as on the web sign-in page (mobile app, user
+        // 2026-12-18). Usernames::emailForLogin() is the one rule: an
+        // unknown username comes back as typed and fails below exactly like
+        // a wrong password, so the API does not reveal which usernames exist.
+        $field = $request->filled('login') ? 'login' : 'email';
+        $email = $field === 'login'
+            ? Usernames::emailForLogin((string) $request->input('login'))
+            : (string) $request->input('email');
+
+        $user = User::whereRaw(db_dialect()->caseInsensitiveEquals('email'), [$email])->first();
 
         if (! $user || ! $user->is_active || ! Hash::check($request->password, $user->password)) {
             throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
+                $field => ['The provided credentials are incorrect.'],
             ]);
         }
 

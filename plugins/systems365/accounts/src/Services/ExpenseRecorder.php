@@ -392,6 +392,18 @@ class ExpenseRecorder
         return $journalId && $this->journalsQuery($companyId)->whereKey($journalId)->exists() ? (int) $journalId : null;
     }
 
+    /**
+     * The paid-from journal a new expense starts on: the company's last used
+     * one, else the first allowed. One rule for the Expenses form and the
+     * mobile app's form options (U102, 2026-11-26).
+     */
+    public function defaultJournalId(int $companyId): ?int
+    {
+        $first = $this->journalsQuery($companyId)->value('id');
+
+        return $this->lastUsedJournalId($companyId) ?? ($first === null ? null : (int) $first);
+    }
+
     /** The account of the company's latest expense, suggested first. */
     public function lastUsedAccountId(int $companyId): ?int
     {

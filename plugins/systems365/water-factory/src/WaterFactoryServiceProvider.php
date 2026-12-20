@@ -5,12 +5,15 @@ namespace Systems365\WaterFactory;
 use Filament\Panel;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Gate;
+use Systems365\Inventory\Services\LotQuality;
 use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\Security\Models\User;
 use Systems365\Security\Services\RoleTemplateProvisioner;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
+use Systems365\Support\Services\AppCapabilities;
 use Systems365\WaterFactory\Console\Commands\MonitorFactory;
 use Systems365\WaterFactory\Filament\OverviewCard;
 use Systems365\WaterFactory\Models\Closeout;
@@ -54,6 +57,7 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         $package->name(static::$name)
             ->hasViews()
             ->hasTranslations()
+            ->hasRoute('api')
             // A literal list: support's MigrationRegistrationTest reads it as
             // text, and a constant would make it skip this plugin.
             ->hasMigrations([
@@ -105,6 +109,12 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
     {
         Gate::policy(Shift::class, ShiftPolicy::class);
         Gate::policy(Closeout::class, CloseoutPolicy::class);
+
+        // The mobile app's quality check (`GET /me`), from the rule
+        // BatchReleaseService guards with: the company's factory switch,
+        // then the lot release permission. Keyed: a second boot replaces it.
+        AppCapabilities::flag('quality_check', fn (User $user, int $companyId): bool => WaterFactoryAccess::enabledFor($companyId)
+            && $user->can(LotQuality::PERMISSION_RELEASE));
 
         DashboardCardRegistry::card(
             'water-factory',

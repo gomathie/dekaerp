@@ -3,6 +3,11 @@
 return [
     'cluster' => 'Facturación',
 
+    'showing' => [
+        'one-of-all' => 'Se muestra solo :companies. Para ver todas las empresas, elija «:all» en el menú de empresas de la parte superior.',
+        'only'       => 'Se muestra solo :companies.',
+    ],
+
     'plans' => [
         'navigation' => 'Planes',
         'label'      => 'Plan',

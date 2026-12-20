@@ -10,6 +10,38 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.0 — 2026-12-20
+
+### Features
+
+- New Procedures module: write how your company does things, step by step with photos, products, tools, a safety note and commands to copy. Staff find them in the Library by space and folder, read them on screen or printed, and follow them one step at a time on a phone. Changes reach readers only when an editor publishes them.
+- Procedures: turn a Google Doc you already have into drafts, with its steps and pictures in place. You see what was found before anything is saved, and nothing is published for you.
+- A product's page shows the procedures that use it under "How to set this up".
+- Deka AI can answer from your company's own procedures. A company administrator agrees first on the Deka AI settings page, because the procedure text is then sent to the AI service. Without that, Deka AI still shows you links to the procedures that match your question.
+- Procedures is available in Arabic, French, Portuguese, Russian, Spanish and Swahili, and Help has guides on following, writing and importing procedures and on training tracks.
+
+### Improvements
+
+- The API sign-in accepts a username as well as an email (send it as `login`), like the sign-in page. Integrations that send `email` keep working.
+- Billing: the Subscriptions, Invoices and Payments lists say which company they show, and how to see every company.
+- For the coming DEKA mobile app, the API can now tell the app who is signed in, which companies they work in and what each company lets them do.
+- The API can show what a customer owes: the total due, the overdue part and the oldest due date, in the company's currency.
+- Expenses can be recorded through the API with a photo or PDF of the receipt, with the same checks as the Expenses screen. A phone that sends the same expense twice records it once.
+- The API lists manufacturing orders, for example the ones scheduled today, with their product, quantities and state.
+- The API gives an invoice's PDF and the accounts a payment can be recorded in.
+- The API shows what needs attention and today's sales, cash and money owed, the same figures as the Overview.
+- Vehicle bookings, purchase orders and Logistics expenses that wait for approval can be listed and decided through the API, with the same checks as on the web.
+- Water factory: batches can be released or held, and a shift submitted, through the API. Sending the same shift twice records it once.
+- The API lists and shows a company's published procedures, with their photos and files, for reading on a phone.
+- Products can be searched through the API by name, reference or barcode, and found by an exact barcode. Customer invoices can be searched by number or customer name.
+- The API says why a water factory batch is on hold, when someone gave a reason.
+- A payment sent twice through the API with the same `Idempotency-Key` is recorded once, on invoices, bills, credit notes and refunds.
+- Aged receivable and Aged payable show what was still open on the "As of" date you choose. Payments made after that date no longer change the report, and the monthly summary PDF follows the same rule.
+
+### Fixes
+
+- Inventory: a new company's Head office warehouse is now complete from the start, with its receipts, deliveries, locations and manufacturing. Companies added since 9 December are repaired automatically.
+
 # CHANGELOG — v1.24.6 — 2026-12-20
 
 ### Fixes

@@ -117,3 +117,17 @@ it('keeps only the selected partner when filtering', function () {
     expect($data['partners'])->toHaveKey($this->partner->id)
         ->and($data['partners'])->not->toHaveKey($other->id);
 });
+
+/** User, 2026-12-20: a bill paid after the chosen date was still owed on it. */
+it('shows a bill that was paid after the chosen date as still owed', function () {
+    $bill = ReportHelper::postedBillDueOn('2026-01-01', '2026-01-31', 2, 100, $this->expense, $this->partner);
+
+    $this->travelTo('2026-03-15');
+    AccountHelper::pay($bill);
+
+    $before = ReportHelper::data(AgedPayable::class, 'agedPayableData', ['as_of_date' => '2026-02-28']);
+    $after = ReportHelper::data(AgedPayable::class, 'agedPayableData', ['as_of_date' => '2026-03-15']);
+
+    expect((float) $before['partners'][$this->partner->id]['total'])->toBe(200.0)
+        ->and($after['partners'])->not->toHaveKey($this->partner->id);
+});

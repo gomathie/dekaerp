@@ -3,10 +3,13 @@
 use Systems365\Inventory\Models\Product;
 use Systems365\Product\Enums\ProductType;
 use Systems365\Product\Models\Category;
+use Systems365\Product\Models\Packaging;
 use Systems365\Security\Enums\PermissionType;
 use Systems365\Security\Models\User;
+use Systems365\Support\Models\Company;
 use Systems365\Support\Models\UOM;
 
+require_once __DIR__.'/../../../../../support/tests/Helpers/CompanyHelper.php';
 require_once __DIR__.'/../../../../../support/tests/Helpers/SecurityHelper.php';
 require_once __DIR__.'/../../../../../support/tests/Helpers/TestBootstrapHelper.php';
 
@@ -366,3 +369,46 @@ it('returns 404 when force-deleting a non-existent inventory product', function 
     $this->deleteJson(inventoryProductRoute('force-destroy', 999999))
         ->assertNotFound();
 });
+
+// ── Search and scan (mobile app, 2026-12-20) ──────────────────────────────────
+
+it('finds inventory products by part of the name, reference or barcode', function () {
+    actingAsInventoryProductApiUser(['view_any_inventory_product']);
+
+    $cap = Product::factory()->create(['name' => 'Bottle Cap 50%', 'reference' => 'CAP-77', 'barcode' => '6034000111222']);
+    $other = Product::factory()->create(['name' => 'Bottle Cap 500', 'reference' => 'ZZ-1', 'barcode' => '6034000999888']);
+
+    $ids = fn (string $text): array => collect($this->getJson(inventoryProductRoute('index').'?'.http_build_query(['filter' => ['search' => $text]]))->assertOk()->json('data'))->pluck('id')->all();
+
+    expect($ids('bottle cap'))->toContain($cap->id, $other->id)
+        ->and($ids('cap-77'))->toBe([$cap->id])
+        ->and($ids('000111'))->toBe([$cap->id])
+        ->and($ids('50%'))->toBe([$cap->id]);
+});
+
+it('finds an inventory product by its exact barcode with only the inventory permission', function () {
+    actingAsInventoryProductApiUser(['view_any_inventory_product']);
+
+    $product = Product::factory()->create(['barcode' => '6034000111222']);
+    Product::factory()->create(['barcode' => '60340001112223']);
+
+    $boxed = Product::factory()->create(['barcode' => '6034000777666']);
+    Packaging::factory()->create(['product_id' => $boxed->id, 'barcode' => '6034000777673']);
+
+    $ids = fn (string $code): array => collect($this->getJson(inventoryProductRoute('index').'?filter[barcode]='.$code)->assertOk()->json('data'))->pluck('id')->all();
+
+    // A box has its own code and must find its product.
+    expect($ids('6034000111222'))->toBe([$product->id])
+        ->and($ids('6034000777673'))->toBe([$boxed->id]);
+});
+
+it('turns the app stock flag on only with both the product and the quantity permission', function (array $permissions, bool $expected) {
+    $company = Company::factory()->create();
+    CompanyHelper::actingAsCompanyUser($company, $permissions);
+
+    expect($this->getJson(route('admin.api.v1.me'))->assertOk()->json('capabilities.'.$company->id.'.inventory'))->toBe($expected);
+})->with([
+    'quantities only' => [['view_any_inventory_quantity'], false],
+    'products only'   => [['view_any_inventory_product'], false],
+    'both'            => [['view_any_inventory_quantity', 'view_any_inventory_product'], true],
+]);

@@ -1,0 +1,38 @@
+<?php
+
+return [
+    'navigation'    => 'Importar',
+    'title'         => 'Importar do Google Docs',
+    'lead'          => 'Transforme um Google Doc que você já tem em procedimentos. Eles chegam como rascunhos, para você conferir cada um antes que alguém leia.',
+    'how'           => [
+        'download' => 'No Google Docs, escolha Arquivo, Fazer download, Página da Web (.html, compactado).',
+        'headings' => 'Cada título principal vira um procedimento. Os títulos abaixo dele, ou as linhas numeradas, viram as etapas, e cada imagem fica com a sua etapa.',
+        'upload'   => 'Escolha o arquivo aqui e confira o que foi encontrado. Se o documento tem guias e falta alguma na lista, baixe essa guia separadamente.',
+    ],
+    'file'          => 'Arquivo do Google Docs',
+    'file-help'     => 'O arquivo .zip como o Google entregou, até :max MB.',
+    'folder'        => 'Guardar os rascunhos em',
+    'check'         => 'Conferir o arquivo',
+    'found'         => '{1} :count procedimento encontrado|[2,*] :count procedimentos encontrados',
+    'steps'         => '{1} :count etapa|[2,*] :count etapas',
+    'photos'        => '{0} sem fotos|{1} :count foto|[2,*] :count fotos',
+    'skipped'       => '{1} :count imagem ficará de fora: só são aceitos JPG, PNG e WebP de até 10 MB.|[2,*] :count imagens ficarão de fora: só são aceitos JPG, PNG e WebP de até 10 MB.',
+    'drafts-only'   => 'Nada é publicado. Os leitores só veem um procedimento depois que você o publica.',
+    'import'        => '{1} Importar :count rascunho|[2,*] Importar :count rascunhos',
+    'done'          => '{1} :count rascunho adicionado|[2,*] :count rascunhos adicionados',
+    'done-body'     => 'Abra cada um, confira e publique.',
+    'untitled'      => 'Sem título',
+    'introduction'  => 'Antes de começar',
+    'product-title' => 'Como instalar',
+    'errors'        => [
+        'too-large'         => 'O arquivo tem mais de :max MB.',
+        'unpacks-too-large' => 'Este arquivo fica grande demais ao ser aberto. Divida o documento e importe em partes.',
+        'not-a-zip'         => 'Este não é um arquivo zip. No Google Docs, escolha Arquivo, Fazer download, Página da Web (.html, compactado).',
+        'unsafe'            => 'Este arquivo não foi criado pelo Google Docs e não pode ser aberto com segurança.',
+        'no-html'           => 'Não há página da Web neste zip. No Google Docs, escolha Arquivo, Fazer download, Página da Web (.html, compactado).',
+        'empty'             => 'Nenhum texto foi encontrado neste arquivo.',
+        'unreadable'        => 'Não foi possível ler este arquivo. Baixe-o novamente do Google Docs.',
+        'too-many-steps'    => '":title" tem mais de :max etapas. Divida-o primeiro no documento.',
+        'too-many'          => 'Um arquivo pode ter no máximo :procedures procedimentos e :photos fotos. Divida o documento e importe em partes.',
+    ],
+];

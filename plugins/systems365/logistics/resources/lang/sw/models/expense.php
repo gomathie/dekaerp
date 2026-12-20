@@ -9,4 +9,6 @@ return [
         'category' => 'Kategoria',
         'payee'    => 'Mlipwaji',
     ],
+
+    'refused-note' => 'Imekataliwa: :reason',
 ];

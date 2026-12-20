@@ -47,7 +47,9 @@ class AppServiceProvider extends ServiceProvider
         }
 
         RateLimiter::for('login', function (Request $request) {
-            return Limit::perMinute(5)->by(strtolower((string) $request->input('email')).'|'.$request->ip());
+            // Keyed on what was typed, login or email: keyed on email alone, a
+            // client sending only "login" shared one budget per address.
+            return Limit::perMinute(5)->by(strtolower((string) ($request->input('login') ?? $request->input('email'))).'|'.$request->ip());
         });
 
         // Every plugin's routes/api.php is registered under this limiter - see

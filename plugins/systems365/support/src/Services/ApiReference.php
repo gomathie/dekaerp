@@ -53,14 +53,18 @@ class ApiReference
      * check, there is no way to tell whether the company has it.
      */
     public const MODULES = [
-        'Sales API Management'     => 'sales',
-        'Purchase API Management'  => 'purchases',
-        'Account API Management'   => 'accounts',
-        'Inventory API Management' => 'inventories',
-        'Product API Management'   => 'products',
-        'Partner API Management'   => 'partners',
-        'Project API Management'   => 'projects',
-        'Support API Management'   => 'support',
+        'Sales API Management'         => 'sales',
+        'Purchase API Management'      => 'purchases',
+        'Account API Management'       => 'accounts',
+        'Inventory API Management'     => 'inventories',
+        'Invoice API Management'       => 'invoices',
+        'Manufacturing API Management' => 'manufacturing',
+        'Water Factory API Management' => 'water-factory',
+        'Procedures API Management'    => 'procedures',
+        'Product API Management'       => 'products',
+        'Partner API Management'       => 'partners',
+        'Project API Management'       => 'projects',
+        'Support API Management'       => 'support',
     ];
 
     /**

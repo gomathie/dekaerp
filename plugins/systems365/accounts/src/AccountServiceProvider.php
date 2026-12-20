@@ -24,6 +24,7 @@ use Systems365\Account\Livewire\InvoiceSummary;
 use Systems365\Account\Models\Account;
 use Systems365\Account\Models\CategoryCompanyAccount;
 use Systems365\Account\Models\FiscalPosition;
+use Systems365\Account\Models\Invoice;
 use Systems365\Account\Models\Journal;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Models\PartnerCompanyProperty;
@@ -33,6 +34,7 @@ use Systems365\Account\Models\PaymentTerm;
 use Systems365\Account\Models\ProductCompanyAccount;
 use Systems365\Account\Models\Tax;
 use Systems365\Account\Observers\CompanyObserver;
+use Systems365\Account\Services\QuickPayment;
 use Systems365\Account\Settings\DefaultAccountSettings;
 use Systems365\Chatter\Services\ChatterCleanupService;
 use Systems365\Partner\Filament\Resources\PartnerResource\Support\PartnerSchemaRegistry;
@@ -41,11 +43,14 @@ use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Product\Filament\Resources\ProductResource\Support\ProductSchemaRegistry;
 use Systems365\Product\Models\Category;
 use Systems365\Product\Models\Product;
+use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
+use Systems365\Support\Services\AppCapabilities;
 use Systems365\Support\Services\SequenceService;
 
 class AccountServiceProvider extends PackageServiceProvider
@@ -229,6 +234,28 @@ class AccountServiceProvider extends PackageServiceProvider
         $this->contributePartnerSchema();
 
         $this->registerObservers();
+
+        $this->registerAppCapabilities();
+    }
+
+    /**
+     * The mobile app's invoice flags (`GET /me`), from the rules the
+     * invoice API and the Record payment button already apply. Keyed, so a
+     * second boot replaces them.
+     */
+    protected function registerAppCapabilities(): void
+    {
+        $invoices = fn (User $user, int $companyId): bool => PluginEntitlement::enabledForCompany(static::$name, $companyId)
+            && $user->can('viewAny', Invoice::class);
+
+        AppCapabilities::flag('accounting', $invoices);
+
+        // The web's one rule (QuickPayment::mayRecordPayment(), user
+        // 2026-11-26) and the invoice update the pay endpoint asks: the app
+        // offers Record payment only to someone both allow.
+        AppCapabilities::flag('payments', fn (User $user, int $companyId): bool => $invoices($user, $companyId)
+            && QuickPayment::mayRecordPayment()
+            && $user->can('update_account_invoice'));
     }
 
     protected function flushCompanyPropertiesOnSave(): void

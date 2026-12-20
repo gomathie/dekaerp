@@ -22,6 +22,7 @@ return [
         'failed-with-guide'  => 'Deka AI could not reach its AI service just now. These guide articles match your question.',
         'failed-with-answer' => 'Deka AI could not reach its AI service just now. This is what the guide says:',
         'matching'           => 'Guide articles that match',
+        'procedures'         => 'Your company\'s procedures',
         'new'                => 'New question',
         'clear'              => 'Clear history',
         'clear-confirm'      => 'Delete all your Deka AI conversations in this company?',
@@ -33,9 +34,10 @@ return [
     ],
 
     'guide-only' => [
-        'answered' => 'AI answers are not available just now. This is what the guide says:',
-        'found'    => 'AI answers are not available yet, so here are the guide articles that best match your question.',
-        'none'     => 'AI answers are not available yet, and no guide article matches these words. Try other words, or open Help.',
+        'answered'   => 'AI answers are not available just now. This is what the guide says:',
+        'found'      => 'AI answers are not available yet, so here are the guide articles that best match your question.',
+        'none'       => 'AI answers are not available yet, and no guide article matches these words. Try other words, or open Help.',
+        'procedures' => 'AI answers are not available just now. These procedures of your company match your question.',
     ],
 
     'suggestions' => [
@@ -133,10 +135,13 @@ return [
         'data-help'        => 'Deka AI can also answer questions about this company\'s own figures, such as overdue invoices, late deliveries and purchase orders waiting for goods. Those figures are then sent to the AI service. Each person still sees only the figures their role allows.',
         'data-off'         => 'Not allowed. Deka AI answers from the guide only.',
         'data-on'          => 'Allowed by :name on :date.',
+        'procedures-help'  => 'With your agreement, Deka AI can answer from your company\'s published procedures. Without it, people still see links to the procedures that match their question.',
+        'procedures-off'   => 'Not allowed. Deka AI shows links to matching procedures and does not read them.',
 
         'sections' => [
-            'status' => 'Status',
-            'data'   => 'Questions about your own figures',
+            'status'     => 'Status',
+            'data'       => 'Questions about your own figures',
+            'procedures' => 'Your procedures',
         ],
 
         'actions' => [
@@ -146,6 +151,9 @@ return [
             'allow-data'             => 'Allow questions about our figures',
             'allow-data-description' => 'This company\'s figures (counts and totals, never names or notes) will be sent to the AI service when someone asks about them. Your agreement is recorded with your name and the date. You can stop it at any time.',
             'stop-data'              => 'Stop questions about our figures',
+            'allow-procedures'       => 'Let Deka AI read our procedures',
+            'agree-procedures'       => 'Deka AI may read your published procedures to answer questions. Their text is sent to the AI provider.',
+            'stop-procedures'        => 'Stop Deka AI reading our procedures',
         ],
     ],
 

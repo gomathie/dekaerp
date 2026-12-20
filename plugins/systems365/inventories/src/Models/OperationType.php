@@ -148,7 +148,11 @@ class OperationType extends Model implements Sortable
 
     public function sequenceDefaults(): array
     {
-        $warehouse = $this->warehouse;
+        // Past the scopes by its own key: for someone working in another
+        // company the relation is null, and the numbers lost the warehouse
+        // code (2026-12-20).
+        $warehouse = $this->warehouse
+            ?? ($this->warehouse_id ? Warehouse::withoutGlobalScopes()->find($this->warehouse_id) : null);
 
         return [
             'name' => $warehouse ? "{$this->name} ({$warehouse->code})" : $this->name,

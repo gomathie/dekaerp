@@ -98,6 +98,29 @@ class AssistantAccess
         return static::enabledFor($companyId) && CompanySetting::forCompany($companyId)->data_tools_enabled;
     }
 
+    /**
+     * Has the company agreed to send the text of its published procedures to
+     * the provider? Its own agreement: dataToolsAllowed() covers figures only
+     * ("counts and totals, never names or notes").
+     */
+    public static function procedureTextAllowed(int $companyId): bool
+    {
+        return static::enabledFor($companyId) && CompanySetting::forCompany($companyId)->procedures_text_enabled;
+    }
+
+    /**
+     * Who may give that agreement: a Company Admin who is a member of the
+     * company. Not a role holding the settings permission, and not DEKA staff
+     * on the client's behalf: it is the client's own know-how that leaves.
+     * Anyone who manages the settings may withdraw it.
+     */
+    public static function mayAgreeToProcedureText(?User $user, ?int $companyId): bool
+    {
+        return static::mayManage($user, $companyId)
+            && static::isMember($user, $companyId)
+            && $user->isCompanyAdmin($companyId);
+    }
+
     public static function isPaused(): bool
     {
         return PlatformSetting::isPaused();

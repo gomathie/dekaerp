@@ -22,5 +22,5 @@ return [
     'payables'       => 'Payables',
     'total-owed'     => 'Total outstanding',
     'overdue'        => 'Overdue',
-    'balance-note'   => 'Aging uses current outstanding balances grouped by their age at the selected month end.',
+    'balance-note'   => 'Aging shows what was still open at the end of the selected month. Later payments are not counted.',
 ];

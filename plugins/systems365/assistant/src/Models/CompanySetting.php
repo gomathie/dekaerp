@@ -11,7 +11,8 @@ use Systems365\Support\Traits\BelongsToCompany;
 
 /**
  * Per-company Ask DEKA switch and the company's agreement to send its own
- * figures (AQ4). One row per company, default off.
+ * figures (AQ4), and its separate agreement to send the text of its
+ * published procedures. One row per company, default off.
  *
  * The switch, the agreement and the budget are not fillable: the switch and
  * the agreement are written only by the Ask DEKA settings page (after
@@ -28,8 +29,9 @@ class CompanySetting extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'is_enabled'         => false,
-        'data_tools_enabled' => false,
+        'is_enabled'              => false,
+        'data_tools_enabled'      => false,
+        'procedures_text_enabled' => false,
     ];
 
     protected $fillable = [
@@ -39,11 +41,13 @@ class CompanySetting extends Model
     protected function casts(): array
     {
         return [
-            'is_enabled'           => 'boolean',
-            'enabled_at'           => 'datetime',
-            'data_tools_enabled'   => 'boolean',
-            'data_tools_agreed_at' => 'datetime',
-            'monthly_token_budget' => 'integer',
+            'is_enabled'                => 'boolean',
+            'enabled_at'                => 'datetime',
+            'data_tools_enabled'        => 'boolean',
+            'data_tools_agreed_at'      => 'datetime',
+            'procedures_text_enabled'   => 'boolean',
+            'procedures_text_agreed_at' => 'datetime',
+            'monthly_token_budget'      => 'integer',
         ];
     }
 
@@ -73,5 +77,10 @@ class CompanySetting extends Model
     public function dataToolsAgreedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'data_tools_agreed_by_id');
+    }
+
+    public function proceduresTextAgreedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'procedures_text_agreed_by_id');
     }
 }

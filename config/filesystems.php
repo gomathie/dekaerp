@@ -74,6 +74,34 @@ return [
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
         ],
 
+        /*
+         | Company files that must never be fetched by address (2026-12-18,
+         | plan 12: procedure attachments). Same driver and bucket as
+         | 'public', so files survive deploys and keep the companies/{id}/
+         | prefix, but under a "private" root: SecureStorageController serves
+         | only keys that start with companies/{id}/ after the public root,
+         | so nothing here is reachable through /secure-storage, and locally
+         | it sits outside the public/storage symlink. It has no url on
+         | purpose: each module streams these files through its own route,
+         | after its own permission check. Use CompanyStorage::PRIVATE_DISK.
+         */
+        'company-private' => [
+            'driver'     => env('FILESYSTEM_PUBLIC_DRIVER', 'local'),
+            'root'       => env('FILESYSTEM_PUBLIC_DRIVER', 'local') === 'local'
+                ? storage_path('app/private/company-files')
+                : trim(env('AWS_ROOT', '').'/private', '/'),
+            'visibility' => 'private',
+            'throw'      => false,
+
+            // Used only when the driver is tenant-s3; ignored by the local driver.
+            'key'                     => env('AWS_ACCESS_KEY_ID'),
+            'secret'                  => env('AWS_SECRET_ACCESS_KEY'),
+            'region'                  => env('AWS_DEFAULT_REGION'),
+            'bucket'                  => env('AWS_BUCKET'),
+            'endpoint'                => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+        ],
+
         's3' => [
             'driver'                  => 's3',
             'key'                     => env('AWS_ACCESS_KEY_ID'),

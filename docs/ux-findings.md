@@ -566,12 +566,12 @@ Seen while building the approved mockup; no browser check yet (see the change-lo
 | U136 | A Growth company without Logistics or Attendance still has "Logistics" (Configuration) and "Employees" (Attendance settings) in its menu. Logistics configuration was left open on purpose so it can be set up before the company switch, but it never checks the module grant | Keep setup before the switch, but require the company's Logistics grant (and Attendances' for its settings page) | S | Open (fix next) |
 | U137 | Add user starts on "Standard Employee"; the role is easy to leave unchanged | Leave the role empty and required, or put it first | S | Fixed 2026-12-14 (unreleased) |
 | U138 | Users page shows "Resend invitation" and "Revoke invitation" with no pending invitation | Show them only while one is pending | S | Fixed 2026-12-14 (unreleased) |
-| U139 | Platform Billing lists (Subscriptions, Invoices, Payments) show only the company in the switcher, so a Super Admin on "My Company" reads "No subscriptions yet" | On the platform billing pages, list every company, or say which company is shown and offer All companies | S | Open (user's decision: it follows the switcher rule) |
+| U139 | Platform Billing lists (Subscriptions, Invoices, Payments) show only the company in the switcher, so a Super Admin on "My Company" reads "No subscriptions yet" | On the platform billing pages, list every company, or say which company is shown and offer All companies | S | Built 2026-12-19 (unreleased): the list says which company it shows and how to see all; the switcher rule is unchanged |
 | U140 | Company Billing panel offers "Switch to commercial" on a company already commercial | Hide it once the account is commercial | S | **Built 2026-12-14 (unreleased):** shown only on a test company |
 | U141 | After granting Logistics the administrator sees only Configuration until someone presses Enable Logistics; the grant gives no hint | After a grant, say "Logistics is granted; enable it in Logistics → Settings" on the company page | S | Fixed 2026-12-14 (unreleased) |
 | U142 | Additional currencies are listed by name only; staff type "USD" and find nothing | Search and show the ISO code too ("USD, United States dollar") | S | Fixed 2026-12-14 (unreleased) |
 | U143 | The Super Admin's notifications repeat "Someone created All 5 days ago, a new Category was created" on every save | Name the actor or "System"; do not re-show old notifications | S | Part fixed 2026-12-14: names "System" when nobody acted; why old ones reappear still to check on production |
-| U144 | New invoice opens with an empty invoice date | Start it on today | S | Open (check against the date rule first) |
+| U144 | New invoice opens with an empty invoice date | Start it on today | S | Already so (checked in code 2026-12-19): the form's invoice date starts on today |
 | U145 | Invitation email is always in English ("Dec 18, 2026"), even for a French-speaking invitee (owner's phone, 2026-12-14) | Send it in the inviting company's or inviter's language and format the date for that locale | M | Fixed 2026-12-14 (v1.21.17) |
 | U146 | Invitation email: the long signed fallback link wraps over five lines on a phone and dominates the footer | Shorten the visible text ("Open the invitation page") and keep the full link only as the target, or a short invitation code | S | Fixed 2026-12-14 (v1.21.17) |
 
@@ -596,3 +596,29 @@ Settings › Integrations answers 404 as expected: it ships with v1.24.0.
 | # | What | Better | Size | State |
 |---|---|---|---|---|
 | U151 | The empty bookings list reads "No Vehicle bookings", with a capital V in the middle of the sentence | "No vehicle bookings yet", with a short line on what to do | S | Built 2026-12-17 (unreleased): "No vehicle bookings yet", in all seven languages |
+
+## Procedures screens (plan 12 Task 5, 2026-12-18, tests only)
+
+Built from the approved mockup; not yet checked in a browser or on a phone.
+
+| # | What | Better | Size | State |
+|---|---|---|---|---|
+| U156 | Step photos open full size in a new tab | A lightbox with swipe between a step's photos | S | Open |
+| U157 | The editor is one long form; a 30-step procedure scrolls far | Collapse finished steps by default on edit, or a step list beside the form | M | Open |
+| U158 | Library search matches titles of drafts and published text only after publishing; an editor searching a word they just wrote in a draft step finds nothing | Task 6 search: let editors search draft text too, labelled | S | Open (Task 6) |
+| U159 | A new company has no spaces, so the editor can only point to "Manage spaces and folders" | Offer one starter space and folder on first open, or create them from the editor | S | Open |
+| U160 | The phone opens step by step automatically, but there is no way to keep the full view on a phone once closed except scrolling | Remember the reader's choice for the session | S | Open |
+
+## Procedures in a browser (local copy, sample data, 2026-12-19)
+
+Editor at 1360 px and reader at 390 px: library, reading, step by step, editor,
+spaces, tracks, import. No page or script errors, no sideways scrolling.
+
+| # | What | Better | Size | State |
+|---|---|---|---|---|
+| U161 | Every entry of the Procedures side menu appeared twice | One entry each | S | Built 2026-12-19 (unreleased) |
+| U162 | Reading a procedure on a phone showed an empty menu box above the first step | No side menu while reading; the panel with steps and owner now fits beside the text on a laptop | S | Built 2026-12-19 (unreleased) |
+| U163 | A training track's button read "Add to items" | "Add a procedure", in seven languages | S | Built 2026-12-19 (unreleased) |
+| U164 | On a phone the Library puts the list of spaces above the search box, so a worker scrolls before searching | Search first, spaces as a row of chips | S | Built 2026-12-19 (unreleased) |
+| U165 | The Procedures side menu cuts "Import from Google Docs" | "Import", with the full name on the page | S | Built 2026-12-19 (unreleased) |
+| U166 | Factory reports count 30 sachets to a bag for every product, and the shift form says "Rejected sachets" even for bottled water, so a bottled line's yield is wrong | The number of pieces in a pack set per product, and the form named after the piece | M | Open |

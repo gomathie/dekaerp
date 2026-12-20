@@ -49,7 +49,7 @@ class CustomerStatement
         $total = 0.0;
 
         foreach (static::openLines($invoice) as $line) {
-            $due = $line->date_maturity ?? $line->move?->invoice_date_due ?? $line->date;
+            $due = static::dueDate($line);
             $daysOverdue = $due ? (int) Carbon::parse($due)->startOfDay()->diffInDays($asOf, false) : 0;
             $balance = (float) $line->amount_residual_currency;
 
@@ -126,7 +126,28 @@ class CustomerStatement
             (int) $invoice->partner_id,
         ])));
 
-        if ($partnerIds === [] || ! $invoice->company_id || ! $invoice->currency_id) {
+        if (! $invoice->currency_id) {
+            return collect();
+        }
+
+        return static::openReceivableLines((int) $invoice->company_id, $partnerIds, (int) $invoice->currency_id);
+    }
+
+    /**
+     * A customer's open receivable lines in one company, posted only, oldest
+     * first; in one currency when one is given. The one reader of "what this
+     * customer still owes": the statement uses it per invoice currency, and
+     * the customer balance API (mobile app, 2026-12-18) across currencies in
+     * the company's own amounts. The company is filtered explicitly past the
+     * scopes, so the answer is the same whoever asks, and another company's
+     * line never counts.
+     *
+     * @param  array<int, int>  $partnerIds
+     * @return Collection<int, MoveLine>
+     */
+    public static function openReceivableLines(int $companyId, array $partnerIds, ?int $currencyId = null): Collection
+    {
+        if ($partnerIds === [] || $companyId < 1) {
             return collect();
         }
 
@@ -134,17 +155,30 @@ class CustomerStatement
             ->select('accounts_account_move_lines.*')
             ->join('accounts_account_moves', 'accounts_account_move_lines.move_id', '=', 'accounts_account_moves.id')
             ->join('accounts_accounts', 'accounts_account_move_lines.account_id', '=', 'accounts_accounts.id')
-            ->where('accounts_account_moves.company_id', $invoice->company_id)
+            ->where('accounts_account_moves.company_id', $companyId)
             ->where('accounts_account_moves.state', MoveState::POSTED)
             ->where('accounts_accounts.account_type', AccountType::ASSET_RECEIVABLE)
-            ->where('accounts_account_move_lines.currency_id', $invoice->currency_id)
+            ->when($currencyId !== null, fn ($query) => $query
+                ->where('accounts_account_move_lines.currency_id', $currencyId)
+                ->where('accounts_account_move_lines.amount_residual_currency', '!=', 0))
+            ->when($currencyId === null, fn ($query) => $query
+                ->where('accounts_account_move_lines.amount_residual', '!=', 0))
             ->whereIn('accounts_account_move_lines.partner_id', $partnerIds)
             ->where('accounts_account_move_lines.reconciled', false)
-            ->where('accounts_account_move_lines.amount_residual_currency', '!=', 0)
             ->with(['move' => fn ($query) => $query->withoutGlobalScopes()])
             ->orderBy('accounts_account_move_lines.date')
             ->orderBy('accounts_account_move_lines.id')
             ->get();
+    }
+
+    /**
+     * When a line falls due: its own maturity, else the invoice's due date,
+     * else the entry date. The statement's ageing and the balance API's
+     * "overdue" both read this.
+     */
+    public static function dueDate(MoveLine $line): mixed
+    {
+        return $line->date_maturity ?? $line->move?->invoice_date_due ?? $line->date;
     }
 
     public static function fileName(Move $invoice): string

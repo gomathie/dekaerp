@@ -274,7 +274,6 @@ class AgedReceivable extends Page implements HasForms
             'accounts_account_moves.invoice_date_due',
             'accounts_account_moves.reference',
             'accounts_journals.name as journal_name',
-            'accounts_account_move_lines.amount_residual',
             'accounts_account_move_lines.date_maturity',
             'accounts_account_move_lines.date',
             'accounts_account_moves.company_id as move_company_id'
@@ -284,9 +283,10 @@ class AgedReceivable extends Page implements HasForms
             ->leftJoin('accounts_journals', 'accounts_account_moves.journal_id', '=', 'accounts_journals.id')
             ->where('accounts_accounts.account_type', AccountType::ASSET_RECEIVABLE)
             ->whereIn('accounts_account_moves.company_id', $rateMap->companyIds())
-            ->where('accounts_account_move_lines.amount_residual', '!=', 0)
             ->where('accounts_account_move_lines.partner_id', $partnerId)
             ->orderBy('accounts_account_moves.invoice_date');
+
+        AgedBalanceReport::openAt($query, $asOfDate);
 
         if ($postedOnly) {
             $query->where('accounts_account_moves.state', MoveState::POSTED);
@@ -297,7 +297,7 @@ class AgedReceivable extends Page implements HasForms
 
         foreach ($moveLines as $line) {
             $daysOverdue = AgedBalanceReport::referenceDate($line, $basis)->diffInDays($asOfDate, false);
-            $amount = (float) $line->amount_residual * $rateMap->rateFor((int) $line->move_company_id);
+            $amount = (float) $line->open_residual * $rateMap->rateFor((int) $line->move_company_id);
 
             $lineData = [
                 'move_name'        => $line->move_name,

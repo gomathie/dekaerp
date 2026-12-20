@@ -26,6 +26,7 @@ use Systems365\Security\Services\MultiCompanyAdminService;
 use Systems365\Security\Services\TenantImpersonation;
 use Systems365\Security\Services\TenantRoleResolver;
 use Systems365\Support\Models\Company;
+use Systems365\Support\Services\AppCapabilities;
 
 class SecurityServiceProvider extends PackageServiceProvider
 {
@@ -93,6 +94,8 @@ class SecurityServiceProvider extends PackageServiceProvider
                 '2026_12_14_000001_add_language_to_user_invitations_table',
                 // Existing Sales Manager roles edit price lists (plan 09 PL-Q4, 2026-12-14).
                 '2026_12_14_000001_grant_sales_manager_price_list_permissions',
+                // Phones of the mobile app (2026-12-19).
+                '2026_12_19_000001_create_security_user_devices_table',
             ])
             ->hasSettings([
                 '2024_11_05_042358_create_user_settings',
@@ -105,6 +108,19 @@ class SecurityServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         require_once __DIR__.'/Helpers/helpers.php';
+
+        // The mobile app's `procedures` flag (`GET /me`). The Procedures
+        // plugin is not merged yet (docs/planned/12-procedures-plan.md); until
+        // its access class exists the flag is false. Its rule is the plan's
+        // own: the company's grant, then membership and read permission.
+        // Named by string so security never needs the plugin to load.
+        AppCapabilities::flag('procedures', function (User $user, int $companyId): bool {
+            $access = 'Systems365\\Procedure\\Support\\ProceduresAccess';
+
+            return class_exists($access)
+                && $access::enabledFor($companyId)
+                && $access::mayRead($user, $companyId);
+        });
 
         // A deleted company's pending invitations stop working at once
         // (2026-12-11: a deleted test company's link still opened). On the

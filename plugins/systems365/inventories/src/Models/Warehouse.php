@@ -959,9 +959,28 @@ class Warehouse extends Model implements Sortable
         ])->id;
     }
 
+    /**
+     * From here on the warehouse reaches its own locations, transfer types,
+     * routes and rules by their keys, past every global scope (archived ones
+     * included). Whoever acts may be working in another company: a Super
+     * Admin who adds a company made its warehouse, and the scoped updates
+     * silently missed every row (found in production 2026-12-20). Do not go
+     * back to `withTrashed()`, which keeps the company scope.
+     */
     protected function finalizeWarehouseCreation(): void
     {
-        Location::withTrashed()->whereIn('id', [
+        $this->linkOwnRecords();
+
+        $this->routes()->sync([
+            $this->reception_route_id,
+            $this->delivery_route_id,
+            $this->crossdock_route_id,
+        ]);
+    }
+
+    protected function linkOwnRecords(): void
+    {
+        Location::withoutGlobalScopes()->whereIn('id', [
             $this->view_location_id,
             $this->lot_stock_location_id,
             $this->input_stock_location_id,
@@ -981,19 +1000,55 @@ class Warehouse extends Model implements Sortable
             $this->xdock_type_id,
         ];
 
-        OperationType::withTrashed()->whereIn('id', $operationTypeIds)->update(['warehouse_id' => $this->id]);
+        OperationType::withoutGlobalScopes()->whereIn('id', $operationTypeIds)->update(['warehouse_id' => $this->id]);
 
-        OperationType::withTrashed()->whereIn('id', $operationTypeIds)->get()->each(
+        OperationType::withoutGlobalScopes()->whereIn('id', $operationTypeIds)->get()->each(
             fn (OperationType $operationType) => $operationType->syncSequence()
         );
 
-        $this->routes()->sync([
-            $this->reception_route_id,
-            $this->delivery_route_id,
-            $this->crossdock_route_id,
-        ]);
+        Rule::withoutGlobalScopes()->whereIn('id', $this->ruleIds)->update(['warehouse_id' => $this->id]);
+    }
 
-        Rule::withTrashed()->whereIn('id', $this->ruleIds)->update(['warehouse_id' => $this->id]);
+    /**
+     * Repairs a warehouse made before 2026-12-20 from another company: its
+     * location tree, then every link. Safe to run on a sound one.
+     */
+    public function repairOwnRecords(): void
+    {
+        $view = Location::withoutGlobalScopes()->find($this->view_location_id);
+
+        if (! $view) {
+            return;
+        }
+
+        $view->updateChildrenParentPaths();
+
+        $view->updateChildrenFullNames();
+
+        $this->ruleIds = Rule::withoutGlobalScopes()
+            ->where('company_id', $this->company_id)
+            ->whereNull('warehouse_id')
+            ->whereIn('operation_type_id', array_filter([
+                $this->in_type_id,
+                $this->out_type_id,
+                $this->pick_type_id,
+                $this->pack_type_id,
+                $this->qc_type_id,
+                $this->store_type_id,
+                $this->internal_type_id,
+                $this->xdock_type_id,
+            ]))
+            ->pluck('id')
+            ->all();
+
+        $this->linkOwnRecords();
+
+        // Shelves and zones people added since then.
+        Location::withoutGlobalScopes()
+            ->where('company_id', $this->company_id)
+            ->whereNull('warehouse_id')
+            ->where('parent_path', 'like', $view->parent_path.'%')
+            ->update(['warehouse_id' => $this->id]);
     }
 
     protected function syncWarehouseConfiguration(): void
@@ -1142,17 +1197,17 @@ class Warehouse extends Model implements Sortable
             in_array($this->reception_steps, [ReceptionStep::TWO_STEPS, ReceptionStep::THREE_STEPS], true)
             && in_array($this->delivery_steps, [DeliveryStep::TWO_STEPS, DeliveryStep::THREE_STEPS], true)
         ) {
-            OperationType::withTrashed()->whereIn('id', [$this->xdock_type_id])->update(['deleted_at' => null]);
+            OperationType::withoutGlobalScopes()->whereIn('id', [$this->xdock_type_id])->update(['deleted_at' => null]);
 
-            Route::withTrashed()->whereIn('id', [$this->crossdock_route_id])->update(['deleted_at' => null]);
+            Route::withoutGlobalScopes()->whereIn('id', [$this->crossdock_route_id])->update(['deleted_at' => null]);
 
-            Rule::withTrashed()->where('route_id', $this->crossdock_route_id)->update(['deleted_at' => null]);
+            Rule::withoutGlobalScopes()->where('route_id', $this->crossdock_route_id)->update(['deleted_at' => null]);
         } else {
-            OperationType::withTrashed()->whereIn('id', [$this->xdock_type_id])->update(['deleted_at' => now()]);
+            OperationType::withoutGlobalScopes()->whereIn('id', [$this->xdock_type_id])->update(['deleted_at' => now()]);
 
-            Route::withTrashed()->whereIn('id', [$this->crossdock_route_id])->update(['deleted_at' => now()]);
+            Route::withoutGlobalScopes()->whereIn('id', [$this->crossdock_route_id])->update(['deleted_at' => now()]);
 
-            Rule::withTrashed()->where('route_id', $this->crossdock_route_id)->update(['deleted_at' => now()]);
+            Rule::withoutGlobalScopes()->where('route_id', $this->crossdock_route_id)->update(['deleted_at' => now()]);
         }
 
         $this->receptionRoute?->update([
@@ -1279,7 +1334,7 @@ class Warehouse extends Model implements Sortable
         $actions = $steps[$currentStep];
 
         if (isset($actions['archive'])) {
-            Location::withTrashed()
+            Location::withoutGlobalScopes()
                 ->whereIn('id', $actions['archive'])
                 ->whereNull('deleted_at')
                 ->get()
@@ -1287,7 +1342,7 @@ class Warehouse extends Model implements Sortable
         }
 
         if (isset($actions['restore'])) {
-            Location::withTrashed()
+            Location::withoutGlobalScopes()
                 ->whereIn('id', $actions['restore'])
                 ->whereNotNull('deleted_at')
                 ->get()
@@ -1306,12 +1361,12 @@ class Warehouse extends Model implements Sortable
         $actions = $steps[$currentStep];
 
         if (isset($actions['archive'])) {
-            OperationType::withTrashed()->whereIn('id', $actions['archive'])->update(['deleted_at' => now()]);
+            OperationType::withoutGlobalScopes()->whereIn('id', $actions['archive'])->update(['deleted_at' => now()]);
         }
 
         if (isset($actions['update'])) {
             foreach ($actions['update'] as $id => $update) {
-                OperationType::withTrashed()
+                OperationType::withoutGlobalScopes()
                     ->where('id', $id)
                     ->update($update);
             }
@@ -1330,7 +1385,7 @@ class Warehouse extends Model implements Sortable
 
         if (isset($actions['archive'])) {
             foreach ($actions['archive'] as $conditions) {
-                Rule::withTrashed()
+                Rule::withoutGlobalScopes()
                     ->where($conditions)
                     ->update(['deleted_at' => now()]);
             }
@@ -1338,7 +1393,7 @@ class Warehouse extends Model implements Sortable
 
         if (isset($actions['restore'])) {
             foreach ($actions['restore'] as $conditions) {
-                Rule::withTrashed()
+                Rule::withoutGlobalScopes()
                     ->where($conditions)
                     ->update(['deleted_at' => null]);
             }

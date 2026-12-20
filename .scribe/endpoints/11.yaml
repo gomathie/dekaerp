@@ -1,0 +1,691 @@
+name: 'Water Factory API Management'
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: admin/api/v1/water-factory/batches
+    metadata:
+      custom: []
+      groupName: 'Water Factory API Management'
+      groupDescription: ''
+      subgroup: Batches
+      subgroupDescription: 'Check a produced batch, then release or hold it'
+      title: 'List batches'
+      description: 'Batches of the company named by X-Company-Id, oldest first. reason is what a person wrote when they last held or rejected the batch, and null when nobody has: a batch held only because it was just produced has none. Only for a person who may release batches.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters:
+      'filter[quality_state]':
+        custom: []
+        name: 'filter[quality_state]'
+        description: 'pending (waiting for a check, the default; the same as held), held, released or rejected.'
+        required: false
+        example: pending
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      page:
+        custom: []
+        name: page
+        description: 'Page number'
+        required: false
+        example: 1
+        type: int
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanQueryParameters:
+      'filter[quality_state]': pending
+      page: 1
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":[{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"held","reason":null,"produced_at":"2026-12-19T12:40:00+00:00"}],"meta":{"current_page":1,"last_page":1,"per_page":25,"total":1}}'
+        headers: []
+        description: Batches
+      -
+        custom: []
+        status: 403
+        content: '{"message": "You cannot do this."}'
+        headers: []
+        description: 'Not a QC approver, or the factory is off'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'admin/api/v1/water-factory/batches/{lot}'
+    metadata:
+      custom: []
+      groupName: 'Water Factory API Management'
+      groupDescription: ''
+      subgroup: Batches
+      subgroupDescription: 'Check a produced batch, then release or hold it'
+      title: 'One batch and its checklist'
+      description: "The checks come from the company's own list. All are pass or fail: the company sets no limits for a measured value, so none is sent."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters:
+      lot:
+        custom: []
+        name: lot
+        description: 'The lot id.'
+        required: true
+        example: 31
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      lot: 31
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"held","reason":null,"produced_at":"2026-12-19T12:40:00+00:00","checks":[{"id":"seal-test","label":"Seal test","kind":"pass_fail"},{"id":"ph","label":"pH","kind":"pass_fail"}]}}'
+        headers: []
+        description: Batch
+      -
+        custom: []
+        status: 403
+        content: '{"message": "You cannot do this."}'
+        headers: []
+        description: 'Not a QC approver'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not found."}'
+        headers: []
+        description: 'Not in this company'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'admin/api/v1/water-factory/batches/{lot}/release'
+    metadata:
+      custom: []
+      groupName: 'Water Factory API Management'
+      groupDescription: ''
+      subgroup: Batches
+      subgroupDescription: 'Check a produced batch, then release or hold it'
+      title: 'Release a batch'
+      description: "Every check of the company's list must be sent and passed; otherwise 422 under errors.results and the batch stays held. Send an Idempotency-Key."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+      Idempotency-Key: 7d5f4c1e-1b1c-4f58-9a0c-6f0c3f1c8b11
+    urlParameters:
+      lot:
+        custom: []
+        name: lot
+        description: 'The lot id.'
+        required: true
+        example: 31
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      lot: 31
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      results:
+        custom: []
+        name: results
+        description: 'One result per check.'
+        required: true
+        example:
+          -
+            check_id: seal-test
+            passed: true
+            value: ok
+        type: 'object[]'
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      'results[].check_id':
+        custom: []
+        name: 'results[].check_id'
+        description: 'The id of the check.'
+        required: true
+        example: seal-test
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      'results[].passed':
+        custom: []
+        name: 'results[].passed'
+        description: 'Whether it passed.'
+        required: true
+        example: true
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      'results[].value':
+        custom: []
+        name: 'results[].value'
+        description: 'What was measured, at most 100 characters.'
+        required: false
+        example: '7.1'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      'results[].note':
+        custom: []
+        name: 'results[].note'
+        description: 'A remark, at most 150 characters.'
+        required: false
+        example: 'Second sample'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      results:
+        -
+          check_id: seal-test
+          passed: true
+          value: ok
+      'results[].check_id': seal-test
+      'results[].passed': true
+      'results[].value': '7.1'
+      'results[].note': 'Second sample'
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"released","reason":null,"produced_at":"2026-12-19T12:40:00+00:00","checks":[{"id":"seal-test","label":"Seal test","kind":"pass_fail"}]}}'
+        headers: []
+        description: Released
+      -
+        custom: []
+        status: 403
+        content: '{"message": "You cannot do this."}'
+        headers: []
+        description: 'Not a QC approver'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not found."}'
+        headers: []
+        description: 'Not in this company'
+      -
+        custom: []
+        status: 409
+        content: '{"message": "This Idempotency-Key was already used for a different request."}'
+        headers: []
+        description: 'Key used for another request'
+      -
+        custom: []
+        status: 422
+        content: '{"message": "Not passed: Seal test.", "errors": {"results": ["Not passed: Seal test."]}}'
+        headers: []
+        description: 'A check failed, or already decided'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'admin/api/v1/water-factory/batches/{lot}/hold'
+    metadata:
+      custom: []
+      groupName: 'Water Factory API Management'
+      groupDescription: ''
+      subgroup: Batches
+      subgroupDescription: 'Check a produced batch, then release or hold it'
+      title: 'Hold a batch'
+      description: 'Keeps a waiting batch on hold with the reason, or puts a released one back on hold while none of it has left stock. A rejected batch is final. Send an Idempotency-Key.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+      Idempotency-Key: 0e4a4a52-8f0d-4b2d-8a55-0c1f0a6f7e21
+    urlParameters:
+      lot:
+        custom: []
+        name: lot
+        description: 'The lot id.'
+        required: true
+        example: 31
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      lot: 31
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      reason:
+        custom: []
+        name: reason
+        description: 'Why it is held.'
+        required: true
+        example: 'Seal leaks on two bags'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      reason: 'Seal leaks on two bags'
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"lot":{"id":31,"name":"WF-261219-line-morning","product":"Sachet water 500 ml"},"quality_state":"held","reason":"Seal leaks on two bags","produced_at":"2026-12-19T12:40:00+00:00","checks":[{"id":"seal-test","label":"Seal test","kind":"pass_fail"}]}}'
+        headers: []
+        description: 'On hold'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "You cannot do this."}'
+        headers: []
+        description: 'Not a QC approver'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not found."}'
+        headers: []
+        description: 'Not in this company'
+      -
+        custom: []
+        status: 409
+        content: '{"message": "This Idempotency-Key was already used for a different request."}'
+        headers: []
+        description: 'Key used for another request'
+      -
+        custom: []
+        status: 422
+        content: '{"message": "Give a reason.", "errors": {"reason": ["Give a reason."]}}'
+        headers: []
+        description: 'No reason, or some of it already left'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: admin/api/v1/water-factory/shifts/form-options
+    metadata:
+      custom: []
+      groupName: 'Water Factory API Management'
+      groupDescription: ''
+      subgroup: Shifts
+      subgroupDescription: 'Record what a shift produced'
+      title: 'What the shift form may offer'
+      description: "The company's shift names, and each product that has a bill of materials with the materials it uses. lots is filled for a material that must be named by lot."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"shift_names":["morning","afternoon","night"],"products":[{"id":4,"name":"Sachet water 500 ml","uom":"Units","components":[{"product_id":9,"name":"Printed film","uom":"kg","needs_lot":true,"lots":[{"id":17,"name":"FILM-1"}]}]}]}}'
+        headers: []
+        description: 'Form options'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "You cannot do this."}'
+        headers: []
+        description: 'May not record shifts'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: admin/api/v1/water-factory/shifts
+    metadata:
+      custom: []
+      groupName: 'Water Factory API Management'
+      groupDescription: ''
+      subgroup: Shifts
+      subgroupDescription: 'Record what a shift produced'
+      title: 'Submit a shift'
+      description: 'Records and submits one shift: its production order is made, the materials are used and the batch is put on hold for the quality check. submission_key makes it safe to send again: the same key and body answers 200 with the stored shift, another body 409. The shift makes its own production order, so no order can be named.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      submission_key:
+        custom: []
+        name: submission_key
+        description: 'Made once by the app for this shift, e.g. a UUID.'
+        required: true
+        example: 2f6a3f3e-6d41-4b0e-9a51-0b8f5f0b7c77
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      product_id:
+        custom: []
+        name: product_id
+        description: 'The product made, from the form options.'
+        required: true
+        example: 4
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      produced_on:
+        custom: []
+        name: produced_on
+        description: 'The day of the shift, not in the future.'
+        required: true
+        example: '2026-12-19'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      shift_name:
+        custom: []
+        name: shift_name
+        description: "One of the company's shift names."
+        required: true
+        example: morning
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      good_quantity:
+        custom: []
+        name: good_quantity
+        description: 'Good units made.'
+        required: true
+        example: 400
+        type: number
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      rejected_quantity:
+        custom: []
+        name: rejected_quantity
+        description: 'Rejected sachets, counted one by one and never in bags, whatever the unit of the product.'
+        required: false
+        example: 6
+        type: number
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      materials:
+        custom: []
+        name: materials
+        description: 'What was really used of every component of the product.'
+        required: true
+        example:
+          -
+            product_id: 9
+            quantity: 4.5
+        type: 'object[]'
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      'materials[].product_id':
+        custom: []
+        name: 'materials[].product_id'
+        description: 'The component.'
+        required: true
+        example: 9
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      'materials[].quantity':
+        custom: []
+        name: 'materials[].quantity'
+        description: 'The quantity used, 0 or more.'
+        required: true
+        example: 4.5
+        type: number
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      film_lot_id:
+        custom: []
+        name: film_lot_id
+        description: 'The film lot used, when the film needs a lot.'
+        required: false
+        example: 17
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      downtime_minutes:
+        custom: []
+        name: downtime_minutes
+        description: 'Minutes the line stood still.'
+        required: false
+        example: 20
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      downtime_reason:
+        custom: []
+        name: downtime_reason
+        description: Why.
+        required: false
+        example: 'Power cut'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      notes:
+        custom: []
+        name: notes
+        description: 'Anything else.'
+        required: false
+        example: 'Second film roll opened'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      submission_key: 2f6a3f3e-6d41-4b0e-9a51-0b8f5f0b7c77
+      product_id: 4
+      produced_on: '2026-12-19'
+      shift_name: morning
+      good_quantity: 400
+      rejected_quantity: 6
+      materials:
+        -
+          product_id: 9
+          quantity: 4.5
+      'materials[].product_id': 9
+      'materials[].quantity': 4.5
+      film_lot_id: 17
+      downtime_minutes: 20
+      downtime_reason: 'Power cut'
+      notes: 'Second film roll opened'
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 201
+        content: '{"data":{"id":12,"submission_key":"2f6a3f3e-6d41-4b0e-9a51-0b8f5f0b7c77","state":"submitted","lot":{"id":31,"name":"WF-261219-line-morning"}}}'
+        headers: []
+        description: Submitted
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"id":12,"submission_key":"2f6a3f3e-6d41-4b0e-9a51-0b8f5f0b7c77","state":"submitted","lot":{"id":31,"name":"WF-261219-line-morning"}}}'
+        headers: []
+        description: 'Already stored with this key'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "You cannot do this."}'
+        headers: []
+        description: 'May not record or submit shifts'
+      -
+        custom: []
+        status: 409
+        content: '{"message": "This Idempotency-Key was already used for a different request."}'
+        headers: []
+        description: 'Key used for another shift'
+      -
+        custom: []
+        status: 422
+        content: '{"message": "This shift is already recorded for that day.", "errors": {"shift_name": ["This shift is already recorded for that day."]}}'
+        headers: []
+        description: Refused
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null

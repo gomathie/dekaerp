@@ -70,3 +70,37 @@ it('refuses a username already taken in another letter case, or one with @', fun
         ->and($own->fails())->toBeFalse()
         ->and($withAt->fails())->toBeTrue();
 });
+
+/**
+ * The API sign-in takes the same "login" (mobile app, user 2026-12-18), and
+ * keeps "email" for existing integrations.
+ */
+it('issues an API token for a username or an email sent as login, and still for email', function () {
+    $byUsername = $this->postJson('/admin/api/v1/login', ['login' => 'BENNET', 'password' => 'Correct-horse-42']);
+    $byLoginEmail = $this->postJson('/admin/api/v1/login', ['login' => 'bennet@trace.test', 'password' => 'Correct-horse-42']);
+    $byEmail = $this->postJson('/admin/api/v1/login', ['email' => 'bennet@trace.test', 'password' => 'Correct-horse-42']);
+
+    $byUsername->assertOk()->assertJsonPath('user.id', $this->user->getKey())->assertJsonStructure(['token']);
+    $byLoginEmail->assertOk()->assertJsonPath('user.id', $this->user->getKey());
+    $byEmail->assertOk()->assertJsonPath('user.id', $this->user->getKey());
+});
+
+it('refuses an unknown username on the API with the same message as a wrong password', function () {
+    $unknown = $this->postJson('/admin/api/v1/login', ['login' => 'nobody', 'password' => 'Correct-horse-42']);
+    $wrongPassword = $this->postJson('/admin/api/v1/login', ['login' => 'bennet', 'password' => 'wrong-password']);
+
+    $unknown->assertUnprocessable()->assertJsonPath('errors.login.0', 'The provided credentials are incorrect.');
+    $wrongPassword->assertUnprocessable()->assertJsonPath('errors.login.0', 'The provided credentials are incorrect.');
+});
+
+it('refuses an API sign-in with neither login nor email, or for an inactive user', function () {
+    $this->postJson('/admin/api/v1/login', ['password' => 'Correct-horse-42'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['login', 'email']);
+
+    $this->user->forceFill(['is_active' => false])->save();
+
+    $this->postJson('/admin/api/v1/login', ['login' => 'bennet', 'password' => 'Correct-horse-42'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.login.0', 'The provided credentials are incorrect.');
+});

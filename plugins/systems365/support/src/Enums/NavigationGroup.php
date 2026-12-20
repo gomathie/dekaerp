@@ -39,6 +39,9 @@ enum NavigationGroup: string implements HasIcon, HasLabel
 
     case Barcode = 'barcode';
 
+    // The company's own written procedures (plan 12, D-SOP-1).
+    case Procedures = 'procedures';
+
     case Project = 'project';
 
     case Employee = 'employee';
@@ -75,13 +78,13 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Dashboard => null,
             // Contacts under its own heading (user, 2026-11-11), where a CRM
             // module will join it (docs/planned/06-crm-plan.md).
-            self::Contact                                                                                        => 'contacts-crm',
-            self::Sale, self::Purchase, self::Invoice, self::Expenditure                                         => 'sales-purchases',
-            self::Accounting                                                                                     => 'finance',
-            self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Fleet, self::WaterFactory, self::Barcode => 'operations',
-            self::Project                                                                                        => 'projects',
-            self::Employee, self::TimeOff, self::Attendance, self::Recruitment                                   => 'human-resources',
-            self::Plugin, self::Setting, self::Help                                                              => 'administration',
+            self::Contact                                                                                                                              => 'contacts-crm',
+            self::Sale, self::Purchase, self::Invoice, self::Expenditure                                                                               => 'sales-purchases',
+            self::Accounting                                                                                                                           => 'finance',
+            self::Maintenance, self::Manufacturing, self::Inventory, self::Logistics, self::Fleet, self::WaterFactory, self::Barcode, self::Procedures => 'operations',
+            self::Project                                                                                                                              => 'projects',
+            self::Employee, self::TimeOff, self::Attendance, self::Recruitment                                                                         => 'human-resources',
+            self::Plugin, self::Setting, self::Help                                                                                                    => 'administration',
         };
     }
 
@@ -104,6 +107,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Fleet                        => 'fleet',
             self::WaterFactory                 => 'water-factory',
             self::Barcode                      => 'barcode',
+            self::Procedures                   => 'procedures',
             self::Project                      => 'projects',
             self::Employee                     => 'employees',
             self::TimeOff                      => 'time-off',
@@ -142,6 +146,7 @@ enum NavigationGroup: string implements HasIcon, HasLabel
             self::Attendance    => 'icon-attendance',
             self::Recruitment   => 'icon-recruitments',
             self::Barcode       => 'icon-barcode',
+            self::Procedures    => 'heroicon-o-book-open',
             self::Plugin        => 'icon-plugin',
             self::Setting       => 'icon-settings',
             self::Help          => 'icon-help',

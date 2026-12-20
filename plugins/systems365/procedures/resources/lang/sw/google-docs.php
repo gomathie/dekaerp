@@ -1,0 +1,38 @@
+<?php
+
+return [
+    'navigation'    => 'Ingiza',
+    'title'         => 'Ingiza kutoka Google Docs',
+    'lead'          => 'Geuza Google Doc uliyonayo kuwa taratibu. Zinaingia kama rasimu, ili ukague kila moja kabla mtu hajaisoma.',
+    'how'           => [
+        'download' => 'Kwenye Google Docs, chagua File, Download, Web page (.html, zipped).',
+        'headings' => 'Kila kichwa kikuu kinakuwa utaratibu. Vichwa vilivyo chini yake, au mistari yenye namba, vinakuwa hatua zake, na kila picha inabaki na hatua yake.',
+        'upload'   => 'Chagua faili hapa na ukague kilichopatikana. Kama Doc yako ina vichupo na kimoja hakipo kwenye orodha, pakua kichupo hicho peke yake.',
+    ],
+    'file'          => 'Faili kutoka Google Docs',
+    'file-help'     => 'Faili ya .zip kama Google ilivyoitoa, hadi MB :max.',
+    'folder'        => 'Weka rasimu kwenye',
+    'check'         => 'Kagua faili',
+    'found'         => 'Taratibu zilizopatikana: :count',
+    'steps'         => 'Hatua: :count',
+    'photos'        => 'Picha: :count',
+    'skipped'       => 'Picha zitakazoachwa: :count. Ni JPG, PNG na WebP za hadi MB 10 pekee zinazokubalika.',
+    'drafts-only'   => 'Hakuna kinachochapishwa. Wasomaji wanaona utaratibu baada tu ya wewe kuuchapisha.',
+    'import'        => 'Ingiza rasimu (:count)',
+    'done'          => 'Rasimu zilizoongezwa: :count',
+    'done-body'     => 'Fungua kila moja, ikague, kisha uichapishe.',
+    'untitled'      => 'Bila jina',
+    'introduction'  => 'Kabla ya kuanza',
+    'product-title' => 'Jinsi ya kukisakinisha',
+    'errors'        => [
+        'too-large'         => 'Faili ni kubwa kuliko MB :max.',
+        'unpacks-too-large' => 'Faili hii inakuwa kubwa mno inapofunguliwa. Gawanya Doc na uiingize kwa sehemu.',
+        'not-a-zip'         => 'Hii si faili ya zip. Kwenye Google Docs, chagua File, Download, Web page (.html, zipped).',
+        'unsafe'            => 'Faili hii haikutengenezwa na Google Docs na haiwezi kufunguliwa kwa usalama.',
+        'no-html'           => 'Hakuna ukurasa wa wavuti kwenye zip hii. Kwenye Google Docs, chagua File, Download, Web page (.html, zipped).',
+        'empty'             => 'Hakuna maandishi yaliyopatikana kwenye faili hii.',
+        'unreadable'        => 'Faili hii haikuweza kusomwa. Ipakue tena kutoka Google Docs.',
+        'too-many-steps'    => '":title" ina hatua zaidi ya :max. Igawanye kwanza kwenye Doc.',
+        'too-many'          => 'Faili moja inaweza kuwa na taratibu zisizozidi :procedures na picha zisizozidi :photos. Gawanya Doc na uiingize kwa sehemu.',
+    ],
+];

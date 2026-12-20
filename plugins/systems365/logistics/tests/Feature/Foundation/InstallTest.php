@@ -89,9 +89,11 @@ it('only touches logistics tables in its migrations', function () {
         }
 
         // A migration that creates a table creates one, as the WP-1 set does.
+        // The one exception, by name: the loading tables (water factory WF-7)
+        // went live in one file, and a migration that has run is never split.
         $creates = preg_match_all("/Schema::create\('/", $source);
 
-        if ($creates > 0) {
+        if ($creates > 0 && ! str_ends_with($file, '2026_12_14_000001_create_logistics_loading_tables.php')) {
             expect($creates)->toBe(1);
         }
     }

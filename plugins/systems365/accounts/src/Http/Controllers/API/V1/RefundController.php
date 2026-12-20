@@ -3,6 +3,7 @@
 namespace Systems365\Account\Http\Controllers\API\V1;
 
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Knuckles\Scribe\Attributes\Authenticated;
@@ -17,22 +18,20 @@ use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\MoveType;
-use Systems365\Account\Enums\PaymentState;
-use Systems365\Account\Enums\PaymentType;
 use Systems365\Account\Facades\Account as AccountFacade;
+use Systems365\Account\Http\Controllers\API\V1\Concerns\PaysDocuments;
 use Systems365\Account\Http\Controllers\API\V1\Concerns\ReadsChangeReason;
 use Systems365\Account\Http\Requests\BillRequest;
 use Systems365\Account\Http\Requests\MovePaymentRequest;
 use Systems365\Account\Http\Resources\V1\MoveResource;
-use Systems365\Account\Models\PaymentRegister;
 use Systems365\Account\Models\Refund;
-use Systems365\Accounting\Models\Journal;
 
 #[Group('Account API Management')]
 #[Subgroup('Refunds', 'Manage vendor refunds')]
 #[Authenticated]
 class RefundController extends Controller
 {
+    use PaysDocuments;
     use ReadsChangeReason;
 
     #[Endpoint('List refunds', 'Retrieve a paginated list of vendor refunds with filtering and sorting')]
@@ -311,74 +310,19 @@ class RefundController extends Controller
             ->additional(['message' => 'Refund cancelled successfully.']);
     }
 
-    #[Endpoint('Pay refund', 'Register payment for a posted refund')]
+    #[Endpoint('Pay refund', 'Register payment for a posted refund. Send an Idempotency-Key header to repeat a request safely: the same key and body answer with the first result and book nothing')]
     #[UrlParam('id', 'integer', 'The refund ID', required: true, example: 1)]
     #[ResponseFromApiResource(MoveResource::class, Refund::class, additional: ['message' => 'Refund payment registered successfully.'])]
     #[Response(status: 422, description: 'Invalid payment state', content: '{"message": "Only posted refunds with pending payment can be paid."}')]
     #[Response(status: 404, description: 'Refund not found', content: '{"message": "Resource not found."}')]
     #[Response(status: 401, description: 'Unauthenticated', content: '{"message": "Unauthenticated."}')]
-    public function pay(MovePaymentRequest $request, string $id)
+    public function pay(MovePaymentRequest $request, string $id): JsonResponse
     {
         $refund = Refund::where('move_type', MoveType::IN_REFUND)->findOrFail($id);
 
         Gate::authorize('update', $refund);
 
-        if (
-            $refund->state !== MoveState::POSTED
-            || ! in_array($refund->payment_state, [PaymentState::NOT_PAID, PaymentState::PARTIAL, PaymentState::IN_PAYMENT], true)
-        ) {
-            return response()->json([
-                'message' => 'Only posted refunds with pending payment can be paid.',
-            ], 422);
-        }
-
-        $lineIds = $refund->paymentTermLines
-            ->filter(fn ($line) => ! $line->reconciled)
-            ->pluck('id')
-            ->toArray();
-
-        if (empty($lineIds)) {
-            return response()->json([
-                'message' => 'No outstanding refund payment lines found.',
-            ], 422);
-        }
-
-        try {
-            $paymentData = $this->preparePaymentData($refund, $request->validated());
-        } catch (Exception $exception) {
-            return response()->json([
-                'message' => $exception->getMessage(),
-            ], 422);
-        }
-
-        if (empty($paymentData['journal_id']) || empty($paymentData['payment_method_line_id'])) {
-            return response()->json([
-                'message' => 'Unable to determine payment journal or payment method line.',
-            ], 422);
-        }
-
-        try {
-            DB::transaction(function () use ($paymentData, $lineIds) {
-                $paymentRegister = PaymentRegister::create($paymentData);
-
-                $paymentRegister->lines()->sync($lineIds);
-
-                $paymentRegister->refresh();
-
-                $paymentRegister->computeFromLines();
-
-                $paymentRegister->save();
-
-                AccountFacade::createPayments($paymentRegister);
-            });
-        } catch (Exception $exception) {
-            return response()->json([
-                'message' => $exception->getMessage(),
-            ], 422);
-        }
-
-        return (new MoveResource($refund->refresh()))
-            ->additional(['message' => 'Refund payment registered successfully.']);
+        return $this->payDocument($request, $refund, 'refund');
     }
 
     #[Endpoint('Reset refund to draft', 'Reset a posted or cancelled refund to draft')]
@@ -433,46 +377,6 @@ class RefundController extends Controller
 
         return (new MoveResource($refund->refresh()))
             ->additional(['message' => 'Refund marked as checked successfully.']);
-    }
-
-    protected function preparePaymentData(Refund $refund, array $data): array
-    {
-        $paymentRegister = new PaymentRegister;
-        $paymentRegister->lines = $refund->lines;
-        $paymentRegister->company = $refund->company;
-        $paymentRegister->currency = $refund->currency;
-        $paymentRegister->currency_id = $data['currency_id'] ?? $refund->currency_id;
-        $paymentRegister->payment_date = $data['payment_date'] ?? now()->toDateString();
-        $paymentRegister->payment_type = $refund->isInbound(true) ? PaymentType::RECEIVE : PaymentType::SEND;
-
-        $paymentRegister->computeBatches();
-        $paymentRegister->computeAvailableJournalIds();
-
-        $journalId = $data['journal_id'] ?? ($paymentRegister->available_journal_ids[0] ?? null);
-        $journal = $journalId ? Journal::find($journalId) : null;
-
-        if ($journal && empty($data['currency_id']) && $journal->currency_id) {
-            $paymentRegister->currency_id = $journal->currency_id;
-        }
-
-        $paymentRegister->journal_id = $journalId;
-        $paymentRegister->journal = $journal;
-        $paymentRegister->computePaymentMethodLineId();
-
-        $amountsToPay = $paymentRegister->getTotalAmountsToPay($paymentRegister->batches);
-        $paymentRegister->amount = $data['amount'] ?? $amountsToPay['amount_by_default'];
-        $paymentRegister->computeInstallmentsMode();
-
-        return [
-            'currency_id'             => $paymentRegister->currency_id,
-            'journal_id'              => $journalId,
-            'partner_bank_id'         => $data['partner_bank_id'] ?? null,
-            'payment_method_line_id'  => $data['payment_method_line_id'] ?? $paymentRegister->payment_method_line_id,
-            'communication'           => $data['communication'] ?? $refund->name,
-            'installments_mode'       => $data['installments_mode'] ?? $paymentRegister->installments_mode,
-            'payment_date'            => $paymentRegister->payment_date,
-            'amount'                  => $paymentRegister->amount,
-        ];
     }
 
     /**

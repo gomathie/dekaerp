@@ -3,7 +3,9 @@
 namespace Systems365\Account\Http\Controllers\API\V1;
 
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -20,9 +22,9 @@ use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\MoveType;
-use Systems365\Account\Enums\PaymentState;
 use Systems365\Account\Enums\PaymentType;
 use Systems365\Account\Facades\Account as AccountFacade;
+use Systems365\Account\Http\Controllers\API\V1\Concerns\PaysDocuments;
 use Systems365\Account\Http\Controllers\API\V1\Concerns\ReadsChangeReason;
 use Systems365\Account\Http\Requests\InvoiceRequest;
 use Systems365\Account\Http\Requests\MovePaymentRequest;
@@ -30,19 +32,25 @@ use Systems365\Account\Http\Resources\V1\MoveResource;
 use Systems365\Account\Models\Invoice;
 use Systems365\Account\Models\MoveReversal;
 use Systems365\Account\Models\PaymentRegister;
+use Systems365\Account\Services\MovePdf;
+use Systems365\Account\Services\QuickPayment;
 use Systems365\Accounting\Models\Journal;
+use Systems365\Product\Support\DocumentPriceList;
+use Systems365\Support\Http\Filters\TextSearchFilter;
 
 #[Group('Account API Management')]
 #[Subgroup('Invoices', 'Manage customer invoices')]
 #[Authenticated]
 class InvoiceController extends Controller
 {
+    use PaysDocuments;
     use ReadsChangeReason;
 
     #[Endpoint('List invoices', 'Retrieve a paginated list of customer invoices with filtering and sorting')]
     #[QueryParam('include', 'string', 'Comma-separated list of relationships to include. </br></br><b>Available options:</b> partner, currency, journal, company, invoicePaymentTerm, fiscalPosition, invoiceUser, partnerShipping, partnerBank, invoiceIncoterm, invoiceCashRounding, paymentMethodLine, campaign, source, medium, creator, invoiceLines, invoiceLines.product, invoiceLines.uom, invoiceLines.taxes, invoiceLines.account, invoiceLines.currency, invoiceLines.companyCurrency, invoiceLines.partner, invoiceLines.creator, invoiceLines.journal, invoiceLines.company, invoiceLines.groupTax, invoiceLines.taxGroup, invoiceLines.payment, invoiceLines.taxRepartitionLine', required: false, example: 'partner,invoiceLines.product')]
     #[QueryParam('filter[id]', 'string', 'Comma-separated list of IDs to filter by', required: false, example: 'No-example')]
     #[QueryParam('filter[name]', 'string', 'Filter by invoice number (partial match)', required: false, example: 'No-example')]
+    #[QueryParam('filter[search]', 'string', 'One text found in part of the invoice number or the customer name', required: false, example: 'No-example')]
     #[QueryParam('filter[partner_id]', 'string', 'Comma-separated list of partner IDs to filter by', required: false, example: 'No-example')]
     #[QueryParam('filter[state]', 'string', 'Filter by state (draft, posted, cancel)', required: false, example: 'No-example')]
     #[QueryParam('filter[payment_state]', 'string', 'Filter by payment state', required: false, example: 'No-example')]
@@ -59,6 +67,7 @@ class InvoiceController extends Controller
             ->allowedFilters(
                 AllowedFilter::exact('id'),
                 AllowedFilter::partial('name'),
+                AllowedFilter::custom('search', new TextSearchFilter('name', 'partner.name')),
                 AllowedFilter::exact('partner_id'),
                 AllowedFilter::exact('state'),
                 AllowedFilter::exact('payment_state'),
@@ -128,7 +137,7 @@ class InvoiceController extends Controller
                 $taxes = $lineData['taxes'] ?? [];
                 unset($lineData['taxes']);
 
-                $lineData = \Systems365\Product\Support\DocumentPriceList::fillMissingLinePrice(
+                $lineData = DocumentPriceList::fillMissingLinePrice(
                     $lineData,
                     (int) $invoice->company_id,
                     (int) $invoice->currency_id,
@@ -146,7 +155,7 @@ class InvoiceController extends Controller
 
             $invoice = AccountFacade::computeAccountMove($invoice);
 
-            \Systems365\Product\Support\DocumentPriceList::remember($invoice);
+            DocumentPriceList::remember($invoice);
 
             $invoice->load(['invoiceLines.product', 'invoiceLines.uom', 'invoiceLines.taxes']);
 
@@ -238,7 +247,7 @@ class InvoiceController extends Controller
 
             $invoice = AccountFacade::computeAccountMove($invoice);
 
-            \Systems365\Product\Support\DocumentPriceList::remember($invoice);
+            DocumentPriceList::remember($invoice);
 
             $invoice->load(['invoiceLines.product', 'invoiceLines.uom', 'invoiceLines.taxes']);
 
@@ -328,74 +337,19 @@ class InvoiceController extends Controller
             ->additional(['message' => 'Invoice cancelled successfully.']);
     }
 
-    #[Endpoint('Pay invoice', 'Register payment for a posted invoice')]
+    #[Endpoint('Pay invoice', 'Register payment for a posted invoice. Send an Idempotency-Key header to repeat a request safely: the same key and body answer with the first result and book nothing')]
     #[UrlParam('id', 'integer', 'The invoice ID', required: true, example: 1)]
     #[ResponseFromApiResource(MoveResource::class, Invoice::class, additional: ['message' => 'Invoice payment registered successfully.'])]
     #[Response(status: 422, description: 'Invalid payment state', content: '{"message": "Only posted invoices with pending payment can be paid."}')]
     #[Response(status: 404, description: 'Invoice not found', content: '{"message": "Resource not found."}')]
     #[Response(status: 401, description: 'Unauthenticated', content: '{"message": "Unauthenticated."}')]
-    public function pay(MovePaymentRequest $request, string $id)
+    public function pay(MovePaymentRequest $request, string $id): JsonResponse
     {
         $invoice = Invoice::where('move_type', MoveType::OUT_INVOICE)->findOrFail($id);
 
         Gate::authorize('update', $invoice);
 
-        if (
-            $invoice->state !== MoveState::POSTED
-            || ! in_array($invoice->payment_state, [PaymentState::NOT_PAID, PaymentState::PARTIAL, PaymentState::IN_PAYMENT], true)
-        ) {
-            return response()->json([
-                'message' => 'Only posted invoices with pending payment can be paid.',
-            ], 422);
-        }
-
-        $lineIds = $invoice->paymentTermLines
-            ->filter(fn ($line) => ! $line->reconciled)
-            ->pluck('id')
-            ->toArray();
-
-        if (empty($lineIds)) {
-            return response()->json([
-                'message' => 'No outstanding invoice payment lines found.',
-            ], 422);
-        }
-
-        try {
-            $paymentData = $this->preparePaymentData($invoice, $request->validated());
-        } catch (Exception $exception) {
-            return response()->json([
-                'message' => $exception->getMessage(),
-            ], 422);
-        }
-
-        if (empty($paymentData['journal_id']) || empty($paymentData['payment_method_line_id'])) {
-            return response()->json([
-                'message' => 'Unable to determine payment journal or payment method line.',
-            ], 422);
-        }
-
-        try {
-            DB::transaction(function () use ($paymentData, $lineIds) {
-                $paymentRegister = PaymentRegister::create($paymentData);
-
-                $paymentRegister->lines()->sync($lineIds);
-
-                $paymentRegister->refresh();
-
-                $paymentRegister->computeFromLines();
-
-                $paymentRegister->save();
-
-                AccountFacade::createPayments($paymentRegister);
-            });
-        } catch (Exception $exception) {
-            return response()->json([
-                'message' => $exception->getMessage(),
-            ], 422);
-        }
-
-        return (new MoveResource($invoice->refresh()))
-            ->additional(['message' => 'Invoice payment registered successfully.']);
+        return $this->payDocument($request, $invoice, 'invoice');
     }
 
     #[Endpoint('Reverse invoice', 'Create a credit note by reversing a posted invoice')]
@@ -519,44 +473,88 @@ class InvoiceController extends Controller
             ->additional(['message' => 'Invoice marked as checked successfully.']);
     }
 
-    protected function preparePaymentData(Invoice $invoice, array $data): array
+    #[Endpoint('Invoice PDF', 'The printed invoice, the same document as Print on the web, as application/pdf. Posted invoices only. There is no public link: send the bearer token.')]
+    #[UrlParam('id', 'integer', 'The invoice ID', required: true, example: 1)]
+    #[Response(status: 200, description: 'application/pdf, inline', content: '%PDF-1.7 ...')]
+    #[Response(status: 422, description: 'The invoice is not posted', content: '{"message": "Only posted invoices can be printed."}')]
+    #[Response(status: 404, description: 'Invoice not found', content: '{"message": "Resource not found."}')]
+    #[Response(status: 403, description: 'Forbidden', content: '{"message": "This action is unauthorized."}')]
+    #[Response(status: 401, description: 'Unauthenticated', content: '{"message": "Unauthenticated."}')]
+    public function pdf(string $id, MovePdf $pdf): HttpResponse|JsonResponse
     {
-        $paymentRegister = new PaymentRegister;
-        $paymentRegister->lines = $invoice->lines;
-        $paymentRegister->company = $invoice->company;
-        $paymentRegister->currency = $invoice->currency;
-        $paymentRegister->currency_id = $data['currency_id'] ?? $invoice->currency_id;
-        $paymentRegister->payment_date = $data['payment_date'] ?? now()->toDateString();
-        $paymentRegister->payment_type = $invoice->isInbound(true) ? PaymentType::RECEIVE : PaymentType::SEND;
+        $invoice = Invoice::where('move_type', MoveType::OUT_INVOICE)->findOrFail($id);
 
-        $paymentRegister->computeBatches();
-        $paymentRegister->computeAvailableJournalIds();
+        Gate::authorize('view', $invoice);
 
-        $journalId = $data['journal_id'] ?? ($paymentRegister->available_journal_ids[0] ?? null);
-        $journal = $journalId ? Journal::find($journalId) : null;
-
-        if ($journal && empty($data['currency_id']) && $journal->currency_id) {
-            $paymentRegister->currency_id = $journal->currency_id;
+        // The web Print button's own rule (PreviewAction): a draft is not a
+        // document yet, and a cancelled one says money is owed that is not.
+        if ($invoice->state !== MoveState::POSTED) {
+            return response()->json(['message' => 'Only posted invoices can be printed.'], 422);
         }
 
-        $paymentRegister->journal_id = $journalId;
-        $paymentRegister->journal = $journal;
-        $paymentRegister->computePaymentMethodLineId();
+        return response($pdf->output($invoice), 200, [
+            'Content-Type'           => 'application/pdf',
+            'Content-Disposition'    => 'inline; filename="'.$pdf->fileName($invoice).'"',
+            'Cache-Control'          => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
 
-        $amountsToPay = $paymentRegister->getTotalAmountsToPay($paymentRegister->batches);
-        $paymentRegister->amount = $data['amount'] ?? $amountsToPay['amount_by_default'];
-        $paymentRegister->computeInstallmentsMode();
+    #[Endpoint('Invoice payment options', 'What the Record payment window starts with: the journals this invoice can be paid into, the one to preselect (the person\'s last used way for this company), and the amount still due in the invoice currency.')]
+    #[UrlParam('id', 'integer', 'The invoice ID', required: true, example: 1)]
+    #[Response(status: 200, description: 'Payment options', content: '{"data":{"journals":[{"id":7,"name":"Mobile Money","type":"bank"},{"id":8,"name":"Cash","type":"cash"}],"default_journal_id":7,"amount_due":"450.00","currency":"GHS"}}')]
+    #[Response(status: 422, description: 'Nothing to pay', content: '{"message": "Only posted invoices with pending payment can be paid."}')]
+    #[Response(status: 404, description: 'Invoice not found', content: '{"message": "Resource not found."}')]
+    #[Response(status: 403, description: 'Forbidden', content: '{"message": "This action is unauthorized."}')]
+    #[Response(status: 401, description: 'Unauthenticated', content: '{"message": "Unauthenticated."}')]
+    public function paymentOptions(string $id): JsonResponse
+    {
+        $invoice = Invoice::where('move_type', MoveType::OUT_INVOICE)->findOrFail($id);
 
-        return [
-            'currency_id'             => $paymentRegister->currency_id,
-            'journal_id'              => $journalId,
-            'partner_bank_id'         => $data['partner_bank_id'] ?? null,
-            'payment_method_line_id'  => $data['payment_method_line_id'] ?? $paymentRegister->payment_method_line_id,
-            'communication'           => $data['communication'] ?? $invoice->name,
-            'installments_mode'       => $data['installments_mode'] ?? $paymentRegister->installments_mode,
-            'payment_date'            => $paymentRegister->payment_date,
-            'amount'                  => $paymentRegister->amount,
-        ];
+        // Both halves of the web rule: Record payment needs its own
+        // permission (2026-11-26), and the pay endpoint needs update.
+        Gate::authorize('update', $invoice);
+        abort_unless(QuickPayment::mayRecordPayment(), 403);
+
+        if (! $this->isPayable($invoice)) {
+            return response()->json(['message' => 'Only posted invoices with pending payment can be paid.'], 422);
+        }
+
+        $companyId = (int) $invoice->company_id;
+
+        $register = new PaymentRegister;
+        $register->lines = $invoice->lines;
+        $register->company = $invoice->company;
+        $register->currency = $invoice->currency;
+        $register->currency_id = $invoice->currency_id;
+        $register->payment_type = PaymentType::RECEIVE;
+        $register->computeBatches();
+        $register->computeAvailableJournalIds();
+
+        // The Pay window's journals, kept to this company's own cash, bank
+        // and card ones: each listed journal can really take this payment.
+        $allowed = array_values(array_intersect(
+            array_map(intval(...), $register->available_journal_ids),
+            QuickPayment::receivableJournalIds($companyId),
+        ));
+
+        return response()->json(['data' => [
+            'journals' => Journal::query()
+                ->where('company_id', $companyId)
+                ->whereIn('id', $allowed)
+                ->orderBy('sort')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Journal $journal): array => [
+                    'id'   => $journal->id,
+                    'name' => $journal->name,
+                    'type' => $journal->type?->value,
+                ])->values(),
+            'default_journal_id' => QuickPayment::rememberedJournalId($companyId, $allowed, PaymentType::RECEIVE) ?? ($allowed[0] ?? null),
+            // Money as text, so no client rounds it through a float.
+            'amount_due'         => number_format(QuickPayment::openAmount($invoice), 2, '.', ''),
+            'currency'           => $invoice->currency?->name,
+        ]]);
     }
 
     /**
@@ -577,7 +575,7 @@ class InvoiceController extends Controller
             $taxes = $lineData['taxes'] ?? [];
             unset($lineData['taxes']);
 
-            $lineData = \Systems365\Product\Support\DocumentPriceList::fillMissingLinePrice(
+            $lineData = DocumentPriceList::fillMissingLinePrice(
                 $lineData,
                 (int) $invoice->company_id,
                 (int) $invoice->currency_id,

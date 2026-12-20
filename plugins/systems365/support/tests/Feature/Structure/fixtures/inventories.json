@@ -5301,6 +5301,10 @@
                                     },
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "quality_state"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "company.name"
                                     }
                                 ]
@@ -5355,6 +5359,11 @@
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "total_quantity",
+                    "sortable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "quality_state",
                     "sortable": true
                 },
                 {
@@ -5674,6 +5683,10 @@
                                         "name": "tracking"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "requires_release"
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "opening_quantity"
                                     },
@@ -5888,6 +5901,10 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\IconEntry",
                                         "name": "use_expiration_date"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\IconEntry",
+                                        "name": "requires_release"
                                     }
                                 ]
                             },
@@ -5951,6 +5968,14 @@
                                         ]
                                     }
                                 ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Section",
+                        "children": [
+                            {
+                                "type": "Filament\\Schemas\\Components\\View"
                             }
                         ]
                     }

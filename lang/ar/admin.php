@@ -24,6 +24,7 @@ return [
         'setting'       => 'الإعدادات',
         'help'          => 'المساعدة',
         'barcode'       => 'الباركود',
+        'procedures'    => 'الإجراءات',
     ],
 
     'navigation-not-in-plan' => 'غير مشمول',

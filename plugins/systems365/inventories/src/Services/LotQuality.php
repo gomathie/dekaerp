@@ -35,6 +35,9 @@ class LotQuality
 {
     public const PERMISSION_RELEASE = 'release_inventory_lot';
 
+    /** Stored when production puts a new lot on hold: a marker, not a person's words. */
+    public const REASON_MANUFACTURED = 'manufactured';
+
     /**
      * Lot ids among $lotIds that reservation must skip, even when the lot
      * was named. Unlike expiry, naming a held lot does not unlock it:
@@ -157,7 +160,7 @@ class LotQuality
             return;
         }
 
-        $this->writeState($lot, LotQualityState::HELD, 'manufactured', null, Auth::guard('web')->id());
+        $this->writeState($lot, LotQualityState::HELD, self::REASON_MANUFACTURED, null, Auth::guard('web')->id());
     }
 
     public function hold(Lot $lot, ?string $reason = null, ?array $checklist = null): Lot

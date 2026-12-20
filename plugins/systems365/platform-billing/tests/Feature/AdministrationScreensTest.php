@@ -10,6 +10,8 @@ use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Systems365\PlatformBilling\BillingCompanyContributions;
 use Systems365\PlatformBilling\Filament\Clusters\Billing;
+use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\InvoiceResource\Pages\ListInvoices;
+use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PaymentResource\Pages\ListPayments;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PlanResource;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PlanResource\Pages\CreatePlan;
 use Systems365\PlatformBilling\Filament\Clusters\Billing\Resources\PlanResource\Pages\ListPlans;
@@ -573,4 +575,24 @@ it('opens a subscription in a side panel on the list and runs its buttons there'
 // Admin could no longer find Companies, modules or impersonation.
 it('keeps billing after the settings list so the settings link opens companies', function () {
     expect(Billing::getNavigationSort())->toBeGreaterThan(Settings::getNavigationSort());
+});
+
+it('says which company a billing list shows, and nothing once all companies are chosen', function (): void {
+    billingAdmin();
+    $company = billingCompany(['name' => 'Northstar Water']);
+    billingSession($company);
+
+    $one = __('platform-billing::filament/billing.showing.one-of-all', [
+        'companies' => 'Northstar Water',
+        'all'       => __('support::company-switcher.all_companies'),
+    ]);
+
+    foreach ([ListSubscriptions::class, ListInvoices::class, ListPayments::class] as $page) {
+        Livewire::test($page)->assertSee($one);
+    }
+
+    session([CompanyContext::SCOPE_MODE_SESSION_KEY => CompanyContext::SCOPE_MODE_ALL]);
+    app()->forgetInstance(CompanyContext::class);
+
+    Livewire::test(ListSubscriptions::class)->assertDontSee($one);
 });

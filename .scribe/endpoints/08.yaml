@@ -3686,3 +3686,172 @@ endpoints:
     controller: null
     method: null
     route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: admin/api/v1/approvals
+    metadata:
+      custom: []
+      groupName: 'Support API Management'
+      groupDescription: ''
+      subgroup: Approvals
+      subgroupDescription: "What is waiting for the signed-in person's decision"
+      title: 'What waits for me'
+      description: 'The records this person may decide in the company named by X-Company-Id, oldest first, at most 100 of each type. Types: vehicle_booking, purchase_order, expense (a Logistics expense). actions says which decisions are possible from here.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":[{"id":12,"type":"purchase_order","title":"PO-260012","requested_by":"Ama Mensah","requested_at":"2026-12-19T08:15:00+00:00","amount":"4500.00","currency":"GHS","summary":"Accra Packaging Ltd","state":"waiting","actions":["approve","refuse"]}]}'
+        headers: []
+        description: 'Waiting records'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'admin/api/v1/approvals/{type}/{id}/decision'
+    metadata:
+      custom: []
+      groupName: 'Support API Management'
+      groupDescription: ''
+      subgroup: Approvals
+      subgroupDescription: "What is waiting for the signed-in person's decision"
+      title: Decide
+      description: 'Approve or refuse one record. A reason is required to refuse. Send an Idempotency-Key: the same key and body answers with the same record and decides nothing twice; another body answers 409.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+      Idempotency-Key: b0c1f7de-3f0e-4a53-9a7e-2a3f0f7f2f10
+    urlParameters:
+      type:
+        custom: []
+        name: type
+        description: 'The type of the record.'
+        required: true
+        example: purchase_order
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      id:
+        custom: []
+        name: id
+        description: 'The id of the record.'
+        required: true
+        example: 12
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      type: purchase_order
+      id: 12
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      decision:
+        custom: []
+        name: decision
+        description: 'approve or refuse.'
+        required: true
+        example: refuse
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      reason:
+        custom: []
+        name: reason
+        description: 'Why. Required to refuse.'
+        required: false
+        example: 'Over budget this month'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      decision: refuse
+      reason: 'Over budget this month'
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"id":12,"type":"purchase_order","title":"PO-260012","requested_by":"Ama Mensah","requested_at":"2026-12-19T08:15:00+00:00","amount":"4500.00","currency":"GHS","summary":"Accra Packaging Ltd","state":"refused","actions":[]}}'
+        headers: []
+        description: Decided
+      -
+        custom: []
+        status: 403
+        content: '{"message": "This action is unauthorized."}'
+        headers: []
+        description: 'May not decide this type'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not found."}'
+        headers: []
+        description: 'Not in this company'
+      -
+        custom: []
+        status: 409
+        content: '{"message": "This Idempotency-Key was already used for a different request."}'
+        headers: []
+        description: 'Key used for another request'
+      -
+        custom: []
+        status: 422
+        content: '{"message": "This is not waiting for a decision any more.", "errors": {"decision": ["This is not waiting for a decision any more."]}}'
+        headers: []
+        description: 'Already decided, or no reason'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null

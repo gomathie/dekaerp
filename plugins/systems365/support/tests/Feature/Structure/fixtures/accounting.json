@@ -3110,6 +3110,10 @@
                                         "name": "partner_id"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "prices_from"
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "invoice_user_id"
                                     }
@@ -3237,6 +3241,10 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "price_subtotal"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "resolved_price"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\Hidden",
@@ -3386,6 +3394,10 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "invoice_partner_display_name"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "priceList.name"
                                     },
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
@@ -4502,6 +4514,10 @@
                                         "name": "partner_id"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Placeholder",
+                                        "name": "prices_from"
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\Select",
                                         "name": "invoice_user_id"
                                     }
@@ -4629,6 +4645,10 @@
                                     {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "price_subtotal"
+                                    },
+                                    {
+                                        "type": "Filament\\Forms\\Components\\Hidden",
+                                        "name": "resolved_price"
                                     },
                                     {
                                         "type": "Filament\\Forms\\Components\\Hidden",
@@ -4778,6 +4798,10 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
                                         "name": "invoice_partner_display_name"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                                        "name": "priceList.name"
                                     },
                                     {
                                         "type": "Filament\\Infolists\\Components\\TextEntry",
@@ -5550,6 +5574,10 @@
                                         "name": "tracking"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "requires_release"
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "opening_quantity"
                                     },
@@ -5764,6 +5792,10 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\IconEntry",
                                         "name": "use_expiration_date"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\IconEntry",
+                                        "name": "requires_release"
                                     }
                                 ]
                             },
@@ -5827,6 +5859,14 @@
                                         ]
                                     }
                                 ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Section",
+                        "children": [
+                            {
+                                "type": "Filament\\Schemas\\Components\\View"
                             }
                         ]
                     }
@@ -7079,6 +7119,10 @@
                                         "name": "tracking"
                                     },
                                     {
+                                        "type": "Filament\\Forms\\Components\\Toggle",
+                                        "name": "requires_release"
+                                    },
+                                    {
                                         "type": "Filament\\Forms\\Components\\TextInput",
                                         "name": "opening_quantity"
                                     },
@@ -7293,6 +7337,10 @@
                                     {
                                         "type": "Filament\\Infolists\\Components\\IconEntry",
                                         "name": "use_expiration_date"
+                                    },
+                                    {
+                                        "type": "Filament\\Infolists\\Components\\IconEntry",
+                                        "name": "requires_release"
                                     }
                                 ]
                             },
@@ -7356,6 +7404,14 @@
                                         ]
                                     }
                                 ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Filament\\Schemas\\Components\\Section",
+                        "children": [
+                            {
+                                "type": "Filament\\Schemas\\Components\\View"
                             }
                         ]
                     }

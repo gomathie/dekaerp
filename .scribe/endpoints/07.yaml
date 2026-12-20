@@ -24,11 +24,22 @@ endpoints:
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters:
+      login:
+        custom: []
+        name: login
+        description: 'Email address or username, as on the sign-in page. Send this or email.'
+        required: false
+        example: admin@example.com
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
       email:
         custom: []
         name: email
-        description: 'User email address'
-        required: true
+        description: 'User email address. Kept for existing integrations; send this or login.'
+        required: false
         example: admin@example.com
         type: string
         enumValues: []
@@ -47,6 +58,7 @@ endpoints:
         nullable: false
         deprecated: false
     cleanBodyParameters:
+      login: admin@example.com
       email: admin@example.com
       password: password
     fileParameters: []
@@ -107,6 +119,206 @@ endpoints:
         content: '{"message": "Logout successful"}'
         headers: []
         description: 'Logout successful'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  - custom: []
+    httpMethods:
+    - GET
+    uri: admin/api/v1/me
+    metadata:
+      custom: []
+      groupName: Security API Management
+      groupDescription: ''
+      subgroup: Session
+      subgroupDescription: Who is signed in and what they may do
+      title: Current user
+      description: The signed-in person, the companies they are a member of, and per company what the app may show them. Each capability is the same rule the web uses for that company; every flag is always sent; false hides that area. push and driver are false until a server rule exists, procedures until the Procedures plugin is merged.
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: Bearer {YOUR_AUTH_TOKEN}
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: {}
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+    - custom: []
+      status: 200
+      content: '{"user": {"id": 5, "name": "Ama Mensah", "email": "ama@example.com", "username": "ama", "language": "en"}, "companies": [{"id": 1, "name": "Deka Water", "currency": "GHS", "timezone": "UTC"}], "default_company_id": 1, "capabilities": {"1": {"owner_home": true, "approvals": true, "push": false, "driver": false, "accounting": true, "payments": true, "expenses": true, "inventory": true, "transfers": true, "stock_count": false, "manufacturing": true, "quality_check": false, "procedures": false}}}'
+      headers: []
+      description: Current user
+    - custom: []
+      status: 401
+      content: '{"message": "Unauthenticated."}'
+      headers: []
+      description: Unauthenticated
+    responseFields: []
+    auth:
+    - headers
+    - Authorization
+    - Bearer 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: admin/api/v1/me/devices
+    metadata:
+      custom: []
+      groupName: 'Security API Management'
+      groupDescription: ''
+      subgroup: Devices
+      subgroupDescription: 'The phones a person is signed in on'
+      title: 'Register this phone'
+      description: "Stores the phone's push address for the signed-in person in the company named by X-Company-Id. Nothing is sent yet. Sending the same address again answers 200 with the same id; signing in on the phone as someone else, or for another company, moves it. Signing out removes it."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      platform:
+        custom: []
+        name: platform
+        description: 'android or ios.'
+        required: true
+        example: android
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      token:
+        custom: []
+        name: token
+        description: 'The native FCM or APNs address.'
+        required: true
+        example: fcm-address-of-this-phone
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      platform: android
+      token: fcm-address-of-this-phone
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 201
+        content: '{"data":{"id":5}}'
+        headers: []
+        description: Registered
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"id":5}}'
+        headers: []
+        description: 'Already registered'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "This action is unauthorized."}'
+        headers: []
+        description: 'Not a member of the company'
+      -
+        custom: []
+        status: 422
+        content: '{"message": "The selected platform is invalid.", "errors": {"platform": ["The selected platform is invalid."]}}'
+        headers: []
+        description: 'Validation error'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: 'admin/api/v1/me/devices/{id}'
+    metadata:
+      custom: []
+      groupName: 'Security API Management'
+      groupDescription: ''
+      subgroup: Devices
+      subgroupDescription: 'The phones a person is signed in on'
+      title: 'Remove a phone'
+      description: "Removes one of the signed-in person's own phones."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters:
+      id:
+        custom: []
+        name: id
+        description: 'The id from registering.'
+        required: true
+        example: 5
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      id: 5
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 204
+        content: null
+        headers: []
+        description: Removed
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not found."}'
+        headers: []
+        description: 'Not one of yours'
       -
         custom: []
         status: 401

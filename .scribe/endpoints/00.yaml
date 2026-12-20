@@ -12458,6 +12458,17 @@ endpoints:
         exampleWasSpecified: false
         nullable: false
         deprecated: false
+      'filter[search]':
+        custom: []
+        name: 'filter[search]'
+        description: 'One text found in part of the invoice number or the customer name'
+        required: false
+        example: null
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
       'filter[partner_id]':
         custom: []
         name: 'filter[partner_id]'
@@ -12524,7 +12535,7 @@ endpoints:
       -
         custom: []
         status: 200
-        content: '{"data":[{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"}],"links":{"first":"\/?page=1","last":"\/?page=1","prev":null,"next":null},"meta":{"current_page":1,"from":1,"last_page":1,"links":[{"url":null,"label":"&laquo; Previous","active":false},{"url":"\/?page=1","label":"1","active":true},{"url":null,"label":"Next &raquo;","active":false}],"path":"\/","per_page":10,"to":2,"total":2}}'
+        content: '{"data":[{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"}],"links":{"first":"\/?page=1","last":"\/?page=1","prev":null,"next":null},"meta":{"current_page":1,"from":1,"last_page":1,"links":[{"url":null,"label":"&laquo; Previous","active":false},{"url":"\/?page=1","label":"1","active":true},{"url":null,"label":"Next &raquo;","active":false}],"path":"\/","per_page":10,"to":2,"total":2}}'
         headers: []
         description: ''
       -
@@ -12883,7 +12894,7 @@ endpoints:
       -
         custom: []
         status: 201
-        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice created successfully."}'
+        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice created successfully."}'
         headers: []
         description: ''
       -
@@ -12960,7 +12971,7 @@ endpoints:
       -
         custom: []
         status: 200
-        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"}}'
+        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"}}'
         headers: []
         description: ''
       -
@@ -13338,7 +13349,7 @@ endpoints:
       -
         custom: []
         status: 200
-        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice updated successfully."}'
+        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice updated successfully."}'
         headers: []
         description: ''
       -
@@ -13480,7 +13491,7 @@ endpoints:
       -
         custom: []
         status: 200
-        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice confirmed successfully."}'
+        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice confirmed successfully."}'
         headers: []
         description: ''
       -
@@ -13551,7 +13562,7 @@ endpoints:
       -
         custom: []
         status: 200
-        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice cancelled successfully."}'
+        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice cancelled successfully."}'
         headers: []
         description: ''
       -
@@ -13592,7 +13603,7 @@ endpoints:
       subgroup: Invoices
       subgroupDescription: 'Manage customer invoices'
       title: 'Pay invoice'
-      description: 'Register payment for a posted invoice'
+      description: 'Register payment for a posted invoice. Send an Idempotency-Key header to repeat a request safely: the same key and body answer with the first result and book nothing'
       authenticated: true
       deprecated: false
     headers:
@@ -13722,7 +13733,7 @@ endpoints:
       -
         custom: []
         status: 200
-        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice payment registered successfully."}'
+        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice payment registered successfully."}'
         headers: []
         description: ''
       -
@@ -13829,7 +13840,7 @@ endpoints:
       -
         custom: []
         status: 200
-        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice reversed successfully."}'
+        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice reversed successfully."}'
         headers: []
         description: ''
       -
@@ -13900,7 +13911,7 @@ endpoints:
       -
         custom: []
         status: 200
-        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice reset to draft successfully."}'
+        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice reset to draft successfully."}'
         headers: []
         description: ''
       -
@@ -13971,7 +13982,7 @@ endpoints:
       -
         custom: []
         status: 200
-        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"BILL\/2026","access_token":null,"name":"BILL\/2026\/1","reference":null,"state":"draft","move_type":"in_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert -Supplier","invoice_origin":"PO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"-35000.0000","amount_untaxed_in_currency_signed":"-35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"-35000.0000","amount_total_in_currency_signed":"-35000.0000","amount_residual_signed":"-35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice marked as checked successfully."}'
+        content: '{"data":{"id":1,"sort":1,"journal_id":2,"company_id":1,"campaign_id":null,"tax_cash_basis_origin_move_id":null,"auto_post_origin_id":null,"origin_payment_id":null,"secure_sequence_number":null,"invoice_payment_term_id":null,"partner_id":41,"commercial_partner_id":41,"partner_shipping_id":41,"partner_bank_id":null,"fiscal_position_id":null,"currency_id":1,"reversed_entry_id":null,"invoice_user_id":null,"invoice_incoterm_id":null,"invoice_cash_rounding_id":null,"preferred_payment_method_line_id":null,"creator_id":1,"sequence_prefix":"INV\/2026","access_token":null,"name":"INV\/2026\/1","reference":null,"state":"draft","move_type":"out_invoice","auto_post":0,"inalterable_hash":null,"payment_reference":null,"qr_code_method":null,"payment_state":"not_paid","invoice_source_email":null,"invoice_partner_display_name":"Eden Hebert","invoice_origin":"SO\/1","incoterm_location":null,"date":"2026-01-08T00:00:00.000000Z","auto_post_until":null,"invoice_date":null,"invoice_date_due":null,"delivery_date":null,"sending_data":null,"narration":null,"invoice_currency_rate":"1.0000","amount_untaxed":"35000.0000","amount_tax":"0.0000","amount_total":"35000.0000","amount_residual":"35000.0000","amount_untaxed_signed":"35000.0000","amount_untaxed_in_currency_signed":"35000.0000","amount_tax_signed":"0.0000","amount_total_signed":"35000.0000","amount_total_in_currency_signed":"35000.0000","amount_residual_signed":"35000.0000","quick_edit_total_amount":null,"is_storno":0,"always_tax_exigible":0,"checked":false,"posted_before":0,"made_sequence_gap":0,"is_manually_modified":0,"is_move_sent":0,"source_id":null,"medium_id":null,"created_at":"2026-01-08T12:56:46.000000Z","updated_at":"2026-01-08T12:56:47.000000Z"},"message":"Invoice marked as checked successfully."}'
         headers: []
         description: ''
       -
@@ -15189,7 +15200,7 @@ endpoints:
       subgroup: 'Credit Notes'
       subgroupDescription: 'Manage customer credit notes'
       title: 'Pay credit note'
-      description: 'Register payment for a posted credit note'
+      description: 'Register payment for a posted credit note. Send an Idempotency-Key header to repeat a request safely: the same key and body answer with the first result and book nothing'
       authenticated: true
       deprecated: false
     headers:
@@ -16703,7 +16714,7 @@ endpoints:
       subgroup: Bills
       subgroupDescription: 'Manage vendor bills'
       title: 'Pay bill'
-      description: 'Register payment for a posted bill'
+      description: 'Register payment for a posted bill. Send an Idempotency-Key header to repeat a request safely: the same key and body answer with the first result and book nothing'
       authenticated: true
       deprecated: false
     headers:
@@ -18324,7 +18335,7 @@ endpoints:
       subgroup: Refunds
       subgroupDescription: 'Manage vendor refunds'
       title: 'Pay refund'
-      description: 'Register payment for a posted refund'
+      description: 'Register payment for a posted refund. Send an Idempotency-Key header to repeat a request safely: the same key and body answer with the first result and book nothing'
       authenticated: true
       deprecated: false
     headers:
@@ -18617,6 +18628,229 @@ endpoints:
         content: '{"message": "Only non-draft and unchecked refunds can be marked as checked."}'
         headers: []
         description: 'Only non-draft and unchecked refunds can be marked as checked.'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  - custom: []
+    httpMethods:
+    - GET
+    uri: admin/api/v1/accounts/customers/{id}/balance
+    metadata:
+      custom: []
+      groupName: Account API Management
+      groupDescription: ''
+      subgroup: Customers
+      subgroupDescription: Manage customers with accounting properties
+      title: Customer balance
+      description: 'What the customer owes the company named by X-Company-Id, in that company''s currency: posted, unpaid receivable lines only. Credit notes and unmatched payments reduce it.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: Bearer {YOUR_AUTH_TOKEN}
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters:
+      id:
+        custom: []
+        name: id
+        description: The customer ID
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      id: 1
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+    - custom: []
+      status: 200
+      content: '{"data":{"customer_id":1,"currency":"GHS","total_due":2450,"overdue":900,"oldest_due_date":"2026-11-02"}}'
+      headers: []
+      description: Customer balance
+    - custom: []
+      status: 404
+      content: '{"message": "Resource not found."}'
+      headers: []
+      description: Customer not found
+    - custom: []
+      status: 403
+      content: '{"message": "This action is unauthorized."}'
+      headers: []
+      description: Forbidden
+    - custom: []
+      status: 401
+      content: '{"message": "Unauthenticated."}'
+      headers: []
+      description: Unauthenticated
+    responseFields: []
+    auth:
+    - headers
+    - Authorization
+    - Bearer 6g43cv8PD1aE5beadkZfhV6
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'admin/api/v1/accounts/invoices/{id}/pdf'
+    metadata:
+      custom: []
+      groupName: 'Account API Management'
+      groupDescription: ''
+      subgroup: Invoices
+      subgroupDescription: 'Manage customer invoices'
+      title: 'Invoice PDF'
+      description: 'The printed invoice, the same document as Print on the web, as application/pdf. Posted invoices only. There is no public link: send the bearer token.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters:
+      id:
+        custom: []
+        name: id
+        description: 'The invoice ID'
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      id: 1
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '%PDF-1.7 ...'
+        headers: []
+        description: 'application/pdf, inline'
+      -
+        custom: []
+        status: 422
+        content: '{"message": "Only posted invoices can be printed."}'
+        headers: []
+        description: 'The invoice is not posted'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Resource not found."}'
+        headers: []
+        description: 'Invoice not found'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "This action is unauthorized."}'
+        headers: []
+        description: Forbidden
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'admin/api/v1/accounts/invoices/{id}/payment-options'
+    metadata:
+      custom: []
+      groupName: 'Account API Management'
+      groupDescription: ''
+      subgroup: Invoices
+      subgroupDescription: 'Manage customer invoices'
+      title: 'Invoice payment options'
+      description: "What the Record payment window starts with: the journals this invoice can be paid into, the one to preselect (the person's last used way for this company), and the amount still due in the invoice currency."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-Company-Id: '1'
+    urlParameters:
+      id:
+        custom: []
+        name: id
+        description: 'The invoice ID'
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      id: 1
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"journals":[{"id":7,"name":"Mobile Money","type":"bank"},{"id":8,"name":"Cash","type":"cash"}],"default_journal_id":7,"amount_due":"450.00","currency":"GHS"}}'
+        headers: []
+        description: 'Payment options'
+      -
+        custom: []
+        status: 422
+        content: '{"message": "Only posted invoices with pending payment can be paid."}'
+        headers: []
+        description: 'Nothing to pay'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Resource not found."}'
+        headers: []
+        description: 'Invoice not found'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "This action is unauthorized."}'
+        headers: []
+        description: Forbidden
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: Unauthenticated
     responseFields: []
     auth:
       - headers

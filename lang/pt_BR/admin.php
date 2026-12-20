@@ -24,6 +24,7 @@ return [
         'setting'       => 'Configurações',
         'help'          => 'Ajuda',
         'barcode'       => 'Código de barras',
+        'procedures'    => 'Procedimentos',
     ],
 
     'navigation-not-in-plan' => 'Fora do plano',

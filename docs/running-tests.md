@@ -119,3 +119,10 @@ per request. Fixes are machine-level and the developer's call: keep the repo
 inside the WSL file system (`\\wsl$\...`) instead of `C:\Users\...`, exclude
 the folder from Windows Defender real-time scanning, or restart Docker
 Desktop / `wsl --shutdown` if it was fast before.
+
+**Run from a Docker volume for a full pass (2026-12-20).** Copied into a named
+volume (`git archive <commit> | docker run -i ... tar -x` beside an existing
+`vendor` and `.env`), the disk is no longer the limit, the processor is. Then
+Xdebug does matter: pass `-e XDEBUG_MODE=off` and `-d pcov.enabled=0`. One
+file took 3 minutes instead of more than 10. Give every parallel run its own
+volume and its own database; eight at once used about 85% of 16 cores.
