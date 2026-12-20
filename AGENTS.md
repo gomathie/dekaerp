@@ -1607,6 +1607,11 @@ log named):
   - A batch's `reason` is only what a person wrote at its newest decision;
     production's own marker (`LotQuality::REASON_MANUFACTURED`) is sent as
     null. `rejected_quantity` is single sachets, never bags.
+  - *Widened 2026-12-20:* the four `pay` endpoints go only through
+    `PaysDocuments::payDocument()`. The document's state is judged **inside**
+    the claim, with its row locked; judged before, a repeated full payment is
+    refused instead of answered. Do not give a controller its own copy again.
+    Test: accounts `API/V1/DocumentPaymentOnceTest`.
   - Tests: support `Http/IdempotentWritesTest`, accounts
     `API/V1/InvoiceDocumentTest`, invoices `API/V1/OwnerHomeTest`, purchases
     `API/V1/OrderApprovalTest`, fleet `API/V1/BookingApprovalTest`, logistics

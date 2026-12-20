@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-20, A payment sent twice through the API is recorded once (found by the mobile app's agent)
+
+- **Why:** the four `pay` endpoints never read the `Idempotency-Key`. A phone that loses the answer to a part payment sends it again; the document was still open, so the money was booked twice. The screens do not use these endpoints.
+- **How:** `Concerns\PaysDocuments::payDocument()` replaces four copies of the same code and runs inside `IdempotentWrites`. The document's row is locked and its state judged inside the claim, so a repeated full payment gets its first answer instead of "already paid". A refusal is thrown, which rolls back the payment and the key.
+- **Benefit:** a lost answer can be repeated safely, on invoices, bills, credit notes and refunds.
+- **Trade-off / risk:** a request without a key is a new payment, as before. A repeated answer shows the document as it is now. Not changed: the API judges credit notes by the refund permission.
+- **Verification actually run:** Sail image, databases `aureuserp_testing_pay1` to `_pay4`: `DocumentPaymentOnceTest` 7 passed (35 assertions), and on the old code 6 of the 7 fail (two payments instead of one); invoice and bill API 73 passed (200); credit note, refund and API reference 69 passed (180). `php -l` and Pint clean
+- **Rollback:** revert the commit. No migration (the key table is unreleased and unchanged).
+
 ## 2026-12-20, Aged reports show the balances of the chosen date (user decision)
 
 - **Why:** "As of" only changed how old a balance looked. The balance was today's, so an invoice paid in March was missing from a report as of 28 February, and one dated after the chosen date was in it.

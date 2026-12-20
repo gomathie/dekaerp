@@ -105,6 +105,10 @@ request stores nothing.
   (`id`, `name`, `type`), `default_journal_id` (last used, else the first),
   `amount_due` (text) and `currency`: what Record payment offers on the web,
   for the same people.
+- `POST /admin/api/v1/accounts/{invoices|bills|credit-notes|refunds}/{id}/pay`
+  takes the `Idempotency-Key` too (2026-12-20). A repeated part payment
+  answers with the document and books nothing. Without a key every request is
+  a new payment.
 - `GET /admin/api/v1/attention` (read): the Overview's Needs attention items the
   person sees: `id` (a stable key the app maps to its own screen), `type`,
   `label`, `count`. Never an admin address.
