@@ -2,11 +2,13 @@
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Livewire\Livewire;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Filament\Resources\InvoiceResource\Actions\CancelAction as InvoiceCancelAction;
 use Systems365\Account\Filament\Resources\InvoiceResource\Actions\ResetToDraftAction as InvoiceResetToDraftAction;
+use Systems365\Account\Filament\Resources\InvoiceResource\Pages\ViewInvoice;
 use Systems365\Account\Filament\Resources\PaymentResource\Actions\ResetToDraftAction as PaymentResetToDraftAction;
 use Systems365\Account\Models\Move;
 use Systems365\Chatter\Models\Message;
@@ -14,6 +16,7 @@ use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
 
 require_once __DIR__.'/../../../../support/tests/Helpers/TestBootstrapHelper.php';
+require_once __DIR__.'/../../../../support/tests/Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../Helpers/AccountHelper.php';
 
 /**
@@ -135,8 +138,14 @@ it('offers Cancel on a posted invoice, asking why, and closes with Close', funct
     $posted = AccountHelper::post(changeReasonInvoice())->refresh();
     $draft = changeReasonInvoice()->refresh();
 
-    $onPosted = InvoiceCancelAction::make()->record($posted);
-    $onDraft = InvoiceCancelAction::make()->record($draft);
+    // Since UF-044a the button asks the page it sits on whether this person
+    // may edit the document, so it needs a real page and an editor.
+    FilamentHelper::actingAs(['view_any_account_invoice', 'view_account_invoice', 'update_account_invoice']);
+
+    $onPosted = InvoiceCancelAction::make()->record($posted)
+        ->livewire(Livewire::test(ViewInvoice::class, ['record' => $posted->id])->instance());
+    $onDraft = InvoiceCancelAction::make()->record($draft)
+        ->livewire(Livewire::test(ViewInvoice::class, ['record' => $draft->id])->instance());
 
     expect($onPosted->isVisible())->toBeTrue()
         ->and($onPosted->getModalHeading())->toBe(__('accounts::filament/resources/invoice/actions/cancel-action.modal.heading'))

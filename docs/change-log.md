@@ -1,5 +1,15 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-20, Two stale tests repaired before v1.25.0
+
+- **Why:** the full run on the v1.25.0 version failed on two tests. Both were stale since earlier releases, when only the affected tests were run; the product was right both times.
+- **How:** accounts `ChangeReasonTest` "offers Cancel on a posted invoice ..." gave the Cancel button no page. Since UF-044a the button asks its page whether this person may edit, so the test now uses the real invoice page and an editor. Logistics `InstallTest` "only touches logistics tables ..." allows five tables in `2026_12_14_000001_create_logistics_loading_tables.php`, by name: that file is live and is never split. It is still checked for Logistics tables only.
+- **Benefit:** a red test in these suites means a fault again.
+- **Trade-off / risk:** none for users. Tests only.
+- **Verification actually run:** database `aureuserp_testing_rel9`: `ChangeReasonTest` 9 passed (26 assertions), `InstallTest` 9 passed (215). Pint clean.
+- **Rollback:** revert the commit.
+- **Faster test runs:** the Sail image starts with Xdebug and pcov on. With `-e XDEBUG_MODE=off` and `-d pcov.enabled=0` the same file took 3 minutes instead of more than 10.
+
 ## 2026-12-20, Search and scanning for the mobile app (its agent's questions before the release)
 
 - **Why:** the app's fields say "Search name or code" and "Search by number or customer", but the lists searched one column. Scanning used `products/products`, which a storekeeper's own role may not open. The `inventory` flag asked for quantities only, while the Stock screen starts with products.
