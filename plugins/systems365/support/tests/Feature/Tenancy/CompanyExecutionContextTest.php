@@ -3,7 +3,9 @@
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Spatie\Permission\PermissionRegistrar as SpatieRegistrar;
 use Systems365\Security\Models\Role;
+use Systems365\Security\PermissionRegistrar;
 use Systems365\Support\Exceptions\MissingCompanyContextException;
 use Systems365\Support\Models\UtmCampaign;
 use Systems365\Support\Services\CompanyContext;
@@ -285,6 +287,14 @@ it('refuses an Admin role holder a company outside their memberships', function 
     }
 
     expect($role)->not->toBeNull('no super-admin role exists, so this test would prove nothing');
+
+    // Migrations give this role `bypass_company_scope` (2026-11-10). The test
+    // is about the role name alone, so the permission goes first. Until
+    // 2026-12-20 the permission was simply not found under the token's guard,
+    // which made this pass by accident.
+    $role->permissions()->detach($role->permissions()->where('name', 'bypass_company_scope')->pluck('permissions.id'));
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    app(SpatieRegistrar::class)->forgetCachedPermissions();
 
     $user->assignRole($role);
     $user->unsetRelation('roles');

@@ -7,7 +7,8 @@
 - **How:** `User::getDefaultGuardName()` returns "web". Nothing else changes: the same roles and policies decide, on the screens and over the API.
 - **Benefit:** the API and the mobile app work with people's real roles.
 - **Trade-off / risk:** tokens that were refused by accident now get what their owner's role allows, as `docs/api-access.md` always said.
-- **Verification actually run:** `TokenPermissionTest` without sanctum rows: on the old code 2 of 3 fail (403, and RoleDoesNotExist when giving a role); with the fix 3 passed (4 assertions).
+- **Verification actually run:** `TokenPermissionTest` without sanctum rows: on the old code 2 of 3 fail (403, and RoleDoesNotExist when giving a role); with the fix 3 passed (4 assertions). Security suite 265 passed (1,124), plugin manager and billing 227 (1,064), and every module on GitHub except one support test.
+- **One test corrected, not weakened:** support `CompanyExecutionContextTest` "refuses an Admin role holder a company outside their memberships" passed only because `bypass_company_scope` could not be found under the token's guard. It now takes that permission from the role first; the refusal it checks is unchanged (tenancy tests 32 passed, 95). A Super Admin who holds the permission may name any company in `X-Company-Id`, as documented in `ResolveApiCompany`; without the header they get one company.
 - **Rollback:** revert the commit. No migration.
 
 ## 2026-12-20, v1.25.1 shipped; Procedures and Water factory installed
