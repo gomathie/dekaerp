@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.0 — 2026-12-20
+
 ### Features
 
 - New Procedures module: write how your company does things, step by step with photos, products, tools, a safety note and commands to copy. Staff find them in the Library by space and folder, read them on screen or printed, and follow them one step at a time on a phone. Changes reach readers only when an editor publishes them.
@@ -31,6 +33,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Vehicle bookings, purchase orders and Logistics expenses that wait for approval can be listed and decided through the API, with the same checks as on the web.
 - Water factory: batches can be released or held, and a shift submitted, through the API. Sending the same shift twice records it once.
 - The API lists and shows a company's published procedures, with their photos and files, for reading on a phone.
+- Products can be searched through the API by name, reference or barcode, and found by an exact barcode. Customer invoices can be searched by number or customer name.
 - The API says why a water factory batch is on hold, when someone gave a reason.
 - A payment sent twice through the API with the same `Idempotency-Key` is recorded once, on invoices, bills, credit notes and refunds.
 - Aged receivable and Aged payable show what was still open on the "As of" date you choose. Payments made after that date no longer change the report, and the monthly summary PDF follows the same rule.
