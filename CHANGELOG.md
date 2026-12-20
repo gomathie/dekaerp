@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.3 — 2026-12-20
+
+### Fixes
+
+- Searching for a product, unit or account inside a line of a table works again. On bills of materials, production orders and other forms with line tables the list could say "The options could not be loaded".
+
 # CHANGELOG — v1.25.2 — 2026-12-20
 
 ### Fixes

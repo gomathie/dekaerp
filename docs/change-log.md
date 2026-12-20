@@ -1,5 +1,31 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-20, Pickers inside a line table could not search (hotfix v1.25.3)
+
+**Why.** Sentry DEKAERP-B, found while making a bill of materials for the demo
+company. Our line table (`support` view `repeater/table.blade.php`) wrote each
+cell's Alpine scope by hand. Filament 5.12 (in since 2026-12-12) reads the
+field's `key` from that scope to search; ours had none, so the browser asked
+for a field with no name, the server answered 500 or 419, and the list said
+"The options could not be loaded". A bill of materials could not be made at all.
+Every form with a line table uses this view; fields inside a cell group were
+not affected, because Filament draws those itself.
+
+**How.** The cell takes its scope from `Component::getAlpineScopeConfiguration()`,
+as Filament's own views do.
+
+**Benefit.** Line pickers search again, and a later change of that scope reaches
+us with the upgrade. **Risk:** low, one view. **Rollback:** revert the commit.
+
+**Verification.** Manufacturing `BillOfMaterialComponentPickerTest`: fails on the
+old view, passes on the new one. Screen tests of accounts
+120 passed (686 assertions); purchases, sales, inventories and manufacturing 177
+(643).
+
+Also: support `CompanyExecutionContextTest` "refuses an Admin role holder ..."
+takes `bypass_company_scope` from every role, not one: it failed only in a full
+run. The rule it tests is unchanged.
+
 ## 2026-12-20, The API refused everyone in production (hotfix v1.25.2)
 
 - **Why:** found while adding made-up data to company #10 through the API. Every endpoint that asks for a permission answered 403, for a Super Admin whose role holds all 2,156 permissions. `User` names two guards, web and sanctum, and Spatie looks a permission up for the guard that is default at that moment. A token makes that "sanctum"; permissions and roles exist for "web" only. `/me` answered, but with every accounting, stock and production flag false, so the mobile app would have shown nothing.
