@@ -13,6 +13,7 @@
 
 - **Why:** the InventoryFeature job has failed on GitHub since at least 2026-12-18, and the log can be read only by a repository administrator. The same suite passes on this machine, also with GitHub's settings.
 - **How:** the workflow writes a test report and turns each failure into an annotation, which anyone can read.
+- **Found with it:** two tests in `WarehouseOfAnotherCompanyTest` counted a warehouse's records exactly. In a full run Manufacturing is installed too and rightly adds 2 locations, 3 types and 3 rules of its own. The product was right: production has nothing unlinked in a live company. The test now counts only Inventory's records and passes with and without Manufacturing (2 passed, 9 assertions, each way). The rest of the suite: 1,049 passed in one run.
 
 ## 2026-12-20, Less memory on the server, a safe install button, and security updates (prepared, not shipped)
 
