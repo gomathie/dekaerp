@@ -22,9 +22,17 @@ old view, passes on the new one. Screen tests of accounts
 120 passed (686 assertions); purchases, sales, inventories and manufacturing 177
 (643).
 
-Also: support `CompanyExecutionContextTest` "refuses an Admin role holder ..."
-takes `bypass_company_scope` from every role, not one: it failed only in a full
-run. The rule it tests is unchanged.
+**Shipped** 13:13 UTC (production commit `cfd9a76ff`), site 200 throughout;
+checked live: the component pickers answer 200 and find their products.
+DEKAERP-B resolved. The commit also changed the setup of support
+`CompanyExecutionContextTest`; that was not needed (GitHub was already green on
+`673bc4d66`) and was put back.
+
+**Company #10, "DEKA Demo Ghana (dry run)"** now holds made-up data only: Water
+factory and Procedures switched on, 4 published procedures, 5 customers without
+phone or email, 5 products with stock, 5 invoices (overdue, paid, part-paid,
+open, draft), one bill of materials (DEMO-BOM-SW30) and one confirmed
+production order for 300 bags.
 
 ## 2026-12-20, The API refused everyone in production (hotfix v1.25.2)
 
