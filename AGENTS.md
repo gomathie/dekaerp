@@ -1557,6 +1557,13 @@ log named):
   helper creates both, so an ordinary API test cannot see this fault; only
   security `API/V1/TokenPermissionTest` deletes the sanctum rows first.
 
+• The line table takes each cell's Alpine scope from Filament, 2026-12-20
+  (Sentry DEKAERP-B; `docs/change-log.md`): support's `repeater/table.blade.php`
+  prints `getAlpineScopeConfiguration()`. Do not write that list by hand again:
+  it missed the `key` Filament 5.12 reads, and no picker in a line could
+  search. Re-diff the view on every Filament upgrade. Test: manufacturing
+  `BillOfMaterialComponentPickerTest`.
+
 • A module's install skips dependencies that are already installed,
   2026-12-20 (Sentry DEKAERP-2W; `docs/change-log.md`):
   `InstallCommand::installDependency()` skips one that is installed with no

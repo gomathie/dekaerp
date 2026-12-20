@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Spatie\Permission\PermissionRegistrar as SpatieRegistrar;
 use Systems365\Security\Models\Role;
@@ -292,7 +293,11 @@ it('refuses an Admin role holder a company outside their memberships', function 
     // is about the role name alone, so the permission goes first. Until
     // 2026-12-20 the permission was simply not found under the token's guard,
     // which made this pass by accident.
-    $role->permissions()->detach($role->permissions()->where('name', 'bypass_company_scope')->pluck('permissions.id'));
+    // From every role and user: in a full run other roles carry it as well.
+    $bypassIds = DB::table('permissions')->where('name', 'bypass_company_scope')->pluck('id');
+    DB::table('role_has_permissions')->whereIn('permission_id', $bypassIds)->delete();
+    DB::table('model_has_permissions')->whereIn('permission_id', $bypassIds)->delete();
+    $role->unsetRelation('permissions');
     app(PermissionRegistrar::class)->forgetCachedPermissions();
     app(SpatieRegistrar::class)->forgetCachedPermissions();
 

@@ -266,7 +266,6 @@
                             $moveUpAction = $moveUpAction(['item' => $itemKey])->disabled($loop->first);
                             $moveUpActionIsVisible = $isReorderableWithButtons && $moveUpAction->isVisible();
                             $reorderActionIsVisible = $isReorderableWithDragAndDrop && $reorderAction->isVisible();
-                            $itemStatePath = $item->getStatePath();
                         @endphp
 
                         <tr
@@ -339,16 +338,9 @@
                                                 $schemaComponent instanceof Action 
                                                 || $schemaComponent instanceof ActionGroup
                                             ))
-                                                @php
-                                                    $schemaComponentStatePath = $schemaComponent->getStatePath();
-                                                @endphp
-
-                                                x-data="filamentSchemaComponent({
-                                                    path: @js($schemaComponentStatePath),
-                                                    containerPath: @js($itemStatePath),
-                                                    isLive: @js($schemaComponent->isLive()),
-                                                    $wire,
-                                                })"
+                                                {{-- Why: Filament builds this scope itself. Written by hand, it missed the
+                                                     field key Filament 5.12 reads, and no picker in a line could search. --}}
+                                                x-data="filamentSchemaComponent(@js($schemaComponent->getAlpineScopeConfiguration()))"
                                             @endif
                                         >
                                             {{ $schemaComponent }}
