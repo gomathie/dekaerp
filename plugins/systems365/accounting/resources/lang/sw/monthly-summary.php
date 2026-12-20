@@ -22,5 +22,5 @@ return [
     'payables'       => 'Madeni kwa wasambazaji',
     'total-owed'     => 'Jumla ambayo haijalipwa',
     'overdue'        => 'Iliyochelewa',
-    'balance-note'   => 'Umri wa deni hutumia salio linalodaiwa sasa na hulipanga kulingana na umri wake mwishoni mwa mwezi uliochaguliwa.',
+    'balance-note'   => 'Umri wa deni unaonyesha kiasi kilichokuwa bado kinadaiwa mwishoni mwa mwezi uliochaguliwa. Malipo ya baadaye hayahesabiwi.',
 ];

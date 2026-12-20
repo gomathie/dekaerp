@@ -142,3 +142,43 @@ it('ages an instalment from its own due date', function () {
         ->and((float) $row['at_date'])->toBe(0.0)
         ->and((float) $line['period_1'])->toBe(200.0);
 });
+
+/**
+ * User, 2026-12-20: a report as of a past date shows what was open on that
+ * date. It read today's balances, so an invoice paid in March was missing
+ * from the report as of 28 February.
+ */
+it('shows what was still open on a past date, before later payments', function () {
+    $invoice = ReportHelper::postedSaleDueOn('2026-01-01', '2026-01-31', 2, 100, $this->income, $this->partner);
+
+    $this->travelTo('2026-02-10');
+    AccountHelper::pay($invoice, 50);
+    $this->travelTo('2026-03-15');
+    AccountHelper::pay($invoice->refresh(), 150);
+
+    $totalAt = function (string $date): ?float {
+        $component = Livewire::test(AgedReceivable::class)->set('data.as_of_date', $date);
+        $row = $component->instance()->agedReceivableData()['partners'][$this->partner->id] ?? null;
+        $lines = $component->instance()->getPartnerLines($this->partner->id);
+
+        expect(round(array_sum(array_map(
+            fn (array $line): float => $line['at_date'] + $line['period_1'] + $line['period_2'] + $line['period_3'] + $line['period_4'] + $line['older'],
+            $lines,
+        )), 2))->toBe(round((float) ($row['total'] ?? 0), 2));
+
+        return $row === null ? null : (float) $row['total'];
+    };
+
+    expect($totalAt('2026-02-09'))->toBe(200.0)
+        ->and($totalAt('2026-02-10'))->toBe(150.0)
+        ->and($totalAt('2026-02-28'))->toBe(150.0)
+        ->and($totalAt('2026-03-15'))->toBeNull();
+});
+
+it('leaves out an invoice dated after the chosen date', function () {
+    ReportHelper::postedSaleDueOn('2026-03-01', '2026-03-31', 2, 100, $this->income, $this->partner);
+
+    $data = ReportHelper::data(AgedReceivable::class, 'agedReceivableData', ['as_of_date' => '2026-02-28']);
+
+    expect($data['partners'])->not->toHaveKey($this->partner->id);
+});

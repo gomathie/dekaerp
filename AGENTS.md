@@ -4296,9 +4296,19 @@ log named):
   global Company Admin role is never enough. Disabled modules are omitted.
   Reuse `HasSaleDashboardFilters`, `RecordedPayments`, posted
   `accounts_expenses` and `AgedBalanceReport`; do not add separate summary
-  formulas. Aging classifies current residuals against the selected month end
-  and does not reconstruct historical balances; the PDF must say so. Test:
+  formulas. *Superseded 2026-12-20 (user; see "Aged reports as of a date"):*
+  "Aging classifies current residuals against the selected month end and does
+  not reconstruct historical balances; the PDF must say so." Test:
   accounting `MonthlySummaryTest`.
+
+• Aged reports as of a date, 2026-12-20 (user): Aged receivable, Aged payable,
+  their customer lines and the monthly summary show what was open **on the
+  chosen date**. The one rule is `AgedBalanceReport::openAt()`: today's
+  residual, plus what was matched after the date, without entries dated after
+  it. Do not read `amount_residual` for a dated report again: an invoice paid
+  since disappeared from last month's report. Tests: accounting
+  `AgedReceivableTest` "shows what was still open on a past date ...",
+  `AgedPayableTest` "shows a bill that was paid after the chosen date ...".
 
 • Perpetual stock valuation, 2026-12-01 (I1; docs/completed/inventory-plan.md
   §6): a company is periodic unless its `inventories_company_settings` row

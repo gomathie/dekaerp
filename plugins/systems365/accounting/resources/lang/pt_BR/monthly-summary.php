@@ -22,5 +22,5 @@ return [
     'payables'       => 'Contas a pagar',
     'total-owed'     => 'Total em aberto',
     'overdue'        => 'Vencido',
-    'balance-note'   => 'O envelhecimento usa os saldos atualmente em aberto, agrupados pela idade no fim do mês selecionado.',
+    'balance-note'   => 'O envelhecimento mostra o que ainda estava em aberto no fim do mês selecionado. Pagamentos posteriores não são contados.',
 ];

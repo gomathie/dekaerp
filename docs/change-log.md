@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-20, Aged reports show the balances of the chosen date (user decision)
+
+- **Why:** "As of" only changed how old a balance looked. The balance was today's, so an invoice paid in March was missing from a report as of 28 February, and one dated after the chosen date was in it.
+- **How:** `AgedBalanceReport::openAt()` starts from the stored residual, adds back every match dated after the chosen date (`accounts_partial_reconciles.max_date`, the later of the two entries), and leaves out entries dated after it. Aged receivable, Aged payable, their customer lines and the monthly summary PDF all call it. The PDF's note says so in seven languages.
+- **Benefit:** last month's report stays the same after new payments.
+- **Trade-off / risk:** figures for past dates change from what the screen showed before, on purpose. A currency difference is booked on the day of the matching, so a foreign invoice with a back-dated payment can show that small difference as open between the two dates. Figures as of today change only for entries dated in the future.
+- **Verification actually run:** Sail image, databases `aureuserp_testing_aged1` and `_aged2`: both aged report test files 18 passed (42 assertions), `MonthlySummaryTest` 7 passed (190). `php -l` clean, Pint clean on the plugin. The foreign-currency case above was not tested
+- **Rollback:** revert the commit. No migration.
+
 ## 2026-12-19, All of a product's stock can be scrapped again (fault from UF-044g, v1.24.6)
 
 - **Why:** since UF-044g (v1.24.3) a scrap reads the stock row again after taking its quantity. Taking the last of the stock empties the row, and `ProductQuantity::purgeEmpty()` deletes an empty row with nothing reserved, so the second read threw and the whole scrap was rolled back. Rejecting a water factory batch, which scraps what is left of it, failed the same way. No scrap test took all of the stock, and the batch test that does was not run with UF-044g.

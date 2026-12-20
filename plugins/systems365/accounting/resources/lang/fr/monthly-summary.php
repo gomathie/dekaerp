@@ -22,5 +22,5 @@ return [
     'payables'       => 'Dettes fournisseurs',
     'total-owed'     => 'Total restant dû',
     'overdue'        => 'En retard',
-    'balance-note'   => 'L’ancienneté utilise les soldes actuellement dus, classés selon leur âge à la fin du mois sélectionné.',
+    'balance-note'   => 'L’ancienneté montre ce qui restait dû à la fin du mois sélectionné. Les paiements ultérieurs ne sont pas comptés.',
 ];

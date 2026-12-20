@@ -32,6 +32,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Water factory: batches can be released or held, and a shift submitted, through the API. Sending the same shift twice records it once.
 - The API lists and shows a company's published procedures, with their photos and files, for reading on a phone.
 - The API says why a water factory batch is on hold, when someone gave a reason.
+- Aged receivable and Aged payable show what was still open on the "As of" date you choose. Payments made after that date no longer change the report, and the monthly summary PDF follows the same rule.
 
 # CHANGELOG — v1.24.6 — 2026-12-20
 

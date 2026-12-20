@@ -22,5 +22,5 @@ return [
     'payables'       => 'Cuentas por pagar',
     'total-owed'     => 'Total pendiente',
     'overdue'        => 'Vencido',
-    'balance-note'   => 'La antigüedad usa los saldos pendientes actuales, agrupados por su antigüedad al cierre del mes seleccionado.',
+    'balance-note'   => 'La antigüedad muestra lo que seguía pendiente al cierre del mes seleccionado. No se cuentan los pagos posteriores.',
 ];
