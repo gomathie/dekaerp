@@ -48,6 +48,9 @@ class InstallCommand extends Command
      */
     public ?Closure $afterPermissions = null;
 
+    /** True while a dependency of another plugin is being installed. */
+    protected static bool $installingDependency = false;
+
     public $hidden = true;
 
     public function __construct(Package $package)
@@ -80,11 +83,7 @@ class InstallCommand extends Command
                 $this->newLine();
 
                 foreach ($this->package->dependencies as $dependency) {
-                    $this->comment('Installing <info>'.$dependency.'</info>...');
-
-                    $this->newLine();
-
-                    $this->call($dependency.':install');
+                    $this->installDependency($dependency);
                 }
 
                 $this->newLine();
@@ -109,11 +108,7 @@ class InstallCommand extends Command
             $this->newLine();
 
             foreach ($this->package->dependencies as $dependency) {
-                $this->comment('Installing <info>'.$dependency.'</info>...');
-
-                $this->newLine();
-
-                $this->call($dependency.':install');
+                $this->installDependency($dependency);
             }
 
             $this->newLine();
@@ -204,11 +199,81 @@ class InstallCommand extends Command
             ($this->afterPermissions)($this);
         }
 
-        $this->info('⚙️ Refreshing application caches so the plugin navigation is reflected...');
+        // Once, by the command that was asked for. Each rebuild reads every
+        // route and view in this same process and keeps memory, so one rebuild
+        // per dependency ended a production deployment at the 256 MB limit of
+        // command-line PHP (Sentry DEKAERP-2W, 2026-12-20).
+        if (! static::$installingDependency) {
+            $this->info('⚙️ Refreshing application caches so the plugin navigation is reflected...');
 
-        Package::refreshPluginCaches();
+            $this->refreshCaches();
+        }
 
         $this->info("🎉 Package <comment>{$this->package->shortName()}</comment> has been installed!");
+    }
+
+    /**
+     * Installs a dependency, unless it is already installed and has no
+     * migration left to run. Installing it again changes nothing, but used to
+     * rebuild every permission and cache, for it and for its own dependencies
+     * in turn: water-factory:install did that dozens of times, took over five
+     * minutes and ran out of memory (Sentry DEKAERP-2W, 2026-12-20).
+     */
+    protected function installDependency(string $dependency): void
+    {
+        $command = $this->getApplication()?->find($dependency.':install');
+
+        if ($command instanceof self && $command->isAlreadyInstalled()) {
+            $this->line('<info>'.$dependency.'</info> is already installed.');
+
+            return;
+        }
+
+        $this->comment('Installing <info>'.$dependency.'</info>...');
+
+        $this->newLine();
+
+        $outer = static::$installingDependency;
+
+        static::$installingDependency = true;
+
+        try {
+            $this->call($dependency.':install');
+        } finally {
+            static::$installingDependency = $outer;
+        }
+    }
+
+    /**
+     * Read from the database, not Package::isPluginInstalled(): that answer is
+     * remembered for the whole process and is stale once an install has run.
+     * A migration still to run means the dependency is installed but behind,
+     * so it goes through its install as before.
+     */
+    public function isAlreadyInstalled(): bool
+    {
+        $installed = Plugin::query()
+            ->where('name', $this->package->name)
+            ->where('is_installed', true)
+            ->exists();
+
+        if (! $installed) {
+            return false;
+        }
+
+        $migrations = collect($this->package->migrationFileNames)
+            ->merge($this->package->settingFileNames)
+            ->unique();
+
+        return DB::table('migrations')
+            ->whereIn('migration', $migrations)
+            ->distinct()
+            ->count('migration') === $migrations->count();
+    }
+
+    protected function refreshCaches(): void
+    {
+        Package::refreshPluginCaches();
     }
 
     public function publish(string ...$tag): self

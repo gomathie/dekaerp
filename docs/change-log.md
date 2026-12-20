@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-20, Installing a module no longer installs its dependencies again (part of v1.25.1)
+
+- **Why:** the owner's deployment at 09:58 UTC installed Procedures and then failed in `water-factory:install` (Sentry DEKAERP-2W, "Allowed memory size of 268435456 bytes exhausted"). The old version stayed live and nobody was interrupted. The install ran the install of all six dependencies, each of which ran its own again, although all were installed. Every pass rebuilt the permissions and, in the same process, every cache; the memory added up past the 256 MB limit of command-line PHP.
+- **How:** `InstallCommand::installDependency()` skips a dependency that is installed and has no migration left to run (`isAlreadyInstalled()`, read from the database). The caches are rebuilt once, by the command that was asked for.
+- **Benefit:** measured on the same database, in production mode with 256 MB: before, it died at 256 MB after 344 seconds; now it finishes at 185 MB in 87 seconds.
+- **Trade-off / risk:** installing a module no longer repeats an installed dependency's permission refresh. Nothing depended on it: the module's own refresh generates every permission. A missing or outdated dependency is installed as before.
+- **Verification actually run:** new `InstallDependenciesTest` 4 passed (12 assertions); the real install with missing dependencies (Inventory, Manufacturing, Fleet, Logistics, Water factory installed) and with all of them present; tables, 17 permissions, role grants and dependency links checked afterwards.
+- **Rollback:** revert the commit. No migration.
+
+## 2026-12-20, GitHub names the failing tests
+
+- **Why:** the InventoryFeature job has failed on GitHub since at least 2026-12-18, and the log can be read only by a repository administrator. The same suite passes on this machine, also with GitHub's settings.
+- **How:** the workflow writes a test report and turns each failure into an annotation, which anyone can read.
+
 ## 2026-12-20, Less memory on the server, a safe install button, and security updates (prepared, not shipped)
 
 - **Why:** installing Procedures from the Plugins page failed in production three times (11:07, 11:10, 11:19). The first and third time the instance restarted, every customer got error 503 for a few seconds, and nothing was installed. One copy of the application takes about 180 MB (measured: 177 MB resident); an install runs two before its first migration and three while it writes permissions. Sentry also showed that scheduled commands used about six times the running time of web pages in 24 hours: five commands start every minute, 5 or 15 minutes, nearly always to find nothing. That the instance ran out of memory is inferred from this and from Laravel Cloud's own documentation; the owner's chart (1 GB instance, 35 to 40% used at rest, peaks near 80%) has an event mark at each of the two attempts. Separately, `composer audit` (the red "Translations Check" on GitHub) reports 37 advisories in 11 packages that ship, one critical.

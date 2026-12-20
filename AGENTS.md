@@ -1549,6 +1549,14 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• A module's install skips dependencies that are already installed,
+  2026-12-20 (Sentry DEKAERP-2W; `docs/change-log.md`):
+  `InstallCommand::installDependency()` skips one that is installed with no
+  migration left to run, and only the command that was asked for rebuilds the
+  caches. Do not install every dependency again "to be safe": each pass
+  rebuilds all caches in one process, and a deployment ran out of its 256 MB.
+  Test: plugin-manager `InstallDependenciesTest`.
+
 • Frequent scheduled commands ask first, 2026-12-20 (memory limit reached in
   production; `docs/change-log.md`): every scheduled command starts a second
   copy of the application (about 180 MB). A command that runs more often than

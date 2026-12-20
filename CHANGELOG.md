@@ -17,6 +17,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - [Security] Updated components that handle uploads, emails and web requests.
 - DEKA uses less of the server: background jobs start only when there is something to do, and pages no longer ask file storage needless questions when they open.
 - Installing a module no longer interrupts everyone when the server is short of memory. The Plugins page says so instead.
+- Installing a module that builds on modules you already have takes about a minute instead of failing after five.
 
 # CHANGELOG — v1.25.0 — 2026-12-20
 
