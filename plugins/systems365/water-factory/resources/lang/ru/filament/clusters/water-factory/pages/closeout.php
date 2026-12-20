@@ -1,22 +1,28 @@
 <?php
 
 return [
-    'navigation' => ['title' => 'Закрытие'],
+    'navigation' => [
+        'title' => 'Закрытие',
+    ],
     'title' => 'Закрыть рейс',
     'fields' => [
-        'trip' => 'Рейс',
-        'invoice' => 'Счёт',
-        'method' => 'Способ',
-        'amount' => 'Сумма',
+        'trip'      => 'Рейс',
+        'invoice'   => 'Счёт',
+        'method'    => 'Способ',
+        'amount'    => 'Сумма',
         'reference' => 'Ссылка Mobile Money',
-        'counted' => 'Пересчитанная касса',
-        'key' => 'Ключ отправки',
+        'counted'   => 'Пересчитанная касса',
+        'key'       => 'Ключ отправки',
     ],
     'methods' => [
-        'cash' => 'Наличные',
-        'momo' => 'Mobile Money',
+        'cash'   => 'Наличные',
+        'momo'   => 'Mobile Money',
         'credit' => 'Кредит',
     ],
-    'actions' => ['close' => 'Закрыть рейс'],
-    'notifications' => ['closed' => 'Рейс закрыт.'],
+    'actions' => [
+        'close' => 'Закрыть рейс',
+    ],
+    'notifications' => [
+        'closed' => 'Рейс закрыт.',
+    ],
 ];

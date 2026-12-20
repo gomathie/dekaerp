@@ -9,6 +9,13 @@
 - **Verification actually run:** new `InstallDependenciesTest` 4 passed (12 assertions); the real install with missing dependencies (Inventory, Manufacturing, Fleet, Logistics, Water factory installed) and with all of them present; tables, 17 permissions, role grants and dependency links checked afterwards.
 - **Rollback:** revert the commit. No migration.
 
+## 2026-12-20, Translation files follow the English layout again
+
+- **Why:** GitHub's translation check was red: 36 files (support company mail server, four Water factory screens, inventories lot and serial import) had the right texts in another line or key order.
+- **How:** only the order and line breaks changed, no text. The unused English file water-factory `pilot.php` was removed.
+- **Verification actually run:** `translations:check --details`: 198 of 198 pass; `php -l` clean on all 36.
+- **Faster:** run the check with the code in a Docker volume: 22 seconds, against more than 30 minutes on the mounted project folder.
+
 ## 2026-12-20, GitHub names the failing tests
 
 - **Why:** the InventoryFeature job has failed on GitHub since at least 2026-12-18, and the log can be read only by a repository administrator. The same suite passes on this machine, also with GitHub's settings.

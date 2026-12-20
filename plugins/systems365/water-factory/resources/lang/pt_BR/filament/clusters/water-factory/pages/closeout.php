@@ -1,22 +1,28 @@
 <?php
 
 return [
-    'navigation' => ['title' => 'Fechamento'],
+    'navigation' => [
+        'title' => 'Fechamento',
+    ],
     'title' => 'Fechar uma viagem',
     'fields' => [
-        'trip' => 'Viagem',
-        'invoice' => 'Fatura',
-        'method' => 'Método',
-        'amount' => 'Valor',
+        'trip'      => 'Viagem',
+        'invoice'   => 'Fatura',
+        'method'    => 'Método',
+        'amount'    => 'Valor',
         'reference' => 'Referência Mobile Money',
-        'counted' => 'Dinheiro contado',
-        'key' => 'Chave de envio',
+        'counted'   => 'Dinheiro contado',
+        'key'       => 'Chave de envio',
     ],
     'methods' => [
-        'cash' => 'Dinheiro',
-        'momo' => 'Mobile Money',
+        'cash'   => 'Dinheiro',
+        'momo'   => 'Mobile Money',
         'credit' => 'Crédito',
     ],
-    'actions' => ['close' => 'Fechar viagem'],
-    'notifications' => ['closed' => 'A viagem foi fechada.'],
+    'actions' => [
+        'close' => 'Fechar viagem',
+    ],
+    'notifications' => [
+        'closed' => 'A viagem foi fechada.',
+    ],
 ];

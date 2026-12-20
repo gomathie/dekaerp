@@ -1,14 +1,20 @@
 <?php
 
 return [
-    'navigation' => ['title' => 'التحميل'],
+    'navigation' => [
+        'title' => 'التحميل',
+    ],
     'title' => 'تحميل رحلة',
     'fields' => [
-        'trip' => 'الرحلة',
-        'stop' => 'المحطة',
+        'trip'     => 'الرحلة',
+        'stop'     => 'المحطة',
         'delivery' => 'التسليم',
-        'key' => 'مفتاح الإرسال',
+        'key'      => 'مفتاح الإرسال',
     ],
-    'actions' => ['load' => 'تحميل'],
-    'notifications' => ['loaded' => 'تم تحميل الرحلة.'],
+    'actions' => [
+        'load' => 'تحميل',
+    ],
+    'notifications' => [
+        'loaded' => 'تم تحميل الرحلة.',
+    ],
 ];

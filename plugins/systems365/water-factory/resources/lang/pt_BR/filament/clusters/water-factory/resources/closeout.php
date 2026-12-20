@@ -1,5 +1,7 @@
 <?php
 
 return [
-    'navigation' => ['title' => 'Fechamentos'],
+    'navigation' => [
+        'title' => 'Fechamentos',
+    ],
 ];

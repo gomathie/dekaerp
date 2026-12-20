@@ -29,10 +29,14 @@ return [
         'manage'  => 'تغيير إعدادات البريد',
     ],
     'sms'               => [
-        'section'             => 'رسائل الشركة القصيرة',
-        'manage'              => 'تغيير إعدادات الرسائل القصيرة',
-        'provider'            => 'مزود الرسائل القصيرة',
-        'providers'           => ['twilio' => 'Twilio', 'africas_talking' => 'Africa\'s Talking', 'mnotify_bms' => 'mNotify BMS'],
+        'section'          => 'رسائل الشركة القصيرة',
+        'manage'           => 'تغيير إعدادات الرسائل القصيرة',
+        'provider'         => 'مزود الرسائل القصيرة',
+        'providers'        => [
+            'twilio'          => 'Twilio',
+            'africas_talking' => 'Africa\'s Talking',
+            'mnotify_bms'     => 'mNotify BMS',
+        ],
         'account-sid'         => 'معرّف الحساب SID',
         'auth-token'          => 'رمز المصادقة',
         'api-key'             => 'مفتاح API',
@@ -54,7 +58,11 @@ return [
         'turned-off'          => 'تم إيقاف مزود رسائل الشركة. عاد استخدام DEKA MSG91.',
         'turn-off'            => 'إيقاف مزود رسائل الشركة',
         'turn-off-help'       => 'تعود الرسائل إلى DEKA MSG91. تبقى الإعدادات محفوظة.',
-        'state'               => ['none' => 'تستخدم الشركة DEKA MSG91 للرسائل.', 'active' => 'المزود :provider نشط، اختُبر في :date.', 'inactive' => 'مزود الشركة محفوظ لكنه متوقف؛ يُستخدم DEKA MSG91.'],
+        'state'               => [
+            'none'     => 'تستخدم الشركة DEKA MSG91 للرسائل.',
+            'active'   => 'المزود :provider نشط، اختُبر في :date.',
+            'inactive' => 'مزود الشركة محفوظ لكنه متوقف؛ يُستخدم DEKA MSG91.',
+        ],
     ],
     'state'             => [
         'none'         => 'تستخدم هذه الشركة خادم بريد DEKA.',

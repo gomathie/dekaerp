@@ -1,14 +1,20 @@
 <?php
 
 return [
-    'navigation' => ['title' => 'Загрузка'],
+    'navigation' => [
+        'title' => 'Загрузка',
+    ],
     'title' => 'Загрузить рейс',
     'fields' => [
-        'trip' => 'Рейс',
-        'stop' => 'Остановка',
+        'trip'     => 'Рейс',
+        'stop'     => 'Остановка',
         'delivery' => 'Доставка',
-        'key' => 'Ключ отправки',
+        'key'      => 'Ключ отправки',
     ],
-    'actions' => ['load' => 'Загрузить'],
-    'notifications' => ['loaded' => 'Рейс загружен.'],
+    'actions' => [
+        'load' => 'Загрузить',
+    ],
+    'notifications' => [
+        'loaded' => 'Рейс загружен.',
+    ],
 ];
