@@ -226,7 +226,8 @@ customer.
 **Found:** the app instance very probably runs out of memory during an install; the Metrics page can confirm it (`docs/change-log.md`, 2026-12-20).
 
 **Do, in the Laravel Cloud dashboard (environment, App cluster):**
-1. Choose a size with at least 1 GB of memory. Keep one replica as the minimum.
+1. The instance has 1 GB. For the deployment below choose 2 GB; go back to 1 GB afterwards if memory stays under about 75%. Keep one replica.
+   Set the managed queue to 512 MB: it peaks at 95% of 256 MB.
 2. For one deployment, add these lines to the Deploy commands after `php artisan migrate --force`, then remove them:
    `php artisan procedures:install --no-interaction`
    `php artisan water-factory:install --no-interaction`

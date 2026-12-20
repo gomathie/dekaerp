@@ -1555,8 +1555,10 @@ log named):
   hourly gets a check in `when()` through `Support\Services\ScheduledWork`,
   with the same query the command uses. Do not drop the check, and do not add
   a frequent command without one. Install on the Plugins page is refused below
-  600 MB free (`PluginInstallRunner::hasEnoughMemory()`): do not remove it;
-  a large install belongs in the deploy commands. Tests: support
+  900 MB free (`PluginInstallRunner::hasEnoughMemory()`): do not remove it;
+  a large install belongs in the deploy commands. The tenant-s3 disk makes no
+  call for folders (`ObjectStoreDisk`, test support `ObjectStoreDiskTest`):
+  a package makes one on every start. Tests: support
   `Workflows/ScheduledWorkTest`, customer-messages `SendingTest` "starts the
   minute command only when a message is waiting", fleet `VehicleBookingTest`,
   attendances `AttendanceServiceTest`, plugin-manager

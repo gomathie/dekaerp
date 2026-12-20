@@ -19,9 +19,10 @@ class PluginInstallRunner
     /**
      * An install runs up to three copies of the application at once (the
      * background command, the install and the permission generation), about
-     * 180 MB each, measured 2026-12-20.
+     * 180 MB each, measured 2026-12-20. More than their sum: the 1 GB
+     * instance, about 60% free, still ran out that day.
      */
-    public const MEMORY_MB = 600;
+    public const MEMORY_MB = 900;
 
     /**
      * @return array{ok: bool, exitCode: int, output: string}
