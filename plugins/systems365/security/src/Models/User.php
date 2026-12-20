@@ -108,6 +108,18 @@ class User extends BaseUser implements FilamentUser, HasAppAuthentication, HasAp
 
     protected $guard_name = ['web', 'sanctum'];
 
+    /**
+     * Permissions and roles are stored for the web guard only. Spatie's own
+     * answer is the guard that is default at that moment, and a token makes
+     * that "sanctum": no such row exists outside the tests, so the API refused
+     * everything, to a Super Admin too (production, 2026-12-20). Keep this;
+     * creating every permission twice would be the alternative.
+     */
+    protected function getDefaultGuardName(): string
+    {
+        return 'web';
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->is_active;

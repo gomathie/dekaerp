@@ -1549,6 +1549,14 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Permissions are always looked up for the web guard, 2026-12-20
+  (`docs/change-log.md`): `User::getDefaultGuardName()` returns "web". A token
+  makes "sanctum" the default guard, and production has no permission for it:
+  the API refused everything with 403, a Super Admin included. Do not remove
+  the method, and do not create permissions for both guards instead. The test
+  helper creates both, so an ordinary API test cannot see this fault; only
+  security `API/V1/TokenPermissionTest` deletes the sanctum rows first.
+
 • A module's install skips dependencies that are already installed,
   2026-12-20 (Sentry DEKAERP-2W; `docs/change-log.md`):
   `InstallCommand::installDependency()` skips one that is installed with no

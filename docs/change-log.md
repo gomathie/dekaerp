@@ -1,5 +1,22 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-20, The API refused everyone in production (hotfix v1.25.2)
+
+- **Why:** found while adding made-up data to company #10 through the API. Every endpoint that asks for a permission answered 403, for a Super Admin whose role holds all 2,156 permissions. `User` names two guards, web and sanctum, and Spatie looks a permission up for the guard that is default at that moment. A token makes that "sanctum"; permissions and roles exist for "web" only. `/me` answered, but with every accounting, stock and production flag false, so the mobile app would have shown nothing.
+- **Why no test saw it:** `SecurityHelper` creates each permission for both guards.
+- **How:** `User::getDefaultGuardName()` returns "web". Nothing else changes: the same roles and policies decide, on the screens and over the API.
+- **Benefit:** the API and the mobile app work with people's real roles.
+- **Trade-off / risk:** tokens that were refused by accident now get what their owner's role allows, as `docs/api-access.md` always said.
+- **Verification actually run:** `TokenPermissionTest` without sanctum rows: on the old code 2 of 3 fail (403, and RoleDoesNotExist when giving a role); with the fix 3 passed (4 assertions).
+- **Rollback:** revert the commit. No migration.
+
+## 2026-12-20, v1.25.1 shipped; Procedures and Water factory installed
+
+- **Shipped** 11:09 UTC (production commit `ce0cfaef8`). The site answered 200 throughout. Water factory installed at 11:11 with the deploy commands; Procedures had been installed by the owner's deployment at 09:53.
+- **Who has them:** Procedures every company (D-SOP-1); Water factory only company #10.
+- **Sentry:** DEKAERP-2W (the failed install) resolved; nothing new.
+- **Verification actually run before shipping:** plugin manager suite 84 passed (322 assertions); Water factory, Logistics foundation, Procedures module and role templates 99 (632); inventory suite 1,049 plus the two repaired tests; translations 198 of 198.
+
 ## 2026-12-20, Installing a module no longer installs its dependencies again (part of v1.25.1)
 
 - **Why:** the owner's deployment at 09:58 UTC installed Procedures and then failed in `water-factory:install` (Sentry DEKAERP-2W, "Allowed memory size of 268435456 bytes exhausted"). The old version stayed live and nobody was interrupted. The install ran the install of all six dependencies, each of which ran its own again, although all were installed. Every pass rebuilt the permissions and, in the same process, every cache; the memory added up past the 256 MB limit of command-line PHP.
