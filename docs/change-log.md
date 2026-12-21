@@ -1,5 +1,66 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-21, v1.25.7: Water factory factory day close (plan 13 GF-8)
+
+**Why.** Scenario 8: at the end of the day opening + production - loads must
+match the finished bags counted on the floor; a gap is a water difference.
+
+**How.** Migration `2026_12_21_000008` (listed): `water_factory_days`, one
+row per company and date (unique). `FactoryDays` is the one rule:
+`figures()` (opening = last closed day's count; submitted shifts' good bags;
+gate loads; truck loads from `logistics_stop_lines` when truck deliveries are
+on) and `close()` (permission `close_water_factory_factory::day`, part
+`day_close`): refuses a future date, part bags and an open shift; a second
+close returns the stored day (row lock, unique key); a gap of half a bag or
+more opens a WATER_SHORT/OVER difference. Closing writes **no stock**: shifts
+and loads already booked it. Loads waiting for an invoice never block it.
+Screen: Water factory › Factory days (Close day, live figures). Production
+operator and Factory manager templates get the close right.
+
+**Verification.** water-factory `FactoryDayTest` 9 passed (two parts).
+**Risk:** low (no stock or money written). **Rollback:** revert the commit.
+
+## 2026-12-21, v1.25.7: Water factory gate collections (plan 13 GF-7, D-GF-7, D-GF-16)
+
+**Why.** At Blue Water security takes the money at the gate (D-GF-7); a
+guard without a smartphone phones an operator or supervisor, who records it
+for him (D-GF-16). The office counts it in at handover. A short count is the
+holder's difference, never a change to the customer's invoice.
+
+**How.** Migration `2026_12_21_000007` (listed): `water_factory_gate_collections`
+and `water_factory_gate_handovers`. `GateCollections` is the only writer:
+`record()` (permission `create_water_factory_gate::collection`; for another
+person `record_for_others_water_factory_gate::collection`, the holder an
+active member of that company, `source` reported_by_phone), keyed by
+submission key; `handover()` (permission `handover_water_factory_gate::collection`)
+locks the holder's held rows, refuses a count above what was recorded, and
+turns a short count into a MONEY_SHORT difference on the holder; `accept()`
+posts each collection once: Mobile Money only through
+`DriverCollections::collectPendingMomo()` and only against an invoice, cash
+through `QuickPayment::payCustomerInvoices()` and the rest as unused customer
+credit. `GateSales::invoiceLoad()` confirms a load paid through security
+without a second payment and applies the handed-over money. `GateSales::guard()`
+takes the flow part, so collections need `security_collections` on.
+Screen: Water factory › Gate collections (Record, Handover). New role
+template **Gate security** (record and see own collections only); Cashier and
+Factory manager get view, handover and record for others. `/me` flag
+`gate_collections_for_others`.
+
+**Also fixed.** `RoleTemplateProvisioner::permissionIdsFor()` returns a plain
+collection: a template whose plugins are not installed (Gate security, when
+Procedures is not) stayed an empty model collection after `map()`, and
+merging its extras failed with "getKey() on int".
+
+**Existing roles.** The deploy sync creates the Gate security template;
+existing Cashier and Factory manager roles get the new rights only from the
+template top-up on Water factory's install, so add them on the Roles screen
+where needed.
+
+**Verification.** water-factory `GateCollectionTest` 10 passed (two parts),
+`GateLoadTest` + `GateSaleTest` 20 passed; security `RoleTemplateTest` 8
+passed after the fix, support `MigrationRegistrationTest` passed. **Risk:** medium
+(money). **Rollback:** revert the commit; the new tables are only read by it.
+
 ## 2026-12-21, v1.25.6: Water factory load without invoice (plan 13 GF-6)
 
 **Why.** When the office is away the loader still loads (plan 13 §6.4 Route

@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.7 — 2026-12-21
+
+### Features
+
+- Water factory: gate collections. Security records the money he takes at the gate on his phone; a guard without a smartphone phones the office, who records it for him. At handover the office counts it in, and a short count is recorded against the person who held it, never against the customer. A new role, Gate security, can do only that.
+- Water factory: close the factory day. Count the finished bags on the floor; DEKA compares the count with yesterday's count plus today's production minus today's loads, and records any gap as a water difference for the manager. Closing never moves stock.
+
 # CHANGELOG — v1.25.6 — 2026-12-21
 
 ### Features

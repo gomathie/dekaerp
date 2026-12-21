@@ -31,7 +31,7 @@ class MonitorFactory extends Command
             ->pluck('id');
 
         Log::info('water-factory.monitor', [
-            'held_lot_ids'     => $held->all(),
+            'held_lot_ids'      => $held->all(),
             'open_closeout_ids' => $open->all(),
         ]);
 

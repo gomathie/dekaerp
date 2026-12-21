@@ -112,6 +112,11 @@ class RoleTemplateProvisioner
         'Loader' => [
             'water_factory' => self::VIEW, 'procedure' => self::VIEW,
         ],
+        // Plan 13 GF-7 (§6.5): security records gate money and sees his own,
+        // nothing else; so no water factory access level, only the extras.
+        'Gate security' => [
+            'procedure' => self::VIEW,
+        ],
         'Factory manager' => [
             'water_factory' => self::STANDARD, 'manufacturing' => self::STANDARD,
             'inventory'     => self::STANDARD, 'logistics' => self::STANDARD,
@@ -174,6 +179,8 @@ class RoleTemplateProvisioner
         'Production operator' => [
             'create_water_factory_shift', 'update_water_factory_shift',
             'submit_water_factory_shift', 'page_assistant_ask_deka',
+            // GF-8: the operator closes the day after the floor count.
+            'close_water_factory_factory::day',
         ],
         'QC approver' => ['release_inventory_lot', 'page_assistant_ask_deka'],
         'Storekeeper' => ['page_water_factory_loading', 'page_assistant_ask_deka'],
@@ -190,8 +197,13 @@ class RoleTemplateProvisioner
             'create_water_factory_gate::sale',
             // D-GF-15: whoever meets a new driver first adds him (owner).
             'create_water_factory_gate::driver',
+            // GF-7 / D-GF-16: the office counts gate money in and may record
+            // it for a guard who phoned it in.
+            'view_any_water_factory_gate::collection', 'handover_water_factory_gate::collection',
+            'record_for_others_water_factory_gate::collection',
         ],
         'Loader'          => ['load_water_factory_gate::sale', 'create_water_factory_gate::driver', 'page_assistant_ask_deka'],
+        'Gate security'   => ['view_any_water_factory_gate::collection', 'create_water_factory_gate::collection'],
         'Factory manager' => [
             'submit_water_factory_shift', 'reverse_water_factory_shift',
             'close_water_factory_closeout', 'release_inventory_lot',
@@ -201,6 +213,10 @@ class RoleTemplateProvisioner
             'issue_materials_water_factory_shift',
             'load_water_factory_gate::sale', 'delete_water_factory_credit::customer',
             'delete_water_factory_gate::driver', 'restore_water_factory_gate::driver',
+            'view_any_water_factory_gate::collection', 'handover_water_factory_gate::collection',
+            'record_for_others_water_factory_gate::collection',
+            // GF-8: the manager and the operator close the factory day.
+            'close_water_factory_factory::day',
             'create_product_price::list', 'update_product_price::list',
             'page_assistant_ask_deka',
         ],
@@ -344,6 +360,10 @@ class RoleTemplateProvisioner
         return Permission::query()
             ->where('guard_name', 'web')
             ->get(['id', 'name'])
+            // A plain collection: an empty model collection (a template whose
+            // plugins are not installed, e.g. Gate security) stays a model
+            // collection after map(), and merging ids into it then fails.
+            ->toBase()
             ->filter(fn (Permission $permission): bool => $this->grants($plugins, (string) $permission->name))
             ->map(fn (Permission $permission): int => (int) $permission->getKey())
             ->values();

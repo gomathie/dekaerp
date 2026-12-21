@@ -18,18 +18,24 @@ use Systems365\WaterFactory\Console\Commands\MonitorFactory;
 use Systems365\WaterFactory\Filament\OverviewCard;
 use Systems365\WaterFactory\Models\Bagger;
 use Systems365\WaterFactory\Models\Closeout;
+use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Models\CreditCustomer;
+use Systems365\WaterFactory\Models\GateCollection;
 use Systems365\WaterFactory\Models\GateDriver;
+use Systems365\WaterFactory\Models\FactoryDay;
 use Systems365\WaterFactory\Models\GateLoad;
 use Systems365\WaterFactory\Models\GateSale;
 use Systems365\WaterFactory\Models\Shift;
 use Systems365\WaterFactory\Policies\BaggerPolicy;
 use Systems365\WaterFactory\Policies\CloseoutPolicy;
 use Systems365\WaterFactory\Policies\CreditCustomerPolicy;
+use Systems365\WaterFactory\Policies\FactoryDayPolicy;
+use Systems365\WaterFactory\Policies\GateCollectionPolicy;
 use Systems365\WaterFactory\Policies\GateDriverPolicy;
 use Systems365\WaterFactory\Policies\GateLoadPolicy;
 use Systems365\WaterFactory\Policies\GateSalePolicy;
 use Systems365\WaterFactory\Policies\ShiftPolicy;
+use Systems365\WaterFactory\Services\GateCollections;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
@@ -82,6 +88,8 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
                 '2026_12_21_000004_create_water_factory_bagger_lines_table',
                 '2026_12_21_000005_create_water_factory_gate_tables',
                 '2026_12_21_000006_create_water_factory_gate_drivers_table',
+                '2026_12_21_000007_create_water_factory_gate_collections_tables',
+                '2026_12_21_000008_create_water_factory_days_table',
             ])
             ->runsMigrations()
             ->hasCommands([MonitorFactory::class])
@@ -128,14 +136,22 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         Gate::policy(Bagger::class, BaggerPolicy::class);
         Gate::policy(GateSale::class, GateSalePolicy::class);
         Gate::policy(CreditCustomer::class, CreditCustomerPolicy::class);
+        Gate::policy(GateCollection::class, GateCollectionPolicy::class);
         Gate::policy(GateLoad::class, GateLoadPolicy::class);
         Gate::policy(GateDriver::class, GateDriverPolicy::class);
+        Gate::policy(FactoryDay::class, FactoryDayPolicy::class);
 
         // The mobile app's quality check (`GET /me`), from the rule
         // BatchReleaseService guards with: the company's factory switch,
         // then the lot release permission. Keyed: a second boot replaces it.
         AppCapabilities::flag('quality_check', fn (User $user, int $companyId): bool => WaterFactoryAccess::enabledFor($companyId)
             && $user->can(LotQuality::PERMISSION_RELEASE));
+
+        // D-GF-16: the phone shows "Money held by" only to someone who may
+        // record gate money for a guard without a smartphone.
+        AppCapabilities::flag('gate_collections_for_others', fn (User $user, int $companyId): bool => WaterFactoryAccess::enabledFor($companyId)
+            && CompanySetting::forCompany($companyId)->uses(GateCollections::PART)
+            && $user->can(GateCollections::PERMISSION_FOR_OTHERS));
 
         DashboardCardRegistry::card(
             'water-factory',

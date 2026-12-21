@@ -24,6 +24,7 @@ use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Models\CreditCustomer;
+use Systems365\WaterFactory\Models\GateCollection;
 use Systems365\WaterFactory\Models\GateDriver;
 use Systems365\WaterFactory\Models\GateLoad;
 use Systems365\WaterFactory\Models\GateSale;
@@ -163,7 +164,7 @@ class GateSales
      * super-admin Gate::before skips policies and a Livewire or API call
      * can be forged.
      */
-    public static function guard(int $companyId, string $permission): void
+    public static function guard(int $companyId, string $permission, string $part = 'gate_sales'): void
     {
         PluginEntitlement::assertForCompany(WaterFactoryAccess::PLUGIN, $companyId);
         WaterFactoryAccess::ensureEnabled($companyId);
@@ -182,7 +183,7 @@ class GateSales
             ]);
         }
 
-        if (! CompanySetting::forCompany($companyId)->uses('gate_sales')) {
+        if (! CompanySetting::forCompany($companyId)->uses($part)) {
             throw ValidationException::withMessages([
                 'part' => __('water-factory::exceptions.part-off'),
             ]);
@@ -333,7 +334,16 @@ class GateSales
                 ]);
             }
 
-            if (! $onCredit && blank($journalId)) {
+            // Money security took for this load (GF-7) stands in for paying
+            // now: handed over, it pays the invoice from the customer's
+            // credit; still held, the invoice waits for the handover.
+            $collections = GateCollection::withoutGlobalScopes()
+                ->where('company_id', $locked->company_id)
+                ->where('gate_load_id', $locked->id)
+                ->pluck('state');
+            $fromSecurity = ! $onCredit && blank($journalId) && $collections->isNotEmpty();
+
+            if (! $onCredit && blank($journalId) && ! $fromSecurity) {
                 throw ValidationException::withMessages([
                     'journal_id' => __('water-factory::exceptions.gate-needs-journal'),
                 ]);
@@ -342,16 +352,26 @@ class GateSales
             $order = Order::withoutGlobalScopes()->where('company_id', $locked->company_id)->findOrFail($locked->sale_order_id);
             $invoice = app(Invoicer::class)->createInvoice($order);
 
-            $invoice = $onCredit
-                ? AccountFacade::confirmMove($invoice)
-                : app(QuickPayment::class)->confirmAndPay($invoice, (int) $journalId);
+            if ($onCredit || $fromSecurity) {
+                $invoice = AccountFacade::confirmMove($invoice);
+            } else {
+                $invoice = app(QuickPayment::class)->confirmAndPay($invoice, (int) $journalId);
+            }
+
+            if ($fromSecurity && $collections->contains('handed_over')) {
+                QuickPayment::applyUnusedCustomerCredit($invoice->refresh());
+            }
 
             SaleOrderFacade::computeSaleOrder($order->refresh());
 
             $locked->forceFill([
                 'invoice_id'    => $invoice->id,
                 'invoice_state' => 'linked',
-                'payment_state' => $onCredit ? 'on_credit' : 'paid',
+                'payment_state' => match (true) {
+                    $onCredit     => 'on_credit',
+                    $fromSecurity => QuickPayment::openAmount($invoice->refresh()) < 0.005 ? 'paid' : 'with_security',
+                    default       => 'paid',
+                },
             ])->save();
 
             return $locked;

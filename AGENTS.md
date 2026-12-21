@@ -3772,6 +3772,23 @@ log named):
   check on, the shift's components come from the Production floor. Test:
   water-factory `BaggerRegisterTest`.
 
+• Water factory day close, 2026-12-21 (plan 13 GF-8; `docs/change-log.md`):
+  a day's figures and its close come only from `FactoryDays`. Closing
+  writes no stock (shifts and loads already booked it), is refused while a
+  shift of that day is open, and happens once per company and date. A gap
+  is a water difference, never a stock adjustment. Test: water-factory
+  `FactoryDayTest`.
+
+• Water factory gate collections, 2026-12-21 (plan 13 GF-7, D-GF-7,
+  D-GF-16; `docs/change-log.md`): gate money is written only by
+  `GateCollections` (record, handover, accept). A short handover is a
+  difference on the holder, never a change to the invoice; Mobile Money is
+  posted only through `DriverCollections::collectPendingMomo()` and only
+  against an invoice; each collection is posted once. Recording for someone
+  else needs its own permission and an active member of that company as
+  holder. Gate security holds only record and view of collections. Test:
+  water-factory `GateCollectionTest`.
+
 • Water factory load without invoice, 2026-12-21 (plan 13 GF-6;
   `docs/change-log.md`): a load without invoice is made only by
   `GateLoading::loadWithoutInvoice()` (its own order, delivered at once) and

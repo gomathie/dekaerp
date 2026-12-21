@@ -490,3 +490,8 @@ From the workflow's §12, still to confirm with the factory:
   the web Sell form uses the same `GateDrivers::search()` GF-11 will expose.
 - 2026-12-21: **GF-6 built and shipped** (v1.25.6). Make invoice offers
   paid or on credit; a load paid through security's money is GF-7.
+- 2026-12-21: **GF-7 built and shipped** (v1.25.7). Gate security template
+  added; existing Cashier and Factory manager roles need the collection rights
+  added on the Roles screen.
+- 2026-12-21: **GF-8 built and shipped** (v1.25.7, with GF-7). Closing
+  writes no stock; the count is the next day's opening.
