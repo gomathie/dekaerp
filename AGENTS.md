@@ -3772,6 +3772,13 @@ log named):
   check on, the shift's components come from the Production floor. Test:
   water-factory `BaggerRegisterTest`.
 
+• Water factory gate drivers, 2026-12-21 (plan 13 GF-5b, D-GF-15, owner
+  answers): a gate sale names its driver only through
+  `GateDrivers::resolve()` (own company's id, or the one driver of a typed
+  name, else a new one; never a guess between two). A gate driver never owes
+  money: the customer does. Registrations only through
+  `GateDrivers::registration()`. Test: water-factory `GateDriverTest`.
+
 • Water factory gate sales, 2026-12-21 (plan 13 GF-5, D-GF-13, D-GF-14;
   `docs/change-log.md`): a gate sale is made only by `GateSales::sell()`
   (sales order, `Invoicer`, then `QuickPayment::confirmAndPay()`, so the

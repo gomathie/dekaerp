@@ -36,6 +36,11 @@ class GateLoad extends Model
         return $this->belongsTo(GateSale::class);
     }
 
+    public function gateDriver(): BelongsTo
+    {
+        return $this->belongsTo(GateDriver::class, 'gate_driver_id')->withTrashed();
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Partner::class, 'customer_id')->withTrashed();

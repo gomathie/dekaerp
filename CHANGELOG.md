@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.5 — 2026-12-21
+
+### Features
+
+- Water factory: gate drivers. DEKA remembers each driver who buys at the gate, with his phone, his usual customer and his last vehicle. Start typing to pick him; picking him fills in his customer. Add a new driver right from the sale. The list is under Water factory › Configuration › Gate drivers.
+
 # CHANGELOG — v1.25.4 — 2026-12-21
 
 ### Features

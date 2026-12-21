@@ -58,7 +58,7 @@ Answered by the owner on 2026-12-21:
 | D-GF-12 | Shortages | **Flagged; a manager decides**: write it off with a reason, or charge it to a person. It stays open until decided. |
 | D-GF-13 | Batch on a load | (Owner, 2026-12-21.) A load whose stock is not yet recorded takes the **newest batch** of the product and may take it below zero, with the usual warning (A-GF-2). |
 | D-GF-14 | Vehicles at the gate | (Owner, 2026-12-21.) **Any vehicle**, the company's or not: every driver drives in and loads, with or without invoice. A gate load records the registration as typed; it never needs a Fleet vehicle. |
-| D-GF-15 | Drivers at the gate | (Owner, 2026-12-21: "the driver concept should be back in the plan".) A gate driver is a **known person**, not only a typed name: `water_factory_gate_drivers` (name, phone, usual customer, last vehicle), picked or created while typing, per company. A driver who is also a company Fleet driver is linked to that record, so plan 11's trips, cash handover and shortages keep working for them. Every gate sale and load names the driver; a load without an invoice is listed on that driver until it is invoiced, and money a driver carries is the driver's until handed over (as WF-8). The vehicle stays typed text (D-GF-14). |
+| D-GF-15 | Drivers at the gate | (Owner, 2026-12-21: "the driver concept should be back in the plan".) A gate driver is a **known person**, not only a typed name: `water_factory_gate_drivers` (name, phone, usual customer, last vehicle), picked or created while typing, per company. A driver who is also a company Fleet driver is linked to that record, so plan 11's trips, cash handover and shortages keep working for them. Every gate sale and load names the driver. *Amended the same day (owner):* a gate driver is the customer's messenger, so a load without an invoice or a shortage is owed by **the customer** he loaded for, never by the driver; the driver is only recorded. (Plan 11's own truck drivers keep WF-8.) The loader or the cashier may add a new driver, offline too; the phone is optional; picking a driver fills in his usual customer, which can be changed. The vehicle stays typed text (D-GF-14). |
 | D-GF-16 | Security without a smartphone | (Owner, 2026-12-21.) A security man may have no smartphone. He phones an operator or supervisor, who records the collection **for him** on their own screen or phone: `collected_by` is the security man (chosen from the company's gate security people, or typed if he has no account), `recorded_by` is the person who entered it, and the source is "reported by phone". The money stays his, held until the office counts it at handover, exactly as if he had entered it himself. Recording for someone needs `record_for_others_water_factory_gate::collection` (Cashier, Factory manager, a supervisor role); security's own phone records only for himself. The handover list marks these rows so the office confirms the amount with him in person. |
 
 Calls made while writing the plan (the owner may change any):
@@ -480,3 +480,11 @@ From the workflow's §12, still to confirm with the factory:
   Built in the security collections package; the API `POST
   gate/collections` takes an optional `collected_by` only with the
   record-for-others right.
+- 2026-12-21: **D-GF-15 amended** (owner answers): the customer owes, not
+  the gate driver; loader and cashier may add drivers (offline too); phone
+  optional; a driver fills in his usual customer. GF-11: driver search
+  (`GET gate/drivers?filter[search]=`, 3+ characters) and a load or sale may
+  carry `driver: {name, phone}` instead of `gate_driver_id`, so a queued
+  offline load creates the driver once (the load's own key replays it).
+- 2026-12-21: **GF-5b built and shipped** (v1.25.5). Driver search for
+  the web Sell form uses the same `GateDrivers::search()` GF-11 will expose.

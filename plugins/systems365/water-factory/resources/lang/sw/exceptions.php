@@ -47,4 +47,5 @@ return [
     'no-batch-yet'                  => 'Bado hakuna kundi la bidhaa hii lililotengenezwa, kwa hiyo hakuna cha kupakia.',
     'loaded-at-out-of-range'        => 'Muda wa kupakia lazima uwe sasa au ndani ya saa 72 zilizopita.',
     'gate-no-price'                 => 'Bidhaa hii haina bei ya kuuza. Weka bei yake kwanza katika Bidhaa.',
+    'driver-name-required'          => 'Mpe dereva jina.',
 ];

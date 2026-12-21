@@ -29,6 +29,8 @@ return [
             'customer'      => 'Mteja',
             'customer-help' => 'Acha wazi kwa dereva wa kupita.',
             'driver'        => 'Dereva',
+            'driver-help'   => 'Chagua au ongeza dereva. Kumchagua kunajaza mteja wake wa kawaida.',
+            'driver-phone'  => 'Simu ya dereva',
             'product'       => 'Bidhaa',
             'on-credit'     => 'Kwa mkopo',
             'paid-into'     => 'Imelipwa kwenye',

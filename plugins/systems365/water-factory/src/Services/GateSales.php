@@ -24,6 +24,7 @@ use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Models\CreditCustomer;
+use Systems365\WaterFactory\Models\GateDriver;
 use Systems365\WaterFactory\Models\GateSale;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
@@ -47,7 +48,7 @@ class GateSales
     public const PERMISSION_LOAD = 'load_water_factory_gate::sale';
 
     /**
-     * @param  array{customer_id?: int|string|null, product_id: int|string, quantity: mixed, driver_name?: string|null, vehicle_registration?: string|null, on_credit?: bool, journal_id?: int|string|null}  $data
+     * @param  array{customer_id?: int|string|null, product_id: int|string, quantity: mixed, gate_driver_id?: int|string|null, driver_name?: string|null, vehicle_registration?: string|null, on_credit?: bool, journal_id?: int|string|null}  $data
      */
     public function sell(Company $company, array $data, string $submissionKey): GateSale
     {
@@ -65,6 +66,15 @@ class GateSales
 
             $quantity = static::wholeBags($data['quantity'] ?? null);
             $product = $this->product($company->id, $data['product_id'] ?? null);
+            // A picked driver brings his usual customer when none is chosen
+            // (owner: one driver usually loads for one buyer).
+            if (blank($data['customer_id'] ?? null) && filled($data['gate_driver_id'] ?? null)) {
+                $data['customer_id'] = GateDriver::withoutGlobalScopes()
+                    ->where('company_id', $company->id)
+                    ->whereKey($data['gate_driver_id'])
+                    ->value('customer_id');
+            }
+
             $customer = $this->customer($company->id, $data['customer_id'] ?? null);
             $onCredit = (bool) ($data['on_credit'] ?? false);
 
@@ -80,6 +90,16 @@ class GateSales
                     'journal_id' => __('water-factory::exceptions.gate-needs-journal'),
                 ]);
             }
+
+            // Every gate sale names a known driver when one is given (D-GF-15).
+            $driver = app(GateDrivers::class)->resolve(
+                $company->id,
+                $data['gate_driver_id'] ?? null,
+                $data['driver']['name'] ?? $data['driver_name'] ?? null,
+                $data['vehicle_registration'] ?? null,
+                $customer->id,
+                $data['driver']['phone'] ?? $data['driver_phone'] ?? null,
+            );
 
             $price = $this->price($company, $product, $customer, $quantity);
 
@@ -102,8 +122,9 @@ class GateSales
             return GateSale::query()->forceCreate([
                 'company_id'           => $company->id,
                 'customer_id'          => $customer->id,
-                'driver_name'          => static::text($data['driver_name'] ?? null, 255),
-                'vehicle_registration' => static::text($data['vehicle_registration'] ?? null, 50),
+                'gate_driver_id'       => $driver?->id,
+                'driver_name'          => $driver?->name ?? static::text($data['driver_name'] ?? null, 255),
+                'vehicle_registration' => GateDrivers::registration($data['vehicle_registration'] ?? null),
                 'product_id'           => $product->id,
                 'quantity'             => $quantity,
                 'price_unit'           => $price,

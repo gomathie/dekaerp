@@ -29,6 +29,8 @@ return [
             'customer'      => 'Customer',
             'customer-help' => 'Leave empty for a walk-in driver.',
             'driver'        => 'Driver',
+            'driver-help'   => 'Choose or add the driver. Picking him fills in his usual customer.',
+            'driver-phone'  => 'Driver phone',
             'product'       => 'Product',
             'on-credit'     => 'On credit',
             'paid-into'     => 'Paid into',

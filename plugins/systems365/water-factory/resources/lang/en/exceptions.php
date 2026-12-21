@@ -47,4 +47,5 @@ return [
     'no-batch-yet'                  => 'No batch of this product has been made yet, so there is nothing to load from.',
     'loaded-at-out-of-range'        => 'The load time must be now or within the last 72 hours.',
     'gate-no-price'                 => 'This product has no sale price. Set its price under Products first.',
+    'driver-name-required'          => 'Give the driver a name.',
 ];

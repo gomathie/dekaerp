@@ -47,4 +47,5 @@ return [
     'no-batch-yet'                  => 'Aucun lot de ce produit n\'a encore été fabriqué ; il n\'y a rien à charger.',
     'loaded-at-out-of-range'        => 'L\'heure de chargement doit être maintenant ou dans les dernières 72 heures.',
     'gate-no-price'                 => 'Ce produit n\'a pas de prix de vente. Définissez d\'abord son prix dans Produits.',
+    'driver-name-required'          => 'Donnez un nom au chauffeur.',
 ];

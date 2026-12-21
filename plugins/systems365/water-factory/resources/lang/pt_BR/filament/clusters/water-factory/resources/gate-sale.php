@@ -29,6 +29,8 @@ return [
             'customer'      => 'Cliente',
             'customer-help' => 'Deixe vazio para um motorista avulso.',
             'driver'        => 'Motorista',
+            'driver-help'   => 'Escolha ou adicione o motorista. Escolhê-lo preenche o cliente habitual.',
+            'driver-phone'  => 'Telefone do motorista',
             'product'       => 'Produto',
             'on-credit'     => 'A crédito',
             'paid-into'     => 'Recebido em',

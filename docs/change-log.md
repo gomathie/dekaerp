@@ -1,5 +1,32 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-21, v1.25.5: Water factory gate drivers (plan 13 GF-5b, D-GF-15)
+
+**Why.** Owner: "the driver concept should be back in the plan". A gate
+driver was only a typed name, so his visits did not add up to one person.
+Owner answers the same day: loader and cashier may add a driver, offline
+too; phone optional; the **customer** owes anything unpaid, never the gate
+driver; a driver usually loads for one buyer.
+
+**How.** Migration `2026_12_21_000006` (listed): `water_factory_gate_drivers`
+(soft deletes) and `gate_driver_id` on gate sales and loads.
+`WaterFactory\Services\GateDrivers::resolve()` is the one way a sale names
+its driver: a picked id must be the company's own; a typed name reuses the
+single driver of that name (case and spaces ignored) or makes a new one
+(never guesses between two). A picked driver brings his usual customer when
+none is chosen. Registrations are stored in capitals with single spaces
+(`GateDrivers::registration()`). The `GateDriver` saving hook refuses a
+customer or Fleet driver of another company. Loads take the sale's driver.
+Screens: Configuration › Gate drivers; Sell picks or adds a driver.
+Templates: Cashier and Loader may add drivers; Factory manager removes and
+restores.
+
+**Verification.** water-factory `GateDriverTest` 7 passed, `GateSaleTest`
+13 passed (helpers moved to `tests/Helpers/GateHelper.php`); security
+`RoleTemplateTest` with support `MigrationRegistrationTest` 10 passed.
+**Risk:** low; new columns are nullable and old rows keep the typed name.
+**Rollback:** revert the commit and roll back the migration.
+
 ## 2026-12-21, v1.25.4 shipped (hotfix for Blue Water, owner: "Hotfix now for Blue Water")
 
 Carries GF-1..GF-5 and the read-only sign-out below. Plugins: water-factory

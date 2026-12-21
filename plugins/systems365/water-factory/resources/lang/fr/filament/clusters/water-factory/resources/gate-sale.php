@@ -29,6 +29,8 @@ return [
             'customer'      => 'Client',
             'customer-help' => 'Laissez vide pour un chauffeur de passage.',
             'driver'        => 'Chauffeur',
+            'driver-help'   => 'Choisissez ou ajoutez le chauffeur. Le choisir remplit son client habituel.',
+            'driver-phone'  => 'Téléphone du chauffeur',
             'product'       => 'Produit',
             'on-credit'     => 'À crédit',
             'paid-into'     => 'Payé sur',
