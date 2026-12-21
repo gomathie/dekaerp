@@ -3732,6 +3732,46 @@ log named):
   and only the document company's or shared products. Do not undo any of
   these. Same tests, plus the "review 2026-12-16" cases in each.
 
+• Water factory parts, 2026-12-21 (plan 13 GF-1, owner: "set up that way or
+  according to the initial standard"; `docs/change-log.md`): which parts of
+  the factory flow a company uses (gate sales, truck deliveries, bagger
+  register, material check, security collections, day close) is read only
+  through `WaterFactory\Models\CompanySetting::uses()` and written only by
+  `WaterFactory\Services\FlowSetup` (not fillable; never the fallback
+  settings store). The column defaults are plan 11's standard flow, so a
+  company that never chose keeps working as before. Switching a part off
+  hides it and deletes nothing. Refused: both sales paths off, security
+  collections without gate sales. Gate sales use the company's existing
+  walk-in customer (`WalkInCustomer`); do not add a second one. Later
+  packages gate their screens and API on `uses()`, never on a column read.
+  Test: water-factory `FlowSetupTest`.
+
+• Water factory baggers, 2026-12-21 (plan 13 GF-2, D-GF-2; owner: "the
+  admin should be able to add or remove bagging personnel";
+  `docs/change-log.md`): baggers (`water_factory_baggers`) are soft deleted
+  only, never force deleted, so past shift lines keep their name. A per-bag
+  bagger needs a rate above 0, checked in `Bagger`'s saving hook, not only
+  on the form. Do not grant force delete. Test: water-factory `BaggerTest`.
+
+• Water factory bag check, 2026-12-21 (plan 13 GF-3, D-GF-12;
+  `docs/change-log.md`): materials go to and from the Production floor only
+  through `WaterFactory\Services\MaterialCheck` (one internal transfer per
+  call, replayed by submission key). Expected return is only
+  `MaterialCheck::expectedReturn()` (issued − finished − waste). A bag check
+  is never edited or deleted; a recount is a new row with `replaces_id`, and
+  a recount after a manager decided is refused. A difference is never forced
+  to zero. Do not let the floor go below zero on a return (only what it holds
+  moves; the decision adjusts the rest). Test: water-factory
+  `MaterialCheckTest`.
+
+• Water factory bagger register, 2026-12-21 (plan 13 GF-4, A-GF-3;
+  `docs/change-log.md`): where the register is on, a shift's good bags are
+  only the sum of its bagger lines (`BaggerRegister::recompute()`, run again
+  inside `ShiftService::submit()`'s lock), bags used are finished + waste,
+  and exchanges never count. Do not let a typed total win. With the material
+  check on, the shift's components come from the Production floor. Test:
+  water-factory `BaggerRegisterTest`.
+
 • Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
   `QuickPayment::withBankCharges()`. Only money received, only a payment
   that settles what is still due: the register's write-off takes the

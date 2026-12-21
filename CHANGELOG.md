@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Features
+
+- Water factory: a bagger register on each shift. Enter the bags each bagger was given and the unused bags they returned; DEKA works out what they finished and records the shift's production from those lines, with the spoiled bags counted once.
+- Water factory: hand out film rolls and outer bags to the floor at the start of a shift and count the unused bags back at the end. DEKA works out how many should come back and puts any shortage on a list for the manager.
+- Water factory: keep a list of your baggers under Water factory › Configuration › Baggers, paid per bag or a fixed wage. Removing someone keeps their past shifts; you can bring them back.
+- Water factory: choose how your factory works. Under Water factory › Configuration › Settings, pick "Standard" (deliveries by your trucks, every batch released after a quality check) or "Gate sales" (drivers buy and load at the gate), then switch single parts on or off. Nothing is deleted when a part is switched off.
+
 # CHANGELOG — v1.25.3 — 2026-12-20
 
 ### Fixes

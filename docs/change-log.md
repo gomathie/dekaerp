@@ -1,5 +1,136 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-21, Mobile API: sign out with a read-only token (unreleased)
+
+**Why.** A token with only `read` could not `POST logout` (the middleware asks
+`write` for every POST), so it stayed valid until deleted by hand (app agent,
+2026-12-21). **How.** The logout route is named `admin.api.v1.logout` and
+`EnforceApiTokenAbilities` lets it through for any token: it deletes only the
+asking token. **Risk:** low. **Verification:** security `DeviceTest` "lets a
+read-only token sign itself out". Invoice detail lines were tried in
+`MoveResource` and reverted: lines load their move, which looped on create.
+**Rollback:** revert the commit.
+
+## 2026-12-21, Water factory: the bagger register (plan 13 GF-4, unreleased)
+
+**Why.** Blue Water counts what each bagger finished (bags given minus unused
+bags returned) and the shift's spoiled bags; the shift's production is that
+sum, not a typed total (workflow §4; plan 13 A-GF-3).
+
+**How.** Migration `2026_12_21_000004` (listed): `water_factory_bagger_lines`,
+unique per shift and bagger. `WaterFactory\Services\BaggerRegister` saves,
+removes and sets the waste count, refuses fractions, more unused than given,
+a removed or foreign bagger and a submitted shift, and keeps good bags = sum
+of finished and bags used = finished + waste. Exchanged spoiled bags are
+information only; the screen warns when they exceed the waste count.
+`ShiftService::submit()` recomputes from the lines inside its lock when the
+register is on, and takes the components from the Production floor when the
+material check is on (before, always from the store). Shift page: a "Bagger
+register" list (only where the register is on); the good bags and bags used
+fields are filled from it.
+
+**Benefit.** Production is booked once from what the baggers actually made,
+and the bag check of GF-3 now balances against real use. **Trade-off /
+risk:** with the material check on, every component comes from the floor, so
+labels must be issued too or the floor goes below zero (a warning, not a
+refusal, as for all stock). Plan 11 companies are unchanged: both parts are
+off by default. **Rollback:** revert the commit and roll back the migration.
+
+## 2026-12-21, Water factory: materials handed out and counted back (plan 13 GF-3, unreleased)
+
+**Why.** Blue Water's office hands film rolls and outer bags to the floor
+each shift and takes the unused bags back; every bag must be accounted for,
+issued = finished + waste + returned, and a difference shown, never hidden
+(workflow §3 and §9; plan 13 D-GF-12).
+
+**How.** Migration `2026_12_21_000003` (listed in `hasMigrations`): tables
+`water_factory_material_issues`, `_material_returns`, `_bag_checks`,
+`_differences`, and `packaging_waste` on shifts. One service,
+`WaterFactory\Services\MaterialCheck`: `issue()` moves the bags and whole
+film rolls from the store to the Production floor with one internal transfer
+(draft shifts only, never more bags than the store holds, whole numbers
+only); `receiveReturn()` moves the counted bags back (submitted shifts only)
+and writes the bag check; a short or over count opens a row on the
+differences list. A bag check is never edited or deleted (model hooks): a
+recount is a new row naming the one it replaces, and the old open difference
+becomes "replaced"; once a manager decided a difference, a recount is
+refused. The same submission key returns the stored rows, so a double click
+or a phone replay moves stock once. Every call repeats the module, the
+company (`mayWriteTo`), the permission `issue_materials_water_factory_shift`
+and the "material check" part. Shift page: "Issue materials" and "Receive
+returned bags", and a Materials section with issued, waste, expected back and
+the latest difference. Cashier and Factory manager templates get the
+permission (security's `RoleTemplateProvisioner`, outside the plugin).
+
+**Benefit.** The office and the floor share one bag count per shift; the
+shortage reaches the manager instead of disappearing. **Trade-off / risk:**
+low; only companies that switched the material check on see it. **Rollback:** revert the
+commit and roll back the migration.
+
+## 2026-12-21, Water factory: the baggers list (plan 13 GF-2, unreleased)
+
+**Why.** Blue Water pays some baggers per bag and some a fixed wage, and the
+office must add and remove them as people come and go (owner, 2026-12-21:
+"the admin should be able to add or remove bagging personnel"; plan 13 D-GF-2).
+
+**How.** New table `water_factory_baggers` (migration `2026_12_21_000002`,
+listed in `hasMigrations`): name, phone, pay basis (per bag or fixed) and the
+rate per bag. `WaterFactory\Models\Bagger` is company-scoped
+(`BelongsToCompany`, so another company's id is refused on write) and soft
+deleted: "Remove" keeps the person's past shift lines readable, Restore brings
+them back, and nothing is ever force-deleted. A per-bag bagger needs a rate
+above 0 (`bagger-needs-rate`, checked in the model's saving hook, not only on
+the form); a fixed-pay bagger stores no rate. Screen: Water factory ›
+Configuration › Baggers. Permissions are Shield's `<affix>_water_factory_bagger`
+(view any, view, create, update, delete, restore; no force delete), with the
+module switch asked first in `BaggerPolicy`. The Factory manager template
+gains delete and restore (its basic set already covered the rest).
+
+**Benefit.** GF-4's per-bagger shift register has a list to count against.
+**Trade-off / risk:** low; a new table and screen, one template extra in
+security (outside the plugin). **Rollback:** revert the commit and roll back
+the migration (drops the table).
+
+## 2026-12-21, Water factory: choose how the factory works (plan 13 GF-1, unreleased)
+
+**Why.** Blue Water (Blue Springs Water) runs its factory differently from plan
+11's flow: drivers buy and load at the gate, the office issues film and bags
+and takes the unused bags back, and baggers are counted one by one (owner's
+workflow, `docs/planned/11-water-factory-workflow.md`; plan 13, decisions
+D-GF-1..12). Owner, 2026-12-21: build it so a company can be set up "that way
+or according to the initial standard".
+
+**How.** Six part switches on `water_factory_company_settings` (migration
+`2026_12_21_000001`, listed in `hasMigrations`): gate sales, truck deliveries,
+bagger register, material check, security collections, day close, plus the
+Production floor location. Read only through `CompanySetting::uses()`,
+written only by `WaterFactory\Services\FlowSetup` (not fillable). Water
+factory › Configuration › Settings shows the parts and offers "Choose a
+set-up" (Standard or Gate sales) and "Change parts". Switching gate sales on
+prepares the company's walk-in customer (`WalkInCustomer`, the direct sale's
+own, not a second contact) and invoices the starter sachet on the ordered
+quantity; the material check creates one "Production floor" location under
+the company's first warehouse. The Gate preset takes the quality hold off the
+sachet (D-GF-4: a held batch cannot be loaded during the day); Standard puts
+it back. Refused: both sales paths off, security collections without gate
+sales, the material check with no warehouse, an unknown part or preset,
+another company, and anyone without `page_water_factory_manage_settings`.
+Switching a part off deletes nothing.
+
+**Benefit.** Every company keeps plan 11's flow (the column defaults are its
+standard set-up) until someone chooses; GF-2 onwards ask `uses()` to show or
+refuse their screens. **Trade-off / risk:** low; new columns with defaults,
+one new page section. Choosing a preset changes the sachet's quality hold,
+which the confirmation text says. **Rollback:** revert the commit and roll
+back the migration (drops the six columns and the location link; the
+location row stays).
+
+**Plan changes while building** (owner away, "make best decisions"): presets
+on Settings rather than Setup, walk-in customer reused, permissions and role
+templates move to the package that builds each screen. The app agent's ten
+points on the API were accepted as plan §8a, with one change: a load or
+collection that reaches a closed day is accepted and flagged, not refused.
+
 ## 2026-12-20, Pickers inside a line table could not search (hotfix v1.25.3)
 
 **Why.** Sentry DEKAERP-B, found while making a bill of materials for the demo

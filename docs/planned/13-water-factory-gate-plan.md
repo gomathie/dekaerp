@@ -53,7 +53,7 @@ Answered by the owner on 2026-12-21:
 | D-GF-7 | Security money | **Security records it on a phone**, with an account that can do only that. The office checks it at handover. |
 | D-GF-8 | Shifts | **Two or more shifts a day.** Each shift has its own material issue, bagger register and bag return. The day closes once. |
 | D-GF-9 | Film | **Whole rolls issued; stock and cost stay in kg** from each roll's weight (plan 11 D-WF-9). Partial rolls later. |
-| D-GF-10 | Buyers | **Mostly regulars, some walk-ins.** Regulars are customers with their own price. Walk-ins go on one "Gate cash sale" customer, with the driver's name and vehicle on the load. |
+| D-GF-10 | Buyers | **Mostly regulars, some walk-ins.** Regulars are customers with their own price. Walk-ins go on the company's walk-in customer (the one direct sales already use; GF-1 reuses it rather than adding a "Gate cash sale" contact), with the driver's name and vehicle on the load. |
 | D-GF-11 | Credit | **Chosen customers may load before paying.** Everyone else pays first. |
 | D-GF-12 | Shortages | **Flagged; a manager decides**: write it off with a reason, or charge it to a person. It stays open until decided. |
 
@@ -99,9 +99,9 @@ Calls made while writing the plan (the owner may change any):
 | `security_collections` | off | on |
 | `day_close` (floor count and closing report) | off | on |
 | Quality hold | per product (`requires_release`) | off on their products |
-| `gate_cash_customer_id` | — | "Gate cash sale" customer (made by Setup) |
+| Walk-in customer | — | the company's existing walk-in customer (`WalkInCustomer`, the direct sale's own), prepared when gate sales go on |
 
-The Setup page offers two **presets**, "Standard: deliveries with quality
+Water factory › Configuration › **Settings** offers two **presets**, "Standard: deliveries with quality
 check" and "Gate sales (Blue Water)", that fill these switches; each switch
 can still be changed afterwards. A preset never removes data; switching a
 part off hides its screens and API answers 403 with the module's message.
@@ -175,7 +175,7 @@ the sum of the bagger lines and `packing_used` is finished plus waste; a new
 
 Route A, office present:
 
-1. The office opens **Gate sale**: customer (regular or "Gate cash sale"
+1. The office opens **Gate sale**: customer (regular or the walk-in customer
    with the driver's name and vehicle), product, quantity, price from
    `PriceResolver`. Save makes a confirmed sales order, the invoice from it
    (`Invoicer::createInvoice()`), confirms the invoice and records the
@@ -293,10 +293,51 @@ company's switch, each write with `Idempotency-Key` through
 | `POST days/{date}/close` | floor count and close |
 | `GET differences`, `POST differences/{id}/decide` | manager |
 
-`GET /me` gets capability flags for each duty (`gate_loading`,
-`gate_collections`, `materials`, `day_close`), registered by water-factory
-in `AppCapabilities`. The app agent builds the screens against these; the
-API reference (Scribe) documents every endpoint.
+`GET /me` gets **one capability flag per duty**, registered by water-factory
+in `AppCapabilities`, so a loader-only or security-only phone opens straight
+on its duty: `materials`, `bagger_register`, `gate_sale`, `gate_loading`,
+`invoice_waiting`, `gate_collections`, `handover`, `day_close`,
+`differences`. The API reference (Scribe) documents every endpoint.
+
+### 8a. Agreed with the app agent (2026-12-21, chat 04:20 and 04:35)
+
+Added to the table above, decided by the Lead while the owner was away
+unless marked:
+
+- **Loading a paid sale:** `GET gate/sales?filter[to_load]=1` (customer,
+  invoice, bags paid, bags loaded so far, paid or on credit) and
+  `POST gate/sales/{id}/loads` (bags, vehicle). `POST gate/loads` stays Route B.
+- **One bagger at a time:** `PUT shifts/{id}/bagger-lines/{bagger_id}`
+  answers the stored line with `finished` worked out by the server. No
+  whole-list replace (an older copy on a phone would wipe other lines).
+- **Waste and figures:** `PUT shifts/{id}/waste`; `GET shifts/{id}` gives
+  every figure the screens show (finished, bags used, film kg, expected
+  return). The phone computes nothing.
+- **Opening a shift:** `POST shifts` (shift name), explicit. A shift belongs
+  to the business day it was opened in, also past midnight. `days/today`
+  answers the newest **open** day, not the calendar day.
+- **Old "Record production":** `POST water-factory/shifts` answers 403 with
+  a message where the bagger register is on, and the old flag stays false
+  there, so the app hides it.
+- **Price before saving:** `GET gate/quote?customer_id&product_id&quantity`
+  (price from `PriceResolver`, total, and whether "on credit" may be offered).
+- **Offline (owner, 2026-12-21: "yes allow loads and security money
+  offline"):** only `POST gate/loads`, `POST gate/sales/{id}/loads` and
+  `POST gate/collections` may wait on the phone. Each takes `loaded_at` /
+  `collected_at` from the phone (not in the future, at most 72 hours old)
+  and the business day from that time; a replayed `Idempotency-Key`
+  returns the stored record; a refusal is a 422 in words the loader can act
+  on. Security's record stays a record, not a payment, until the office
+  accepts it online at handover. Gate sale, make invoice, handover, day
+  close and differences stay online only.
+- **Late records:** a load or collection that arrives for a day already
+  closed is **accepted** and put on the differences list as "recorded after
+  closing" for the manager (Lead's call: the water left the gate; refusing
+  would lose the record, not undo the load).
+- **Lists:** waiting loads and security's collections are paged and sorted
+  with `id` last; security sees its held money from earlier days too.
+- **Home:** `attention` gets ids for loads waiting for an invoice, money
+  held by security, open differences and a bag return due.
 
 ## 9. Work packages
 
@@ -305,7 +346,7 @@ the four-place record for every new rule. Estimates are working days.
 
 | # | Package | Depends on | Done when | Days |
 |---|---|---|---|---|
-| GF-1 | Settings switches, presets on Setup, Production floor location, "Gate cash sale" customer, gate product invoicing policy, role templates and permissions | — | A company set to each preset shows exactly its screens; other companies unchanged | 2-3 |
+| GF-1 | Part switches, the two presets on Settings, Production floor location, walk-in customer, gate product invoicing and quality hold. Each later package adds the permissions and role templates of its own screens (§7), so no permission exists without a screen | — | A company set to each preset reads exactly those parts; other companies unchanged | 2-3 |
 | GF-2 | Baggers list and Configuration screen | GF-1 | Add, edit, archive; another company's bagger refused | 1-2 |
 | GF-3 | Material issue and return (transfers), bag check, differences rows for bags | GF-1 | Scenario 3 and 4 (§11) | 3-4 |
 | GF-4 | Bagger register, waste count, shift submit through `ShiftService` | GF-2, GF-3 | Scenarios 1 and 2; stock and cost as plan 11 | 3-4 |
@@ -375,3 +416,43 @@ From the workflow's §12, still to confirm with the factory:
 - 2026-12-21: plan written. Owner answered D-GF-5..D-GF-12 in two rounds of
   questions; D-GF-1..D-GF-4 from the owner's message the same day. A-GF-1..6
   are the writer's calls. Not started.
+- 2026-12-21: **GF-1 built** (see `docs/change-log.md`). Changes to this
+  plan made while building, owner away ("make best decisions"):
+  the presets live on Water factory › Configuration › Settings (that page
+  already holds the company's factory settings and its permission; Setup
+  stays the starter catalogue); the walk-in customer is reused instead of a
+  new "Gate cash sale" contact (one rule, one place); permissions and role
+  templates move to the package that builds each screen; two refusals were
+  added: both sales paths off ("the factory needs a way to sell its
+  water"), and security collections without gate sales.
+- 2026-12-21: **GF-2 built**. Changes: a removed bagger is soft deleted
+  (Remove / Restore) instead of an `is_active` flag, which gives the same
+  "archive, keep past lines" result with Filament's own trashed filter;
+  `employee_id` is left out until payroll (plan 08) needs it; the
+  permissions are the resource's own (`<affix>_water_factory_bagger`)
+  instead of one `manage_baggers_water_factory_shift`, so a role can be
+  given "see baggers" without "remove baggers".
+- 2026-12-21: **GF-3 built**. Issue and return go through
+  `WaterFactory\Services\MaterialCheck`, one internal transfer per call
+  (store to Production floor and back), permission
+  `issue_materials_water_factory_shift` (Cashier and Factory manager
+  templates). Calls made: film is issued and returned by whole roll (the
+  lot's quantity where it lies); issue only while the shift is a draft,
+  return only after submit (the bag check needs finished and waste); a
+  count above what the floor holds is kept as counted but only what the
+  floor holds moves, and the manager's decision adjusts the rest (GF-9);
+  a recount is a new bag check naming the one it replaces and marks the
+  old open difference "replaced"; a recount after a decision is refused.
+  Until GF-4, "finished" is the shift's `good_bags` and "waste" its new
+  `packaging_waste` column; GF-4 feeds both from the bagger register and
+  moves the shift's consumption to the floor.
+- 2026-12-21: **GF-4 built**. The register is `BaggerRegister` (one line
+  per shift and bagger, saved again gives the same result) on the shift
+  page; recording uses the shift's own `update` right (the operator records
+  for the baggers), so no new permission. Submit recomputes the total from
+  the lines inside its lock, so a typed or forged total is ignored. With the
+  material check on, the manufacturing order takes **every** component from
+  the Production floor, labels included: a company that uses labels must
+  issue them too (call made; Blue Water's workflow lists only film and
+  bags). Film used stays the operator's kg figure (D-GF-9, partial rolls
+  later); the rolls not used go back with "Receive returned bags".

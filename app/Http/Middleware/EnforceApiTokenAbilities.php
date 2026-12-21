@@ -35,6 +35,16 @@ class EnforceApiTokenAbilities
             return $next($request);
         }
 
+        /*
+         * Signing out only deletes the token that is asking, so it takes
+         * access away and never adds any. Requiring "write" for it left a
+         * read-only token unable to revoke itself (mobile app agent,
+         * 2026-12-21): it stayed valid until someone deleted it by hand.
+         */
+        if ($request->routeIs('admin.api.v1.logout')) {
+            return $next($request);
+        }
+
         $required = $request->isMethodSafe() ? 'read' : 'write';
 
         if (! $token->can($required)) {

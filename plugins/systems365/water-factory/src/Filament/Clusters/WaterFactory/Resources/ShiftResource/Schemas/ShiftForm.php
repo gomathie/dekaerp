@@ -21,6 +21,7 @@ class ShiftForm
     {
         $companyId = app(CompanyContext::class)->currentId();
         $setting = $companyId ? CompanySetting::forCompany($companyId) : null;
+        $usesRegister = (bool) $setting?->uses('bagger_register');
         $shifts = collect($setting?->shiftNames() ?? CompanySetting::DEFAULT_SHIFTS)
             ->mapWithKeys(fn (string $name): array => [$name => $name])
             ->all();
@@ -44,11 +45,16 @@ class ShiftForm
                 ->options(fn (): array => Product::query()->where('is_storable', true)->orderBy('name')->pluck('name', 'id')->all())
                 ->searchable()
                 ->required(),
+            // Plan 13 GF-4: with the register on, good bags and bags used are its sums.
             TextInput::make('good_bags')
                 ->label(__(static::$lang.'.form.fields.good-bags'))
                 ->numeric()
-                ->minValue(1)
-                ->required(),
+                ->minValue($usesRegister ? 0 : 1)
+                ->default(0)
+                ->required(! $usesRegister)
+                ->disabled($usesRegister)
+                ->dehydrated()
+                ->helperText($usesRegister ? __(static::$lang.'.form.fields.from-register') : null),
             TextInput::make('rejected_sachets')
                 ->label(__(static::$lang.'.form.fields.rejected-sachets'))
                 ->numeric()
@@ -71,7 +77,16 @@ class ShiftForm
                 ->label(__(static::$lang.'.form.fields.packing-used'))
                 ->numeric()
                 ->minValue(0)
-                ->default(0),
+                ->default(0)
+                ->disabled($usesRegister)
+                ->dehydrated(),
+            // Plan 13 GF-3: the bag check subtracts this; only where the material check is on.
+            TextInput::make('packaging_waste')
+                ->label(__(static::$lang.'.form.fields.packaging-waste'))
+                ->integer()
+                ->minValue(0)
+                ->default(0)
+                ->visible($usesRegister || (bool) $setting?->uses('material_check')),
             TextInput::make('labels_used')
                 ->label(__(static::$lang.'.form.fields.labels-used'))
                 ->numeric()

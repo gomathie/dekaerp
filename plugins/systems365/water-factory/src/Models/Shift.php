@@ -4,6 +4,7 @@ namespace Systems365\WaterFactory\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Systems365\Inventory\Models\Lot;
 use Systems365\Inventory\Models\Product;
 use Systems365\Manufacturing\Models\Order;
@@ -33,6 +34,7 @@ class Shift extends Model
         'film_used_kg',
         'film_lot_id',
         'packing_used',
+        'packaging_waste',
         'labels_used',
         'component_quantities',
         'downtime_minutes',
@@ -65,6 +67,7 @@ class Shift extends Model
             'rejected_sachets'      => 'decimal:4',
             'film_used_kg'          => 'decimal:4',
             'packing_used'          => 'decimal:4',
+            'packaging_waste'       => 'decimal:4',
             'labels_used'           => 'decimal:4',
             'component_quantities'  => 'array',
             'downtime_minutes'      => 'integer',
@@ -107,5 +110,25 @@ class Shift extends Model
     public function filmLot(): BelongsTo
     {
         return $this->belongsTo(Lot::class, 'film_lot_id');
+    }
+
+    public function materialIssues(): HasMany
+    {
+        return $this->hasMany(MaterialIssue::class);
+    }
+
+    public function materialReturns(): HasMany
+    {
+        return $this->hasMany(MaterialReturn::class);
+    }
+
+    public function bagChecks(): HasMany
+    {
+        return $this->hasMany(BagCheck::class);
+    }
+
+    public function baggerLines(): HasMany
+    {
+        return $this->hasMany(BaggerLine::class);
     }
 }

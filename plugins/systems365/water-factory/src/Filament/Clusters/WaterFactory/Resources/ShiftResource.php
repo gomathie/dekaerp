@@ -11,6 +11,7 @@ use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResour
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResource\Pages\EditShift;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResource\Pages\ListShifts;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResource\Pages\ViewShift;
+use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResource\RelationManagers\BaggerLinesRelationManager;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResource\Schemas\ShiftForm;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResource\Schemas\ShiftInfolist;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResource\Tables\ShiftsTable;
@@ -61,6 +62,13 @@ class ShiftResource extends Resource
             ViewShift::class,
             EditShift::class,
         ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            BaggerLinesRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

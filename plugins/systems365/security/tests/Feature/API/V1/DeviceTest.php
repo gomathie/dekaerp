@@ -102,3 +102,16 @@ it('refuses a company one is not a member of, a read-only token and an unknown p
 
     expect(UserDevice::query()->count())->toBe(0);
 });
+
+it('lets a read-only token sign itself out', function (): void {
+    [$user, $reader] = phoneUser(['read']);
+
+    auth()->forgetGuards();
+
+    test()->withToken($reader)
+        ->withHeaders(['X-Company-Id' => (string) test()->company->id])
+        ->postJson(route('admin.api.v1.logout'))
+        ->assertOk();
+
+    expect($user->tokens()->count())->toBe(0);
+});

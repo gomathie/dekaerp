@@ -44,4 +44,41 @@ return [
             'notification' => 'Fábrica de água desligada',
         ],
     ],
+
+    'flow' => [
+        'section'     => 'Como esta fábrica funciona',
+        'description' => 'Escolha uma configuração e depois altere qualquer parte. Desativar uma parte apenas a oculta; nada é excluído.',
+        'preset'      => 'Configuração',
+        'presets'     => [
+            'standard' => 'Padrão: entregas com controle de qualidade',
+            'gate'     => 'Vendas no portão (estilo Blue Water)',
+            'custom'   => 'Combinação própria',
+        ],
+        'preset-descriptions' => [
+            'standard' => 'Nossos caminhões entregam os pedidos e cada lote aguarda a liberação de qualidade.',
+            'gate'     => 'Os motoristas compram e carregam no portão. Materiais, ensacadores, o dinheiro da segurança e o fechamento do dia são contados. Os caminhões próprios continuam ativos.',
+        ],
+        'parts' => [
+            'gate_sales'           => 'Vendas e carregamento no portão',
+            'truck_deliveries'     => 'Entregas com nossos caminhões',
+            'bagger_register'      => 'Registro de ensacadores',
+            'material_check'       => 'Entrega de materiais e conferência de sacos',
+            'security_collections' => 'Recebimentos da segurança',
+            'day_close'            => 'Fechamento do dia com contagem no chão',
+        ],
+        'on'      => 'Ativo',
+        'off'     => 'Inativo',
+        'actions' => [
+            'preset' => [
+                'label'        => 'Escolher uma configuração',
+                'heading'      => 'Escolha como esta fábrica funciona',
+                'description'  => 'As partes são preenchidas a partir da configuração. Padrão também ativa a retenção de qualidade do produto em saquinhos; Vendas no portão a desativa.',
+                'notification' => 'Configuração salva',
+            ],
+            'parts' => [
+                'label'        => 'Alterar partes',
+                'notification' => 'Partes salvas',
+            ],
+        ],
+    ],
 ];

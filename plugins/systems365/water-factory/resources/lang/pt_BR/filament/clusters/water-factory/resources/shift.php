@@ -15,6 +15,8 @@ return [
             'film-used'        => 'Filme usado (kg)',
             'film-lot'         => 'Lote do filme',
             'packing-used'     => 'Sacos de embalagem usados',
+            'packaging-waste'   => 'Sacos externos danificados',
+            'from-register'     => 'Preenchido pelo registro de ensacadores.',
             'labels-used'      => 'Etiquetas usadas',
             'downtime-minutes' => 'Parada (minutos)',
             'downtime-reason'  => 'Motivo da parada',
@@ -35,11 +37,36 @@ return [
         ],
     ],
     'infolist' => [
+        'materials' => [
+            'issued'   => 'Sacos entregues',
+            'expected' => 'Sacos esperados de volta',
+            'check'    => 'Última conferência de sacos',
+            'none'     => 'Ainda sem conferência de sacos',
+            'variance' => 'Diferença',
+        ],
         'sections' => [
+            'materials' => 'Materiais e conferência de sacos',
             'shift' => 'Turno',
         ],
     ],
     'actions' => [
+        'issue-materials' => [
+            'label'        => 'Entregar materiais',
+            'heading'      => 'Entregar materiais',
+            'description'  => 'Move rolos de filme e sacos externos do estoque para o chão de produção.',
+            'bags'         => 'Sacos externos',
+            'rolls'        => 'Rolos de filme',
+            'notification' => 'Materiais entregues',
+        ],
+        'return-materials' => [
+            'label'          => 'Receber sacos devolvidos',
+            'heading'        => 'Contar os sacos que voltaram',
+            'description'    => 'Sacos esperados de volta: :expected',
+            'bags'           => 'Sacos contados de volta',
+            'rolls'          => 'Rolos de filme não usados devolvidos',
+            'notification'   => 'Devolução registrada. Diferença de sacos: :variance',
+            'notification-0' => 'Devolução registrada. Os sacos batem.',
+        ],
         'submit' => [
             'label'        => 'Enviar',
             'notification' => 'Turno enviado. O lote fica retido para a qualidade.',
@@ -48,6 +75,21 @@ return [
             'label'        => 'Reverter',
             'reason'       => 'Motivo',
             'notification' => 'Turno revertido',
+        ],
+    ],
+    'register' => [
+        'title'  => 'Registro de ensacadores',
+        'fields' => [
+            'bagger'          => 'Ensacador',
+            'assigned'        => 'Sacos entregues',
+            'unused-returned' => 'Sacos não usados devolvidos',
+            'finished'        => 'Prontos',
+            'exchanged'       => 'Sacos danificados trocados',
+            'exchanged-help'  => 'Apenas informativo: a contagem de perdas do turno é a que vale.',
+        ],
+        'exchanges-warning' => 'Os sacos trocados somam mais que a contagem de perdas do turno. Confira um dos dois.',
+        'actions'           => [
+            'add' => 'Adicionar ensacador',
         ],
     ],
 ];
