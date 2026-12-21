@@ -9,6 +9,7 @@ use Systems365\WaterFactory\Models\Shift;
 use Systems365\WaterFactory\Services\FactoryDays;
 use Systems365\WaterFactory\Services\FlowSetup;
 use Systems365\WaterFactory\Services\GateLoading;
+use Systems365\WaterFactory\Services\GateSales;
 
 require_once __DIR__.'/../Helpers/GateHelper.php';
 
@@ -27,8 +28,8 @@ function dayFactory(): array
     FilamentHelper::actingAsCompanyUser($ready['company'], ['page_water_factory_manage_settings']);
     app(FlowSetup::class)->apply($ready['company'], ['gate_sales' => true, 'truck_deliveries' => false, 'day_close' => true]);
     FilamentHelper::actingAsCompanyUser($ready['company'], [
-        \Systems365\WaterFactory\Services\GateSales::PERMISSION_SELL,
-        \Systems365\WaterFactory\Services\GateSales::PERMISSION_LOAD,
+        GateSales::PERMISSION_SELL,
+        GateSales::PERMISSION_LOAD,
         'create_invoice_payment',
         FactoryDays::PERMISSION_CLOSE,
     ]);
@@ -174,4 +175,23 @@ it('refuses another company\'s day', function (): void {
     $other = WaterFactoryHelper::enable(WaterFactoryHelper::company());
 
     expect(fn () => app(FactoryDays::class)->close($other, now(), 10))->toThrow(Exception::class);
+});
+
+it('opens the factory days page for a role holding the names Shield generates', function (): void {
+    $ready = dayFactory();
+
+    FilamentHelper::actingAsCompanyUser($ready['company'], ['view_any_water_factory_factory::day', FactoryDays::PERMISSION_CLOSE]);
+
+    expect(auth()->user()->can('viewAny', FactoryDay::class))->toBeTrue()
+        ->and(auth()->user()->can('close', FactoryDay::class))->toBeTrue();
+
+    FilamentHelper::bootAdminPanel();
+
+    $generated = collect(\BezhanSalleh\FilamentShield\Facades\FilamentShield::getResources())
+        ->flatMap(fn (array $resource): array => array_column($resource['permissions'] ?? [], 'key'))
+        ->all();
+
+    expect($generated)
+        ->toContain('view_any_water_factory_factory::day')
+        ->toContain(FactoryDays::PERMISSION_CLOSE);
 });

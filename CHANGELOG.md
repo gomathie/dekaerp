@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.8 — 2026-12-21
+
+### Fixes
+
+- Water factory: the Factory days page opens for the roles that hold it.
+
 # CHANGELOG — v1.25.7 — 2026-12-21
 
 ### Features

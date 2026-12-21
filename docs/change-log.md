@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-21, v1.25.8: Factory days page opened for no one (fix)
+
+**Why.** v1.25.7's `FactoryDayPolicy` asked for `view_any_water_factory_day`;
+Shield names a two-word model `factory::day`, so the permission never
+existed and the page was hidden from every role. The tests granted the
+close right directly and never asked the policy.
+
+**How.** The policy asks `view_any_water_factory_factory::day` and
+`view_water_factory_factory::day`. New test asserts the policy with those
+names and that Shield generates them (pattern of fleet `VehicleBookingTest`).
+
+**Verification.** water-factory `FactoryDayTest` "opens the factory days
+page ..." and scenario 8: 2 passed. **Risk:** none. **Rollback:** revert.
+
 ## 2026-12-21, v1.25.7: Water factory factory day close (plan 13 GF-8)
 
 **Why.** Scenario 8: at the end of the day opening + production - loads must
