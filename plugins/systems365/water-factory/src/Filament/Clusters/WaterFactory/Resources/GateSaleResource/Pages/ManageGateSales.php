@@ -17,7 +17,9 @@ use Systems365\Partner\Models\Partner;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\GateSaleResource;
+use Systems365\WaterFactory\Models\GateDriver;
 use Systems365\WaterFactory\Models\GateSale;
+use Systems365\WaterFactory\Services\GateDrivers;
 use Systems365\WaterFactory\Services\GateSales;
 use Systems365\WaterFactory\Services\StarterCatalog;
 
@@ -52,7 +54,30 @@ class ManageGateSales extends ManageRecords
                         ->helperText(__(static::$lang.'.actions.sell.customer-help'))
                         ->options(fn (): array => Partner::query()->orderBy('name')->limit(500)->pluck('name', 'id')->all())
                         ->searchable(),
-                    TextInput::make('driver_name')->label(__(static::$lang.'.actions.sell.driver'))->maxLength(255),
+                    Select::make('gate_driver_id')
+                        ->label(__(static::$lang.'.actions.sell.driver'))
+                        ->helperText(__(static::$lang.'.actions.sell.driver-help'))
+                        ->searchable()
+                        ->getSearchResultsUsing(fn (string $search): array => app(GateDrivers::class)->search($companyId, $search)
+                            ->mapWithKeys(fn (GateDriver $driver): array => [$driver->id => trim($driver->name.' · '.($driver->last_vehicle_registration ?? ''), ' ·')])
+                            ->all())
+                        ->getOptionLabelUsing(fn ($value): ?string => GateDriver::withoutGlobalScopes()->where('company_id', $companyId)->whereKey($value)->value('name'))
+                        ->createOptionForm([
+                            TextInput::make('name')->label(__(static::$lang.'.actions.sell.driver'))->required()->maxLength(255),
+                            TextInput::make('phone')->label(__(static::$lang.'.actions.sell.driver-phone'))->tel()->maxLength(30),
+                        ])
+                        // Loader and cashier may both add a driver (owner, D-GF-15).
+                        ->createOptionUsing(fn (array $data): int => GateDriver::query()->create([
+                            'company_id' => $companyId,
+                            'name'       => $data['name'],
+                            'phone'      => $data['phone'] ?? null,
+                        ])->id)
+                        ->live()
+                        ->afterStateUpdated(function ($state, $set, $get) use ($companyId): void {
+                            if (blank($get('customer_id')) && filled($state)) {
+                                $set('customer_id', GateDriver::withoutGlobalScopes()->where('company_id', $companyId)->whereKey($state)->value('customer_id'));
+                            }
+                        }),
                     TextInput::make('vehicle_registration')->label(__(static::$lang.'.columns.vehicle'))->maxLength(50),
                     Select::make('product_id')
                         ->label(__(static::$lang.'.actions.sell.product'))

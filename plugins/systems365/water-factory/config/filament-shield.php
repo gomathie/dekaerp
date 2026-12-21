@@ -3,6 +3,7 @@
 use Systems365\WaterFactory\Filament\Clusters\Configurations;
 use Systems365\WaterFactory\Filament\Clusters\Configurations\Resources\BaggerResource;
 use Systems365\WaterFactory\Filament\Clusters\Configurations\Resources\CreditCustomerResource;
+use Systems365\WaterFactory\Filament\Clusters\Configurations\Resources\GateDriverResource;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\CloseoutResource;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\GateSaleResource;
@@ -19,6 +20,7 @@ return [
             // Plan 13 GF-5: sell at the gate, and load what was sold.
             GateSaleResource::class       => ['view_any', 'view', 'create', 'load'],
             CreditCustomerResource::class => [...$basic, 'delete'],
+            GateDriverResource::class     => [...$basic, 'delete', 'restore'],
             BaggerResource::class         => [...$basic, 'delete', 'restore'],
             CloseoutResource::class       => [...$basic, 'close'],
         ],

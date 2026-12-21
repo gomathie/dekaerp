@@ -29,6 +29,8 @@ return [
             'customer'      => 'Cliente',
             'customer-help' => 'Déjelo vacío para un conductor ocasional.',
             'driver'        => 'Conductor',
+            'driver-help'   => 'Elija o añada el conductor. Al elegirlo se rellena su cliente habitual.',
+            'driver-phone'  => 'Teléfono del conductor',
             'product'       => 'Producto',
             'on-credit'     => 'A crédito',
             'paid-into'     => 'Ingresado en',
