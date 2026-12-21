@@ -1,6 +1,11 @@
 # Change Log (Agent-Assisted Work)
 
-## 2026-12-21, Water factory: gate sales and loading (plan 13 GF-5, unreleased)
+## 2026-12-21, v1.25.4 shipped (hotfix for Blue Water, owner: "Hotfix now for Blue Water")
+
+Carries GF-1..GF-5 and the read-only sign-out below. Plugins: water-factory
+1.2.0, security 1.25.0.
+
+## 2026-12-21, Water factory: gate sales and loading (plan 13 GF-5, v1.25.4)
 
 **Why.** At Blue Water, drivers from any vehicle, the company's own or not,
 buy sachet bags at the office and load at the gate, usually after paying

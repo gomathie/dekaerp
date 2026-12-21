@@ -10,6 +10,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.4 — 2026-12-21
+
 ### Features
 
 - Water factory: gate sales. The cashier sells bags to any driver at the gate and DEKA makes the invoice and records the payment at once; customers you put on the credit list may load first and pay later. The loader loads against the sale, in one go or in parts, and a vehicle is just its number plate.
@@ -17,6 +19,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Water factory: hand out film rolls and outer bags to the floor at the start of a shift and count the unused bags back at the end. DEKA works out how many should come back and puts any shortage on a list for the manager.
 - Water factory: keep a list of your baggers under Water factory › Configuration › Baggers, paid per bag or a fixed wage. Removing someone keeps their past shifts; you can bring them back.
 - Water factory: choose how your factory works. Under Water factory › Configuration › Settings, pick "Standard" (deliveries by your trucks, every batch released after a quality check) or "Gate sales" (drivers buy and load at the gate), then switch single parts on or off. Nothing is deleted when a part is switched off.
+
+### Fixes
+
+- Mobile app: signing out now works for a read-only sign-in too.
 
 # CHANGELOG — v1.25.3 — 2026-12-20
 
