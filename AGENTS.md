@@ -3772,6 +3772,14 @@ log named):
   check on, the shift's components come from the Production floor. Test:
   water-factory `BaggerRegisterTest`.
 
+• Water factory load without invoice, 2026-12-21 (plan 13 GF-6;
+  `docs/change-log.md`): a load without invoice is made only by
+  `GateLoading::loadWithoutInvoice()` (its own order, delivered at once) and
+  invoiced only by `GateSales::invoiceLoad()` from that same order, never a
+  second delivery. Reminders go only to active members of the load's company
+  holding the sell permission (`GateReminders`). Test: water-factory
+  `GateLoadTest`.
+
 • Water factory gate drivers, 2026-12-21 (plan 13 GF-5b, D-GF-15, owner
   answers): a gate sale names its driver only through
   `GateDrivers::resolve()` (own company's id, or the one driver of a typed

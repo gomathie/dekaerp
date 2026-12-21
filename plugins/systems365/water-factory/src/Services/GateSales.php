@@ -25,6 +25,7 @@ use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Models\CreditCustomer;
 use Systems365\WaterFactory\Models\GateDriver;
+use Systems365\WaterFactory\Models\GateLoad;
 use Systems365\WaterFactory\Models\GateSale;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
@@ -206,7 +207,8 @@ class GateSales
         return $value === '' ? null : mb_substr($value, 0, $max);
     }
 
-    protected function product(int $companyId, int|string|null $productId): Product
+    /** @internal Shared with GateLoading's load without invoice. */
+    public function product(int $companyId, int|string|null $productId): Product
     {
         $product = Product::withoutGlobalScopes()
             ->whereKey($productId)
@@ -227,7 +229,8 @@ class GateSales
      * The company's own or a shared customer; none means the company's
      * walk-in customer (D-GF-10, the direct sale's own, never a second).
      */
-    protected function customer(int $companyId, int|string|null $customerId): Partner
+    /** @internal Shared with GateLoading's load without invoice. */
+    public function customer(int $companyId, int|string|null $customerId): Partner
     {
         if (blank($customerId)) {
             return app(WalkInCustomer::class)->forCompany($companyId);
@@ -248,7 +251,8 @@ class GateSales
         return $customer;
     }
 
-    protected function price(Company $company, Product $product, Partner $customer, int $quantity): float
+    /** @internal Shared with GateLoading's load without invoice. */
+    public function price(Company $company, Product $product, Partner $customer, int $quantity): float
     {
         $priced = PricedProduct::withoutGlobalScopes()->findOrFail($product->id);
 
@@ -265,7 +269,8 @@ class GateSales
     /**
      * @param  array<string, mixed>  $data
      */
-    protected function order(Company $company, Partner $customer, Product $product, int $quantity, float $price, array $data): Order
+    /** @internal Shared with GateLoading's load without invoice. */
+    public function order(Company $company, Partner $customer, Product $product, int $quantity, float $price, array $data): Order
     {
         $userId = Auth::guard('web')->id();
 
@@ -303,6 +308,54 @@ class GateSales
 
         // Confirming asks Inventory for the delivery the loader validates.
         return app(OrderWorkflow::class)->confirm($order);
+    }
+
+    /**
+     * Make the invoice for a load done without one (plan 13 §6.4 Route B).
+     * The invoice comes from the load's own order, so nothing moves in stock
+     * again. Paid now into a journal, or on credit only for a customer on
+     * the credit list. A second call returns the load as it is.
+     */
+    public function invoiceLoad(GateLoad $load, ?int $journalId, bool $onCredit): GateLoad
+    {
+        static::guard((int) $load->company_id, self::PERMISSION_SELL);
+
+        return DB::transaction(function () use ($load, $journalId, $onCredit): GateLoad {
+            $locked = GateLoad::withoutGlobalScopes()->whereKey($load->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->invoice_id !== null) {
+                return $locked;
+            }
+
+            if ($onCredit && ! CreditCustomer::allows((int) $locked->company_id, (int) $locked->customer_id)) {
+                throw ValidationException::withMessages([
+                    'on_credit' => __('water-factory::exceptions.not-on-credit-list'),
+                ]);
+            }
+
+            if (! $onCredit && blank($journalId)) {
+                throw ValidationException::withMessages([
+                    'journal_id' => __('water-factory::exceptions.gate-needs-journal'),
+                ]);
+            }
+
+            $order = Order::withoutGlobalScopes()->where('company_id', $locked->company_id)->findOrFail($locked->sale_order_id);
+            $invoice = app(Invoicer::class)->createInvoice($order);
+
+            $invoice = $onCredit
+                ? AccountFacade::confirmMove($invoice)
+                : app(QuickPayment::class)->confirmAndPay($invoice, (int) $journalId);
+
+            SaleOrderFacade::computeSaleOrder($order->refresh());
+
+            $locked->forceFill([
+                'invoice_id'    => $invoice->id,
+                'invoice_state' => 'linked',
+                'payment_state' => $onCredit ? 'on_credit' : 'paid',
+            ])->save();
+
+            return $locked;
+        });
     }
 
     /** @internal Used by GateLoading for a sale's invoice. */

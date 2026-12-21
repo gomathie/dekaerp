@@ -488,3 +488,5 @@ From the workflow's §12, still to confirm with the factory:
   offline load creates the driver once (the load's own key replays it).
 - 2026-12-21: **GF-5b built and shipped** (v1.25.5). Driver search for
   the web Sell form uses the same `GateDrivers::search()` GF-11 will expose.
+- 2026-12-21: **GF-6 built and shipped** (v1.25.6). Make invoice offers
+  paid or on credit; a load paid through security's money is GF-7.

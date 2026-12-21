@@ -10,6 +10,16 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.6 — 2026-12-21
+
+### Features
+
+- Water factory: load without an invoice. When the office is away, the loader records what went on the vehicle and the bags leave stock once. The load waits under Water factory › Gate loads, the cashier gets a reminder, and Make invoice bills it later without moving stock again.
+
+### Fixes
+
+- Water factory: a double click on Load at a gate sale loads once.
+
 # CHANGELOG — v1.25.5 — 2026-12-21
 
 ### Features

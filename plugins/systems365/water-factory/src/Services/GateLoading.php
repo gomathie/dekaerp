@@ -18,6 +18,8 @@ use Systems365\Inventory\Models\ProductQuantity;
 use Systems365\Inventory\Services\LotQuality;
 use Systems365\Sale\Facades\SaleOrder as SaleOrderFacade;
 use Systems365\Sale\Models\Order;
+use Systems365\Support\Models\Company;
+use Systems365\WaterFactory\Models\GateDriver;
 use Systems365\WaterFactory\Models\GateLoad;
 use Systems365\WaterFactory\Models\GateSale;
 
@@ -64,7 +66,7 @@ class GateLoading
                 ]);
             }
 
-            [$operation, $short] = $this->deliver($locked, $quantity);
+            [$operation, $short] = $this->deliver((int) $locked->sale_order_id, (int) $locked->product_id, $quantity);
 
             return GateLoad::query()->forceCreate([
                 'company_id'           => $locked->company_id,
@@ -90,13 +92,96 @@ class GateLoading
     }
 
     /**
+     * Route B: the office is away, so the loader records what went on the
+     * vehicle and the load waits for its invoice (plan 13 §6.4). The order is
+     * made for exactly what was loaded and its delivery validated now, so
+     * stock leaves once; "Make invoice" later bills that same order. The
+     * office is told after commit.
+     *
+     * @param  array{customer_id?: int|string|null, gate_driver_id?: int|string|null, driver?: array{name?: string|null, phone?: string|null}, driver_name?: string|null, vehicle_registration?: string|null, product_id: int|string, quantity: mixed, notes?: string|null}  $data
+     */
+    public function loadWithoutInvoice(Company $company, array $data, string $submissionKey, ?CarbonInterface $loadedAt = null): GateLoad
+    {
+        GateSales::guard($company->id, GateSales::PERMISSION_LOAD);
+
+        $quantity = GateSales::wholeBags($data['quantity'] ?? null);
+        $loadedAt = $this->loadedAt($loadedAt);
+        $sales = app(GateSales::class);
+
+        $load = DB::transaction(function () use ($company, $data, $submissionKey, $quantity, $loadedAt, $sales): GateLoad {
+            $replay = GateLoad::withoutGlobalScopes()
+                ->where('company_id', $company->id)
+                ->where('submission_key', $submissionKey)
+                ->first();
+
+            if ($replay) {
+                return $replay;
+            }
+
+            if (blank($data['customer_id'] ?? null) && filled($data['gate_driver_id'] ?? null)) {
+                $data['customer_id'] = GateDriver::withoutGlobalScopes()
+                    ->where('company_id', $company->id)
+                    ->whereKey($data['gate_driver_id'])
+                    ->value('customer_id');
+            }
+
+            $product = $sales->product($company->id, $data['product_id'] ?? null);
+            $customer = $sales->customer($company->id, $data['customer_id'] ?? null);
+
+            // Made in the same transaction as the load, so a replayed offline
+            // load creates its new driver once (D-GF-15).
+            $driver = app(GateDrivers::class)->resolve(
+                $company->id,
+                $data['gate_driver_id'] ?? null,
+                $data['driver']['name'] ?? $data['driver_name'] ?? null,
+                $data['vehicle_registration'] ?? null,
+                $customer->id,
+                $data['driver']['phone'] ?? null,
+            );
+
+            $price = $sales->price($company, $product, $customer, $quantity);
+            $order = $sales->order($company, $customer, $product, $quantity, $price, $data);
+
+            [$operation, $short] = $this->deliver($order->id, $product->id, $quantity);
+
+            return GateLoad::query()->forceCreate([
+                'company_id'           => $company->id,
+                'gate_sale_id'         => null,
+                'customer_id'          => $customer->id,
+                'gate_driver_id'       => $driver?->id,
+                'driver_name'          => $driver?->name,
+                'vehicle_registration' => GateDrivers::registration($data['vehicle_registration'] ?? null),
+                'product_id'           => $product->id,
+                'quantity'             => $quantity,
+                'sale_order_id'        => $order->id,
+                'operation_id'         => $operation->id,
+                'invoice_id'           => null,
+                'invoice_state'        => 'waiting',
+                'payment_state'        => 'unpaid',
+                'went_below_stock'     => $short,
+                'loader_id'            => Auth::guard('web')->id(),
+                'loaded_at'            => $loadedAt,
+                'business_date'        => $loadedAt->toDateString(),
+                'notes'                => GateSales::text($data['notes'] ?? null, 1000),
+                'submission_key'       => $submissionKey,
+            ]);
+        });
+
+        if ($load->wasRecentlyCreated) {
+            DB::afterCommit(fn () => app(GateReminders::class)->loadWaiting($load));
+        }
+
+        return $load;
+    }
+
+    /**
      * Validate the sale's open delivery for $quantity bags.
      *
      * @return array{0: Operation, 1: bool} the operation and whether recorded stock fell short
      */
-    protected function deliver(GateSale $sale, int $quantity): array
+    protected function deliver(int $orderId, int $productId, int $quantity): array
     {
-        $order = Order::withoutGlobalScopes()->findOrFail($sale->sale_order_id);
+        $order = Order::withoutGlobalScopes()->findOrFail($orderId);
 
         $operation = $order->operations()
             ->withoutGlobalScopes()
@@ -107,7 +192,7 @@ class GateLoading
         $move = $operation
             ? Move::withoutGlobalScopes()
                 ->where('operation_id', $operation->id)
-                ->where('product_id', $sale->product_id)
+                ->where('product_id', $productId)
                 ->whereNotIn('state', [MoveState::DONE, MoveState::CANCELED])
                 ->first()
             : null;

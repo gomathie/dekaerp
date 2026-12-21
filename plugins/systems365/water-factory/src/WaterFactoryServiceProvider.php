@@ -20,12 +20,14 @@ use Systems365\WaterFactory\Models\Bagger;
 use Systems365\WaterFactory\Models\Closeout;
 use Systems365\WaterFactory\Models\CreditCustomer;
 use Systems365\WaterFactory\Models\GateDriver;
+use Systems365\WaterFactory\Models\GateLoad;
 use Systems365\WaterFactory\Models\GateSale;
 use Systems365\WaterFactory\Models\Shift;
 use Systems365\WaterFactory\Policies\BaggerPolicy;
 use Systems365\WaterFactory\Policies\CloseoutPolicy;
 use Systems365\WaterFactory\Policies\CreditCustomerPolicy;
 use Systems365\WaterFactory\Policies\GateDriverPolicy;
+use Systems365\WaterFactory\Policies\GateLoadPolicy;
 use Systems365\WaterFactory\Policies\GateSalePolicy;
 use Systems365\WaterFactory\Policies\ShiftPolicy;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
@@ -126,6 +128,7 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         Gate::policy(Bagger::class, BaggerPolicy::class);
         Gate::policy(GateSale::class, GateSalePolicy::class);
         Gate::policy(CreditCustomer::class, CreditCustomerPolicy::class);
+        Gate::policy(GateLoad::class, GateLoadPolicy::class);
         Gate::policy(GateDriver::class, GateDriverPolicy::class);
 
         // The mobile app's quality check (`GET /me`), from the rule

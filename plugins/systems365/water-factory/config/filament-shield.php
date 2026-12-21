@@ -6,6 +6,7 @@ use Systems365\WaterFactory\Filament\Clusters\Configurations\Resources\CreditCus
 use Systems365\WaterFactory\Filament\Clusters\Configurations\Resources\GateDriverResource;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\CloseoutResource;
+use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\GateLoadResource;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\GateSaleResource;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResource;
 
@@ -23,6 +24,10 @@ return [
             GateDriverResource::class     => [...$basic, 'delete', 'restore'],
             BaggerResource::class         => [...$basic, 'delete', 'restore'],
             CloseoutResource::class       => [...$basic, 'close'],
+        ],
+        // Plan 13 GF-6: gate loads use the gate sale permissions (GateLoadPolicy).
+        'exclude' => [
+            GateLoadResource::class,
         ],
     ],
     'pages' => [
