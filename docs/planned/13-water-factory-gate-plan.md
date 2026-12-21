@@ -56,6 +56,8 @@ Answered by the owner on 2026-12-21:
 | D-GF-10 | Buyers | **Mostly regulars, some walk-ins.** Regulars are customers with their own price. Walk-ins go on the company's walk-in customer (the one direct sales already use; GF-1 reuses it rather than adding a "Gate cash sale" contact), with the driver's name and vehicle on the load. |
 | D-GF-11 | Credit | **Chosen customers may load before paying.** Everyone else pays first. |
 | D-GF-12 | Shortages | **Flagged; a manager decides**: write it off with a reason, or charge it to a person. It stays open until decided. |
+| D-GF-13 | Batch on a load | (Owner, 2026-12-21.) A load whose stock is not yet recorded takes the **newest batch** of the product and may take it below zero, with the usual warning (A-GF-2). |
+| D-GF-14 | Vehicles at the gate | (Owner, 2026-12-21.) **Any vehicle**, the company's or not: every driver drives in and loads, with or without invoice. A gate load records the registration as typed; it never needs a Fleet vehicle. |
 
 Calls made while writing the plan (the owner may change any):
 
@@ -456,3 +458,11 @@ From the workflow's §12, still to confirm with the factory:
   issue them too (call made; Blue Water's workflow lists only film and
   bags). Film used stays the operator's kg figure (D-GF-9, partial rolls
   later); the rolls not used go back with "Receive returned bags".
+- 2026-12-21: **GF-5 built**. Sale through `GateSales` (order, invoice,
+  payment through existing services; walk-in customer when none is chosen),
+  loading through `GateLoading` (oldest batch first, newest batch below zero
+  with a warning when short, D-GF-13; vehicle as text, D-GF-14). Credit list
+  under Configuration › Credit customers (owner: screen in GF-5). New Loader
+  role template (owner); Cashier sells, Loader and Factory manager load.
+  Call made: a product with no sale price is refused, since a zero invoice
+  cannot be paid. Existing roles need the new rights added by hand.

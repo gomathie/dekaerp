@@ -3772,6 +3772,17 @@ log named):
   check on, the shift's components come from the Production floor. Test:
   water-factory `BaggerRegisterTest`.
 
+• Water factory gate sales, 2026-12-21 (plan 13 GF-5, D-GF-13, D-GF-14;
+  `docs/change-log.md`): a gate sale is made only by `GateSales::sell()`
+  (sales order, `Invoicer`, then `QuickPayment::confirmAndPay()`, so the
+  payment right is still asked) and loaded only by `GateLoading::load()`
+  (sale row locked; never more than is left). Credit only for a customer on
+  that company's credit list (`CreditCustomer::allows()`); a paid sale needs
+  a journal and a price above 0. Loading below stock takes the newest
+  allowed batch and is flagged, never refused (D-GF-13). A vehicle is text,
+  never a Fleet vehicle (D-GF-14). Both keys replay per company. Test:
+  water-factory `GateSaleTest`.
+
 • Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
   `QuickPayment::withBankCharges()`. Only money received, only a payment
   that settles what is still due: the register's write-off takes the

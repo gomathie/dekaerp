@@ -1,0 +1,292 @@
+<?php
+
+namespace Systems365\WaterFactory\Services;
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Systems365\Account\Facades\Account as AccountFacade;
+use Systems365\Account\Models\Move;
+use Systems365\Account\Services\QuickPayment;
+use Systems365\Account\Services\WalkInCustomer;
+use Systems365\Inventory\Models\Product;
+use Systems365\Partner\Models\Partner;
+use Systems365\PluginManager\Support\PluginEntitlement;
+use Systems365\Product\Models\Product as PricedProduct;
+use Systems365\Product\Services\PriceResolver;
+use Systems365\Sale\Enums\OrderState;
+use Systems365\Sale\Facades\SaleOrder as SaleOrderFacade;
+use Systems365\Sale\Models\Order;
+use Systems365\Sale\Services\Invoicer;
+use Systems365\Sale\Services\OrderWorkflow;
+use Systems365\Security\Models\User;
+use Systems365\Support\Models\Company;
+use Systems365\Support\Services\CompanyContext;
+use Systems365\WaterFactory\Models\CompanySetting;
+use Systems365\WaterFactory\Models\CreditCustomer;
+use Systems365\WaterFactory\Models\GateSale;
+use Systems365\WaterFactory\Support\WaterFactoryAccess;
+
+/**
+ * A sale at the gate with the office present (plan 13 §6.4 Route A, A-GF-1).
+ *
+ * One call makes a confirmed sales order (its delivery waits for the
+ * loader), the invoice from that order, confirms it and records the payment
+ * in full through QuickPayment's "paid now" path. A customer on the credit
+ * list may be left unpaid instead (D-GF-11); a walk-in never. Nothing here
+ * moves stock: GateLoading does, once, for what goes on the vehicle.
+ *
+ * Every rule of the normal paths is reused: prices from PriceResolver, the
+ * order from OrderWorkflow, the invoice from Invoicer, payment rights from
+ * QuickPayment. The same submission key returns the stored sale.
+ */
+class GateSales
+{
+    public const PERMISSION_SELL = 'create_water_factory_gate::sale';
+
+    public const PERMISSION_LOAD = 'load_water_factory_gate::sale';
+
+    /**
+     * @param  array{customer_id?: int|string|null, product_id: int|string, quantity: mixed, driver_name?: string|null, vehicle_registration?: string|null, on_credit?: bool, journal_id?: int|string|null}  $data
+     */
+    public function sell(Company $company, array $data, string $submissionKey): GateSale
+    {
+        static::guard($company->id, self::PERMISSION_SELL);
+
+        return DB::transaction(function () use ($company, $data, $submissionKey): GateSale {
+            $replay = GateSale::withoutGlobalScopes()
+                ->where('company_id', $company->id)
+                ->where('submission_key', $submissionKey)
+                ->first();
+
+            if ($replay) {
+                return $replay;
+            }
+
+            $quantity = static::wholeBags($data['quantity'] ?? null);
+            $product = $this->product($company->id, $data['product_id'] ?? null);
+            $customer = $this->customer($company->id, $data['customer_id'] ?? null);
+            $onCredit = (bool) ($data['on_credit'] ?? false);
+
+            // Only chosen customers load before paying; a walk-in always pays.
+            if ($onCredit && ! CreditCustomer::allows($company->id, $customer->id)) {
+                throw ValidationException::withMessages([
+                    'on_credit' => __('water-factory::exceptions.not-on-credit-list'),
+                ]);
+            }
+
+            if (! $onCredit && blank($data['journal_id'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'journal_id' => __('water-factory::exceptions.gate-needs-journal'),
+                ]);
+            }
+
+            $price = $this->price($company, $product, $customer, $quantity);
+
+            // A free bag makes an invoice with nothing owed, which cannot be
+            // paid, and hides that the product price was never set.
+            if ($price <= 0) {
+                throw ValidationException::withMessages([
+                    'product_id' => __('water-factory::exceptions.gate-no-price'),
+                ]);
+            }
+            $order = $this->order($company, $customer, $product, $quantity, $price, $data);
+            $invoice = app(Invoicer::class)->createInvoice($order);
+
+            $invoice = $onCredit
+                ? AccountFacade::confirmMove($invoice)
+                : app(QuickPayment::class)->confirmAndPay($invoice, (int) $data['journal_id']);
+
+            SaleOrderFacade::computeSaleOrder($order->refresh());
+
+            return GateSale::query()->forceCreate([
+                'company_id'           => $company->id,
+                'customer_id'          => $customer->id,
+                'driver_name'          => static::text($data['driver_name'] ?? null, 255),
+                'vehicle_registration' => static::text($data['vehicle_registration'] ?? null, 50),
+                'product_id'           => $product->id,
+                'quantity'             => $quantity,
+                'price_unit'           => $price,
+                'on_credit'            => $onCredit,
+                'sale_order_id'        => $order->id,
+                'invoice_id'           => $invoice->id,
+                'created_by_id'        => Auth::guard('web')->id(),
+                'submission_key'       => $submissionKey,
+            ]);
+        });
+    }
+
+    /**
+     * Price per bag and total before saving (plan 13 §8a `gate/quote`).
+     *
+     * @return array{price_unit: float, total: float, may_be_on_credit: bool}
+     */
+    public function quote(Company $company, int|string|null $customerId, int|string $productId, mixed $quantity): array
+    {
+        static::guard($company->id, self::PERMISSION_SELL);
+
+        $quantity = static::wholeBags($quantity);
+        $customer = $this->customer($company->id, $customerId);
+        $price = $this->price($company, $this->product($company->id, $productId), $customer, $quantity);
+
+        return [
+            'price_unit'       => $price,
+            'total'            => round($price * $quantity, 4),
+            'may_be_on_credit' => CreditCustomer::allows($company->id, $customer->id),
+        ];
+    }
+
+    /**
+     * Module, company, permission and part, repeated in every call: the
+     * super-admin Gate::before skips policies and a Livewire or API call
+     * can be forged.
+     */
+    public static function guard(int $companyId, string $permission): void
+    {
+        PluginEntitlement::assertForCompany(WaterFactoryAccess::PLUGIN, $companyId);
+        WaterFactoryAccess::ensureEnabled($companyId);
+
+        if (! app(CompanyContext::class)->mayWriteTo($companyId)) {
+            throw ValidationException::withMessages([
+                'company' => __('water-factory::exceptions.other-company'),
+            ]);
+        }
+
+        $user = Auth::guard('web')->user();
+
+        if (! $user instanceof User || ! $user->can($permission)) {
+            throw ValidationException::withMessages([
+                'permission' => __('water-factory::exceptions.not-allowed'),
+            ]);
+        }
+
+        if (! CompanySetting::forCompany($companyId)->uses('gate_sales')) {
+            throw ValidationException::withMessages([
+                'part' => __('water-factory::exceptions.part-off'),
+            ]);
+        }
+    }
+
+    public static function wholeBags(mixed $value): int
+    {
+        if (! is_numeric($value) || (float) $value <= 0 || floor((float) $value) != (float) $value) {
+            throw ValidationException::withMessages([
+                'quantity' => __('water-factory::exceptions.whole-bags'),
+            ]);
+        }
+
+        return (int) $value;
+    }
+
+    public static function text(mixed $value, int $max): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : mb_substr($value, 0, $max);
+    }
+
+    protected function product(int $companyId, int|string|null $productId): Product
+    {
+        $product = Product::withoutGlobalScopes()
+            ->whereKey($productId)
+            ->where('company_id', $companyId)
+            ->whereNull('deleted_at')
+            ->first();
+
+        if (! $product) {
+            throw ValidationException::withMessages([
+                'product_id' => __('water-factory::exceptions.other-company'),
+            ]);
+        }
+
+        return $product;
+    }
+
+    /**
+     * The company's own or a shared customer; none means the company's
+     * walk-in customer (D-GF-10, the direct sale's own, never a second).
+     */
+    protected function customer(int $companyId, int|string|null $customerId): Partner
+    {
+        if (blank($customerId)) {
+            return app(WalkInCustomer::class)->forCompany($companyId);
+        }
+
+        $customer = Partner::withoutGlobalScopes()
+            ->whereKey($customerId)
+            ->whereNull('deleted_at')
+            ->where(fn ($query) => $query->where('company_id', $companyId)->orWhereNull('company_id'))
+            ->first();
+
+        if (! $customer) {
+            throw ValidationException::withMessages([
+                'customer_id' => __('water-factory::exceptions.other-company'),
+            ]);
+        }
+
+        return $customer;
+    }
+
+    protected function price(Company $company, Product $product, Partner $customer, int $quantity): float
+    {
+        $priced = PricedProduct::withoutGlobalScopes()->findOrFail($product->id);
+
+        return (float) app(PriceResolver::class)->resolve(
+            $priced,
+            $quantity,
+            $product->uom_id,
+            $company->id,
+            (int) $company->currency_id,
+            $customer->id,
+        )->price;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function order(Company $company, Partner $customer, Product $product, int $quantity, float $price, array $data): Order
+    {
+        $userId = Auth::guard('web')->id();
+
+        $order = app(CompanyContext::class)->runFor($company->id, fn (): Order => Order::query()->create([
+            'company_id'       => $company->id,
+            'partner_id'       => $customer->id,
+            'currency_id'      => $company->currency_id,
+            'user_id'          => $userId,
+            'creator_id'       => $userId,
+            'date_order'       => now(),
+            'origin'           => __('water-factory::exceptions.gate-origin'),
+            'client_order_ref' => static::text($data['vehicle_registration'] ?? null, 50),
+            'state'            => OrderState::DRAFT,
+        ]));
+
+        $order->lines()->create([
+            'sort'             => 0,
+            'name'             => $product->name,
+            'state'            => OrderState::DRAFT->value,
+            'product_id'       => $product->id,
+            'product_uom_id'   => $product->uom_id,
+            'company_id'       => $company->id,
+            'currency_id'      => $company->currency_id,
+            'order_partner_id' => $customer->id,
+            'salesman_id'      => $userId,
+            'creator_id'       => $userId,
+            'product_qty'      => $quantity,
+            'product_uom_qty'  => $quantity,
+            'price_unit'       => $price,
+            'discount'         => 0,
+            'customer_lead'    => 0,
+        ]);
+
+        $order = SaleOrderFacade::computeSaleOrder($order->refresh());
+
+        // Confirming asks Inventory for the delivery the loader validates.
+        return app(OrderWorkflow::class)->confirm($order);
+    }
+
+    /** @internal Used by GateLoading for a sale's invoice. */
+    public static function invoiceOf(GateSale $sale): ?Move
+    {
+        return $sale->invoice_id ? Move::withoutGlobalScopes()->find($sale->invoice_id) : null;
+    }
+}

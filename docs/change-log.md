@@ -1,5 +1,45 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-21, Water factory: gate sales and loading (plan 13 GF-5, unreleased)
+
+**Why.** At Blue Water, drivers from any vehicle, the company's own or not,
+buy sachet bags at the office and load at the gate, usually after paying
+(owner, 2026-12-21: D-GF-13, D-GF-14). Only some customers may load before
+paying.
+
+**How.** Migration `2026_12_21_000005` (listed): `water_factory_credit_customers`
+(unique company + contact), `water_factory_gate_sales` and
+`water_factory_gate_loads`, both replayed by a submission key unique per
+company. `WaterFactory\Services\GateSales::sell()` (permission
+`create_water_factory_gate::sale`) makes one confirmed sales order through
+`OrderWorkflow`, its invoice through `Invoicer`, and pays it through
+`QuickPayment::confirmAndPay()` (so `create_invoice_payment` is still asked),
+or only confirms it when the customer is on the credit list. A blank customer
+is the company's existing walk-in customer. The price comes from
+`PriceResolver`, and a product with no price is refused (`gate-no-price`).
+`GateLoading::load()` (permission `load_water_factory_gate::sale`) locks the
+sale, refuses more than is left, and completes the order's delivery for the
+loaded quantity, oldest batch on hand first. When stock runs short, the rest
+comes from the newest allowed batch and the load is flagged
+`went_below_stock` (D-GF-13, a warning). The load time may be at most 5
+minutes ahead and 72 hours old. The vehicle is plain text. Screens: Water
+factory › Gate sales (Sell, Load, "Still to load" filter) and Configuration ›
+Credit customers. New **Loader** role template; Cashier and Factory manager
+get the new rights as extras.
+
+**Benefit.** Every bag that leaves the gate is on an invoice, and paid
+unless the customer is on the credit list. Part loads leave the rest on the
+sale, and a repeated tap loads once. **Trade-off / risk:** existing roles get
+the new rights only once they are added (`erp:sync-permissions` creates the
+permissions and the Loader template; the Business Administrator role gets
+everything a template holds). Loading below stock makes negative stock on
+the newest batch until the floor count. **Verification:** water-factory
+`GateSaleTest` 14 passed; security `RoleTemplateTest` with support
+`MigrationRegistrationTest` 10 passed; water-factory `FlowSetupTest`,
+`WaterFactoryModuleTest` and `PilotChecklistTest` 27 passed (databases
+`aureuserp_testing_gf1..3`). **Rollback:** revert the commit and roll back
+the migration.
+
 ## 2026-12-21, Mobile API: sign out with a read-only token (unreleased)
 
 **Why.** A token with only `read` could not `POST logout` (the middleware asks
