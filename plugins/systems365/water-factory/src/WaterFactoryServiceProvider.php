@@ -16,9 +16,15 @@ use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
 use Systems365\Support\Services\AppCapabilities;
 use Systems365\WaterFactory\Console\Commands\MonitorFactory;
 use Systems365\WaterFactory\Filament\OverviewCard;
+use Systems365\WaterFactory\Models\Bagger;
 use Systems365\WaterFactory\Models\Closeout;
+use Systems365\WaterFactory\Models\CreditCustomer;
+use Systems365\WaterFactory\Models\GateSale;
 use Systems365\WaterFactory\Models\Shift;
+use Systems365\WaterFactory\Policies\BaggerPolicy;
 use Systems365\WaterFactory\Policies\CloseoutPolicy;
+use Systems365\WaterFactory\Policies\CreditCustomerPolicy;
+use Systems365\WaterFactory\Policies\GateSalePolicy;
 use Systems365\WaterFactory\Policies\ShiftPolicy;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
@@ -66,6 +72,11 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
                 '2026_12_14_000003_create_water_factory_shifts_table',
                 '2026_12_14_000004_create_water_factory_qc_results_table',
                 '2026_12_14_000005_create_water_factory_closeouts_table',
+                '2026_12_21_000001_add_flow_parts_to_water_factory_company_settings',
+                '2026_12_21_000002_create_water_factory_baggers_table',
+                '2026_12_21_000003_create_water_factory_material_check_tables',
+                '2026_12_21_000004_create_water_factory_bagger_lines_table',
+                '2026_12_21_000005_create_water_factory_gate_tables',
             ])
             ->runsMigrations()
             ->hasCommands([MonitorFactory::class])
@@ -109,6 +120,9 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
     {
         Gate::policy(Shift::class, ShiftPolicy::class);
         Gate::policy(Closeout::class, CloseoutPolicy::class);
+        Gate::policy(Bagger::class, BaggerPolicy::class);
+        Gate::policy(GateSale::class, GateSalePolicy::class);
+        Gate::policy(CreditCustomer::class, CreditCustomerPolicy::class);
 
         // The mobile app's quality check (`GET /me`), from the rule
         // BatchReleaseService guards with: the company's factory switch,

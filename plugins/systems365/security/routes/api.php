@@ -12,7 +12,7 @@ Route::prefix('admin/api/v1')->group(function () {
 
 // Protected routes (require authentication)
 Route::prefix('admin/api/v1')->middleware(['auth:sanctum'])->group(function () {
-    Route::post('logout', [AuthController::class, 'logout']);
+    Route::post('logout', [AuthController::class, 'logout'])->name('admin.api.v1.logout');
 
     // The mobile app's session (plan MA-A3): who is signed in, their
     // companies and what each company lets them do.

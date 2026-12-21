@@ -5,8 +5,10 @@ namespace Systems365\WaterFactory\Filament\Clusters\Configurations\Pages;
 use BackedEnum;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -20,6 +22,7 @@ use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Filament\Clusters\Configurations;
 use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Services\CompanyProvisioner;
+use Systems365\WaterFactory\Services\FlowSetup;
 use Systems365\WaterFactory\Services\SettingsService;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
@@ -97,6 +100,26 @@ class ManageSettings extends Page
                         ->label(__(static::$lang.'.fields.checklist'))
                         ->state(fn (): string => implode(', ', $this->setting()?->checklistItems() ?? CompanySetting::DEFAULT_CHECKLIST)),
                 ]),
+            Section::make(__(static::$lang.'.flow.section'))
+                ->description(__(static::$lang.'.flow.description'))
+                ->compact()
+                ->columns(2)
+                ->schema([
+                    TextEntry::make('preset')
+                        ->label(__(static::$lang.'.flow.preset'))
+                        ->state(fn (): string => __(static::$lang.'.flow.presets.'.($this->setting()?->preset() ?? 'custom')))
+                        ->columnSpanFull(),
+                    ...array_map(
+                        fn (string $part): TextEntry => TextEntry::make('part_'.$part)
+                            ->label(__(static::$lang.'.flow.parts.'.$part))
+                            ->state(fn (): string => $this->setting()?->uses($part)
+                                ? __(static::$lang.'.flow.on')
+                                : __(static::$lang.'.flow.off'))
+                            ->badge()
+                            ->color(fn (): string => $this->setting()?->uses($part) ? 'success' : 'gray'),
+                        CompanySetting::PARTS,
+                    ),
+                ]),
         ]);
     }
 
@@ -140,6 +163,55 @@ class ManageSettings extends Page
                         ->success()
                         ->title(__(static::$lang.'.actions.defaults.notification'))
                         ->send();
+                }),
+
+            Action::make('preset')
+                ->label(__(static::$lang.'.flow.actions.preset.label'))
+                ->icon('heroicon-o-squares-2x2')
+                ->visible(fn (): bool => $this->company() !== null)
+                ->modalHeading(__(static::$lang.'.flow.actions.preset.heading'))
+                ->modalDescription(__(static::$lang.'.flow.actions.preset.description'))
+                ->schema([
+                    Radio::make('preset')
+                        ->hiddenLabel()
+                        ->options(collect(array_keys(CompanySetting::PRESETS))
+                            ->mapWithKeys(fn (string $name): array => [$name => __(static::$lang.'.flow.presets.'.$name)])
+                            ->all())
+                        ->descriptions(collect(array_keys(CompanySetting::PRESETS))
+                            ->mapWithKeys(fn (string $name): array => [$name => __(static::$lang.'.flow.preset-descriptions.'.$name)])
+                            ->all())
+                        ->default(fn (): ?string => $this->setting()?->preset())
+                        ->required(),
+                ])
+                ->action(function (array $data): void {
+                    abort_unless(static::canAccess(), 403);
+
+                    $this->runFlowChange(
+                        fn () => app(FlowSetup::class)->applyPreset($this->company(), (string) $data['preset']),
+                        __(static::$lang.'.flow.actions.preset.notification'),
+                    );
+                }),
+
+            Action::make('parts')
+                ->label(__(static::$lang.'.flow.actions.parts.label'))
+                ->icon('heroicon-o-adjustments-vertical')
+                ->visible(fn (): bool => $this->company() !== null)
+                ->schema(array_map(
+                    fn (string $part): Toggle => Toggle::make($part)
+                        ->label(__(static::$lang.'.flow.parts.'.$part))
+                        ->default(fn (): bool => (bool) $this->setting()?->uses($part)),
+                    CompanySetting::PARTS,
+                ))
+                ->action(function (array $data): void {
+                    abort_unless(static::canAccess(), 403);
+
+                    $this->runFlowChange(
+                        fn () => app(FlowSetup::class)->apply(
+                            $this->company(),
+                            array_intersect_key($data, array_flip(CompanySetting::PARTS)),
+                        ),
+                        __(static::$lang.'.flow.actions.parts.notification'),
+                    );
                 }),
 
             Action::make('enable')
@@ -189,6 +261,23 @@ class ManageSettings extends Page
                         ->send();
                 }),
         ];
+    }
+
+    /** One way to show a refusal from FlowSetup, for both flow actions. */
+    protected function runFlowChange(\Closure $change, string $success): void
+    {
+        try {
+            $change();
+        } catch (ValidationException $exception) {
+            Notification::make()
+                ->danger()
+                ->title(collect($exception->errors())->flatten()->first())
+                ->send();
+
+            return;
+        }
+
+        Notification::make()->success()->title($success)->send();
     }
 
     protected function company(): ?Company

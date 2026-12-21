@@ -44,4 +44,41 @@ return [
             'notification' => 'Usine d\'eau désactivée',
         ],
     ],
+
+    'flow' => [
+        'section'     => 'Fonctionnement de cette usine',
+        'description' => 'Choisissez une configuration, puis modifiez n\'importe quelle partie. Désactiver une partie la masque seulement ; rien n\'est supprimé.',
+        'preset'      => 'Configuration',
+        'presets'     => [
+            'standard' => 'Standard : livraisons avec contrôle qualité',
+            'gate'     => 'Vente au portail (comme Blue Water)',
+            'custom'   => 'Combinaison propre',
+        ],
+        'preset-descriptions' => [
+            'standard' => 'Nos camions livrent les commandes et chaque lot attend la libération qualité.',
+            'gate'     => 'Les chauffeurs achètent et chargent au portail. Matières, ensacheurs, argent de la sécurité et clôture du jour sont comptés. Nos camions restent actifs.',
+        ],
+        'parts' => [
+            'gate_sales'           => 'Vente et chargement au portail',
+            'truck_deliveries'     => 'Livraisons par nos camions',
+            'bagger_register'      => 'Registre des ensacheurs',
+            'material_check'       => 'Remise des matières et contrôle des sacs',
+            'security_collections' => 'Encaissements par la sécurité',
+            'day_close'            => 'Clôture du jour avec comptage au sol',
+        ],
+        'on'      => 'Activé',
+        'off'     => 'Désactivé',
+        'actions' => [
+            'preset' => [
+                'label'        => 'Choisir une configuration',
+                'heading'      => 'Choisissez le fonctionnement de cette usine',
+                'description'  => 'Les parties sont remplies depuis la configuration. Standard active aussi la retenue qualité du produit en sachets ; Vente au portail la désactive.',
+                'notification' => 'Configuration enregistrée',
+            ],
+            'parts' => [
+                'label'        => 'Modifier les parties',
+                'notification' => 'Parties enregistrées',
+            ],
+        ],
+    ],
 ];

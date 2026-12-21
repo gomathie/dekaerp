@@ -44,4 +44,41 @@ return [
             'notification' => 'Water factory switched off',
         ],
     ],
+
+    'flow' => [
+        'section'     => 'How this factory works',
+        'description' => 'Choose a set-up, then change any part. Switching a part off only hides it; nothing is deleted.',
+        'preset'      => 'Set-up',
+        'presets'     => [
+            'standard' => 'Standard: deliveries with quality check',
+            'gate'     => 'Gate sales (Blue Water style)',
+            'custom'   => 'Own mix',
+        ],
+        'preset-descriptions' => [
+            'standard' => 'Our trucks deliver orders, and every batch waits for a quality release.',
+            'gate'     => 'Drivers buy and load at the gate. Materials, baggers, security money and the day close are counted. Own trucks stay on.',
+        ],
+        'parts' => [
+            'gate_sales'           => 'Gate sales and loading',
+            'truck_deliveries'     => 'Deliveries by our trucks',
+            'bagger_register'      => 'Bagger register',
+            'material_check'       => 'Material issue and bag check',
+            'security_collections' => 'Security collections',
+            'day_close'            => 'Day close with floor count',
+        ],
+        'on'      => 'On',
+        'off'     => 'Off',
+        'actions' => [
+            'preset' => [
+                'label'        => 'Choose a set-up',
+                'heading'      => 'Choose how this factory works',
+                'description'  => 'The parts are filled from the set-up. Standard also turns the quality hold on for the sachet product; Gate sales turns it off.',
+                'notification' => 'Set-up saved',
+            ],
+            'parts' => [
+                'label'        => 'Change parts',
+                'notification' => 'Parts saved',
+            ],
+        ],
+    ],
 ];

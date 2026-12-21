@@ -5,6 +5,9 @@ namespace Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\Shift
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Systems365\WaterFactory\Models\CompanySetting;
+use Systems365\WaterFactory\Models\Shift;
+use Systems365\WaterFactory\Services\MaterialCheck;
 
 class ShiftInfolist
 {
@@ -26,6 +29,26 @@ class ShiftInfolist
                     TextEntry::make('lot.name')->label(__(static::$lang.'.form.fields.lot'))->placeholder('—'),
                     TextEntry::make('order.name')->label(__(static::$lang.'.form.fields.order'))->placeholder('—'),
                     TextEntry::make('notes')->label(__(static::$lang.'.form.fields.notes'))->placeholder('—')->columnSpanFull(),
+                ]),
+            // Plan 13 GF-3: issued = finished + waste + returned, shown, never forced.
+            Section::make(__(static::$lang.'.infolist.sections.materials'))
+                ->columns(4)
+                ->visible(fn (Shift $record): bool => CompanySetting::forCompany((int) $record->company_id)->uses('material_check'))
+                ->schema([
+                    TextEntry::make('materials_issued')
+                        ->label(__(static::$lang.'.infolist.materials.issued'))
+                        ->state(fn (Shift $record): float => app(MaterialCheck::class)->bagsIssued($record)),
+                    TextEntry::make('packaging_waste')
+                        ->label(__(static::$lang.'.form.fields.packaging-waste')),
+                    TextEntry::make('materials_expected')
+                        ->label(__(static::$lang.'.infolist.materials.expected'))
+                        ->state(fn (Shift $record): float => app(MaterialCheck::class)->expectedReturn($record)),
+                    TextEntry::make('materials_variance')
+                        ->label(__(static::$lang.'.infolist.materials.variance'))
+                        ->state(fn (Shift $record): ?string => app(MaterialCheck::class)->latestBagCheck($record)?->variance)
+                        ->placeholder(__(static::$lang.'.infolist.materials.none'))
+                        ->badge()
+                        ->color(fn (?string $state): string => $state === null ? 'gray' : ((float) $state == 0.0 ? 'success' : 'warning')),
                 ]),
         ]);
     }

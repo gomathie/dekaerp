@@ -15,6 +15,8 @@ return [
             'film-used'        => 'Film utilisé (kg)',
             'film-lot'         => 'Lot de film',
             'packing-used'     => 'Sacs d\'emballage utilisés',
+            'packaging-waste'   => 'Sacs extérieurs abîmés',
+            'from-register'     => 'Rempli depuis le registre des ensacheurs.',
             'labels-used'      => 'Étiquettes utilisées',
             'downtime-minutes' => 'Arrêt (minutes)',
             'downtime-reason'  => 'Raison de l\'arrêt',
@@ -35,11 +37,36 @@ return [
         ],
     ],
     'infolist' => [
+        'materials' => [
+            'issued'   => 'Sacs remis',
+            'expected' => 'Sacs attendus en retour',
+            'check'    => 'Dernier contrôle des sacs',
+            'none'     => 'Pas encore de contrôle des sacs',
+            'variance' => 'Écart',
+        ],
         'sections' => [
+            'materials' => 'Matières et contrôle des sacs',
             'shift' => 'Poste',
         ],
     ],
     'actions' => [
+        'issue-materials' => [
+            'label'        => 'Remettre les matières',
+            'heading'      => 'Remettre les matières',
+            'description'  => 'Déplace les rouleaux de film et les sacs extérieurs du magasin vers l\'atelier de production.',
+            'bags'         => 'Sacs extérieurs',
+            'rolls'        => 'Rouleaux de film',
+            'notification' => 'Matières remises',
+        ],
+        'return-materials' => [
+            'label'          => 'Recevoir les sacs rendus',
+            'heading'        => 'Compter les sacs revenus',
+            'description'    => 'Sacs attendus en retour : :expected',
+            'bags'           => 'Sacs comptés en retour',
+            'rolls'          => 'Rouleaux de film non utilisés rendus',
+            'notification'   => 'Retour enregistré. Écart de sacs : :variance',
+            'notification-0' => 'Retour enregistré. Le compte des sacs est juste.',
+        ],
         'submit' => [
             'label'        => 'Soumettre',
             'notification' => 'Poste soumis. Le lot est en attente du contrôle qualité.',
@@ -48,6 +75,21 @@ return [
             'label'        => 'Annuler',
             'reason'       => 'Raison',
             'notification' => 'Poste annulé',
+        ],
+    ],
+    'register' => [
+        'title'  => 'Registre des ensacheurs',
+        'fields' => [
+            'bagger'          => 'Ensacheur',
+            'assigned'        => 'Sacs remis',
+            'unused-returned' => 'Sacs non utilisés rendus',
+            'finished'        => 'Terminés',
+            'exchanged'       => 'Sacs abîmés échangés',
+            'exchanged-help'  => 'Pour information seulement : c\'est le compte des pertes de l\'équipe qui est utilisé.',
+        ],
+        'exchanges-warning' => 'Les sacs échangés dépassent le compte des pertes de l\'équipe. Vérifiez l\'un des deux.',
+        'actions'           => [
+            'add' => 'Ajouter un ensacheur',
         ],
     ],
 ];

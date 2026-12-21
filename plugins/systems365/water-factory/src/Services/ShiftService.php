@@ -21,6 +21,7 @@ use Systems365\Manufacturing\Models\BillOfMaterial;
 use Systems365\Manufacturing\Models\Move as ManufacturingMove;
 use Systems365\Manufacturing\Models\Order;
 use Systems365\Manufacturing\Models\Warehouse;
+use Systems365\Manufacturing\Models\WorkCenter;
 use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Security\Models\User;
 use Systems365\Support\Services\CompanyContext;
@@ -63,6 +64,12 @@ class ShiftService
                 throw ValidationException::withMessages([
                     'shift' => __('water-factory::exceptions.shift-not-draft'),
                 ]);
+            }
+
+            // Plan 13 GF-4: with the register on, the total is the register's, never typed.
+            if (CompanySetting::forCompany((int) $locked->company_id)->uses('bagger_register')) {
+                app(BaggerRegister::class)->recompute($locked);
+                $locked->refresh();
             }
 
             if ((float) $locked->good_bags <= 0) {
@@ -158,10 +165,12 @@ class ShiftService
 
         $warehouse = $this->warehouse((int) $shift->company_id);
         $lot = $this->createLot($shift, $product, $warehouse);
+        $sourceLocationId = $this->componentSourceLocationId($shift);
 
-        $order = app(CompanyContext::class)->runFor((int) $shift->company_id, function () use ($shift, $product, $bom, $warehouse, $lot): Order {
+        $order = app(CompanyContext::class)->runFor((int) $shift->company_id, function () use ($shift, $product, $bom, $warehouse, $lot, $sourceLocationId): Order {
             $order = Order::query()->create([
                 'state'               => ManufacturingOrderState::DRAFT,
+                'source_location_id'  => $sourceLocationId,
                 'consumption'         => $bom->consumption ?? BillOfMaterialConsumption::FLEXIBLE,
                 'product_id'          => $product->id,
                 'uom_id'              => $product->uom_id,
@@ -244,6 +253,23 @@ class ShiftService
         unset($setting);
     }
 
+    /**
+     * Plan 13 GF-4: where the material check is on, the office issued film
+     * and bags to the Production floor (MaterialCheck), so the shift uses
+     * them from there. Otherwise null: the operation type's own location,
+     * as plan 11 always did.
+     */
+    protected function componentSourceLocationId(Shift $shift): ?int
+    {
+        $setting = CompanySetting::forCompany((int) $shift->company_id);
+
+        if (! $setting->uses('material_check') || ! $setting->production_floor_location_id) {
+            return null;
+        }
+
+        return (int) $setting->production_floor_location_id;
+    }
+
     protected function actualQuantity(Shift $shift, ?Product $product, float $fallback): float
     {
         if (! $product) {
@@ -285,7 +311,7 @@ class ShiftService
     {
         $setting = CompanySetting::forCompany((int) $shift->company_id);
         $line = $shift->work_center_id
-            ? (string) (\Systems365\Manufacturing\Models\WorkCenter::withoutGlobalScopes()->whereKey($shift->work_center_id)->value('code')
+            ? (string) (WorkCenter::withoutGlobalScopes()->whereKey($shift->work_center_id)->value('code')
                 ?: $shift->work_center_id)
             : 'line';
         $name = strtoupper($setting->lot_prefix ?: 'WF')

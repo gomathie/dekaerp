@@ -107,6 +107,11 @@ class RoleTemplateProvisioner
             'invoice'   => self::VIEW, 'account' => self::VIEW, 'water_factory' => self::VIEW,
             'procedure' => self::VIEW,
         ],
+        // Plan 13 GF-5 (owner, 2026-12-21: "New Loader template"): loads at
+        // the gate and nothing else; it sees the factory screens read-only.
+        'Loader' => [
+            'water_factory' => self::VIEW, 'procedure' => self::VIEW,
+        ],
         'Factory manager' => [
             'water_factory' => self::STANDARD, 'manufacturing' => self::STANDARD,
             'inventory'     => self::STANDARD, 'logistics' => self::STANDARD,
@@ -178,10 +183,21 @@ class RoleTemplateProvisioner
         'Cashier' => [
             'create_invoice_payment', 'verify_mobile_money_account_payment',
             'close_water_factory_closeout', 'page_assistant_ask_deka',
+            // Plan 13 D-GF-1: the office person who takes payments often
+            // also hands out and takes back film and bags.
+            'issue_materials_water_factory_shift',
+            // Plan 13 GF-5: the office sells at the gate.
+            'create_water_factory_gate::sale',
         ],
+        'Loader'          => ['load_water_factory_gate::sale', 'page_assistant_ask_deka'],
         'Factory manager' => [
             'submit_water_factory_shift', 'reverse_water_factory_shift',
             'close_water_factory_closeout', 'release_inventory_lot',
+            // Plan 13 GF-2: the manager adds and removes baggers; STANDARD
+            // stops before delete and restore.
+            'delete_water_factory_bagger', 'restore_water_factory_bagger',
+            'issue_materials_water_factory_shift',
+            'load_water_factory_gate::sale', 'delete_water_factory_credit::customer',
             'create_product_price::list', 'update_product_price::list',
             'page_assistant_ask_deka',
         ],
