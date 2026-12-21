@@ -1,5 +1,33 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-21, v1.25.6: Water factory load without invoice (plan 13 GF-6)
+
+**Why.** When the office is away the loader still loads (plan 13 §6.4 Route
+B, scenarios 6 and 7); the invoice is made later without moving stock twice.
+
+**How.** `GateLoading::loadWithoutInvoice()` (permission
+`load_water_factory_gate::sale`) makes a confirmed order for exactly what
+was loaded, validates its delivery and stores the load as "waiting",
+replayed by key; a new driver in the body is made inside the same
+transaction. After commit `GateReminders` notifies active members of that
+company who may sell at the gate (read through `activeMembersQuery()` by
+user id; the query is a join, not a User query). `GateSales::invoiceLoad()`
+(permission `create_water_factory_gate::sale`) locks the load and invoices
+its own order, paid into a journal or on credit for a listed customer; a
+second call returns the load. Screen: Water factory › Gate loads ("Waiting
+for invoice" filter by default, menu badge, Load without invoice, Make
+invoice); policy `GateLoadPolicy` on the gate sale permissions (the resource
+is in Shield's exclude list). Overview card: "Loads waiting for an invoice".
+Customer, driver, vehicle, product and quantity fields are shared with Sell
+(`GateSaleResource::partyFields()`).
+
+**Also fixed.** The Load button on a gate sale made a new key on every click,
+so a double click could load twice; it now keeps one key per open form.
+
+**Verification.** water-factory `GateLoadTest` 7 passed, `GateSaleTest` 13
+and `GateDriverTest` 7 passed. **Risk:** low. **Rollback:** revert the
+commit.
+
 ## 2026-12-21, v1.25.5: Water factory gate drivers (plan 13 GF-5b, D-GF-15)
 
 **Why.** Owner: "the driver concept should be back in the plan". A gate

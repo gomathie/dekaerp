@@ -3,6 +3,7 @@
 namespace Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -13,11 +14,16 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Systems365\Inventory\Models\Product;
+use Systems365\Partner\Models\Partner;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\GateSaleResource\Pages\ManageGateSales;
+use Systems365\WaterFactory\Models\GateDriver;
 use Systems365\WaterFactory\Models\GateLoad;
 use Systems365\WaterFactory\Models\GateSale;
+use Systems365\WaterFactory\Services\GateDrivers;
 use Systems365\WaterFactory\Services\GateLoading;
+use Systems365\WaterFactory\Services\StarterCatalog;
 
 class GateSaleResource extends Resource
 {
@@ -86,12 +92,12 @@ class GateSaleResource extends Resource
                             ->default($record->vehicle_registration)
                             ->maxLength(50),
                     ])
-                    ->action(function (GateSale $record, array $data, Action $action): void {
+                    ->action(function (GateSale $record, array $data, Action $action, $livewire): void {
                         try {
                             $load = app(GateLoading::class)->load(
                                 $record,
                                 $data['quantity'],
-                                (string) Str::uuid(),
+                                (string) ($livewire->loadKey ?? Str::uuid()),
                                 $data['vehicle_registration'] ?? null,
                             );
                         } catch (ValidationException $exception) {
@@ -101,9 +107,61 @@ class GateSaleResource extends Resource
                             return;
                         }
 
+                        if (property_exists($livewire, 'loadKey')) {
+                            $livewire->loadKey = (string) Str::uuid();
+                        }
+
                         static::notifyLoaded($load);
                     }),
             ]);
+    }
+
+    /**
+     * Customer, driver, vehicle, product and quantity: the same on Sell and on
+     * Load without invoice, so both name the driver one way (D-GF-15).
+     *
+     * @return array<int, mixed>
+     */
+    public static function partyFields(int $companyId, string $quantityLabel): array
+    {
+        return [
+            Select::make('customer_id')
+                ->label(__(static::$lang.'.actions.sell.customer'))
+                ->helperText(__(static::$lang.'.actions.sell.customer-help'))
+                ->options(fn (): array => Partner::query()->orderBy('name')->limit(500)->pluck('name', 'id')->all())
+                ->searchable(),
+            Select::make('gate_driver_id')
+                ->label(__(static::$lang.'.actions.sell.driver'))
+                ->helperText(__(static::$lang.'.actions.sell.driver-help'))
+                ->searchable()
+                ->getSearchResultsUsing(fn (string $search): array => app(GateDrivers::class)->search($companyId, $search)
+                    ->mapWithKeys(fn (GateDriver $driver): array => [$driver->id => trim($driver->name.' · '.($driver->last_vehicle_registration ?? ''), ' ·')])
+                    ->all())
+                ->getOptionLabelUsing(fn ($value): ?string => GateDriver::withoutGlobalScopes()->where('company_id', $companyId)->whereKey($value)->value('name'))
+                ->createOptionForm([
+                    TextInput::make('name')->label(__(static::$lang.'.actions.sell.driver'))->required()->maxLength(255),
+                    TextInput::make('phone')->label(__(static::$lang.'.actions.sell.driver-phone'))->tel()->maxLength(30),
+                ])
+                // Loader and cashier may both add a driver (owner, D-GF-15).
+                ->createOptionUsing(fn (array $data): int => GateDriver::query()->create([
+                    'company_id' => $companyId,
+                    'name'       => $data['name'],
+                    'phone'      => $data['phone'] ?? null,
+                ])->id)
+                ->live()
+                ->afterStateUpdated(function ($state, $set, $get) use ($companyId): void {
+                    if (blank($get('customer_id')) && filled($state)) {
+                        $set('customer_id', GateDriver::withoutGlobalScopes()->where('company_id', $companyId)->whereKey($state)->value('customer_id'));
+                    }
+                }),
+            TextInput::make('vehicle_registration')->label(__(static::$lang.'.columns.vehicle'))->maxLength(50),
+            Select::make('product_id')
+                ->label(__(static::$lang.'.actions.sell.product'))
+                ->options(fn (): array => Product::query()->where('enable_sales', true)->orderBy('name')->pluck('name', 'id')->all())
+                ->default(fn () => Product::query()->where('name', StarterCatalog::SACHET)->value('id'))
+                ->required(),
+            TextInput::make('quantity')->label($quantityLabel)->integer()->minValue(1)->required(),
+        ];
     }
 
     public static function notifyLoaded(GateLoad $load): void
