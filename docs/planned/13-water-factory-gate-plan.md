@@ -58,6 +58,7 @@ Answered by the owner on 2026-12-21:
 | D-GF-12 | Shortages | **Flagged; a manager decides**: write it off with a reason, or charge it to a person. It stays open until decided. |
 | D-GF-13 | Batch on a load | (Owner, 2026-12-21.) A load whose stock is not yet recorded takes the **newest batch** of the product and may take it below zero, with the usual warning (A-GF-2). |
 | D-GF-14 | Vehicles at the gate | (Owner, 2026-12-21.) **Any vehicle**, the company's or not: every driver drives in and loads, with or without invoice. A gate load records the registration as typed; it never needs a Fleet vehicle. |
+| D-GF-15 | Drivers at the gate | (Owner, 2026-12-21: "the driver concept should be back in the plan".) A gate driver is a **known person**, not only a typed name: `water_factory_gate_drivers` (name, phone, usual customer, last vehicle), picked or created while typing, per company. A driver who is also a company Fleet driver is linked to that record, so plan 11's trips, cash handover and shortages keep working for them. Every gate sale and load names the driver; a load without an invoice is listed on that driver until it is invoiced, and money a driver carries is the driver's until handed over (as WF-8). The vehicle stays typed text (D-GF-14). |
 
 Calls made while writing the plan (the owner may change any):
 
@@ -466,3 +467,9 @@ From the workflow's §12, still to confirm with the factory:
   role template (owner); Cashier sells, Loader and Factory manager load.
   Call made: a product with no sale price is refused, since a zero invoice
   cannot be paid. Existing roles need the new rights added by hand.
+- 2026-12-21: **D-GF-15 added** (owner). New package **GF-5b, gate drivers**:
+  table and model, pick-or-create on Sell and Load (suggest after 3
+  letters), optional link to a Fleet driver of the same company, the
+  driver's open loads (without invoice) on the driver page and in Needs
+  attention. Gate sales and loads get `gate_driver_id` (the typed name
+  stays for old rows). GF-11's vehicle suggestions return the driver too.
