@@ -22,12 +22,14 @@ class FactoryDayPolicy
         return $companyId !== null
             && WaterFactoryAccess::enabledFor($companyId)
             && CompanySetting::forCompany($companyId)->uses(FactoryDays::PART)
-            && $user->can('view_any_water_factory_day');
+            // Shield's name for a two-word model is factory::day; the short
+            // name matched no permission and hid the page from everyone (v1.25.7).
+            && $user->can('view_any_water_factory_factory::day');
     }
 
     public function view(User $user, FactoryDay $day): bool
     {
-        return WaterFactoryAccess::enabledFor($day->company_id) && $user->can('view_water_factory_day');
+        return WaterFactoryAccess::enabledFor($day->company_id) && $user->can('view_water_factory_factory::day');
     }
 
     public function close(User $user): bool
