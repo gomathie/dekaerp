@@ -45,8 +45,8 @@ use Systems365\WaterFactory\Models\Shift;
  *   receivable against the write-off account. An over can only be written
  *   off: nobody is charged for having more.
  *
- * A reversal is not built yet; a wrong decision is corrected by hand in the
- * books and noted on the difference (plan 13 handoff).
+ * A wrong decision is undone with `undo()` (2026-12-22): the mirror entry and
+ * the opposite count, then the difference is open again to be decided anew.
  */
 class DifferenceDecisions
 {
@@ -108,10 +108,122 @@ class DifferenceDecisions
         });
     }
 
+    /**
+     * Undo a decision (2026-12-22, owner: "build undoing a difference
+     * decision"). Same right as deciding, a reason, row locked, only a
+     * decided difference. Nothing is edited or deleted: the decision's
+     * entry gets its mirror entry, the stock count is reversed through the
+     * ordinary count, and the difference is open again. An undo that would
+     * take stock below what is there is refused, never partly applied,
+     * because the goods have left since and the books would no longer match.
+     */
+    public function undo(Difference $difference, string $reason): Difference
+    {
+        $companyId = (int) $difference->company_id;
+
+        GateSales::guard($companyId, self::PERMISSION, $this->partFor($difference->kind));
+
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => __('water-factory::exceptions.undo-reason')]);
+        }
+
+        return DB::transaction(function () use ($difference, $reason, $companyId): Difference {
+            $locked = Difference::withoutGlobalScopes()
+                ->whereKey($difference->id)
+                ->where('company_id', $companyId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Only a decision can be undone; a double click finds it open again.
+            if (! in_array($locked->state, [DifferenceState::WRITTEN_OFF, DifferenceState::CHARGED], true)) {
+                throw ValidationException::withMessages(['decision' => __('water-factory::exceptions.difference-not-decided')]);
+            }
+
+            if ($locked->kind !== DifferenceKind::MONEY_SHORT) {
+                [$productId, $locationId] = $this->stockPlace($locked);
+                $short = in_array($locked->kind, [DifferenceKind::BAGS_SHORT, DifferenceKind::WATER_SHORT], true);
+                $quantity = (float) $locked->quantity;
+
+                if (! $short) {
+                    $onHand = (float) ProductQuantity::withoutGlobalScopes()
+                        ->where('product_id', $productId)->where('location_id', $locationId)->sum('quantity');
+
+                    if ($onHand + 0.00005 < $quantity) {
+                        throw ValidationException::withMessages(['stock' => __('water-factory::exceptions.undo-no-stock')]);
+                    }
+                }
+
+                $this->count($productId, $locationId, $short ? $quantity : -$quantity);
+            }
+
+            $undoMoveId = $locked->account_move_id ? $this->mirror($locked, (int) $locked->account_move_id) : null;
+
+            $locked->forceFill([
+                'state'           => DifferenceState::OPEN,
+                'decided_by_id'   => null,
+                'decided_at'      => null,
+                'decision_reason' => null,
+                'charged_user_id' => null,
+                'account_move_id' => null,
+                'undone_by_id'    => Auth::guard('web')->id(),
+                'undone_at'       => now(),
+                'undo_reason'     => $reason,
+                'undo_move_id'    => $undoMoveId,
+            ])->save();
+
+            return $locked->refresh();
+        });
+    }
+
+    /**
+     * Edit a mistaken decision (2026-12-22, owner: "a mistaken entry should
+     * be able to be edited as well apart from undo"): undo and decide again
+     * in one transaction, so the difference is never left open between the
+     * two and a refused new decision leaves the old one standing. The books
+     * keep the original entry, its mirror and the new entry; nothing posted
+     * is edited in place.
+     */
+    public function change(Difference $difference, string $decision, string $reason, ?int $chargedUserId = null): Difference
+    {
+        return DB::transaction(function () use ($difference, $decision, $reason, $chargedUserId): Difference {
+            $open = $this->undo($difference, $reason);
+
+            return $this->decide($open, $decision, $reason, $chargedUserId);
+        });
+    }
+
+    /** Post the decision's entry again with debit and credit swapped, dated today. */
+    protected function mirror(Difference $difference, int $moveId): int
+    {
+        $companyId = (int) $difference->company_id;
+        $original = Move::withoutGlobalScopes()->where('company_id', $companyId)->whereKey($moveId)->firstOrFail();
+        $lines = MoveLine::withoutGlobalScopes()->where('move_id', $original->id)->where('display_type', DisplayType::PRODUCT)->get();
+        $label = __('water-factory::exceptions.undo-memo', ['kind' => $difference->kind->getLabel()]);
+
+        $move = Move::query()->create([
+            'move_type'   => MoveType::ENTRY,
+            'state'       => MoveState::DRAFT,
+            'company_id'  => $companyId,
+            'journal_id'  => $original->journal_id,
+            'currency_id' => $original->currency_id,
+            'partner_id'  => $original->partner_id,
+            'date'        => now()->toDateString(),
+            'reference'   => $label,
+        ]);
+
+        foreach ($lines as $line) {
+            $this->line($move, (int) $line->account_id, (float) $line->credit, (float) $line->debit, $label, $line->partner_id ? (int) $line->partner_id : null);
+        }
+
+        return (int) AccountFacade::confirmMove(AccountFacade::computeAccountMove($move->refresh()))->id;
+    }
+
     protected function partFor(DifferenceKind $kind): string
     {
         return match ($kind) {
-            DifferenceKind::MONEY_SHORT                           => GateCollections::PART,
+            DifferenceKind::MONEY_SHORT                             => GateCollections::PART,
             DifferenceKind::WATER_SHORT, DifferenceKind::WATER_OVER => FactoryDays::PART,
             DifferenceKind::BAGS_SHORT, DifferenceKind::BAGS_OVER   => 'material_check',
         };

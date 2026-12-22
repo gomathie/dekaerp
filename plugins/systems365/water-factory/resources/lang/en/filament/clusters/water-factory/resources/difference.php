@@ -24,5 +24,14 @@ return [
             'person'       => 'Person',
             'notification' => 'Decision recorded.',
         ],
+        'undo' => [
+            'label'        => 'Undo decision',
+            'reason'       => 'Why is the decision wrong?',
+            'notification' => 'Decision undone. The difference is open again.',
+        ],
+        'change' => [
+            'label'        => 'Edit decision',
+            'notification' => 'Decision changed.',
+        ],
     ],
 ];

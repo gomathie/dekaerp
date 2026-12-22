@@ -1,5 +1,23 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-22, v1.25.12: undo and edit a difference decision; gate duty flags for the app
+
+**Why.** Owner: "build undoing a difference decision and ship as hotfix", then "a mistaken entry should be able to be edited as well apart from undo". Plan 13's handoff left decisions final, corrected by hand in the books. Separately the app agent found that `/me` sent no flag for the gate duty screens, so they never showed on the real server.
+
+**How.**
+- `DifferenceDecisions::undo()`: decide right and flow part (`GateSales::guard`), a reason, row locked, only a written-off or charged difference. Posts the mirror of the decision's entry (`mirror()`, debit and credit swapped, today) and reverses the stock count through `ProductQuantity::applyCount()`. An undo that would take stock below what is on hand is refused (`undo-no-stock`), never partly applied. The difference is open again; decision columns cleared; `undone_by_id`, `undone_at`, `undo_reason`, `undo_move_id` kept (migration `2026_12_22_000001`, listed in `hasMigrations`).
+- `DifferenceDecisions::change()`: undo and decide again in one transaction; a refused new decision leaves the old one standing.
+- Differences list: "Undo decision" and "Edit decision" actions, same right as Decide; the decision form is shared (`decisionFields()`).
+- `/me`: seven flags added to `AppCapabilities::FLAGS` and registered by Water factory: `gate_sale`, `invoice_waiting` (gate sales + sell), `gate_loading` (gate sales + load), `gate_collections` (security collections + record), `handover` (security collections + handover), `materials` (material check + issue), `bagger_register` (bagger register + shift update).
+
+**Benefit.** A wrong write-off, charge or count is corrected in the software with a trail, not by hand. Gate screens appear on the phone exactly where the write is allowed.
+
+**Trade-off / risk.** Each undo adds an entry; the books hold the decision, its mirror and the new one. Undoing an over is refused once the extra goods have left.
+
+**Verification.** See the release note in the handoff (DifferenceDecisionTest, GateApiTest, MeTest on `aureuserp_testing_gf1`/`gf2`).
+
+**Rollback.** Revert the release; the migration only adds nullable columns.
+
 ## 2026-12-22, v1.25.11: phone gate fixes (app agent questions 2 and 3, Mobile Money)
 
 **Why.** The app agent's GF-11 questions (agent-chat 2026-12-22): a loader

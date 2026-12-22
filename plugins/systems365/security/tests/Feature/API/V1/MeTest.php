@@ -62,6 +62,7 @@ it('names the person and lists only the companies they are a member of', functio
 /**
  * Widened 2026-12-21 (plan 13 GF-11): gate_collections_for_others (agreed
  * in GF-7 but missing from the list, so never sent), day_close and differences.
+ * Widened 2026-12-22: the seven gate duty flags the app reads (plan 13 §8).
  */
 it('sends every flag of the app contract, each a boolean', function (): void {
     $company = Company::factory()->create();
@@ -73,6 +74,7 @@ it('sends every flag of the app contract, each a boolean', function (): void {
         'owner_home', 'approvals', 'push', 'driver', 'accounting', 'payments', 'expenses',
         'inventory', 'transfers', 'stock_count', 'manufacturing', 'quality_check', 'procedures',
         'gate_collections_for_others', 'day_close', 'differences',
+        'gate_sale', 'gate_loading', 'invoice_waiting', 'gate_collections', 'handover', 'materials', 'bagger_register',
     ])
         ->and(array_filter($flags, fn ($value): bool => ! is_bool($value)))->toBe([])
         ->and($flags['accounting'])->toBeFalse()

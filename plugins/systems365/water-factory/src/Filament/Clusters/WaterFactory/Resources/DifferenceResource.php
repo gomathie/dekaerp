@@ -83,26 +83,7 @@ class DifferenceResource extends Resource
                     ->icon('heroicon-o-check-badge')
                     ->visible(fn (Difference $record): bool => $record->state === DifferenceState::OPEN
                         && (auth()->user()?->can('decide', $record) ?? false))
-                    ->schema(fn (Difference $record): array => [
-                        Radio::make('decision')
-                            ->label(__(static::$lang.'.actions.decide.decision'))
-                            ->options(array_filter([
-                                DifferenceDecisions::WRITE_OFF => __(static::$lang.'.actions.decide.write-off'),
-                                // A surplus is never charged to anyone.
-                                DifferenceDecisions::CHARGE => in_array($record->kind, [DifferenceKind::BAGS_OVER, DifferenceKind::WATER_OVER], true)
-                                    ? null
-                                    : __(static::$lang.'.actions.decide.charge'),
-                            ]))
-                            ->default(DifferenceDecisions::WRITE_OFF)
-                            ->live()
-                            ->required(),
-                        Select::make('charged_user_id')
-                            ->label(__(static::$lang.'.actions.decide.person'))
-                            ->options(fn (): array => static::people())
-                            ->searchable()
-                            ->visible(fn ($get): bool => $get('decision') === DifferenceDecisions::CHARGE),
-                        Textarea::make('reason')->label(__(static::$lang.'.columns.reason'))->required()->maxLength(1000),
-                    ])
+                    ->schema(fn (Difference $record): array => static::decisionFields($record))
                     ->action(function (Difference $record, array $data, Action $action): void {
                         try {
                             app(DifferenceDecisions::class)->decide($record, $data['decision'], (string) $data['reason'], isset($data['charged_user_id']) ? (int) $data['charged_user_id'] : null);
@@ -114,6 +95,51 @@ class DifferenceResource extends Resource
                         }
 
                         Notification::make()->success()->title(__(static::$lang.'.actions.decide.notification'))->send();
+                    }),
+                // Same right as deciding; the service checks it again.
+                Action::make('change')
+                    ->label(__(static::$lang.'.actions.change.label'))
+                    ->icon('heroicon-o-pencil-square')
+                    ->visible(fn (Difference $record): bool => in_array($record->state, [DifferenceState::WRITTEN_OFF, DifferenceState::CHARGED], true)
+                        && (auth()->user()?->can('decide', $record) ?? false))
+                    ->fillForm(fn (Difference $record): array => [
+                        'decision'        => $record->state === DifferenceState::CHARGED ? DifferenceDecisions::CHARGE : DifferenceDecisions::WRITE_OFF,
+                        'charged_user_id' => $record->charged_user_id,
+                        'reason'          => $record->decision_reason,
+                    ])
+                    ->schema(fn (Difference $record): array => static::decisionFields($record))
+                    ->action(function (Difference $record, array $data, Action $action): void {
+                        try {
+                            app(DifferenceDecisions::class)->change($record, $data['decision'], (string) $data['reason'], isset($data['charged_user_id']) ? (int) $data['charged_user_id'] : null);
+                        } catch (ValidationException $exception) {
+                            Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+                            $action->halt();
+
+                            return;
+                        }
+
+                        Notification::make()->success()->title(__(static::$lang.'.actions.change.notification'))->send();
+                    }),
+                Action::make('undo')
+                    ->label(__(static::$lang.'.actions.undo.label'))
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('warning')
+                    ->visible(fn (Difference $record): bool => in_array($record->state, [DifferenceState::WRITTEN_OFF, DifferenceState::CHARGED], true)
+                        && (auth()->user()?->can('decide', $record) ?? false))
+                    ->schema([
+                        Textarea::make('reason')->label(__(static::$lang.'.actions.undo.reason'))->required()->maxLength(1000),
+                    ])
+                    ->action(function (Difference $record, array $data, Action $action): void {
+                        try {
+                            app(DifferenceDecisions::class)->undo($record, (string) $data['reason']);
+                        } catch (ValidationException $exception) {
+                            Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+                            $action->halt();
+
+                            return;
+                        }
+
+                        Notification::make()->success()->title(__(static::$lang.'.actions.undo.notification'))->send();
                     }),
             ]);
     }
@@ -142,6 +168,31 @@ class DifferenceResource extends Resource
     {
         return [
             'index' => ManageDifferences::route('/'),
+        ];
+    }
+
+    /** @return array<int, mixed> */
+    protected static function decisionFields(Difference $record): array
+    {
+        return [
+            Radio::make('decision')
+                ->label(__(static::$lang.'.actions.decide.decision'))
+                ->options(array_filter([
+                    DifferenceDecisions::WRITE_OFF => __(static::$lang.'.actions.decide.write-off'),
+                    // A surplus is never charged to anyone.
+                    DifferenceDecisions::CHARGE => in_array($record->kind, [DifferenceKind::BAGS_OVER, DifferenceKind::WATER_OVER], true)
+                        ? null
+                        : __(static::$lang.'.actions.decide.charge'),
+                ]))
+                ->default(DifferenceDecisions::WRITE_OFF)
+                ->live()
+                ->required(),
+            Select::make('charged_user_id')
+                ->label(__(static::$lang.'.actions.decide.person'))
+                ->options(fn (): array => static::people())
+                ->searchable()
+                ->visible(fn ($get): bool => $get('decision') === DifferenceDecisions::CHARGE),
+            Textarea::make('reason')->label(__(static::$lang.'.columns.reason'))->required()->maxLength(1000),
         ];
     }
 }

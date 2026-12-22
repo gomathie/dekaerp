@@ -152,6 +152,24 @@ it('tells the app who may close the day and decide differences', function (): vo
     expect($flags['day_close'])->toBeTrue()->and($flags['differences'])->toBeTrue();
 });
 
+it('tells the app each gate duty from the flow part and the right, so a loader sees only loading', function (): void {
+    $loader = phoneFactory([GateSales::PERMISSION_LOAD]);
+    $flags = test()->withToken($loader['token'])->getJson(route('admin.api.v1.me'))->assertOk()->json('capabilities.'.$loader['company']->id);
+
+    expect($flags['gate_loading'])->toBeTrue()
+        ->and($flags['gate_sale'])->toBeFalse()
+        ->and($flags['invoice_waiting'])->toBeFalse()
+        ->and($flags['handover'])->toBeFalse();
+
+    $office = phoneFactory();
+    $flags = test()->withToken($office['token'])->getJson(route('admin.api.v1.me'))->assertOk()->json('capabilities.'.$office['company']->id);
+
+    expect($flags['gate_sale'])->toBeTrue()
+        ->and($flags['invoice_waiting'])->toBeTrue()
+        ->and($flags['gate_collections'])->toBeTrue()
+        ->and($flags['handover'])->toBeTrue();
+});
+
 it('takes mobile money and the time money was taken offline, within the phone window', function (): void {
     $ready = phoneFactory();
     $taken = now()->subHours(3)->startOfMinute();
