@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.11 — 2026-12-22
+
+### Fixes
+
+- Water factory phone app: loaders can open the gate load screen, Mobile Money can be recorded, and money recorded without network keeps the time it was taken.
+
 # CHANGELOG — v1.25.10 — 2026-12-22
 
 ### Features

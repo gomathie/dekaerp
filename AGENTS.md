@@ -3789,6 +3789,11 @@ log named):
   not rename them. A new `/me` flag must also be added to
   `AppCapabilities::FLAGS`, or it is never sent. Tests: water-factory
   `API/V1/GateApiTest`, security `API/V1/MeTest`.
+  *Widened 2026-12-22 (v1.25.11):* a time the phone sends (`loaded_at`,
+  `collected_at`) is accepted only through `Controller::phoneTime()`: 72
+  hours back to 5 minutes ahead, else 422. The API says `mobile_money`, the
+  service stores `momo`; map both ways in the controller only. Gate form
+  options open for the sell or the load right. Test: `GateApiTest`.
 
 • Water factory differences decided, 2026-12-21 (plan 13 GF-9, D-GF-12;
   `docs/change-log.md`): a difference is decided only by

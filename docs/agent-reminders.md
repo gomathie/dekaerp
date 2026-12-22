@@ -7,8 +7,8 @@ Branch `feature/water-factory`, worktree
 13 and plan 11 items in code. Uncommitted. Test database
 `aureuserp_testing_wf`. Do not share `aureuserp_testing_aiblocks`.
 
-Read `docs/planned/11-water-factory-plan.md` §15 "Continue from here"
-and `docs/planned/09-sales-price-lists-plan.md` handoff 2026-12-14/15.
+Read `docs/completed/water-factory-plan.md` §15 "Continue from here"
+and `docs/completed/sales-price-lists-plan.md` handoff 2026-12-14/15.
 Code for WF-1..WF-12 and PL-3..PL-8 is in the tree. Verification is
 incomplete: VanSaleTest still unverified after two 300s PHP timeouts on
 `php artisan test`; run Pest directly with

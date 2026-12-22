@@ -10,7 +10,7 @@ or on mobile."). That document is the requirement; this plan says how DEKA
 meets it. Where the two differ, the workflow document wins, except where a
 protected decision in `AGENTS.md` says otherwise, and then this plan says so.
 
-Builds on plan 11 ([11-water-factory-plan.md](11-water-factory-plan.md),
+Builds on plan 11 ([../completed/water-factory-plan.md](../completed/water-factory-plan.md),
 WF-1..WF-12, merged 2026-12-16). Nothing built there is removed: plan 11's
 flow becomes the "standard" set-up, this plan adds the "gate" set-up, and a
 company switches on the parts it uses.

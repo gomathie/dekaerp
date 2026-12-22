@@ -1,5 +1,32 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-22, v1.25.11: phone gate fixes (app agent questions 2 and 3, Mobile Money)
+
+**Why.** The app agent's GF-11 questions (agent-chat 2026-12-22): a loader
+holding only the load right got 403 on `gate/form-options`, which the load
+screen needs; and money recorded offline carried the sending time. Found
+while reading: the API takes `method: mobile_money` (§8a) but
+`GateCollections::record()` accepts only `momo`, so every Mobile Money
+record from the phone was refused.
+
+**How.** `Controller::inFactory()` takes a list of permissions (any one is
+enough); `gate/form-options` opens for sell or load. `Controller::phoneTime()`
+is the one 72-hours-back to 5-minutes-ahead window, used by `loaded_at` and
+the new `collected_at` on `POST gate/collections`; the service stores that
+time, else now. The controller maps `mobile_money` to `momo` going in and
+back to `mobile_money` in answers.
+
+**Benefit.** Loaders can load from the phone; offline money keeps its real
+time; Mobile Money can be recorded from the phone.
+
+**Trade-off / risk.** A list answer now says `mobile_money` where it said
+`momo`; the app was built to §8a's `mobile_money`.
+
+**Verification.** water-factory `API/V1/GateApiTest` (two new tests),
+`GateCollectionTest`, `GateLoadTest`; database `aureuserp_testing_gf1`/`gf2`.
+
+**Rollback.** Revert the commit; nothing is stored differently.
+
 ## 2026-12-22, v1.25.10: Business type at setup (plan 13 GF-13, D-GF-17)
 
 **Why.** D-GF-17 (owner, 2026-12-21): Water factory stays its own module,
@@ -1330,7 +1357,7 @@ numbers. Status lines of the Fleet, Logistics, price lists and water
 factory plans and both README indexes updated. **Benefit:** the queue shows
 only waiting work; the security suite no longer fails depending on which
 plugins an earlier test installed. **Trade-off / risk:** the Procedures
-branch still edits `docs/planned/12-procedures-plan.md`; git follows the
+branch still edits `docs/completed/procedures-plan.md`; git follows the
 rename when it is merged, and its "plan 12" comments are corrected then.
 **Verification:** `php -l` on every changed PHP file (Sail image): clean;
 a search for every old planned path outside this change log finds none;
@@ -2082,7 +2109,7 @@ commit; the migration has not run anywhere outside tests.
 
 ## 2026-12-17, Procedures: procedures, steps, tags, products and the writer (plan 12 Task 2)
 
-**Why:** plan `docs/planned/12-procedures-plan.md` Task 2 (D-SOP-3, D-SOP-5,
+**Why:** plan `docs/completed/procedures-plan.md` Task 2 (D-SOP-3, D-SOP-5,
 D-SOP-6; Review Focus 1 and 5). **How:** migration
 `2026_12_18_000002_create_procedures_table` (listed in `hasMigrations`):
 `procedures_procedures` (company, folder with restrict on delete, header,
@@ -2177,7 +2204,7 @@ hooks.
 
 ## 2026-12-18, Procedures plugin skeleton, access and permissions (plan 12 Task 1)
 
-**Why:** plan `docs/planned/12-procedures-plan.md` Task 1 (D-SOP-1, D-SOP-2,
+**Why:** plan `docs/completed/procedures-plan.md` Task 1 (D-SOP-1, D-SOP-2,
 D-SOP-14; owner approved the plan 2026-12-17). **How:** new plugin
 `plugins/systems365/procedures` (`Systems365\Procedure`, version 1.0.0,
 depends on products, registered in `bootstrap/providers.php`, suite

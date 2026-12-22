@@ -115,7 +115,9 @@ class GateCollections
                 'collected_by_name' => $holderName,
                 'recorded_by_id'    => Auth::guard('web')->id(),
                 'source'            => $source,
-                'collected_at'      => now(),
+                // The phone's own time for a record kept offline; the
+                // controller has already checked its window.
+                'collected_at'      => ($data['collected_at'] ?? null) instanceof \DateTimeInterface ? $data['collected_at'] : now(),
                 'state'             => 'held',
                 'submission_key'    => $submissionKey,
             ]);

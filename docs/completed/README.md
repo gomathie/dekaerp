@@ -8,6 +8,9 @@ actions, UX findings, API access, running tests, Logistics) stay in `docs/`.
 
 | Plan | Completed | Notes |
 |---|---|---|
+| [Procedures (SOP library)](procedures-plan.md) | 2026-12-22 | Tasks 1-10 in production (library, versions, search, checks and notes, training, phone API, Google Doc import). Was planned #12 |
+| [Water factory](water-factory-plan.md) | 2026-12-22 | WF-1 to WF-12 in production; the gate flow continues as planned #10. Was planned #11 |
+| [Sales price lists](sales-price-lists-plan.md) | 2026-12-22 | PL-1 to PL-8 in production (UF-010). Was planned #9 |
 | [Fleet](fleet-plan.md) | 2026-12-17 | F0, B0-B6 (vehicle bookings) and T1-T6 (GPS: PILOT v2/v3, Wialon, ProTrack365) in production, v1.21.x to v1.23.0. Open outside the code: real-account trials, vendor questions TQ1-TQ4, iTrackCare certificate. Was planned #3 |
 | [Logistics](logistics-plan.md) | 2026-12-17 | Phase 1 (WP-1 to WP-13) and phase 2 (WP-14 to WP-22, WP-24, WP-25) in production; WP-23 carrier integration deferred. Was planned #7 |
 | [Mobile view](mobile-view-plan.md) | 2026-12-17 | P1-P6 (2026-11-10) and P7-P8 (2026-12-17) built; P8 ships with v1.24.0. A check on a real iPhone and Android phone stays with the owner. Was unnumbered in planned |

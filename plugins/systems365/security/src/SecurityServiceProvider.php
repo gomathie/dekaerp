@@ -110,7 +110,7 @@ class SecurityServiceProvider extends PackageServiceProvider
         require_once __DIR__.'/Helpers/helpers.php';
 
         // The mobile app's `procedures` flag (`GET /me`). The Procedures
-        // plugin is not merged yet (docs/planned/12-procedures-plan.md); until
+        // plugin is not merged yet (docs/completed/procedures-plan.md); until
         // its access class exists the flag is false. Its rule is the plan's
         // own: the company's grant, then membership and read permission.
         // Named by string so security never needs the plugin to load.

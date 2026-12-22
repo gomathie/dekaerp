@@ -70,11 +70,18 @@ class GateMoneyController extends Controller
                 'customer_id'       => ['nullable', 'integer'],
                 'collected_by_id'   => ['nullable', 'integer'],
                 'collected_by_name' => ['nullable', 'string', 'max:255'],
+                'collected_at'      => ['nullable', 'date'],
             ]);
             $key = $this->key($request);
+            // The phone says mobile_money (§8a); the service stores momo.
+            // Passed through as given, every Mobile Money record was refused.
+            $service = array_merge($data, [
+                'method'       => $data['method'] === 'mobile_money' ? 'momo' : $data['method'],
+                'collected_at' => $this->phoneTime($data['collected_at'] ?? null, __('water-factory::api.collected-at-range')),
+            ]);
 
             return $writes->run($request, $companyId, 'water-factory.gate-collection', $data,
-                fn (): int => app(GateCollections::class)->record($this->company($companyId), $data, $key)->id,
+                fn (): int => app(GateCollections::class)->record($this->company($companyId), $service, $key)->id,
                 function (int $id, bool $replayed) use ($companyId): ?JsonResponse {
                     $row = GateCollection::withoutGlobalScopes()->where('company_id', $companyId)->with(['customer', 'collectedBy'])->find($id);
 
@@ -122,7 +129,7 @@ class GateMoneyController extends Controller
             'gate_load_id'      => $row->gate_load_id,
             'customer'          => $row->customer ? ['id' => $row->customer->id, 'name' => $row->customer->name] : null,
             'amount'            => $this->money((float) $row->amount),
-            'method'            => $row->method,
+            'method'            => $row->method === 'momo' ? 'mobile_money' : $row->method,
             'reference'         => $row->reference,
             'state'             => $row->state,
             // The app's names (§8a): own_phone / reported_by_phone.

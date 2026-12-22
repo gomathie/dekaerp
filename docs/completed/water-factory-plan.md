@@ -89,7 +89,7 @@ Nothing on the vendor side was tested by us.
 | Cash, MoMo, credit | S1: MoMo "through Paystack, plus cash, bank and customer credit, all in one sale"; S4: offline "record MoMo" | Cash, Bank, Mobile Money journals per company; MoMo is a reference only; statement import can match payments by amount | code-confirmed: `PaymentWaysProvisioner::MOBILE_MONEY_CODE`, `BankReconciliation::suggestions()` (reference not used to match) | Extend (pending vs verified) | P0 for van sales, P1 otherwise |
 | Distributor balances | S1: "Who owes, with reminders" | Aged receivable, partner ledger, reminders; `credit_limit` column unused (string) | code-confirmed: `accounting/.../AgedReceivable.php`, `accounts/src/Services/InvoiceReminders.php` | Reuse; credit limit later | P2 |
 | Van sales, closeout | Not documented (S1: drivers "record deliveries … by link") | None: no truck location, no driver cash | code-confirmed (searched van sale, truck stock, handover, shortage) | Build (branch) | P0 if van sales |
-| Offline | S4: till sales queue on the device, "each sale has its own ID, so it can never be saved twice"; credit, cash-up and signatures offline not documented | Online only; mobile app plan 10 plans offline POD later; no service worker | code-confirmed; `docs/planned/10-mobile-app-plan.md` | Defer | P3 |
+| Offline | S4: till sales queue on the device, "each sale has its own ID, so it can never be saved twice"; credit, cash-up and signatures offline not documented | Online only; mobile app plan 10 plans offline POD later; no service worker | code-confirmed; `docs/planned/09-mobile-app-plan.md` | Defer | P3 |
 
 Two things the benchmark does **not** show, and which we must not assume: that
 Smart POS Go's offline till covers driver signatures (S4 covers till sales
