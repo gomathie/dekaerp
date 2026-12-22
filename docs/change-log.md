@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-22, v1.25.14: gate sale with an empty invoice (Sentry DEKAERP-33)
+
+**Why.** The app agent's paid gate sale in company 10 answered 500: "You can't open the register payment wizard without at least one receivable/payable line." The starter bag had no invoice policy, so it followed production's sales default `delivery`; a gate sale is invoiced before loading, so `Invoicer` made an empty invoice and `QuickPayment::confirmAndPay()` threw.
+
+**How.** `StarterCatalog` creates the sachet bag with `invoice_policy = order`. `GateSales::sell()` refuses an invoice with no amount (`gate-invoice-policy`, 7 locales) before confirming or paying. Company 10's product 69 set to ordered quantities on the product page (owner-approved company-10 setup).
+
+**Benefit.** A misconfigured product gets a 422 telling the user what to change, never a 500 and never a paid empty invoice.
+
+**Trade-off / risk.** Existing bags in other companies keep their policy; one set to delivered quantities is now refused with the message rather than failing.
+
+**Verification.** GateSaleTest (see handoff), new test "gives the starter bag ordered-quantity invoicing ...".
+
+**Rollback.** Revert the release.
+
 ## 2026-12-22, v1.25.13: Overview refresh (dashboard plan follow-up)
 
 **Why.** Owner's dashboard refresh (`b5c777ac8`), then "keep the sales chart on the All tab".

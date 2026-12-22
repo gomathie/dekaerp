@@ -162,3 +162,16 @@ it('refuses a sale while the product has no price', function (): void {
     expect(fn () => gateSale($ready, 10))
         ->toThrow(ValidationException::class, __('water-factory::exceptions.gate-no-price'));
 });
+
+it('gives the starter bag ordered-quantity invoicing and refuses a gate sale whose invoice would be empty', function (): void {
+    $ready = gateFactory();
+
+    // Sentry DEKAERP-33: a bag invoiced on delivered quantities made an
+    // empty invoice, and paying it failed with a server error.
+    expect($ready['sachet']->refresh()->invoice_policy)->toBe('order');
+
+    $ready['sachet']->forceFill(['invoice_policy' => 'delivery'])->save();
+
+    expect(fn () => gateSale($ready, 10))
+        ->toThrow(ValidationException::class, __('water-factory::exceptions.gate-invoice-policy'));
+});

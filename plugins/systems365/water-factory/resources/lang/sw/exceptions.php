@@ -72,4 +72,5 @@ return [
     'difference-not-decided'        => 'Tofauti iliyokwisha amuliwa pekee ndiyo inaweza kutenguliwa.',
     'undo-no-stock'                 => 'Hakuna akiba ya kutosha kutengua uamuzi huu: bidhaa zimeshatoka.',
     'undo-memo'                     => 'Kutengua tofauti ya kiwanda: :kind',
+    'gate-invoice-policy' => 'Bidhaa hii inatozwa kwa idadi iliyowasilishwa, hivyo mauzo ya getini yanatoa ankara tupu. Weka sera ya ankara kuwa Idadi iliyoagizwa.',
 ];

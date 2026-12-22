@@ -72,4 +72,5 @@ return [
     'difference-not-decided'        => 'Só é possível desfazer uma diferença já decidida.',
     'undo-no-stock'                 => 'Não há estoque suficiente para desfazer esta decisão: as mercadorias já saíram.',
     'undo-memo'                     => 'Estorno de diferença da fábrica: :kind',
+    'gate-invoice-policy' => 'Este produto é faturado por quantidades entregues, então uma venda no portão gera uma fatura vazia. Defina a política de faturamento como Quantidades pedidas.',
 ];

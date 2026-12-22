@@ -72,4 +72,5 @@ return [
     'difference-not-decided'        => 'Seul un écart déjà décidé peut être annulé.',
     'undo-no-stock'                 => 'Il ne reste pas assez de stock pour annuler cette décision : les marchandises sont parties depuis.',
     'undo-memo'                     => 'Annulation de l\'écart d\'usine : :kind',
+    'gate-invoice-policy' => 'Ce produit est facturé sur les quantités livrées, donc une vente au portail crée une facture vide. Réglez sa politique de facturation sur Quantités commandées.',
 ];

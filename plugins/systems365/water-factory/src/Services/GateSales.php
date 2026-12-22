@@ -115,6 +115,15 @@ class GateSales
             $order = $this->order($company, $customer, $product, $quantity, $price, $data);
             $invoice = app(Invoicer::class)->createInvoice($order);
 
+            // An invoice with nothing on it cannot be paid or loaded against.
+            // It happens when the product invoices delivered quantities, since
+            // a gate sale is invoiced before loading (Sentry DEKAERP-33).
+            if ((float) $invoice->amount_total <= 0) {
+                throw ValidationException::withMessages([
+                    'product_id' => __('water-factory::exceptions.gate-invoice-policy'),
+                ]);
+            }
+
             $invoice = $onCredit
                 ? AccountFacade::confirmMove($invoice)
                 : app(QuickPayment::class)->confirmAndPay($invoice, (int) $data['journal_id']);
