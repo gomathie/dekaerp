@@ -7,4 +7,12 @@ return [
     'shift-exists'      => 'This shift is already recorded for that day.',
     'material-not-used' => 'One of the materials is not used for this product.',
     'material-missing'  => 'Give the quantity used of: :products.',
+    'key-required'      => 'Send an Idempotency-Key header with every write.',
+    'below-stock'       => 'Loaded below the stock on record; the office will check the count.',
+    'loaded-at-range'   => 'The loading time must be within the last 72 hours.',
+    'difference-source' => [
+        'BagCheck'     => 'Bag check',
+        'FactoryDay'   => 'Factory day',
+        'GateHandover' => 'Handover',
+    ],
 ];

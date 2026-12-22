@@ -201,6 +201,8 @@ class RoleTemplateProvisioner
             // it for a guard who phoned it in.
             'view_any_water_factory_gate::collection', 'handover_water_factory_gate::collection',
             'record_for_others_water_factory_gate::collection',
+            // GF-10: the office reads the day's closing report.
+            'page_water_factory_closing_report',
         ],
         'Loader'          => ['load_water_factory_gate::sale', 'create_water_factory_gate::driver', 'page_assistant_ask_deka'],
         'Gate security'   => ['view_any_water_factory_gate::collection', 'create_water_factory_gate::collection'],
@@ -217,6 +219,10 @@ class RoleTemplateProvisioner
             'record_for_others_water_factory_gate::collection',
             // GF-8: the manager and the operator close the factory day.
             'close_water_factory_factory::day',
+            // GF-9: only the manager decides differences (D-GF-12).
+            'decide_water_factory_difference',
+            // GF-10: the closing report and bagger pay.
+            'page_water_factory_closing_report',
             'create_product_price::list', 'update_product_price::list',
             'page_assistant_ask_deka',
         ],

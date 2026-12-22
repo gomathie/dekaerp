@@ -3772,6 +3772,22 @@ log named):
   check on, the shift's components come from the Production floor. Test:
   water-factory `BaggerRegisterTest`.
 
+• Water factory phone API, 2026-12-21 (plan 13 GF-11, §8a;
+  `docs/change-log.md`): every gate, money, day and differences write goes
+  through the web's own service with the `Idempotency-Key` as its
+  submission key; names are the ones agreed with the app agent in §8a, do
+  not rename them. A new `/me` flag must also be added to
+  `AppCapabilities::FLAGS`, or it is never sent. Tests: water-factory
+  `API/V1/GateApiTest`, security `API/V1/MeTest`.
+
+• Water factory differences decided, 2026-12-21 (plan 13 GF-9, D-GF-12;
+  `docs/change-log.md`): a difference is decided only by
+  `DifferenceDecisions`, once (row lock, open only), with a reason. A
+  surplus is never charged; the person charged is an active member of that
+  company. Write-off uses only the company's own write-off account (none =
+  refused). Stock is changed only through `ProductQuantity::applyCount()`.
+  Test: water-factory `DifferenceDecisionTest`.
+
 • Water factory day close, 2026-12-21 (plan 13 GF-8; `docs/change-log.md`):
   a day's figures and its close come only from `FactoryDays`. Closing
   writes no stock (shifts and loads already booked it), is refused while a

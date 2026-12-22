@@ -1,0 +1,46 @@
+<?php
+
+return [
+    'navigation' => [
+        'title' => 'Closing report',
+    ],
+    'title'   => 'Daily closing report',
+    'actions' => [
+        'day-pdf'    => 'Day report (PDF)',
+        'bagger-pdf' => 'Bagger pay (PDF)',
+    ],
+    'day'         => 'Day',
+    'closed'      => 'Closed',
+    'open'        => 'Not closed yet',
+    'differences' => 'Differences found that day',
+    'none'        => 'Nothing.',
+    'figures'     => [
+        'opening' => 'Opening on the floor',
+        'produced' => 'Produced',
+        'loaded-gate' => 'Loaded at the gate',
+        'loaded-trucks' => 'Loaded on trucks',
+        'expected' => 'Expected on the floor',
+        'counted' => 'Counted on the floor',
+        'variance' => 'Difference',
+        'shifts' => 'Shifts submitted',
+        'sales' => 'Gate sales (sales · bags)',
+        'sales-paid' => 'Gate sales paid',
+        'sales-credit' => 'Gate sales on credit',
+        'loads' => 'Gate loads (loads · bags)',
+        'waiting' => 'Loads waiting for an invoice',
+        'money-recorded' => 'Money recorded at the gate',
+        'money-held' => 'Money still held by security',
+    ],
+    'baggers' => [
+        'title' => 'Bagger output and pay',
+        'from' => 'From',
+        'to' => 'To',
+        'name' => 'Bagger',
+        'basis' => 'Paid',
+        'shifts' => 'Shifts',
+        'finished' => 'Bags finished',
+        'rate' => 'Rate per bag',
+        'pay' => 'Pay',
+        'total' => 'Total',
+    ],
+];

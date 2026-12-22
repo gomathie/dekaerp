@@ -10,6 +10,15 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.9 — 2026-12-21
+
+### Features
+
+- Water factory: decide differences. Under Water factory › Differences the factory manager writes each bag, water or money difference off, or charges a shortage to a person, once and with a reason. Money is booked out of the cash it was recorded into; bags and water are counted to what was found.
+- Water factory: closing report. One page shows the day: production, gate sales and loads, money taken and still held, the floor count and its differences. A second report lists each bagger's bags and, for per-bag baggers, what to pay. Both print as PDF.
+- Water factory: the phone app can now sell and load at the gate, record and hand over security's money, close the day and decide differences.
+- Help: eight new Water factory guide pages for the gate flow.
+
 # CHANGELOG — v1.25.8 — 2026-12-21
 
 ### Fixes

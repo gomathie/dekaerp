@@ -7,4 +7,12 @@ return [
     'shift-exists'      => 'Ce poste est déjà enregistré pour ce jour.',
     'material-not-used' => 'L\'une des matières n\'est pas utilisée pour ce produit.',
     'material-missing'  => 'Indiquez la quantité utilisée de : :products.',
+    'key-required'      => 'Envoyez un en-tête Idempotency-Key avec chaque écriture.',
+    'below-stock'       => 'Chargé au-delà du stock enregistré ; le bureau vérifiera le compte.',
+    'loaded-at-range'   => 'L\'heure de chargement doit être dans les 72 dernières heures.',
+    'difference-source' => [
+        'BagCheck'     => 'Contrôle des sacs',
+        'FactoryDay'   => 'Journée d\'usine',
+        'GateHandover' => 'Remise',
+    ],
 ];

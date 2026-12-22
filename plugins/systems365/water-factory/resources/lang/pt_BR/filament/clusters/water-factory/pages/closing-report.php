@@ -1,0 +1,46 @@
+<?php
+
+return [
+    'navigation' => [
+        'title' => 'Relatório de fechamento',
+    ],
+    'title'   => 'Relatório de fechamento diário',
+    'actions' => [
+        'day-pdf'    => 'Relatório do dia (PDF)',
+        'bagger-pdf' => 'Pagamento dos ensacadores (PDF)',
+    ],
+    'day'         => 'Dia',
+    'closed'      => 'Fechado',
+    'open'        => 'Ainda não fechado',
+    'differences' => 'Diferenças encontradas no dia',
+    'none'        => 'Nada.',
+    'figures'     => [
+        'opening' => 'Abertura no chão',
+        'produced' => 'Produzido',
+        'loaded-gate' => 'Carregado no portão',
+        'loaded-trucks' => 'Carregado em caminhões',
+        'expected' => 'Esperado no chão',
+        'counted' => 'Contado no chão',
+        'variance' => 'Diferença',
+        'shifts' => 'Turnos enviados',
+        'sales' => 'Vendas no portão (vendas · sacos)',
+        'sales-paid' => 'Vendas no portão pagas',
+        'sales-credit' => 'Vendas no portão a crédito',
+        'loads' => 'Cargas no portão (cargas · sacos)',
+        'waiting' => 'Cargas aguardando fatura',
+        'money-recorded' => 'Dinheiro registrado no portão',
+        'money-held' => 'Dinheiro ainda com a segurança',
+    ],
+    'baggers' => [
+        'title' => 'Produção e pagamento dos ensacadores',
+        'from' => 'De',
+        'to' => 'Até',
+        'name' => 'Ensacador',
+        'basis' => 'Pagamento',
+        'shifts' => 'Turnos',
+        'finished' => 'Sacos concluídos',
+        'rate' => 'Taxa por saco',
+        'pay' => 'Pagamento',
+        'total' => 'Total',
+    ],
+];

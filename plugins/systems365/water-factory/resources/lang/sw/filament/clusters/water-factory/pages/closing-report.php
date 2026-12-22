@@ -1,0 +1,46 @@
+<?php
+
+return [
+    'navigation' => [
+        'title' => 'Ripoti ya kufunga',
+    ],
+    'title'   => 'Ripoti ya kufunga ya kila siku',
+    'actions' => [
+        'day-pdf'    => 'Ripoti ya siku (PDF)',
+        'bagger-pdf' => 'Malipo ya wafungaji (PDF)',
+    ],
+    'day'         => 'Siku',
+    'closed'      => 'Imefungwa',
+    'open'        => 'Bado haijafungwa',
+    'differences' => 'Tofauti zilizopatikana siku hiyo',
+    'none'        => 'Hakuna.',
+    'figures'     => [
+        'opening' => 'Mwanzo sakafuni',
+        'produced' => 'Imezalishwa',
+        'loaded-gate' => 'Imepakiwa getini',
+        'loaded-trucks' => 'Imepakiwa kwenye malori',
+        'expected' => 'Inatarajiwa sakafuni',
+        'counted' => 'Imehesabiwa sakafuni',
+        'variance' => 'Tofauti',
+        'shifts' => 'Zamu zilizowasilishwa',
+        'sales' => 'Mauzo getini (mauzo · mifuko)',
+        'sales-paid' => 'Mauzo getini yaliyolipwa',
+        'sales-credit' => 'Mauzo getini kwa mkopo',
+        'loads' => 'Upakiaji getini (upakiaji · mifuko)',
+        'waiting' => 'Upakiaji unaosubiri ankara',
+        'money-recorded' => 'Pesa zilizorekodiwa getini',
+        'money-held' => 'Pesa bado kwa walinzi',
+    ],
+    'baggers' => [
+        'title' => 'Uzalishaji na malipo ya wafungaji',
+        'from' => 'Kuanzia',
+        'to' => 'Hadi',
+        'name' => 'Mfungaji',
+        'basis' => 'Malipo',
+        'shifts' => 'Zamu',
+        'finished' => 'Mifuko iliyokamilika',
+        'rate' => 'Kiwango kwa mfuko',
+        'pay' => 'Malipo',
+        'total' => 'Jumla',
+    ],
+];

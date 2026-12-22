@@ -20,21 +20,25 @@ use Systems365\WaterFactory\Models\Bagger;
 use Systems365\WaterFactory\Models\Closeout;
 use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Models\CreditCustomer;
+use Systems365\WaterFactory\Models\Difference;
+use Systems365\WaterFactory\Models\FactoryDay;
 use Systems365\WaterFactory\Models\GateCollection;
 use Systems365\WaterFactory\Models\GateDriver;
-use Systems365\WaterFactory\Models\FactoryDay;
 use Systems365\WaterFactory\Models\GateLoad;
 use Systems365\WaterFactory\Models\GateSale;
 use Systems365\WaterFactory\Models\Shift;
 use Systems365\WaterFactory\Policies\BaggerPolicy;
 use Systems365\WaterFactory\Policies\CloseoutPolicy;
 use Systems365\WaterFactory\Policies\CreditCustomerPolicy;
+use Systems365\WaterFactory\Policies\DifferencePolicy;
 use Systems365\WaterFactory\Policies\FactoryDayPolicy;
 use Systems365\WaterFactory\Policies\GateCollectionPolicy;
 use Systems365\WaterFactory\Policies\GateDriverPolicy;
 use Systems365\WaterFactory\Policies\GateLoadPolicy;
 use Systems365\WaterFactory\Policies\GateSalePolicy;
 use Systems365\WaterFactory\Policies\ShiftPolicy;
+use Systems365\WaterFactory\Services\DifferenceDecisions;
+use Systems365\WaterFactory\Services\FactoryDays;
 use Systems365\WaterFactory\Services\GateCollections;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
@@ -140,6 +144,7 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         Gate::policy(GateLoad::class, GateLoadPolicy::class);
         Gate::policy(GateDriver::class, GateDriverPolicy::class);
         Gate::policy(FactoryDay::class, FactoryDayPolicy::class);
+        Gate::policy(Difference::class, DifferencePolicy::class);
 
         // The mobile app's quality check (`GET /me`), from the rule
         // BatchReleaseService guards with: the company's factory switch,
@@ -152,6 +157,15 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         AppCapabilities::flag('gate_collections_for_others', fn (User $user, int $companyId): bool => WaterFactoryAccess::enabledFor($companyId)
             && CompanySetting::forCompany($companyId)->uses(GateCollections::PART)
             && $user->can(GateCollections::PERMISSION_FOR_OTHERS));
+
+        // GF-11 (§8a names agreed with the app): the day close and the
+        // differences screens, each from the rule its service guards with.
+        AppCapabilities::flag('day_close', fn (User $user, int $companyId): bool => WaterFactoryAccess::enabledFor($companyId)
+            && CompanySetting::forCompany($companyId)->uses(FactoryDays::PART)
+            && $user->can(FactoryDays::PERMISSION_CLOSE));
+
+        AppCapabilities::flag('differences', fn (User $user, int $companyId): bool => WaterFactoryAccess::enabledFor($companyId)
+            && $user->can(DifferenceDecisions::PERMISSION));
 
         DashboardCardRegistry::card(
             'water-factory',

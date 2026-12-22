@@ -362,7 +362,7 @@ the four-place record for every new rule. Estimates are working days.
 | GF-9 | Differences decisions (write off, charge person) | GF-3, GF-7, GF-8 | Each decision posts once; reversal is a new row | 2-3 |
 | GF-10 | Daily closing report (screen and PDF), bagger output and pay report | GF-8 | Figures equal the records; per-bag pay = bags × rate | 2-3 |
 | GF-11 | Phone API for every step, capability flags, Scribe docs; note to the app agent | GF-3..GF-9 | Each endpoint's test, including a replayed `Idempotency-Key` and another company's id | 4-6 |
-| GF-12 | Guide pages, Blue Springs Water set-up with the owner, pilot checklist | all | A full day run on the test company, web and phone | 2-3 |
+| GF-12 | Guide pages, Blue Springs Water set-up with the owner, pilot checklist (§11a) | all | A full day run on the test company, web and phone | 2-3 |
 | GF-13 | Business type at setup (D-GF-17): one question, a list of types, sachet water switches Water factory on with its flow parts and roles; menu placement under Manufacturing | GF-1 | Choosing sachet water grants and sets up the module once; other types change nothing | 1-2 |
 
 Total about 30 to 45 working days. GF-1 to GF-4 give the factory floor its
@@ -406,6 +406,35 @@ From the workflow's §11, plus the gate and shift rules:
 | 12 | Phone submits the same issue twice with one key | One transfer |
 | 13 | A user of another company sends a shift, load or bagger id | Refused as not found |
 | 14 | Company on the standard preset | No gate screens; plan 11 behaviour unchanged (its tests stay green) |
+
+## 11a. Blue Springs Water pilot checklist (GF-12)
+
+Done with the owner on the test company first, then on Blue Springs
+Water. Each line is ticked by a person, not by a test.
+
+1. **Module and parts.** Water factory granted and switched on; Setup:
+   gate sales on, truck deliveries as Blue Water uses them, bagger
+   register on, material check on (production floor location set),
+   security collections on, day close on.
+2. **Accounting.** Accounting set up; a cash journal for the gate and the
+   office; the company's write-off account set on the company page (GF-9
+   refuses without it).
+3. **Products and price.** Sachet bag price; bag and film products with
+   cost; film rolls as lots with their weight.
+4. **People and roles.** One user each: Production operator, QC approver,
+   Cashier (or Office staff), Loader, Gate security, Factory manager. Add
+   the GF-7/GF-10 rights to any role made before v1.25.7.
+5. **Baggers.** Each bagger added, per-bag with a rate or fixed.
+6. **Credit list and drivers.** Credit customers listed; regular drivers
+   added with their usual customer.
+7. **Phone.** Each person signs in on the app; `/me` shows the right flags.
+8. **One full day.** Issue materials, shifts with baggers, bag check, QC
+   release, gate sale paid and on credit, a load without invoice made
+   into an invoice, security money recorded (once for a guard by phone),
+   handover with one short count, day closed with a floor count, every
+   difference decided, closing report and bagger pay printed.
+9. **Check.** Stock on hand, cash in the journal and the closing report
+   agree with what was counted on paper that day.
 
 ## 12. Later (not in this plan)
 
@@ -497,3 +526,8 @@ From the workflow's §12, still to confirm with the factory:
   added on the Roles screen.
 - 2026-12-21: **GF-8 built and shipped** (v1.25.7, with GF-7). Closing
   writes no stock; the count is the next day's opening.
+- 2026-12-21: **GF-9 built and shipped** (v1.25.9). Permission is Shield's
+  `decide_water_factory_difference` (not the plan's earlier name). Reversal
+  of a decision is not built yet.
+- 2026-12-21: **GF-10, GF-11, GF-12 built and shipped** (v1.25.9, with
+  GF-9). GF-12's Blue Springs set-up with the owner (§11a) is still to do.

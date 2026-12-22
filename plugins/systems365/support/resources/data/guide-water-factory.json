@@ -14,8 +14,14 @@
         "readTime": "3 min read",
         "summary": "A submitted shift makes one manufacturing order and one held lot. Sending the same form twice does not make a second lot.",
         "toc": [
-          { "id": "before", "text": "Before you submit" },
-          { "id": "submit", "text": "Submit" }
+          {
+            "id": "before",
+            "text": "Before you submit"
+          },
+          {
+            "id": "submit",
+            "text": "Submit"
+          }
         ],
         "htmlContent": "<h2 id=\"before\" class=\"doc-heading doc-heading--h2\">Before you submit<a class=\"doc-anchor\" href=\"#before\" aria-label=\"Link to Before you submit\">#</a></h2><p>The company must have the water factory workspace switched on. Film is recorded in kilograms, and each roll is a lot with its weight.</p><h2 id=\"submit\" class=\"doc-heading doc-heading--h2\">Submit<a class=\"doc-anchor\" href=\"#submit\" aria-label=\"Link to Submit\">#</a></h2><ol><li><p>Open <strong>Water factory → Shifts</strong> and enter the good bags, rejects and component lots.</p></li><li><p>Submit. The finished bags stay on hold until QC releases the lot.</p></li><li><p>If the network drops, submit again. The same form key returns the stored shift.</p></li></ol>"
       },
@@ -27,8 +33,14 @@
         "readTime": "2 min read",
         "summary": "Held bags cannot leave the factory until every QC check on the company's list has passed.",
         "toc": [
-          { "id": "checks", "text": "Checks" },
-          { "id": "release", "text": "Release or reject" }
+          {
+            "id": "checks",
+            "text": "Checks"
+          },
+          {
+            "id": "release",
+            "text": "Release or reject"
+          }
         ],
         "htmlContent": "<h2 id=\"checks\" class=\"doc-heading doc-heading--h2\">Checks<a class=\"doc-anchor\" href=\"#checks\" aria-label=\"Link to Checks\">#</a></h2><p>Open <strong>Water factory → Batch release</strong>. Record each check. A held lot cannot be loaded onto a truck.</p><h2 id=\"release\" class=\"doc-heading doc-heading--h2\">Release or reject<a class=\"doc-anchor\" href=\"#release\" aria-label=\"Link to Release or reject\">#</a></h2><p>Release needs the release permission. Reject scraps the remaining bags. The maker of the shift may release; the list shows that.</p>"
       },
@@ -40,9 +52,18 @@
         "readTime": "4 min read",
         "summary": "Load released lots onto the trip, capture delivered quantities on the proof-of-delivery link, then close the trip with collections and the driver's cash.",
         "toc": [
-          { "id": "load", "text": "Load" },
-          { "id": "deliver", "text": "Deliver" },
-          { "id": "close", "text": "Close out" }
+          {
+            "id": "load",
+            "text": "Load"
+          },
+          {
+            "id": "deliver",
+            "text": "Deliver"
+          },
+          {
+            "id": "close",
+            "text": "Close out"
+          }
         ],
         "htmlContent": "<h2 id=\"load\" class=\"doc-heading doc-heading--h2\">Load<a class=\"doc-anchor\" href=\"#load\" aria-label=\"Link to Load\">#</a></h2><p>Invoices are made first. On <strong>Water factory → Loading</strong>, pick the trip, the stop and the delivery. Only released lots can be loaded.</p><h2 id=\"deliver\" class=\"doc-heading doc-heading--h2\">Deliver<a class=\"doc-anchor\" href=\"#deliver\" aria-label=\"Link to Deliver\">#</a></h2><p>The proof-of-delivery link shows each loaded line. Delivered starts at the loaded quantity. Short, damaged and returned must add up with delivered to the loaded quantity. The invoice is not marked paid by the delivery.</p><h2 id=\"close\" class=\"doc-heading doc-heading--h2\">Close out<a class=\"doc-anchor\" href=\"#close\" aria-label=\"Link to Close out\">#</a></h2><p>On <strong>Water factory → Closeout</strong>, record cash, Mobile Money or credit. A Mobile Money reference stays pending until a cashier verifies it on the payment. Count the driver's cash. Any shortage is owed by the driver, never by the customer.</p>"
       },
@@ -54,10 +75,172 @@
         "readTime": "2 min read",
         "summary": "A cashier checks the company's Mobile Money account and verifies the payment by hand. The same reference cannot be verified twice in that company.",
         "toc": [
-          { "id": "pending", "text": "Pending payments" },
-          { "id": "verify", "text": "Verify" }
+          {
+            "id": "pending",
+            "text": "Pending payments"
+          },
+          {
+            "id": "verify",
+            "text": "Verify"
+          }
         ],
         "htmlContent": "<h2 id=\"pending\" class=\"doc-heading doc-heading--h2\">Pending payments<a class=\"doc-anchor\" href=\"#pending\" aria-label=\"Link to Pending payments\">#</a></h2><p>A reference typed by the driver creates a draft payment. It does not reduce what the customer owes.</p><h2 id=\"verify\" class=\"doc-heading doc-heading--h2\">Verify<a class=\"doc-anchor\" href=\"#verify\" aria-label=\"Link to Verify\">#</a></h2><p>Open the payment and use <strong>Verify Mobile Money</strong>. You need the verify permission. Confirm stays hidden while the payment is pending.</p>"
+      },
+      {
+        "id": "wf-flow-setup",
+        "title": "Choose how your factory works",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "2 min read",
+        "summary": "Switch on only the parts your factory uses: gate sales, truck deliveries, bagger register, material check, security collections and day close.",
+        "toc": [
+          {
+            "id": "parts",
+            "text": "The parts"
+          },
+          {
+            "id": "rules",
+            "text": "Two rules"
+          }
+        ],
+        "htmlContent": "<h2 id=\"parts\" class=\"doc-heading doc-heading--h2\">The parts<a class=\"doc-anchor\" href=\"#parts\" aria-label=\"Link to The parts\">#</a></h2><p>Open <strong>Water factory → Setup</strong>. Each part can be switched on or off. Switching a part off hides it and deletes nothing.</p><h2 id=\"rules\" class=\"doc-heading doc-heading--h2\">Two rules<a class=\"doc-anchor\" href=\"#rules\" aria-label=\"Link to Two rules\">#</a></h2><p>At least one way of selling stays on: gate sales or truck deliveries. Security collections need gate sales.</p>"
+      },
+      {
+        "id": "wf-materials",
+        "title": "Issue materials and check the bags",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "3 min read",
+        "summary": "Bags and film go to the production floor at the start of a shift and come back at the end. A gap is put on the differences list, never hidden.",
+        "toc": [
+          {
+            "id": "issue",
+            "text": "Issue"
+          },
+          {
+            "id": "return",
+            "text": "Return and check"
+          },
+          {
+            "id": "recount",
+            "text": "Recount"
+          }
+        ],
+        "htmlContent": "<h2 id=\"issue\" class=\"doc-heading doc-heading--h2\">Issue<a class=\"doc-anchor\" href=\"#issue\" aria-label=\"Link to Issue\">#</a></h2><ol><li><p>Open the shift and choose <strong>Issue materials</strong>.</p></li><li><p>Enter the bags and film rolls taken to the floor.</p></li></ol><h2 id=\"return\" class=\"doc-heading doc-heading--h2\">Return and check<a class=\"doc-anchor\" href=\"#return\" aria-label=\"Link to Return and check\">#</a></h2><ol><li><p>At the end of the shift, choose <strong>Return materials</strong> and enter what came back.</p></li><li><p>DEKA works out the bags expected back: issued minus finished minus waste.</p></li><li><p>A difference goes to <strong>Water factory → Differences</strong> for the manager.</p></li></ol><h2 id=\"recount\" class=\"doc-heading doc-heading--h2\">Recount<a class=\"doc-anchor\" href=\"#recount\" aria-label=\"Link to Recount\">#</a></h2><p>If a count was wrong, record a recount. The old difference is replaced. After a manager has decided, a recount is refused.</p>"
+      },
+      {
+        "id": "wf-baggers",
+        "title": "Record each bagger's output",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "2 min read",
+        "summary": "With the bagger register on, a shift's good bags are the sum of what each bagger finished.",
+        "toc": [
+          {
+            "id": "add",
+            "text": "Baggers"
+          },
+          {
+            "id": "record",
+            "text": "In the shift"
+          }
+        ],
+        "htmlContent": "<h2 id=\"add\" class=\"doc-heading doc-heading--h2\">Baggers<a class=\"doc-anchor\" href=\"#add\" aria-label=\"Link to Baggers\">#</a></h2><p>Add baggers under <strong>Water factory → Configuration → Baggers</strong>. A per-bag bagger needs a rate; a fixed-pay bagger does not.</p><h2 id=\"record\" class=\"doc-heading doc-heading--h2\">In the shift<a class=\"doc-anchor\" href=\"#record\" aria-label=\"Link to In the shift\">#</a></h2><ol><li><p>Enter each bagger's bags given, unused returned and finished.</p></li><li><p>Submit the shift. The good bags are the total finished; you cannot type a different total.</p></li></ol>"
+      },
+      {
+        "id": "wf-gate-sale",
+        "title": "Sell and load at the gate",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "3 min read",
+        "summary": "A gate sale is paid now or on credit for a listed customer, then loaded. A driver is remembered with his usual customer.",
+        "toc": [
+          {
+            "id": "sell",
+            "text": "Sell"
+          },
+          {
+            "id": "load",
+            "text": "Load"
+          }
+        ],
+        "htmlContent": "<h2 id=\"sell\" class=\"doc-heading doc-heading--h2\">Sell<a class=\"doc-anchor\" href=\"#sell\" aria-label=\"Link to Sell\">#</a></h2><ol><li><p>Open <strong>Water factory → Gate sales</strong> and choose <strong>Sell</strong>.</p></li><li><p>Pick or type the driver. His usual customer is filled in.</p></li><li><p>Enter the bags and choose paid (with the cash or bank account) or credit.</p></li></ol><h2 id=\"load\" class=\"doc-heading doc-heading--h2\">Load<a class=\"doc-anchor\" href=\"#load\" aria-label=\"Link to Load\">#</a></h2><ol><li><p>Choose <strong>Load</strong> on the sale and enter the bags put on the vehicle.</p></li><li><p>You cannot load more than was sold. Loading below the stock on record is allowed and flagged.</p></li></ol>"
+      },
+      {
+        "id": "wf-load-without-invoice",
+        "title": "Load without an invoice",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "2 min read",
+        "summary": "When the office is away, the loader records the load now and the bags leave stock once. The office makes the invoice later.",
+        "toc": [
+          {
+            "id": "load",
+            "text": "Load"
+          },
+          {
+            "id": "invoice",
+            "text": "Make the invoice"
+          }
+        ],
+        "htmlContent": "<h2 id=\"load\" class=\"doc-heading doc-heading--h2\">Load<a class=\"doc-anchor\" href=\"#load\" aria-label=\"Link to Load\">#</a></h2><ol><li><p>Open <strong>Water factory → Gate loads</strong> and choose <strong>Load without invoice</strong>.</p></li><li><p>The load waits under \"Waiting for invoice\", and the cashier gets a reminder.</p></li></ol><h2 id=\"invoice\" class=\"doc-heading doc-heading--h2\">Make the invoice<a class=\"doc-anchor\" href=\"#invoice\" aria-label=\"Link to Make the invoice\">#</a></h2><p>Choose <strong>Make invoice</strong> on the load: paid, on credit, or paid from the money security holds. Stock does not move again.</p>"
+      },
+      {
+        "id": "wf-gate-money",
+        "title": "Security's money and the handover",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "3 min read",
+        "summary": "Security records the money taken at the gate; the office counts it in. A short count is recorded against the person who held it, never against the customer.",
+        "toc": [
+          {
+            "id": "record",
+            "text": "Record"
+          },
+          {
+            "id": "handover",
+            "text": "Hand over"
+          }
+        ],
+        "htmlContent": "<h2 id=\"record\" class=\"doc-heading doc-heading--h2\">Record<a class=\"doc-anchor\" href=\"#record\" aria-label=\"Link to Record\">#</a></h2><ol><li><p>Security records each amount on the phone or under <strong>Water factory → Gate collections</strong>.</p></li><li><p>A guard without a smartphone phones the office, who records it for him.</p></li></ol><h2 id=\"handover\" class=\"doc-heading doc-heading--h2\">Hand over<a class=\"doc-anchor\" href=\"#handover\" aria-label=\"Link to Hand over\">#</a></h2><ol><li><p>The office chooses <strong>Handover</strong>, ticks the collections and enters the amount counted.</p></li><li><p>Cash goes to the chosen account; Mobile Money waits to be verified.</p></li><li><p>A short count goes to the differences list.</p></li></ol>"
+      },
+      {
+        "id": "wf-close-day",
+        "title": "Close the factory day",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "2 min read",
+        "summary": "Count the finished bags on the floor. DEKA compares it with yesterday's count plus today's production minus today's loads.",
+        "toc": [
+          {
+            "id": "close",
+            "text": "Close"
+          },
+          {
+            "id": "report",
+            "text": "Closing report"
+          }
+        ],
+        "htmlContent": "<h2 id=\"close\" class=\"doc-heading doc-heading--h2\">Close<a class=\"doc-anchor\" href=\"#close\" aria-label=\"Link to Close\">#</a></h2><ol><li><p>Submit every shift of the day first.</p></li><li><p>Open <strong>Water factory → Factory days</strong>, choose <strong>Close the day</strong> and enter the count.</p></li><li><p>The count becomes tomorrow's opening. A gap goes to the differences list.</p></li></ol><h2 id=\"report\" class=\"doc-heading doc-heading--h2\">Closing report<a class=\"doc-anchor\" href=\"#report\" aria-label=\"Link to Closing report\">#</a></h2><p><strong>Water factory → Closing report</strong> shows the day, gate sales, loads, money and differences, and the bagger output and pay for a period. Both download as PDF.</p>"
+      },
+      {
+        "id": "wf-differences",
+        "title": "Decide a difference",
+        "group": null,
+        "module": "Water factory",
+        "readTime": "2 min read",
+        "summary": "The factory manager writes each difference off or charges a shortage to a person, once and with a reason.",
+        "toc": [
+          {
+            "id": "decide",
+            "text": "Decide"
+          },
+          {
+            "id": "effect",
+            "text": "What happens"
+          }
+        ],
+        "htmlContent": "<h2 id=\"decide\" class=\"doc-heading doc-heading--h2\">Decide<a class=\"doc-anchor\" href=\"#decide\" aria-label=\"Link to Decide\">#</a></h2><ol><li><p>Open <strong>Water factory → Differences</strong>.</p></li><li><p>Choose <strong>Decide</strong>, then write off or charge to a person, and give the reason.</p></li></ol><h2 id=\"effect\" class=\"doc-heading doc-heading--h2\">What happens<a class=\"doc-anchor\" href=\"#effect\" aria-label=\"Link to What happens\">#</a></h2><p>Money is booked out of the account it was recorded into. Bags and water are counted to what was found. A surplus can only be written off. A decision is final.</p>"
       }
     ]
   }

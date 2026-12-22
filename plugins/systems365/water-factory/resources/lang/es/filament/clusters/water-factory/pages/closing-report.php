@@ -1,0 +1,46 @@
+<?php
+
+return [
+    'navigation' => [
+        'title' => 'Informe de cierre',
+    ],
+    'title'   => 'Informe de cierre diario',
+    'actions' => [
+        'day-pdf'    => 'Informe del día (PDF)',
+        'bagger-pdf' => 'Pago de embolsadores (PDF)',
+    ],
+    'day'         => 'Día',
+    'closed'      => 'Cerrado',
+    'open'        => 'Aún no cerrado',
+    'differences' => 'Diferencias encontradas ese día',
+    'none'        => 'Nada.',
+    'figures'     => [
+        'opening' => 'Apertura en planta',
+        'produced' => 'Producido',
+        'loaded-gate' => 'Cargado en portón',
+        'loaded-trucks' => 'Cargado en camiones',
+        'expected' => 'Esperado en planta',
+        'counted' => 'Contado en planta',
+        'variance' => 'Diferencia',
+        'shifts' => 'Turnos enviados',
+        'sales' => 'Ventas en portón (ventas · bolsas)',
+        'sales-paid' => 'Ventas en portón pagadas',
+        'sales-credit' => 'Ventas en portón a crédito',
+        'loads' => 'Cargas en portón (cargas · bolsas)',
+        'waiting' => 'Cargas esperando factura',
+        'money-recorded' => 'Dinero registrado en portón',
+        'money-held' => 'Dinero aún en manos de seguridad',
+    ],
+    'baggers' => [
+        'title' => 'Producción y pago de embolsadores',
+        'from' => 'Desde',
+        'to' => 'Hasta',
+        'name' => 'Embolsador',
+        'basis' => 'Pago',
+        'shifts' => 'Turnos',
+        'finished' => 'Bolsas terminadas',
+        'rate' => 'Tarifa por bolsa',
+        'pay' => 'Pago',
+        'total' => 'Total',
+    ],
+];

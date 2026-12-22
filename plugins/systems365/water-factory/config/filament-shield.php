@@ -6,6 +6,7 @@ use Systems365\WaterFactory\Filament\Clusters\Configurations\Resources\CreditCus
 use Systems365\WaterFactory\Filament\Clusters\Configurations\Resources\GateDriverResource;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\CloseoutResource;
+use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\DifferenceResource;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\FactoryDayResource;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\GateCollectionResource;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\GateLoadResource;
@@ -25,6 +26,7 @@ return [
             // Plan 13 GF-7 and D-GF-16: record, count in, and record for a guard who phoned it in.
             GateCollectionResource::class => ['view_any', 'view', 'create', 'handover', 'record_for_others'],
             FactoryDayResource::class => ['view_any', 'view', 'close'],
+            DifferenceResource::class => ['view_any', 'view', 'decide'],
             CreditCustomerResource::class => [...$basic, 'delete'],
             GateDriverResource::class     => [...$basic, 'delete', 'restore'],
             BaggerResource::class         => [...$basic, 'delete', 'restore'],

@@ -51,6 +51,11 @@ final class AppCapabilities
         'manufacturing',
         'quality_check',
         'procedures',
+        // Water factory gate flow (plan 13 GF-7, GF-11): a flag missing
+        // from this list is never sent, even when its plugin registers it.
+        'gate_collections_for_others',
+        'day_close',
+        'differences',
     ];
 
     /** Approval types; `approvals` is true when the person may decide any of them. */
