@@ -1101,9 +1101,11 @@
                        button, so hiding there would make lists unreachable. */
                     [data-overview]:not(.dashboard-show-lists) .fi-wi-table,
                     [data-overview]:not(.dashboard-show-lists) .fi-wi-chart,
-                    [data-overview]:not(.dashboard-show-lists) .fi-wi-stats-overview:not(:has(.overview-headline-stat)) {
+                    [data-overview]:not(.dashboard-show-lists) .fi-wi-stats-overview:not(:has(.overview-headline-stat)),
+                    [data-overview]:not(.dashboard-show-lists) .ov-mods {
                         display: none;
                     }
+                    [data-overview]:not(.dashboard-show-lists) .ov-mods-count { display: inline-flex; }
 
                     .fi-dropdown-panel:has(.company-switcher-form) {
                         left: max(0px, calc(100% - 20rem - 1rem)) !important;

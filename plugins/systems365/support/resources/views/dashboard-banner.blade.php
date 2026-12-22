@@ -49,6 +49,7 @@
 
     $locale = \Systems365\Support\Filament\DashboardPeriod::browserLocale();
     $aside = $registry::renderedSections();
+    $isOverview = request()->routeIs('filament.admin.pages.overview');
 @endphp
 
 @if ($user)
@@ -131,6 +132,16 @@
         }
         .deka-welcome__btn:focus-visible { outline: 2px solid var(--dw-accent); outline-offset: 2px; }
         .deka-welcome__aside { display: flex; align-items: center; gap: 0.5rem; }
+        .deka-welcome--overview { align-items: center; gap: 1rem 1.5rem; margin-top: 0.75rem; margin-bottom: 1rem; padding: 1rem 1.25rem; }
+        .deka-welcome--overview::before { background: radial-gradient(110% 180% at 0% 0%, var(--dw-wash) 0%, transparent 48%); }
+        .deka-welcome--overview .deka-welcome__main { flex-basis: 16rem; }
+        .deka-welcome--overview .deka-welcome__eyebrow { margin-bottom: 0.25rem; }
+        .deka-welcome--overview .deka-welcome__title { font-size: 1.375rem; }
+        .deka-welcome--overview .deka-welcome__side { align-items: center; flex-direction: row; gap: 0.625rem; }
+        .deka-welcome--overview .deka-welcome__clock { display: none; }
+        .deka-welcome--overview .deka-welcome__actions { display: flex; flex-wrap: wrap; align-items: center; justify-items: auto; gap: 0.5rem; }
+        .deka-welcome--overview .deka-welcome__btn--primary { width: auto; }
+        .deka-welcome--overview .deka-welcome__row { justify-content: flex-end; }
         .fi-page:has(.deka-welcome) .fi-header-heading { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; }
         @media (max-width: 640px) {
             .deka-welcome { margin-top: 1rem; padding: 1.125rem; }
@@ -139,11 +150,16 @@
             .deka-welcome__clock { text-align: left; }
             .deka-welcome__actions { justify-items: stretch; width: 100%; }
             .deka-welcome__row { justify-content: flex-start; }
+            .deka-welcome--overview { gap: 0.75rem; padding: 0.875rem 1rem; }
+            .deka-welcome--overview .deka-welcome__title { font-size: 1.25rem; }
+            .deka-welcome--overview .deka-welcome__side { justify-content: flex-start; }
+            .deka-welcome--overview .deka-welcome__actions { width: auto; }
+            .deka-welcome--overview .deka-welcome__row { justify-content: flex-start; }
         }
     </style>
 
     <section
-        class="deka-welcome"
+        @class(['deka-welcome', 'deka-welcome--overview' => $isOverview])
         aria-label="{{ __('support::dashboard-banner.label') }}"
         x-data="{
             greetings: @js($greetings),
@@ -169,9 +185,11 @@
                 <span x-text="greeting">{{ $fallbackGreeting }}</span>{{ $firstName ? ', '.$firstName : '' }}
             </p>
 
-            <p class="deka-welcome__sentence">{{ $sentence }}</p>
+            @unless ($isOverview)
+                <p class="deka-welcome__sentence">{{ $sentence }}</p>
+            @endunless
 
-            @if ($items !== [] && ($showChips ?? true))
+            @if (! $isOverview && $items !== [] && ($showChips ?? true))
                 <ul class="deka-welcome__chips">
                     @foreach ($items as $item)
                         @php($tone = "var(--{$item['tone']}-500)")
@@ -192,12 +210,18 @@
         </div>
 
         <div class="deka-welcome__side">
-            <div class="deka-welcome__clock" aria-label="{{ __('support::dashboard-banner.local-time') }}">
-                <span class="deka-welcome__time" x-text="format({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })">{{ now()->format('H:i') }}</span>
+            @unless ($isOverview)
+                <div class="deka-welcome__clock" aria-label="{{ __('support::dashboard-banner.local-time') }}">
+                    <span class="deka-welcome__time" x-text="format({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })">{{ now()->format('H:i') }}</span>
+                    @if (trim((string) $aside) !== '')
+                    <div class="deka-welcome__aside">{!! $aside !!}</div>
+                    @endif
+                </div>
+            @else
                 @if (trim((string) $aside) !== '')
                     <div class="deka-welcome__aside">{!! $aside !!}</div>
                 @endif
-            </div>
+            @endunless
 
             @if ($primaryAction)
                 <nav class="deka-welcome__actions" aria-label="{{ __('support::dashboard-banner.quick-actions') }}">

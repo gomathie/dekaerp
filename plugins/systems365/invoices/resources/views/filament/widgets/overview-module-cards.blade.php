@@ -8,6 +8,8 @@
     <style>
         .ov-mods-h { margin: 0.25rem 0 0.75rem; font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(113 113 122); }
         .dark .ov-mods-h { color: rgb(161 161 170); }
+        .ov-mods-count { display: none; margin-inline-start: 0.375rem; padding: 0.125rem 0.4375rem; border-radius: 9999px; background: rgb(24 24 27 / 0.06); font-size: 0.6875rem; letter-spacing: 0; }
+        .dark .ov-mods-count { background: rgb(255 255 255 / 0.08); }
         /* Balanced rows: 6 cards are 3 + 3, never 5 + 1 alone (production check 2026-11-14). */
         .ov-mods { display: grid; gap: 0.875rem; grid-template-columns: repeat(var(--ov-cols, 3), minmax(0, 1fr)); }
         @media (max-width: 1080px) { .ov-mods { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -38,7 +40,7 @@
         .dark .ov-mod__cap { color: rgb(161 161 170); }
     </style>
 
-    <h3 class="ov-mods-h">{{ __('invoices::filament/pages/overview.modules.heading') }}</h3>
+    <h3 class="ov-mods-h">{{ __('invoices::filament/pages/overview.modules.heading') }} <span class="ov-mods-count">{{ count($cards) }}</span></h3>
 
     @php($count = count($cards))
     @php($cols = $count <= 4 ? max(1, $count) : (int) ceil($count / ceil($count / 4)))
