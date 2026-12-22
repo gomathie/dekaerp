@@ -74,6 +74,35 @@ class CompanyProvisioner
         return $setting;
     }
 
+    /**
+     * Sachet water chosen as the company's business type (plan 13 GF-13,
+     * D-GF-17). Switches the workspace on with the parts it already has
+     * (the column defaults are plan 11's standard flow, so a first switch
+     * gets the standard flow, and a company that chose its parts earlier
+     * keeps them). Never grants the module: a plan without Water factory is
+     * refused before this runs. Never touches role templates either: they
+     * got their factory permissions on the plugin's first install, and
+     * granting again would undo a removal on the Roles screen.
+     *
+     * The settings page permission is required here too, because enable()
+     * itself checks nobody and Manufacturing's own permission says nothing
+     * about the factory.
+     */
+    public function enableForBusinessType(Company $company): CompanySetting
+    {
+        PluginEntitlement::assertForCompany(WaterFactoryAccess::PLUGIN, $company->id);
+
+        $user = Auth::guard('web')->user();
+
+        if (! $user || ! $user->can('page_water_factory_manage_settings')) {
+            throw ValidationException::withMessages([
+                'water_factory' => __('water-factory::exceptions.not-allowed'),
+            ]);
+        }
+
+        return $this->enable($company);
+    }
+
     public function disable(Company $company): CompanySetting
     {
         $setting = CompanySetting::forCompany($company->id);

@@ -81,4 +81,6 @@ return [
             ],
         ],
     ],
+
+    'business-type' => 'Maji ya pakiti',
 ];

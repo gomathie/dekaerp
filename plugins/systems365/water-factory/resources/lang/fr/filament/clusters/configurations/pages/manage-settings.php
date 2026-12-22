@@ -81,4 +81,6 @@ return [
             ],
         ],
     ],
+
+    'business-type' => 'Eau en sachet',
 ];

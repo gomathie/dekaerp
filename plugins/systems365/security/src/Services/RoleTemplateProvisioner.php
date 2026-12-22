@@ -223,6 +223,10 @@ class RoleTemplateProvisioner
             'decide_water_factory_difference',
             // GF-10: the closing report and bagger pay.
             'page_water_factory_closing_report',
+            // GF-13: "What does your company make?". Here so the
+            // administrators' business role, which gets every template
+            // permission, can choose it too.
+            'page_manufacturing_manage_business_type',
             'create_product_price::list', 'update_product_price::list',
             'page_assistant_ask_deka',
         ],

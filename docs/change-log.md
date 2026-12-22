@@ -1,5 +1,47 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-22, v1.25.10: Business type at setup (plan 13 GF-13, D-GF-17)
+
+**Why.** D-GF-17 (owner, 2026-12-21): Water factory stays its own module,
+but a company should not have to know that. Manufacturing asks "What does
+your company make?" and sachet water sets the factory up.
+
+**How.** Manufacturing › Settings › Business type
+(`ManageBusinessType`, permission `page_manufacturing_manage_business_type`).
+`Manufacturing\Support\BusinessTypes` is a registry: the module that owns
+a type registers it, so Manufacturing never names Water factory.
+`BusinessTypeChoice::choose()` is the only writer and repeats membership,
+the Manufacturing grant, the permission, a known type, and the type being
+in the company's plan. Water factory registers `sachet_water`: available
+only while the company holds the Water factory grant, current while its
+switch is on (no second record), chosen through
+`CompanyProvisioner::enableForBusinessType()` (grant and
+`page_water_factory_manage_settings` checked again, then `enable()`, so a
+first switch gets plan 11's standard flow and an earlier choice of parts
+is kept). "Something else" switches nothing off. The module is never
+granted here (only a Super Admin grants, `syncGrants`), and role templates
+are not topped up again (their once-only install grant keeps a removal on
+the Roles screen). The new permission is a Factory manager extra, so the
+administrators' business role gets it on the next sync.
+
+**Not done.** Showing the factory screens under the Manufacturing menu:
+left as its own menu, because moving a cluster's group changes every
+factory user's menu and the plan says "may".
+
+**Benefit.** One question sets the factory up; a plan without Water
+factory gets a clear refusal instead of a silent grant.
+
+**Trade-off / risk.** Who chooses needs both permissions; a Company Admin
+without the factory settings permission is refused with "You cannot do
+this."
+
+**Verification.** water-factory `BusinessTypeTest` 6 passed,
+`FlowSetupTest` passed (18 with BusinessTypeTest, 71 assertions);
+security `RoleTemplateTest` + manufacturing `PluginEntitlementTest` 10
+passed. Database `aureuserp_testing_gf1`/`gf2`.
+
+**Rollback.** Revert the commit; nothing is stored.
+
 ## 2026-12-21, v1.25.9: Water factory phone API, closing report, guides (plan 13 GF-10, GF-11, GF-12)
 
 **Why.** GF-10: the day needs one report, and bagger pay a list to pay from

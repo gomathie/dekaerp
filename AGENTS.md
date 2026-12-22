@@ -3732,6 +3732,16 @@ log named):
   and only the document company's or shared products. Do not undo any of
   these. Same tests, plus the "review 2026-12-16" cases in each.
 
+• Business type at setup, 2026-12-22 (plan 13 GF-13, D-GF-17;
+  `docs/change-log.md`): what a company makes is chosen only through
+  `Manufacturing\Services\BusinessTypeChoice::choose()`, types registered
+  in `Manufacturing\Support\BusinessTypes` by the module that owns them
+  (Manufacturing never names Water factory). A type the company's plan
+  lacks is refused, never granted; choosing another type switches nothing
+  off; the current type is read from the module's own switch, not stored.
+  Sachet water goes only through `CompanyProvisioner::enableForBusinessType()`
+  and never tops up role templates. Test: water-factory `BusinessTypeTest`.
+
 • Water factory parts, 2026-12-21 (plan 13 GF-1, owner: "set up that way or
   according to the initial standard"; `docs/change-log.md`): which parts of
   the factory flow a company uses (gate sales, truck deliveries, bagger

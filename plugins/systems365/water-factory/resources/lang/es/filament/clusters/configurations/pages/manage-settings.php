@@ -81,4 +81,6 @@ return [
             ],
         ],
     ],
+
+    'business-type' => 'Agua en bolsa',
 ];
