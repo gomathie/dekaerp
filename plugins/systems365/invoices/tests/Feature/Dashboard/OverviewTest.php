@@ -917,6 +917,51 @@ it('draws a module\'s six-month area chart on its group tab and never computes i
 });
 
 /**
+ * Superseded in part 2026-12-22 (owner: "keep the sales chart on the All
+ * tab"): the All tab draws the Sales section's six-month chart, and only
+ * that one. Every other module's chart still waits for its group tab.
+ */
+it('draws only the sales chart on All', function (): void {
+    CompanyHelper::actingAsCompanyUser(Company::factory()->create(), ['page_invoice_invoices']);
+
+    OverviewTestSalesHeadline::$computed = 0;
+    OverviewRegistry::register('sales', fn (): string => 'Sales', [], fn (): array => [], fn (): bool => true, sort: 98, headline: OverviewTestSalesHeadline::class);
+
+    try {
+        FilamentHelper::bootAdminPanel();
+
+        Livewire\Livewire::test(OverviewBoard::class, ['pageFilters' => ['sections' => []]])
+            ->assertOk()
+            ->assertSee('class="ovb-chart-panel"', false)
+            ->assertSeeText('Revenue by month');
+
+        expect(OverviewTestSalesHeadline::$computed)->toBe(1);
+    } finally {
+        OverviewRegistry::forget('sales');
+    }
+});
+
+class OverviewTestSalesHeadline
+{
+    public static int $computed = 0;
+
+    /** @return array<string, mixed> */
+    public function panel(array $filters): array
+    {
+        return [
+            'label'  => 'Sales',
+            'url'    => null,
+            'detail' => null,
+            'chart'  => function (): array {
+                static::$computed++;
+
+                return ['title' => 'Revenue by month', 'summary' => 'Six months', 'labels' => ['Nov', 'Dec'], 'values' => [10, 20], 'display' => ['10', '20']];
+            },
+        ];
+    }
+}
+
+/**
  * A tab whose sections have neither a board panel nor a module card has
  * nothing to summarise, so it keeps "At a glance" and its widgets.
  */

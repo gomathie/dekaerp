@@ -81,6 +81,9 @@ class OverviewBoard extends Widget
             }
         }
 
+        // Owner, 2026-12-22: "keep the sales chart on the All tab". Only the
+        // Sales chart runs on All; every other module's chart still waits for
+        // its group tab, because each one reads six months of figures.
         $salesChart = null;
 
         if ($chosen === [] && isset($panels['sales']) && ($panels['sales']['chart'] ?? null) instanceof Closure) {

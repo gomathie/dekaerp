@@ -3598,6 +3598,10 @@ log named):
     module computes a month with its own existing rule (invoiced revenue,
     confirmed spend, done transfers, delivered shipments, posted bank and
     cash movement). Keep `chart` a closure: the All tab must not run it.
+    *Superseded in part 2026-12-22 (owner: "keep the sales chart on the All
+    tab"):* the All tab runs the Sales chart, and only that one. Do not add
+    another module's chart to All without asking. Test: `OverviewTest` "draws
+    only the sales chart on All".
     Logistics charts deliveries, not the on-time share (a month without
     promised dates would read 0%). Tests: `OverviewTest` "draws a module's
     six-month area chart ...", support `DashboardTrendTest`.
