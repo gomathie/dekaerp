@@ -3863,7 +3863,9 @@ log named):
   *Widened 2026-12-22 (Sentry DEKAERP-33):* the starter bag invoices
   ordered quantities, and `sell()` refuses an invoice with no amount before
   paying it (`gate-invoice-policy`). A gate sale is invoiced before loading;
-  do not let it follow a "delivered quantities" default.
+  do not let it follow a "delivered quantities" default. Same day: Mobile
+  Money is refused when recorded without a load (`momo-needs-load`), never
+  left to fail at handover.
 
 • Bank charges on Record payment, 2026-12-02 (U41, user): one rule,
   `QuickPayment::withBankCharges()`. Only money received, only a payment

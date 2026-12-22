@@ -86,6 +86,13 @@ class GateCollections
 
             $load = null;
 
+            // Mobile Money is posted only against a load's invoice (D-GF-16).
+            // Taken without a load it could never be handed over and stayed
+            // held for good, so it is refused here, not at handover.
+            if ($method === 'momo' && blank($data['gate_load_id'] ?? null)) {
+                throw ValidationException::withMessages(['gate_load_id' => __('water-factory::exceptions.momo-needs-load')]);
+            }
+
             if (filled($data['gate_load_id'] ?? null)) {
                 $load = GateLoad::withoutGlobalScopes()
                     ->where('company_id', $company->id)

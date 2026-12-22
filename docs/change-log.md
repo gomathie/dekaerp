@@ -12,6 +12,11 @@
 
 **Verification.** GateSaleTest (see handoff), new test "gives the starter bag ordered-quantity invoicing ...".
 
+**Also in this release (app agent's company-10 check).**
+- `GET gate/drivers` answered the raw `GateDriver` record; it now answers the §8a row `id, name, phone, customer {id, name} | null, last_vehicle, last_seen_at` (customer read past the scopes, this company's or shared).
+- `GateCollections::record()` refuses Mobile Money without a load (`momo-needs-load`). It is posted only against a load's invoice (D-GF-16), so without a load it could never be handed over and stayed held.
+- `/me` `materials` and `bagger_register` held false (owner, through the app agent): the shift endpoints do not exist yet.
+
 **Rollback.** Revert the release.
 
 ## 2026-12-22, v1.25.13: Overview refresh (dashboard plan follow-up)

@@ -1,9 +1,11 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Systems365\Account\Models\CompanySetting;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\WaterFactory\Models\Difference;
+use Systems365\WaterFactory\Models\GateDriver;
 use Systems365\WaterFactory\Services\DifferenceDecisions;
 use Systems365\WaterFactory\Services\FactoryDays;
 use Systems365\WaterFactory\Services\FlowSetup;
@@ -170,13 +172,20 @@ it('tells the app each gate duty from the flow part and the right, so a loader s
         ->and($flags['handover'])->toBeTrue();
 });
 
-it('takes mobile money and the time money was taken offline, within the phone window', function (): void {
+it('refuses mobile money without a load and takes the time money was taken offline, within the phone window', function (): void {
     $ready = phoneFactory();
     $taken = now()->subHours(3)->startOfMinute();
 
-    $row = phone($ready, 'POST', 'gate.collections.store', ['amount' => 50, 'method' => 'mobile_money', 'reference' => 'MM-1', 'collected_at' => $taken->toIso8601String()], key: 'mm-a')
-        ->assertCreated()
-        ->assertJsonPath('data.method', 'mobile_money');
+    // Mobile Money without a load is refused when recorded (2026-12-22):
+    // it is posted only against a load's invoice and could never be handed
+    // over. The message also proves `mobile_money` reached the service as
+    // `momo`; an unmapped method gets a different refusal.
+    phone($ready, 'POST', 'gate.collections.store', ['amount' => 50, 'method' => 'mobile_money', 'reference' => 'MM-1'], key: 'mm-0')
+        ->assertStatus(422)
+        ->assertJsonPath('message', __('water-factory::exceptions.momo-needs-load'));
+
+    $row = phone($ready, 'POST', 'gate.collections.store', ['amount' => 50, 'method' => 'cash', 'collected_at' => $taken->toIso8601String()], key: 'mm-a')
+        ->assertCreated();
 
     expect(Carbon\Carbon::parse($row->json('data.collected_at'))->equalTo($taken))->toBeTrue();
 
@@ -192,4 +201,21 @@ it('opens the gate form to a loader who holds only the load right', function ():
 
     $nobody = phoneFactory([GateCollections::PERMISSION_RECORD]);
     phone($nobody, 'GET', 'gate.form-options')->assertForbidden();
+});
+
+it('answers drivers with the agreed row: customer and last vehicle, never the raw record', function (): void {
+    $ready = phoneFactory();
+    $customer = DB::table('partners_partners')->insertGetId([
+        'name' => 'Kofi Stores', 'company_id' => $ready['company']->id, 'account_type' => 'company', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    GateDriver::query()->forceCreate([
+        'company_id'                => $ready['company']->id, 'name' => 'Ama Driver', 'customer_id' => $customer,
+        'last_vehicle_registration' => 'GR 123', 'last_seen_at' => now(),
+    ]);
+
+    $row = phone($ready, 'GET', 'gate.drivers', [], ['filter' => ['search' => 'Ama']])->assertOk()->json('data.0');
+
+    expect(array_keys($row))->toBe(['id', 'name', 'phone', 'customer', 'last_vehicle', 'last_seen_at'])
+        ->and($row['customer'])->toBe(['id' => $customer, 'name' => 'Kofi Stores'])
+        ->and($row['last_vehicle'])->toBe('GR 123');
 });

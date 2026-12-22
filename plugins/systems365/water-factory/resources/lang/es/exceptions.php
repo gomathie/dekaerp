@@ -72,5 +72,6 @@ return [
     'difference-not-decided'        => 'Solo se puede deshacer una diferencia ya decidida.',
     'undo-no-stock'                 => 'No queda suficiente existencia para deshacer esta decisión: la mercancía ya salió.',
     'undo-memo'                     => 'Anulación de diferencia de fábrica: :kind',
-    'gate-invoice-policy' => 'Este producto se factura por cantidades entregadas, así que una venta en portón crea una factura vacía. Ponga su política de facturación en Cantidades pedidas.',
+    'gate-invoice-policy'           => 'Este producto se factura por cantidades entregadas, así que una venta en portón crea una factura vacía. Ponga su política de facturación en Cantidades pedidas.',
+    'momo-needs-load'               => 'El Mobile Money se cobra por una carga. Elija primero la carga.',
 ];
