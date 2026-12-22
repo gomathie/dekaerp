@@ -67,7 +67,9 @@ class ProcedureHtml
                 }
             }
 
-            $html .= static::list($step['lines']);
+            foreach (ProcedureDocument::blocks($step['lines']) as $block) {
+                $html .= $block['type'] === 'table' ? static::table($block['rows']) : static::list($block['lines']);
+            }
 
             if (filled($step['command'])) {
                 $html .= '<pre><code>'.e($step['command']).'</code></pre>';
@@ -75,6 +77,19 @@ class ProcedureHtml
         }
 
         return $html;
+    }
+
+    /**
+     * Every cell escaped; the first row is the heading.
+     *
+     * @param  list<list<string>>  $rows
+     */
+    protected static function table(array $rows): string
+    {
+        $cells = fn (array $row, string $tag): string => '<tr>'.implode('', array_map(fn (string $cell): string => '<'.$tag.'>'.e($cell).'</'.$tag.'>', $row)).'</tr>';
+
+        return '<table><thead>'.$cells(array_shift($rows), 'th').'</thead><tbody>'
+            .implode('', array_map(fn (array $row): string => $cells($row, 'td'), $rows)).'</tbody></table>';
     }
 
     /**

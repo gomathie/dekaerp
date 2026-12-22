@@ -18,6 +18,7 @@ use Systems365\Support\Models\Company;
 use Systems365\Support\Services\IdempotentWrites;
 use Systems365\WaterFactory\Models\GateLoad;
 use Systems365\WaterFactory\Models\GateSale;
+use Systems365\WaterFactory\Services\GateCollections;
 use Systems365\WaterFactory\Services\GateDrivers;
 use Systems365\WaterFactory\Services\GateLoading;
 use Systems365\WaterFactory\Services\GateSales;
@@ -246,7 +247,10 @@ class GateController extends Controller
     #[Endpoint('Gate loads', 'filter[invoice]=waiting lists loads waiting for an invoice.')]
     public function loads(Request $request): JsonResponse
     {
-        return $this->inFactory($request, GateSales::PERMISSION_LOAD, function (int $companyId) use ($request): JsonResponse {
+        // Read only: a guard picks the load for Mobile Money and the office reads
+        // the loads waiting for invoice, so each of those rights opens the list
+        // (app agent, 2026-12-22).
+        return $this->inFactory($request, [GateSales::PERMISSION_LOAD, GateCollections::PERMISSION_RECORD, GateSales::PERMISSION_SELL], function (int $companyId) use ($request): JsonResponse {
             $loads = GateLoad::withoutGlobalScopes()
                 ->where('company_id', $companyId)
                 ->when($request->input('filter.invoice') === 'waiting', fn ($query) => $query->where('invoice_state', 'waiting'))

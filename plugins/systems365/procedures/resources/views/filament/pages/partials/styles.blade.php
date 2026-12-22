@@ -63,6 +63,14 @@
     .sop-thumb { width: 4rem; height: 3rem; border-radius: 0.5rem; background: var(--sop-soft); border: 1px solid var(--sop-line); display: flex; align-items: center; justify-content: center; flex: none; overflow: hidden; color: var(--gray-400); }
     .sop-thumb img { width: 100%; height: 100%; object-fit: cover; }
     .sop-thumb svg { width: 1.5rem; height: 1.5rem; }
+    .sop-table-wrap { overflow-x: auto; margin: 0.5rem 0; border: 1px solid rgb(0 0 0 / 0.08); border-radius: 0.5rem; }
+    .sop-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+    .sop-table th, .sop-table td { padding: 0.5rem 0.75rem; text-align: left; vertical-align: top; border-bottom: 1px solid rgb(0 0 0 / 0.06); }
+    .sop-table th { font-weight: 600; background: rgb(0 0 0 / 0.03); white-space: nowrap; }
+    .sop-table tbody tr:last-child td { border-bottom: 0; }
+    .dark .sop-table-wrap { border-color: rgb(255 255 255 / 0.1); }
+    .dark .sop-table th { background: rgb(255 255 255 / 0.05); }
+    .dark .sop-table th, .dark .sop-table td { border-bottom-color: rgb(255 255 255 / 0.08); }
     .sop-row__body { flex: 1 1 16rem; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
     .sop-row__title { font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
     .sop-row__meta { font-size: 0.8125rem; color: var(--sop-muted); }

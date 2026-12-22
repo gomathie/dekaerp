@@ -5,6 +5,7 @@ namespace Systems365\Procedure\Filament\Clusters\Procedures\Pages;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
@@ -101,6 +102,10 @@ class ImportGoogleDoc extends Page
                     ->searchable()
                     ->required()
                     ->helperText(fn (): ?string => ProcedureForm::folderOptions() === [] ? __('procedures::procedures.editor.fields.folder-none') : null),
+                Toggle::make('one_per_file')
+                    ->label(__(self::LANG.'.one-per-file'))
+                    ->helperText(__(self::LANG.'.one-per-file-help'))
+                    ->default(false),
             ]);
     }
 
@@ -123,7 +128,7 @@ class ImportGoogleDoc extends Page
 
         $this->preview = $this->withFile(
             $state['file'] ?? null,
-            fn (UploadedFile $file): array => $import->preview($file, (int) ProceduresAccess::currentCompanyId(), auth()->user()),
+            fn (UploadedFile $file): array => $import->preview($file, (int) ProceduresAccess::currentCompanyId(), auth()->user(), (bool) ($state['one_per_file'] ?? false)),
         );
     }
 
@@ -138,7 +143,7 @@ class ImportGoogleDoc extends Page
 
         $drafts = $this->withFile(
             $state['file'] ?? null,
-            fn (UploadedFile $file): array => $import->import($file, $folder, auth()->user()),
+            fn (UploadedFile $file): array => $import->import($file, $folder, auth()->user(), (bool) ($state['one_per_file'] ?? false)),
         );
 
         // The upload is the company's document: not kept once read. It also

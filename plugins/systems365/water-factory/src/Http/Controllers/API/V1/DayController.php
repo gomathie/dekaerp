@@ -15,6 +15,7 @@ use Systems365\Support\Services\IdempotentWrites;
 use Systems365\WaterFactory\Enums\DifferenceKind;
 use Systems365\WaterFactory\Enums\DifferenceState;
 use Systems365\WaterFactory\Enums\ShiftState;
+use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Models\Difference;
 use Systems365\WaterFactory\Models\FactoryDay;
 use Systems365\WaterFactory\Models\GateCollection;
@@ -51,8 +52,8 @@ class DayController extends Controller
             $already = FactoryDay::withoutGlobalScopes()->where('company_id', $companyId)->where('business_date', $day)->exists();
 
             return $writes->run($request, $companyId, 'water-factory.day-close', $data + ['date' => $day],
-                fn (): int => app(FactoryDays::class)->close($this->company($companyId), $day, $data['floor_count'])->id,
-                fn (int $id, bool $replayed): JsonResponse => response()->json(['data' => $this->day($companyId, $day)], ($replayed || $already) ? 200 : 201),
+                fn (): int                                                                       => app(FactoryDays::class)->close($this->company($companyId), $day, $data['floor_count'])->id,
+                fn (int $id, bool $replayed): JsonResponse                                       => response()->json(['data' => $this->day($companyId, $day)], ($replayed || $already) ? 200 : 201),
                 key: $this->key($request),
             );
         });
@@ -90,7 +91,7 @@ class DayController extends Controller
             $person = $data['charged_user_id'] ?? $this->suggestedPerson($row)['id'] ?? null;
 
             return $writes->run($request, $companyId, 'water-factory.difference', $data + ['difference' => $difference],
-                fn (): int => app(DifferenceDecisions::class)->decide($row, $data['decision'], $data['reason'], $data['decision'] === 'charge' ? $person : null)->id,
+                fn (): int                                                                              => app(DifferenceDecisions::class)->decide($row, $data['decision'], $data['reason'], $data['decision'] === 'charge' ? $person : null)->id,
                 function (int $id, bool $replayed) use ($companyId): ?JsonResponse {
                     $row = Difference::withoutGlobalScopes()->where('company_id', $companyId)->with(['decidedBy', 'chargedUser'])->find($id);
 
@@ -99,6 +100,48 @@ class DayController extends Controller
                 key: $this->key($request),
             );
         });
+    }
+
+    #[Endpoint('Undo a difference decision', 'reason required. The decision\'s entry gets its mirror, the count is reversed and the difference is open again. Idempotency-Key header required.')]
+    public function undo(Request $request, IdempotentWrites $writes, int $difference): JsonResponse
+    {
+        return $this->inFactory($request, DifferenceDecisions::PERMISSION, function (int $companyId) use ($request, $writes, $difference): JsonResponse {
+            $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+            $row = Difference::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($difference);
+
+            return $writes->run($request, $companyId, 'water-factory.difference-undo', $data + ['difference' => $difference],
+                fn (): int                                                                                   => app(DifferenceDecisions::class)->undo($row, $data['reason'])->id,
+                fn (int $id, bool $replayed): ?JsonResponse                                                  => $this->differenceResponse($companyId, $id, $replayed),
+                key: $this->key($request),
+            );
+        });
+    }
+
+    #[Endpoint('Edit a difference decision', 'Same body as decide. Undoes and decides again in one step; a refused new decision keeps the old one. Idempotency-Key header required.')]
+    public function change(Request $request, IdempotentWrites $writes, int $difference): JsonResponse
+    {
+        return $this->inFactory($request, DifferenceDecisions::PERMISSION, function (int $companyId) use ($request, $writes, $difference): JsonResponse {
+            $data = $request->validate([
+                'decision'        => ['required', 'in:write_off,charge'],
+                'reason'          => ['required', 'string', 'max:1000'],
+                'charged_user_id' => ['nullable', 'integer'],
+            ]);
+            $row = Difference::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($difference);
+            $person = $data['charged_user_id'] ?? $this->suggestedPerson($row)['id'] ?? null;
+
+            return $writes->run($request, $companyId, 'water-factory.difference-change', $data + ['difference' => $difference],
+                fn (): int                                                                                     => app(DifferenceDecisions::class)->change($row, $data['decision'], $data['reason'], $data['decision'] === 'charge' ? $person : null)->id,
+                fn (int $id, bool $replayed): ?JsonResponse                                                    => $this->differenceResponse($companyId, $id, $replayed),
+                key: $this->key($request),
+            );
+        });
+    }
+
+    protected function differenceResponse(int $companyId, int $id, bool $replayed): ?JsonResponse
+    {
+        $row = Difference::withoutGlobalScopes()->where('company_id', $companyId)->with(['decidedBy', 'chargedUser'])->find($id);
+
+        return $row ? response()->json(['data' => $this->differenceRow($row)], $replayed ? 200 : 201) : null;
     }
 
     #[Endpoint('People a difference may be charged to', 'Active members of the company.')]
@@ -121,7 +164,7 @@ class DayController extends Controller
         $stored = FactoryDay::withoutGlobalScopes()->where('company_id', $companyId)->where('business_date', $date)->first();
         $figures = app(FactoryDays::class)->figures($company, $date);
         $loads = GateLoad::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('business_date', $date);
-        $trucksOn = \Systems365\WaterFactory\Models\CompanySetting::forCompany($companyId)->uses('truck_deliveries');
+        $trucksOn = CompanySetting::forCompany($companyId)->uses('truck_deliveries');
 
         // A closed day answers what it closed with, never a recomputed figure.
         $value = fn (string $key): string => (string) (int) round($stored ? (float) $stored->{$key} : (float) $figures[$key]);
@@ -141,6 +184,16 @@ class DayController extends Controller
             'open_shifts'            => Shift::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('produced_on', $date)->where('state', ShiftState::DRAFT)
                 ->get(['id', 'shift_name'])->map(fn (Shift $s): array => ['id' => $s->id, 'name' => $s->shift_name])->values()->all(),
             'waiting_for_invoice'    => GateLoad::withoutGlobalScopes()->where('company_id', $companyId)->where('invoice_state', 'waiting')->count(),
+            // The phone's Shifts screen lists the day's shifts and offers the
+            // names still free (app agent, 2026-12-22). Same states as the
+            // shift endpoints answer.
+            'shifts'                 => Shift::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('produced_on', $date)->orderBy('id')
+                ->get(['id', 'shift_name', 'state'])->map(fn (Shift $s): array => [
+                    'id'    => $s->id,
+                    'name'  => $s->shift_name,
+                    'state' => FactoryShiftController::stateOf($s),
+                ])->values()->all(),
+            'shift_names'            => CompanySetting::forCompany($companyId)->shiftNames(),
         ];
     }
 

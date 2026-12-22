@@ -1885,6 +1885,13 @@ log named):
   Products never names Procedures, and the link is read from the published
   version, never the draft's products. Tests: procedures
   `GoogleDocImportTest`, `ProductLinkTest`.
+  *Widened 2026-12-22 (HiTrace, owner: "each tab is a procedure"):*
+  Google's downloads keep no tab names, so "One procedure per file"
+  (`GoogleDocHtml::whole()`) makes each page of the zip one procedure named
+  after its file, its headings the steps. Table rows keep empty cells, and
+  a run of two or more " | " lines is drawn as a table only through
+  `ProcedureDocument::blocks()` (read page and phone HTML), every cell
+  escaped; stored text stays plain lines. Test: `GoogleDocImportTest`.
 
 • Sidebar scrollbars, 2026-12-16 (TRACE365; `docs/change-log.md`): the
   side menus (`.fi-sidebar-nav`, `.module-sidebar-nav`) show a thin
@@ -3798,6 +3805,15 @@ log named):
   hours back to 5 minutes ahead, else 422. The API says `mobile_money`, the
   service stores `momo`; map both ways in the controller only. Gate form
   options open for the sell or the load right. Test: `GateApiTest`.
+      *Widened 2026-12-22 (v1.25.15, owner: "start shift screens on the
+  phone"):* shifts from the phone go only through `FactoryShiftController`
+  and the web's services (`MaterialCheck`, `BaggerRegister`,
+  `ShiftService`); a shift's state is only `FactoryShiftController::stateOf()`
+  and film rolls only `MaterialCheck::rolls()`. `materials` and
+  `bagger_register` in `/me` follow the duty rule; do not hold them false
+  again while the endpoints exist. Undo and edit of a decision on the phone
+  call only `DifferenceDecisions::undo()` / `change()`. Test: water-factory
+  `API/V1/ShiftApiTest`.
 
 • Water factory decisions can be undone and edited, 2026-12-22 (owner;
   `docs/change-log.md`): only `DifferenceDecisions::undo()` and `change()`,

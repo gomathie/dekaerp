@@ -16,6 +16,7 @@ use Systems365\Procedure\Models\Version;
 use Systems365\Procedure\Services\GoogleDocImport;
 use Systems365\Procedure\Services\ProcedureWriter;
 use Systems365\Procedure\Support\GoogleDocHtml;
+use Systems365\Procedure\Support\ProcedureDocument;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
@@ -159,6 +160,41 @@ it('makes one procedure for each page when every tab is its own page', function 
         ['title' => 'Tab 1', 'steps' => 1, 'photos' => 0, 'skipped' => 0],
         ['title' => 'Install', 'steps' => 2, 'photos' => 0, 'skipped' => 0],
     ]);
+});
+
+it('keeps each file as one procedure named after the file when asked, its headings the steps', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $editor = googleDocEditor($company);
+    $file = fn (): UploadedFile => googleDocZip([
+        '02 HOWO CAN.html'  => '<body><h2>Access the dashboard</h2><p>Open it.</p><h2>Connect</h2><p>Brown to blue.</p></body>',
+        '01 Requests.html'  => '<body><p>Dear Sir,</p><p>We request 50 SIM cards.</p></body>',
+        'images/image1.png' => googleDocImage(20),
+    ]);
+
+    expect(app(GoogleDocImport::class)->preview($file(), $company->id, $editor, onePerFile: true))->toBe([
+        ['title' => 'Requests', 'steps' => 1, 'photos' => 0, 'skipped' => 0],
+        ['title' => 'HOWO CAN', 'steps' => 2, 'photos' => 0, 'skipped' => 0],
+    ]);
+
+    [, $howo] = app(GoogleDocImport::class)->import($file(), $folder, $editor, onePerFile: true);
+
+    expect(Step::withoutGlobalScopes()->where('procedure_id', $howo->id)->orderBy('sort')->pluck('title')->all())
+        ->toBe(['Access the dashboard', 'Connect'])
+        ->and($howo->state)->toBe(ProcedureState::DRAFT);
+});
+
+it('keeps a table\'s empty cells so its columns line up, and draws it as a table', function (): void {
+    $sections = GoogleDocHtml::whole('<body><table><tr><td>Function</td><td>Command</td><td>Notes</td></tr><tr><td>Set APN</td><td>0000,109,APN</td><td></td></tr><tr><td></td><td></td><td></td></tr></table></body>', 'ISTARTEK');
+    $lines = $sections[0]['steps'][0]['lines'];
+
+    expect($lines)->toBe(['Function | Command | Notes', 'Set APN | 0000,109,APN |'])
+        ->and(ProcedureDocument::blocks([...$lines, 'Restart after saving.']))->toBe([
+            ['type' => 'table', 'rows' => [['Function', 'Command', 'Notes'], ['Set APN', '0000,109,APN', '']]],
+            ['type' => 'lines', 'lines' => ['Restart after saving.']],
+        ])
+        ->and(ProcedureDocument::blocks(['Red | black is ground']))
+        ->toBe([['type' => 'lines', 'lines' => ['Red | black is ground']]]);
 });
 
 it('never publishes anything on import', function (): void {

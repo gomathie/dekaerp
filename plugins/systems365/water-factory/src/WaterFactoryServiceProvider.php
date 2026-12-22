@@ -45,6 +45,7 @@ use Systems365\WaterFactory\Services\DifferenceDecisions;
 use Systems365\WaterFactory\Services\FactoryDays;
 use Systems365\WaterFactory\Services\GateCollections;
 use Systems365\WaterFactory\Services\GateSales;
+use Systems365\WaterFactory\Services\MaterialCheck;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
@@ -185,10 +186,10 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         AppCapabilities::flag('invoice_waiting', $duty('gate_sales', GateSales::PERMISSION_SELL));
         AppCapabilities::flag('gate_collections', $duty(GateCollections::PART, GateCollections::PERMISSION_RECORD));
         AppCapabilities::flag('handover', $duty(GateCollections::PART, GateCollections::PERMISSION_HANDOVER));
-        // Owner, 2026-12-22: false until the shift endpoints exist, or the
-        // phone opens shift screens whose calls the server does not have.
-        AppCapabilities::flag('materials', fn (): bool => false);
-        AppCapabilities::flag('bagger_register', fn (): bool => false);
+        // Shift screens (2026-12-22): sent only now the shift endpoints exist;
+        // held false before, so the phone opened no screen without its calls.
+        AppCapabilities::flag('materials', $duty('material_check', MaterialCheck::PERMISSION));
+        AppCapabilities::flag('bagger_register', $duty('bagger_register', 'update_water_factory_shift'));
 
         // GF-13 (D-GF-17): "What does your company make?" on Manufacturing.
         // Available only while the company's plan holds Water factory; the

@@ -66,7 +66,7 @@ class GoogleDocImport
      * @throws ValidationException
      * @throws AuthorizationException
      */
-    public function preview(UploadedFile $zip, int $companyId, User $actor): array
+    public function preview(UploadedFile $zip, int $companyId, User $actor, bool $onePerFile = false): array
     {
         $this->assertMayImport($actor, $companyId);
 
@@ -75,7 +75,7 @@ class GoogleDocImport
             'steps'   => count($planned['steps']),
             'photos'  => array_sum(array_map(fn (array $step): int => count($step['images']), $planned['steps'])),
             'skipped' => $planned['skipped'],
-        ], $this->plan($archive, $entries, $zip)));
+        ], $this->plan($archive, $entries, $zip, $onePerFile)));
     }
 
     /**
@@ -86,7 +86,7 @@ class GoogleDocImport
      * @throws ValidationException
      * @throws AuthorizationException
      */
-    public function import(UploadedFile $zip, Folder $folder, User $actor): array
+    public function import(UploadedFile $zip, Folder $folder, User $actor, bool $onePerFile = false): array
     {
         // Re-read by key and judged in its own company: the folder id came
         // from a form.
@@ -99,8 +99,8 @@ class GoogleDocImport
         // be left with photos nothing points to.
         CompanyWrites::assertAllowed($companyId);
 
-        return $this->withArchive($zip, function (ZipArchive $archive, array $entries) use ($zip, $folder, $companyId, $actor): array {
-            $planned = $this->plan($archive, $entries, $zip);
+        return $this->withArchive($zip, function (ZipArchive $archive, array $entries) use ($zip, $folder, $companyId, $actor, $onePerFile): array {
+            $planned = $this->plan($archive, $entries, $zip, $onePerFile);
             $stored = [];
 
             try {
@@ -231,10 +231,15 @@ class GoogleDocImport
     }
 
     /**
+     * $onePerFile: each page is one procedure named after its file, its top
+     * headings the steps. Google's exports keep no tab titles, so a Doc with
+     * tabs is imported one file per tab (2026-12-22, HiTrace's Doc came out
+     * as 4 procedures instead of 28).
+     *
      * @param  array<string, array{index: int, size: int}>  $entries
      * @return list<Planned>
      */
-    protected function plan(ZipArchive $archive, array $entries, UploadedFile $zip): array
+    protected function plan(ZipArchive $archive, array $entries, UploadedFile $zip, bool $onePerFile = false): array
     {
         $pages = array_filter($entries, fn (string $name): bool => preg_match('/\.html?$/i', $name) === 1, ARRAY_FILTER_USE_KEY);
 
@@ -253,10 +258,9 @@ class GoogleDocImport
         $usable = [];
 
         foreach ($pages as $name => $page) {
-            $sections = GoogleDocHtml::sections(
-                $this->bytes($archive, $page['index'], self::MAX_HTML_BYTES),
-                $this->titleFrom(count($pages) === 1 ? (string) $zip->getClientOriginalName() : $name),
-            );
+            $html = $this->bytes($archive, $page['index'], self::MAX_HTML_BYTES);
+            $fileTitle = $this->titleFrom(count($pages) === 1 ? (string) $zip->getClientOriginalName() : $name);
+            $sections = $onePerFile ? GoogleDocHtml::whole($html, $fileTitle) : GoogleDocHtml::sections($html, $fileTitle);
 
             foreach ($sections as $section) {
                 $skipped = 0;
@@ -434,6 +438,8 @@ class GoogleDocImport
     {
         $title = pathinfo(str_replace('\\', '/', mb_scrub($name, 'UTF-8')), PATHINFO_FILENAME);
         $title = trim((string) preg_replace('/[\x00-\x1f\x7f]+/u', ' ', $title));
+        // "01 Requests.html": the number only orders the files.
+        $title = trim((string) preg_replace('/^\d{1,3}[\s._-]+/u', '', $title)) ?: $title;
 
         return $title === '' ? __('procedures::google-docs.untitled') : $title;
     }
