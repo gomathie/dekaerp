@@ -531,3 +531,4 @@ From the workflow's §12, still to confirm with the factory:
   of a decision is not built yet.
 - 2026-12-21: **GF-10, GF-11, GF-12 built and shipped** (v1.25.9, with
   GF-9). GF-12's Blue Springs set-up with the owner (§11a) is still to do.
+- 2026-12-22, GF-13 (v1.25.10): Manufacturing › Settings › Business type. Sachet water switches the factory on (standard flow, or the parts chosen earlier) only where the plan holds Water factory; never grants, never tops up role templates; another type switches nothing off. Menu placement under Manufacturing not done (the plan said "may"; it would move every factory user's menu). Test: `BusinessTypeTest` 6 passed.

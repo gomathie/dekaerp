@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.10 — 2026-12-22
+
+### Features
+
+- Manufacturing: a new Business type page asks what your company makes. Choosing sachet water switches the Water factory on with its standard flow, if your plan includes it.
+
 # CHANGELOG — v1.25.9 — 2026-12-21
 
 ### Features

@@ -6,13 +6,16 @@ use Filament\Panel;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Gate;
 use Systems365\Inventory\Services\LotQuality;
+use Systems365\Manufacturing\Support\BusinessTypes;
 use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Security\Models\User;
 use Systems365\Security\Services\RoleTemplateProvisioner;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
+use Systems365\Support\Models\Company;
 use Systems365\Support\Services\AppCapabilities;
 use Systems365\WaterFactory\Console\Commands\MonitorFactory;
 use Systems365\WaterFactory\Filament\OverviewCard;
@@ -37,6 +40,7 @@ use Systems365\WaterFactory\Policies\GateDriverPolicy;
 use Systems365\WaterFactory\Policies\GateLoadPolicy;
 use Systems365\WaterFactory\Policies\GateSalePolicy;
 use Systems365\WaterFactory\Policies\ShiftPolicy;
+use Systems365\WaterFactory\Services\CompanyProvisioner;
 use Systems365\WaterFactory\Services\DifferenceDecisions;
 use Systems365\WaterFactory\Services\FactoryDays;
 use Systems365\WaterFactory\Services\GateCollections;
@@ -166,6 +170,17 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
 
         AppCapabilities::flag('differences', fn (User $user, int $companyId): bool => WaterFactoryAccess::enabledFor($companyId)
             && $user->can(DifferenceDecisions::PERMISSION));
+
+        // GF-13 (D-GF-17): "What does your company make?" on Manufacturing.
+        // Available only while the company's plan holds Water factory; the
+        // current type is read from the factory switch itself.
+        BusinessTypes::register(
+            'sachet_water',
+            fn (): string => __('water-factory::filament/clusters/configurations/pages/manage-settings.business-type'),
+            fn (int $companyId): bool => PluginEntitlement::enabledForCompany(WaterFactoryAccess::PLUGIN, $companyId),
+            fn (int $companyId): bool => WaterFactoryAccess::enabledFor($companyId),
+            fn (Company $company) => app(CompanyProvisioner::class)->enableForBusinessType($company),
+        );
 
         DashboardCardRegistry::card(
             'water-factory',
