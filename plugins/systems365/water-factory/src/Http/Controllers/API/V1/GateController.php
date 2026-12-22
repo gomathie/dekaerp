@@ -141,7 +141,7 @@ class GateController extends Controller
         return $this->inFactory($request, GateSales::PERMISSION_LOAD, function (int $companyId) use ($request): JsonResponse {
             $sales = GateSale::withoutGlobalScopes()
                 ->where('company_id', $companyId)
-                ->with(['customer', 'product'])
+                ->with(['customer', 'product', 'invoice' => fn ($query) => $query->withoutGlobalScopes()])
                 ->latest('id')
                 ->limit(100)
                 ->get();
@@ -283,7 +283,7 @@ class GateController extends Controller
 
     protected function saleResponse(int $companyId, int $id, bool $replayed): ?JsonResponse
     {
-        $sale = GateSale::withoutGlobalScopes()->where('company_id', $companyId)->with(['customer', 'product'])->find($id);
+        $sale = GateSale::withoutGlobalScopes()->where('company_id', $companyId)->with(['customer', 'product', 'invoice' => fn ($query) => $query->withoutGlobalScopes()])->find($id);
 
         return $sale ? response()->json(['data' => $this->saleRow($sale), 'warnings' => []], $replayed ? 200 : 201) : null;
     }
@@ -309,6 +309,12 @@ class GateController extends Controller
             'remaining'      => (string) $sale->remaining(),
             'price_unit'     => $this->money((float) $sale->price_unit),
             'payment'        => $sale->on_credit ? 'credit' : 'paid',
+            // Agreed row (plan 10 §8a): the phone shows the invoice number. The invoice is
+            // read past the scopes (a cashier who does not own it must still see it), and
+            // only when it belongs to the sale's own company.
+            'invoice'        => $sale->invoice && (int) $sale->invoice->company_id === (int) $sale->company_id
+                ? ['id' => $sale->invoice->id, 'name' => $sale->invoice->name]
+                : null,
             'driver_name'    => $sale->driver_name,
             'gate_driver_id' => $sale->gate_driver_id,
             'registration'   => $sale->vehicle_registration,

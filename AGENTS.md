@@ -2267,6 +2267,17 @@ log named):
     `TelematicsSettingsTest`, `FleetModuleTest`; logistics
     `Dispatch/TripGpsDistanceTest`.
 
+• Vehicle bookings on the phone, 2026-12-22 (TRACE365; `docs/change-log.md`
+  v1.25.16): the API (`Fleet\Http\Controllers\API\V1\BookingController`)
+  only reads, shapes and maps field names. Every write goes through
+  `VehicleBookingService`; do not give the controller a rule of its own. A
+  booking is read past the scopes by id and company, shown only to its
+  requester or a reviewer, and acted on also by `mayDecide`; every other
+  case is one 404. `/me` `fleet_booking` is only `mayRequest()` (the same
+  checks as `request()`), and `fleet_booking_review` only `mayReview()`.
+  Photos are stored only by `storePhoto()`. Test: fleet
+  `API/V1/BookingApiTest`.
+
 • Vehicle papers, fuel and service log, 2026-12-15 (Logistics plan WP-14,
   WP-15, §6b O1-O5, O14; placement user rule "a vehicle record belongs to
   Fleet if it makes sense without Logistics"):

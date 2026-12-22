@@ -75,6 +75,7 @@ it('sends every flag of the app contract, each a boolean', function (): void {
         'inventory', 'transfers', 'stock_count', 'manufacturing', 'quality_check', 'procedures',
         'gate_collections_for_others', 'day_close', 'differences',
         'gate_sale', 'gate_loading', 'invoice_waiting', 'gate_collections', 'handover', 'materials', 'bagger_register',
+        'fleet_booking', 'fleet_booking_review',
     ])
         ->and(array_filter($flags, fn ($value): bool => ! is_bool($value)))->toBe([])
         ->and($flags['accounting'])->toBeFalse()

@@ -42,6 +42,8 @@ class FleetServiceProvider extends PackageServiceProvider
     {
         $package->name(static::$name)
             ->hasTranslations()
+            // Vehicle bookings on the phone (TRACE365, 2026-12-22).
+            ->hasRoute('api')
             // A literal list: support's MigrationRegistrationTest reads it as
             // text, and a constant would make it skip this plugin. The
             // first five keep their Logistics file names so servers that
@@ -139,6 +141,12 @@ class FleetServiceProvider extends PackageServiceProvider
         // (membership, Fleet on, approve or manage). Keyed: re-boot replaces.
         AppCapabilities::approval('vehicle_booking', fn (User $user, int $companyId): bool => app(VehicleBookingService::class)->mayReview($user, $companyId));
         ApprovalInbox::register('vehicle_booking', BookingApprovals::class);
+
+        // The phone's booking screens (2026-12-22): the form shows only to
+        // someone request() would accept, and the review list only to a
+        // reviewer, each the service's own rule, never a copy here.
+        AppCapabilities::flag('fleet_booking', fn (User $user, int $companyId): bool => app(VehicleBookingService::class)->mayRequest($user, $companyId));
+        AppCapabilities::flag('fleet_booking_review', fn (User $user, int $companyId): bool => app(VehicleBookingService::class)->mayReview($user, $companyId));
 
         // Fleet plan B6: requests waiting, vehicles out now and late returns on
         // the Overview, for booking reviewers of the current company only

@@ -10,6 +10,16 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.16 — 2026-12-23
+
+### Features
+
+- Fleet phone app: book a vehicle from the phone, see your bookings, and pick it up and return it with the odometer, fuel and photos. Managers see the requests and can approve (choosing another free vehicle), refuse, cancel or move them.
+
+### Fixes
+
+- Water factory phone app: a gate sale now shows its invoice number.
+
 # CHANGELOG — v1.25.15 — 2026-12-22
 
 ### Features

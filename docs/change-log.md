@@ -1,5 +1,51 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-23, v1.25.16: vehicle bookings on the phone (TRACE365); gate sale invoice number
+
+**Why.** TRACE365 asked to book vehicles from the mobile app (hotfix, investor
+client). The app agent's company-10 check found that a gate sale row had no
+`invoice`, although plan 10 §8a agreed it.
+
+**How.**
+- Fleet now has `routes/api.php` (prefix `admin/api/v1/fleet`, plugin route hook
+  for the company selector and Fleet's entitlement) and
+  `Http\Controllers\API\V1\BookingController`. Endpoints: `booking-options`,
+  `vehicles/free`, `bookings` (index, show, store), and `bookings/{id}/cancel`,
+  `approve`, `refuse`, `reschedule`, `check-out`, `check-in`.
+- Every write goes through `VehicleBookingService`. The controller only reads,
+  shapes and maps the service's field names to the app's (`decision_note` to
+  `reason`, `vehicle_type_id` to `vehicle_id`).
+- Bookings are read past the scopes by id and company. A booking is shown only
+  to its requester or a reviewer (`mayReview`), and acted on also by someone
+  `mayDecide` allows. Every other case is one 404.
+- Photos are stored only by `storePhoto()`, which checks the bytes.
+- `POST bookings` uses `IdempotentWrites`, scope `fleet.booking`; the key is
+  optional.
+- The row carries `actions` from the service's own rules.
+- New `VehicleBookingService::mayRequest()` holds the same three checks as
+  `request()`. `/me` flags `fleet_booking` (mayRequest) and
+  `fleet_booking_review` (mayReview) are registered by Fleet and added to
+  `AppCapabilities::FLAGS`.
+- `GateController::saleRow()` adds `invoice: {id, name}`. The invoice is read
+  past the scopes and shown only when it belongs to the sale's company.
+
+**Benefit.** Staff book and hand over vehicles from the phone under the web's
+rules. The phone shows the gate sale's invoice number.
+
+**Trade-off / risk.** `actions.approve` asks `mayDecide` per row, which costs a
+few queries per listed booking (lists are paged, at most 100 rows).
+
+**Verification.** Run in the Sail image:
+- Fleet `API/V1/BookingApiTest` (new, 4), `API/V1/BookingApprovalTest` and
+  `VehicleBookingTest`: 31 passed, 188 assertions (`aureuserp_testing_gfp`).
+- Security `API/V1/MeTest`: 11 passed, 30 assertions (`aureuserp_testing_gfp`).
+- Water-factory `API/V1/GateApiTest`: 11 passed, 80 assertions
+  (`aureuserp_testing_gf1`).
+- The first gate run caught the invoice eager-load placed on the loads list
+  query. It was fixed before the release.
+
+**Rollback.** Revert the commit. There are no migrations.
+
 ## 2026-12-22, v1.25.15 (procedures part): one procedure per Doc tab; tables drawn as tables
 
 **Why.** HiTrace: "on the procedure, each tab is a procedure ... now its messed up". Their 28-tab Doc imported as 4 procedures. Root cause: Google's "Web page (zip)" and Markdown downloads both drop tab titles (checked on HiTrace's own Doc), so the import split on headings and ran tabs together; tables came out as "a | b" lines with empty cells dropped.

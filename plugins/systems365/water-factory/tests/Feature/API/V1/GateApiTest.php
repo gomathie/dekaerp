@@ -67,7 +67,9 @@ it('makes a gate sale once and answers a replay with the same sale', function ()
 
     expect($again->json('data.id'))->toBe($first->json('data.id'))
         ->and($first->json('data.quantity'))->toBe('100')
-        ->and($first->json('data.payment'))->toBe('paid');
+        ->and($first->json('data.payment'))->toBe('paid')
+        ->and($first->json('data.invoice.name'))->toBeString()->not->toBe('')
+        ->and(phone($ready, 'GET', 'gate.sales.index', ['filter' => ['to_load' => 1]])->json('data.0.invoice.id'))->toBe($first->json('data.invoice.id'));
 
     phone($ready, 'POST', 'gate.sales.loads.store', ['quantity' => 40], ['sale' => $first->json('data.id')], 'load-a')->assertCreated();
 

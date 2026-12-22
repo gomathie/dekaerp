@@ -15,6 +15,10 @@ return [
 
     'booking' => [
         'too-many'           => 'Too many booking requests in the last hour. Try again later.',
+        'api'                => [
+            'not-allowed'   => 'Vehicle bookings are not available in this company.',
+            'state-unknown' => 'Unknown booking state.',
+        ],
         'vehicle-unknown'    => 'This vehicle cannot be booked from your company.',
         'purpose-required'   => 'Choose what the vehicle is for.',
         'reason-required'    => 'Say why you need the vehicle.',
