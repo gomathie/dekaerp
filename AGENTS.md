@@ -3789,6 +3789,11 @@ log named):
   not rename them. A new `/me` flag must also be added to
   `AppCapabilities::FLAGS`, or it is never sent. Tests: water-factory
   `API/V1/GateApiTest`, security `API/V1/MeTest`.
+  *Widened 2026-12-22 (v1.25.11):* a time the phone sends (`loaded_at`,
+  `collected_at`) is accepted only through `Controller::phoneTime()`: 72
+  hours back to 5 minutes ahead, else 422. The API says `mobile_money`, the
+  service stores `momo`; map both ways in the controller only. Gate form
+  options open for the sell or the load right. Test: `GateApiTest`.
 
 • Water factory differences decided, 2026-12-21 (plan 13 GF-9, D-GF-12;
   `docs/change-log.md`): a difference is decided only by
@@ -4852,6 +4857,12 @@ REFERENCES
   as a hotfix as soon as it is tested, features included ("releases should
   be a hot fix, since they came from HiTrace and TRACE365"). Everything else
   still waits for the monthly release.
+• Changelogs on production (user, 2026-12-22: "copy both files whole from
+  now on"): while develop holds no unreleased work, a release copies
+  `CHANGELOG.md` and `docs/change-log.md` to production whole, so
+  production equals develop. When unreleased work waits on develop, ship
+  only the released CHANGELOG section and leave `docs/change-log.md` out,
+  or What's New shows features before they are live.
 • Plugin versions (user, 2026-11-13): each plugin has its own semver in its
   `composer.json` "version", shown on the Plugins page
   (`Plugin::currentVersion()`). In the push that ships a release, bump every

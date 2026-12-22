@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.11 — 2026-12-22
+
+### Fixes
+
+- Water factory phone app: loaders can open the gate load screen, Mobile Money can be recorded, and money recorded without network keeps the time it was taken.
+
 # CHANGELOG — v1.25.10 — 2026-12-22
 
 ### Features
@@ -131,6 +137,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- Price lists: the currency list now shows only the currencies your company uses.
+- A purchase order made through the API can be confirmed: its goods receipt is made in the company's own warehouse. Before, confirming it showed an error.
 - Balance Sheet: a loss now lowers equity, so the sheet balances. A sheet for a date in an earlier year counts profit only up to that date.
 - Profit & Loss: an expense account with more money back than out, for example after a supplier refund, now lowers your expenses. Before, it was added to them.
 - General Ledger: accounts that moved during the period are listed even when they end on zero.

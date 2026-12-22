@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Testing\TestResponse;
+use Systems365\Account\Models\CompanySetting;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\WaterFactory\Models\Difference;
 use Systems365\WaterFactory\Services\DifferenceDecisions;
@@ -37,7 +38,7 @@ function phoneFactory(array $permissions = PHONE_ALL): array
     FilamentHelper::actingAsCompanyUser($ready['company'], ['page_water_factory_manage_settings']);
     app(FlowSetup::class)->apply($ready['company'], ['security_collections' => true, 'day_close' => true, 'truck_deliveries' => false]);
 
-    \Systems365\Account\Models\CompanySetting::withoutGlobalScopes()
+    CompanySetting::withoutGlobalScopes()
         ->firstOrNew(['company_id' => $ready['company']->id])
         ->forceFill(['write_off_account_id' => array_key_first(QuickPayment::expenseAccounts($ready['company']->id))])
         ->save();
@@ -149,4 +150,28 @@ it('tells the app who may close the day and decide differences', function (): vo
     $flags = test()->withToken($ready['token'])->getJson(route('admin.api.v1.me'))->assertOk()->json('capabilities.'.$ready['company']->id);
 
     expect($flags['day_close'])->toBeTrue()->and($flags['differences'])->toBeTrue();
+});
+
+it('takes mobile money and the time money was taken offline, within the phone window', function (): void {
+    $ready = phoneFactory();
+    $taken = now()->subHours(3)->startOfMinute();
+
+    $row = phone($ready, 'POST', 'gate.collections.store', ['amount' => 50, 'method' => 'mobile_money', 'reference' => 'MM-1', 'collected_at' => $taken->toIso8601String()], key: 'mm-a')
+        ->assertCreated()
+        ->assertJsonPath('data.method', 'mobile_money');
+
+    expect(Carbon\Carbon::parse($row->json('data.collected_at'))->equalTo($taken))->toBeTrue();
+
+    phone($ready, 'POST', 'gate.collections.store', ['amount' => 50, 'method' => 'cash', 'collected_at' => now()->subDays(4)->toIso8601String()], key: 'mm-b')
+        ->assertStatus(422)
+        ->assertJsonPath('message', __('water-factory::api.collected-at-range'));
+});
+
+it('opens the gate form to a loader who holds only the load right', function (): void {
+    $ready = phoneFactory([GateSales::PERMISSION_LOAD]);
+
+    phone($ready, 'GET', 'gate.form-options')->assertOk();
+
+    $nobody = phoneFactory([GateCollections::PERMISSION_RECORD]);
+    phone($nobody, 'GET', 'gate.form-options')->assertForbidden();
 });

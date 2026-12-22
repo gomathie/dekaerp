@@ -12,6 +12,7 @@ use Knuckles\Scribe\Attributes\Subgroup;
 use Systems365\Account\Enums\JournalType;
 use Systems365\Account\Models\Journal;
 use Systems365\Partner\Models\Partner;
+use Systems365\Product\Models\Product;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\IdempotentWrites;
 use Systems365\WaterFactory\Models\GateLoad;
@@ -36,8 +37,10 @@ class GateController extends Controller
     #[Endpoint('Gate form options', 'Products sold at the gate and the cash or bank journals money may go to.')]
     public function formOptions(Request $request): JsonResponse
     {
-        return $this->inFactory($request, GateSales::PERMISSION_SELL, function (int $companyId): JsonResponse {
-            $products = \Systems365\Product\Models\Product::withoutGlobalScopes()
+        // The load screen needs the products too, and a loader holds only
+        // the load right (app agent, 2026-12-22).
+        return $this->inFactory($request, [GateSales::PERMISSION_SELL, GateSales::PERMISSION_LOAD], function (int $companyId): JsonResponse {
+            $products = Product::withoutGlobalScopes()
                 ->whereNull('deleted_at')
                 ->where('company_id', $companyId)
                 ->where('name', StarterCatalog::SACHET)
@@ -182,8 +185,8 @@ class GateController extends Controller
             $key = $this->key($request);
 
             return $writes->run($request, $companyId, 'water-factory.gate-load', $data + ['sale' => $sale],
-                fn (): int => app(GateLoading::class)->load($record, $data['quantity'], $key, $data['registration'] ?? null, $this->loadedAt($data['loaded_at'] ?? null))->id,
-                fn (int $id, bool $replayed): ?JsonResponse => $this->loadResponse($companyId, $id, $replayed),
+                fn (): int                                                                       => app(GateLoading::class)->load($record, $data['quantity'], $key, $data['registration'] ?? null, $this->loadedAt($data['loaded_at'] ?? null))->id,
+                fn (int $id, bool $replayed): ?JsonResponse                                      => $this->loadResponse($companyId, $id, $replayed),
                 key: $key,
             );
         });
@@ -251,8 +254,8 @@ class GateController extends Controller
             $record = GateLoad::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($load);
 
             return $writes->run($request, $companyId, 'water-factory.gate-invoice', $data + ['load' => $load],
-                fn (): int => app(GateSales::class)->invoiceLoad($record, $data['journal_id'] ?? null, (bool) ($data['on_credit'] ?? false))->id,
-                fn (int $id, bool $replayed): ?JsonResponse => $this->loadResponse($companyId, $id, $replayed),
+                fn (): int                                                                          => app(GateSales::class)->invoiceLoad($record, $data['journal_id'] ?? null, (bool) ($data['on_credit'] ?? false))->id,
+                fn (int $id, bool $replayed): ?JsonResponse                                         => $this->loadResponse($companyId, $id, $replayed),
                 key: $this->key($request),
             );
         });
@@ -315,14 +318,6 @@ class GateController extends Controller
     /** A phone may send a time from 72 hours back to 5 minutes ahead (offline). */
     protected function loadedAt(?string $value): ?Carbon
     {
-        if ($value === null) {
-            return null;
-        }
-
-        $at = Carbon::parse($value);
-
-        abort_if($at->gt(now()->addMinutes(5)) || $at->lt(now()->subHours(72)), 422, __('water-factory::api.loaded-at-range'));
-
-        return $at;
+        return $this->phoneTime($value, __('water-factory::api.loaded-at-range'));
     }
 }
