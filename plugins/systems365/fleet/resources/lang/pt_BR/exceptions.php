@@ -15,6 +15,10 @@ return [
 
     'booking' => [
         'too-many'           => 'Muitos pedidos de reserva na última hora. Tente novamente mais tarde.',
+        'api'                => [
+            'not-allowed'   => 'As reservas de veículos não estão disponíveis nesta empresa.',
+            'state-unknown' => 'Estado de reserva desconhecido.',
+        ],
         'vehicle-unknown'    => 'Este veículo não pode ser reservado pela sua empresa.',
         'purpose-required'   => 'Escolha para que é o veículo.',
         'reason-required'    => 'Diga por que você precisa do veículo.',

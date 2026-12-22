@@ -65,6 +65,10 @@ final class AppCapabilities
         'handover',
         'materials',
         'bagger_register',
+        // Vehicle bookings on the phone (TRACE365, 2026-12-22), registered
+        // by Fleet.
+        'fleet_booking',
+        'fleet_booking_review',
     ];
 
     /** Approval types; `approvals` is true when the person may decide any of them. */

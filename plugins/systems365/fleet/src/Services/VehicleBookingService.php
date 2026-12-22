@@ -656,6 +656,20 @@ class VehicleBookingService
     }
 
     /**
+     * Whether this person may ask for a vehicle in that company: the same
+     * three checks request() makes (membership, Fleet on, the create
+     * right), so the phone's `fleet_booking` flag never offers a form that
+     * request() then refuses.
+     */
+    public function mayRequest(User $user, int $companyId): bool
+    {
+        return $companyId !== 0
+            && $this->isMember($user, $companyId)
+            && FleetAccess::enabledFor($companyId)
+            && $this->holds($user, self::PERMISSION_CREATE, $companyId);
+    }
+
+    /**
      * Whether this person sees every booking of the company (to review or
      * manage them), not only their own. The resource list asks this.
      */

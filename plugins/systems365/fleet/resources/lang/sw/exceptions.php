@@ -15,6 +15,10 @@ return [
 
     'booking' => [
         'too-many'           => 'Maombi mengi ya kuhifadhi ndani ya saa iliyopita. Jaribu tena baadaye.',
+        'api'                => [
+            'not-allowed'   => 'Uhifadhi wa magari haupatikani katika kampuni hii.',
+            'state-unknown' => 'Hali ya uhifadhi haijulikani.',
+        ],
         'vehicle-unknown'    => 'Gari hili haliwezi kuhifadhiwa kutoka kampuni yako.',
         'purpose-required'   => 'Chagua gari ni kwa ajili ya nini.',
         'reason-required'    => 'Eleza kwa nini unahitaji gari.',
