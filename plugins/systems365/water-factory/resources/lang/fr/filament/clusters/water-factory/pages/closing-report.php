@@ -1,0 +1,46 @@
+<?php
+
+return [
+    'navigation' => [
+        'title' => 'Rapport de clôture',
+    ],
+    'title'   => 'Rapport de clôture journalier',
+    'actions' => [
+        'day-pdf'    => 'Rapport du jour (PDF)',
+        'bagger-pdf' => 'Paie des ensacheurs (PDF)',
+    ],
+    'day'         => 'Jour',
+    'closed'      => 'Clôturé',
+    'open'        => 'Pas encore clôturé',
+    'differences' => 'Écarts constatés ce jour',
+    'none'        => 'Rien.',
+    'figures'     => [
+        'opening' => 'Ouverture au sol',
+        'produced' => 'Produit',
+        'loaded-gate' => 'Chargé au portail',
+        'loaded-trucks' => 'Chargé sur camions',
+        'expected' => 'Attendu au sol',
+        'counted' => 'Compté au sol',
+        'variance' => 'Écart',
+        'shifts' => 'Équipes soumises',
+        'sales' => 'Ventes au portail (ventes · sacs)',
+        'sales-paid' => 'Ventes au portail payées',
+        'sales-credit' => 'Ventes au portail à crédit',
+        'loads' => 'Chargements au portail (chargements · sacs)',
+        'waiting' => 'Chargements en attente de facture',
+        'money-recorded' => 'Argent enregistré au portail',
+        'money-held' => 'Argent encore détenu par la sécurité',
+    ],
+    'baggers' => [
+        'title' => 'Production et paie des ensacheurs',
+        'from' => 'Du',
+        'to' => 'Au',
+        'name' => 'Ensacheur',
+        'basis' => 'Payé',
+        'shifts' => 'Équipes',
+        'finished' => 'Sacs terminés',
+        'rate' => 'Taux par sac',
+        'pay' => 'Paie',
+        'total' => 'Total',
+    ],
+];

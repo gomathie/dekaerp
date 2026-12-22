@@ -59,6 +59,10 @@ it('names the person and lists only the companies they are a member of', functio
         ->and(array_keys($response->json('capabilities')))->toBe([$member->id]);
 });
 
+/**
+ * Widened 2026-12-21 (plan 13 GF-11): gate_collections_for_others (agreed
+ * in GF-7 but missing from the list, so never sent), day_close and differences.
+ */
 it('sends every flag of the app contract, each a boolean', function (): void {
     $company = Company::factory()->create();
     CompanyHelper::actingAsCompanyUser($company);
@@ -68,6 +72,7 @@ it('sends every flag of the app contract, each a boolean', function (): void {
     expect(array_keys($flags))->toBe([
         'owner_home', 'approvals', 'push', 'driver', 'accounting', 'payments', 'expenses',
         'inventory', 'transfers', 'stock_count', 'manufacturing', 'quality_check', 'procedures',
+        'gate_collections_for_others', 'day_close', 'differences',
     ])
         ->and(array_filter($flags, fn ($value): bool => ! is_bool($value)))->toBe([])
         ->and($flags['accounting'])->toBeFalse()

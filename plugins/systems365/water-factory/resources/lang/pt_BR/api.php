@@ -7,4 +7,12 @@ return [
     'shift-exists'      => 'Este turno já está registrado para esse dia.',
     'material-not-used' => 'Um dos materiais não é usado neste produto.',
     'material-missing'  => 'Informe a quantidade usada de: :products.',
+    'key-required'      => 'Envie um cabeçalho Idempotency-Key em cada gravação.',
+    'below-stock'       => 'Carregado abaixo do estoque registrado; o escritório vai conferir a contagem.',
+    'loaded-at-range'   => 'O horário de carga deve estar nas últimas 72 horas.',
+    'difference-source' => [
+        'BagCheck'     => 'Conferência de sacos',
+        'FactoryDay'   => 'Dia de fábrica',
+        'GateHandover' => 'Entrega',
+    ],
 ];

@@ -1,5 +1,63 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-21, v1.25.9: Water factory phone API, closing report, guides (plan 13 GF-10, GF-11, GF-12)
+
+**Why.** GF-10: the day needs one report, and bagger pay a list to pay from
+(§6.6, §6.8). GF-11: the app agent built every gate screen against a
+stand-in; the server now answers with the names agreed in §8a. GF-12:
+guide pages and the pilot checklist.
+
+**How.** `ClosingReports` (read only): `day()` takes the figures from
+`FactoryDays::figures()` for an open day and the stored row for a closed
+one; `baggers()` is finished bags per bagger in submitted shifts, pay =
+bags x rate for per-bag baggers only, archived baggers included. Page
+Water factory › Closing report (`page_water_factory_closing_report`,
+Factory manager and Cashier), both reports as PDF. API (`GateController`,
+`GateMoneyController`, `DayController`): gate form options, customer and
+driver search, quote, sales, loads, invoice a waiting load, collections
+(`mine=1`, `meta.total_held`), security people, handover, day today/date
+and close, differences and decide, people. Every write goes through the
+web's service, needs `Idempotency-Key` (the service's own submission key
+and the `IdempotentWrites` claim), answers 201 or 200 on a replay; money
+and quantities are strings; another company's id is 404. `GateLoad`
+gained its `product()` relation. `/me` flags `day_close` and `differences`;
+`AppCapabilities::FLAGS` also gained `gate_collections_for_others`, which
+v1.25.7 registered but never sent (a flag missing from the list is
+dropped). Guide: 8 Water factory articles. Plan 13 §11a pilot checklist.
+
+**Verification.** water-factory `ClosingReportTest` 4 passed,
+`API/V1/GateApiTest` 7 passed (two parts); security `API/V1/MeTest`
+(contract list widened on purpose, docblock says so); support `Guide`
+tests. **Risk:** medium (new write endpoints, same services as the web).
+**Rollback:** revert; the app keeps its stand-in.
+
+## 2026-12-21, v1.25.9: Water factory differences decided (plan 13 GF-9, D-GF-12)
+
+**Why.** Bag, water and money differences were listed but nobody could act
+on them; plan 13 §6.7 has a manager decide each one, once, with a reason.
+
+**How.** `DifferenceDecisions::decide()` (permission
+`decide_water_factory_difference`, the part the difference came from must
+be on) locks the row, refuses anything not open, a blank reason, charging a
+surplus and a person who is not an active member of that company. Money
+short: an entry out of the handover journal's account, to the company's
+write-off account (`InvoiceWriteOff::accountIdFor()`; none = refused) or to
+the person's receivable (their contact's own if it belongs to this company,
+else the company's first receivable). Bags or water: the place is counted
+to what was found through `ProductQuantity::applyCount()` (newest lot first
+for a shortage; the floor for bags, the warehouse stock for water);
+charging a shortage also books qty x cost from the write-off account to the
+person. Screen: Water factory › Differences (open by default, menu badge,
+Decide). Factory manager template gets the right; nobody else.
+
+**Not built.** Reversing a decision (plan: a new decision row); correct by
+hand in the books for now.
+
+**Verification.** water-factory `DifferenceDecisionTest` 7 passed (two
+parts), `FactoryDayTest` 10, security `RoleTemplateTest` 8, support
+`MigrationRegistrationTest` 2 passed. **Risk:** medium (posts money and
+stock). **Rollback:** revert; open differences stay open.
+
 ## 2026-12-21, v1.25.8: Factory days page opened for no one (fix)
 
 **Why.** v1.25.7's `FactoryDayPolicy` asked for `view_any_water_factory_day`;

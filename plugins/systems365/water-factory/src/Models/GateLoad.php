@@ -46,6 +46,11 @@ class GateLoad extends Model
         return $this->belongsTo(Partner::class, 'customer_id')->withTrashed();
     }
 
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(\Systems365\Product\Models\Product::class, 'product_id');
+    }
+
     public function operation(): BelongsTo
     {
         return $this->belongsTo(Operation::class);
