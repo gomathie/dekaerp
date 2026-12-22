@@ -5,8 +5,14 @@
     extra JavaScript. Every value is escaped text. Refreshes every 5 minutes.
 --}}
 @php
-    $main = array_filter([$panels['sales'] ?? null, $showCashFlow ? 'cash' : null, $panels['expenses'] ?? null, $panels['purchases'] ?? null]);
+    $main = array_filter([$showCashFlow ? 'cash' : null, $panels['expenses'] ?? null, $panels['purchases'] ?? null]);
     $side = array_filter([$attention !== [] || isset($panels['invoices']) ? 'attention' : null, $panels['invoices'] ?? null]);
+    $salesMetrics = $panels['sales']['metrics'] ?? [];
+    $invoiceHeadline = $panels['invoices']['headline'] ?? null;
+    $headlineMetrics = array_slice($salesMetrics, 0, 3);
+    if ($invoiceHeadline !== null) {
+        $headlineMetrics[] = $invoiceHeadline;
+    }
 
     $sparkline = function (array $values): ?string {
         $values = array_values(array_map('floatval', $values));
@@ -24,6 +30,12 @@
             ->map(fn (float $value, int $index): string => round($index * $step, 2).','.round(32 - (($value - $min) / $span) * 28, 2))
             ->implode(' ');
     };
+    $salesChartValues = array_map('floatval', $salesChart['values'] ?? []);
+    $salesChartMaximum = max($salesChartValues ?: [0.0]);
+    $salesChartBars = array_map(
+        fn (float $value): float => $salesChartMaximum > 0 ? ($value / $salesChartMaximum) * 100 : 0,
+        $salesChartValues,
+    );
 @endphp
 
 <x-filament-widgets::widget wire:poll.300s>
@@ -33,6 +45,33 @@
         .ovb__meta { display: flex; justify-content: flex-end; margin: -0.25rem 0 0.625rem; font-size: 0.75rem; color: var(--ovb-muted); }
         .ovb__grid { display: grid; gap: 0.875rem; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
         .ovb__grid--single { grid-template-columns: minmax(0, 1fr); }
+        .ovb-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 0.875rem; }
+        .ovb-kpi { min-width: 0; padding: 1rem 1.125rem; border: 1px solid var(--ovb-line); border-radius: 1rem; background: var(--ovb-surface); }
+        .ovb-kpi__module { margin: 0 0 0.5rem; color: var(--primary-600); font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.045em; text-transform: uppercase; }
+        .dark .ovb-kpi__module { color: var(--primary-300, var(--primary-400)); }
+        .ovb-kpi__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+        .ovb-kpi__link { color: inherit; text-decoration: none; }
+        .ovb-kpi__link:hover, .ovb-kpi__link:focus-visible { color: var(--primary-600); }
+        .ovb-kpi__head .ovb-panel__link { font-size: 0.6875rem; }
+        .ovb-kpi .ovb-val { margin-top: 0.5rem; font-size: clamp(1.125rem, 2vw, 1.625rem); }
+        .ovb-kpi .ovb-detail { margin-bottom: 0; }
+        .ovb-kpi .ovb-viz { margin-top: 0.375rem; }
+        .ovb-kpi .ovb-trend { margin-left: 0; margin-top: 0.375rem; vertical-align: baseline; }
+        .ovb-kpi .ovb-gauge { margin-top: 0.875rem; }
+        .ovb-kpi .ovb-bars { height: 1.375rem; margin-top: 0.5rem; }
+        .ovb-chart-panel { margin-bottom: 0.875rem; padding: 1.125rem 1.25rem; border: 1px solid var(--ovb-line); border-radius: 1rem; background: var(--ovb-surface); }
+        .ovb-chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.875rem; }
+        .ovb-chart-title { margin: 0; font-size: 0.9375rem; font-weight: 650; letter-spacing: -0.01em; }
+        .ovb-chart-summary { margin: 0.25rem 0 0; color: var(--ovb-muted); font-size: 0.75rem; }
+        .ovb-chart-total { color: var(--primary-600); font-size: 0.8125rem; font-weight: 650; white-space: nowrap; }
+        .dark .ovb-chart-total { color: var(--primary-300, var(--primary-400)); }
+        .ovb-chart { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.625rem; align-items: end; min-height: 7.75rem; padding-top: 0.25rem; }
+        .ovb-chart__month { display: grid; grid-template-rows: 1fr auto; gap: 0.5rem; min-width: 0; height: 7.5rem; text-align: center; }
+        .ovb-chart__track { display: flex; align-items: end; justify-content: center; min-height: 0; border-bottom: 1px solid var(--ovb-line); }
+        .ovb-chart__bar { width: min(2.25rem, 72%); min-height: 0.25rem; border-radius: 0.375rem 0.375rem 0.125rem 0.125rem; background: linear-gradient(180deg, var(--primary-400), var(--primary-600)); box-shadow: 0 3px 12px color-mix(in oklab, var(--primary-500) 22%, transparent); }
+        .ovb-chart__label { overflow: hidden; color: var(--ovb-muted); font-size: 0.6875rem; text-overflow: ellipsis; white-space: nowrap; }
+        .ovb-chart__empty { display: grid; place-items: center; min-height: 7.5rem; border: 1px dashed var(--ovb-line); border-radius: 0.75rem; color: var(--ovb-muted); font-size: 0.8125rem; text-align: center; }
+        @media (max-width: 760px) { .ovb-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; } .ovb-kpi { padding: 0.875rem; } }
         @media (max-width: 1080px) { .ovb__grid { grid-template-columns: minmax(0, 1fr); } }
         /* One track only: the embedded chart widget brings Filament's own
            grid-column classes, which split the column into two implicit
@@ -114,10 +153,49 @@
             x-text="@js(__('invoices::filament/pages/overview.board.updated', ['time' => '__TIME__'])).replace('__TIME__', new Intl.DateTimeFormat(@js(\Systems365\Support\Filament\DashboardPeriod::browserLocale()), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(@js($updatedAt->toIso8601String()))))"
         >{{ __('invoices::filament/pages/overview.board.updated', ['time' => $updatedAt->format('H:i')]) }}</p>
 
+        @if ($headlineMetrics !== [])
+            <div class="ovb-kpis" aria-label="{{ __('invoices::filament/pages/overview.headline.heading') }}">
+                @foreach ($headlineMetrics as $metric)
+                    @php($viz = $metric['viz'] ?? null)
+                    <section class="ovb-kpi">
+                        @if (isset($metric['viz']))<p class="ovb-kpi__module">{{ $panels['sales']['label'] }}</p>@endif
+                        <div class="ovb-kpi__head"><span class="ovb-lbl">{{ $metric['label'] }}</span>@if (isset($metric['viz']) && ($url = $panels['sales']['url'] ?? null))<a class="ovb-panel__link ovb-kpi__link" href="{{ $url }}" wire:navigate>{{ __('invoices::filament/pages/overview.modules.open') }} ›</a>@elseif (isset($metric['url']) && ($url = $metric['url']))<a class="ovb-panel__link ovb-kpi__link" href="{{ $url }}" wire:navigate>{{ __('invoices::filament/pages/overview.modules.open') }} ›</a>@endif</div>
+                        <div class="ovb-val">{{ $metric['value'] }}@if ($metric['trend'] ?? null)<span class="ovb-trend ovb-trend--{{ $metric['trend']['direction'] }}">{{ ['up' => 'â†—', 'down' => 'â†˜', 'flat' => 'â†’'][$metric['trend']['direction']] }} {{ $metric['trend']['text'] }}</span>@endif</div>
+                        @if (filled($metric['detail'] ?? null))<p class="ovb-detail">{{ $metric['detail'] }}</p>@endif
+                        @if (($viz['type'] ?? null) === 'line' && ($points = $sparkline($viz['values'])))
+                            <div class="ovb-viz" aria-hidden="true"><svg viewBox="0 0 120 34" preserveAspectRatio="none"><polyline points="0,34 {{ $points }} 120,34" fill="color-mix(in oklab, var(--success-500) 14%, transparent)" stroke="none" /><polyline points="{{ $points }}" fill="none" stroke="var(--success-500)" stroke-width="2" vector-effect="non-scaling-stroke" /></svg></div>
+                        @elseif (($viz['type'] ?? null) === 'bars' && count($viz['values']) > 1)
+                            @php($top = max($viz['values']) ?: 1)<div class="ovb-bars" aria-hidden="true">@foreach (array_slice($viz['values'], -20) as $count)<span style="height: {{ max(8, round($count / $top * 100)) }}%"></span>@endforeach</div>
+                        @elseif (($viz['type'] ?? null) === 'gauge')
+                            <div class="ovb-gauge" aria-hidden="true"><b style="left: {{ max(0, min(100, (int) $viz['percent'])) }}%"></b></div>
+                        @endif
+                    </section>
+                @endforeach
+            </div>
+        @endif
+
+        @if ($salesChart !== null && isset($panels['sales']))
+            <section class="ovb-chart-panel" aria-label="{{ $salesChart['title'] }}">
+                <div class="ovb-chart-head">
+                    <div><h3 class="ovb-chart-title">{{ $salesChart['title'] }}</h3><p class="ovb-chart-summary">{{ $salesChart['summary'] }}</p></div>
+                    <span class="ovb-chart-total">{{ end($salesChart['display']) }}</span>
+                </div>
+                @if ($salesChartValues !== [] && $salesChartMaximum > 0)
+                    <div class="ovb-chart" role="img" aria-label="{{ $salesChart['title'] }}: {{ implode(', ', array_map(fn (string $label, string $value): string => $label.' '.$value, $salesChart['labels'], $salesChart['display'])) }}">
+                        @foreach ($salesChart['labels'] as $index => $label)
+                            <div class="ovb-chart__month"><div class="ovb-chart__track"><span class="ovb-chart__bar" style="height: {{ max(5, $salesChartBars[$index] ?? 0) }}%" title="{{ $salesChart['display'][$index] ?? '' }}"></span></div><span class="ovb-chart__label">{{ $label }}</span></div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="ovb-chart__empty">{{ __('invoices::filament/pages/overview.board.nothing') }}</p>
+                @endif
+            </section>
+        @endif
+
         <div @class(['ovb__grid', 'ovb__grid--single' => $main === [] || $side === []])>
             @if ($main !== [])
                 <div class="ovb__col">
-                    @foreach (['sales', 'cash', 'expenses', 'purchases'] as $slot)
+                    @foreach (['cash', 'expenses', 'purchases'] as $slot)
                         @if ($slot === 'cash' && $showCashFlow)
                             @livewire(\Systems365\Invoice\Filament\Widgets\OverviewCashFlowChart::class, ['pageFilters' => $filters], key('ovb-cash'))
                         @elseif (isset($panels[$slot]))

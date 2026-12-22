@@ -209,9 +209,15 @@ class InvoiceHeadlineWidget extends StatsOverviewWidget
         }
 
         return [
-            'label'  => __('invoices::filament/pages/overview.sections.invoices'),
-            'url'    => InvoiceResource::canViewAny() ? InvoiceResource::getUrl('index') : null,
-            'detail' => $detail,
+            'label'    => __('invoices::filament/pages/overview.sections.invoices'),
+            'url'      => InvoiceResource::canViewAny() ? InvoiceResource::getUrl('index') : null,
+            'detail'   => $detail,
+            'headline' => [
+                'label'  => __('invoices::filament/pages/overview.headline.to-collect'),
+                'value'  => DashboardCurrency::displayMoney($notDue + $overdue, $filters),
+                'detail' => $detail,
+                'url'    => InvoiceResource::canViewAny() ? InvoiceResource::getUrl('index') : null,
+            ],
             'split'  => [
                 ['label' => __($lang.'.paid'), 'value' => DashboardCurrency::displayMoney($paid, $filters), 'percent' => $share($paid), 'tone' => 'success'],
                 ['label' => __($lang.'.open'), 'value' => DashboardCurrency::displayMoney($notDue, $filters), 'percent' => $share($notDue), 'tone' => 'warning'],

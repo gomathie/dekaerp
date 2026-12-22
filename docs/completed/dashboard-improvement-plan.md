@@ -7,8 +7,12 @@
 > (group tabs, the approved board, a second Accounting figure card,
 > six-month area charts); v1.21.13 adds each month's value under the charts.
 
+> **Follow-up 2026-12-22 (user): DB-11, production Overview refinement.**
+> DB-1 to DB-10 remain completed; this is a new, unbuilt follow-up based on
+> a read-only production review at 390, 768 and 1440 px. See DB-11 below.
+
 > **Completed 2026-12-03** (user: "complete dashboard and inventory at
-> once"). Every DB item is in production.
+> once"). DB-1 to DB-9 are in production; DB-10 shipped 2026-12-14.
 > - DB-7 rules 4 to 6 and DB-1's unavailable values shipped in v1.18.32.
 > - The DB-4 browser check was run on production on 2026-12-03. Overview,
 >   Invoices, Sales and Purchases were each checked at 1440 and 390 px, in
@@ -663,9 +667,116 @@ and the Overdue / Due this week / All open switch).
 - The tab names the modules inside it (small line under the label).
 - The component cap is 100 since DEKAERP-16 (`config/livewire.php`), so the
   largest tab (Sales & purchases, about 21 widgets) fits.
-- Deliberately not built: the proposal's restyled cards (sparklines, chips
-  row, area charts). They are a visual refresh of every widget, not a tab
-  change; a separate package if wanted.
+- The proposal's visual refresh was outside DB-10 and is now captured in
+  DB-11; no visual work was included in the tab change.
+
+### DB-11 Production Overview refinement (user, 2026-12-22) — planned, not built
+
+**Basis:** read-only production inspection with the test admin account. The
+Overview loaded at `/admin/overview` with no browser console or page errors.
+At 390, 768 and 1440 px the document had no horizontal overflow. On mobile,
+the section tab strip is wider than its viewport (666 px of tabs in 358 px),
+and the date comparison text is truncated. The mobile “Show / hide details”
+control hides charts and detailed stats, while the Across the Company module
+cards remain and stack into a long page. The production YTD data also showed a
+cash-flow chart with one visible non-zero month. The top greeting block uses a
+large clock and takes significant space before the dashboard content.
+
+**Goal:** refine the existing dashboard's visual hierarchy and responsive
+experience while preserving its metrics, permission checks, company scoping,
+filter semantics and refresh limits. This is an evolution of the existing
+Overview, not a replacement or a new charting dependency.
+
+**DB-11-A — Compact the welcome area**
+
+- Reduce the greeting block's vertical footprint; make the clock secondary or
+  remove it if it does not help a dashboard task.
+- Keep the company/date context and existing quick actions visible, with a
+  clear primary action and consistent button sizing.
+- Bring the first useful dashboard metrics higher in the initial viewport.
+
+**DB-11-B — Improve phone navigation and period context**
+
+- Keep the selected section easy to identify in the horizontally scrollable
+  tabs; retain the existing fade cue and ensure it remains visible in both
+  themes, with keyboard focus and selected state clear.
+- Prevent the selected period and comparison from silently truncating. Use a
+  compact two-line or otherwise responsive treatment that still names both
+  date ranges.
+- Make the detail toggle's effect clear and consider including Across the
+  Company cards in its collapsed state so the control materially shortens the
+  phone view. Preserve access to every card and its link when expanded.
+- Check quick actions, filter access and long translated labels at narrow
+  widths; keep the existing no-page-overflow behavior.
+
+**DB-11-C — Improve content hierarchy and action priority**
+
+- Distinguish time-sensitive operational or financial work from setup
+  suggestions in Needs attention. A company-logo reminder should not compete
+  visually with overdue or failed work; keep all items linked to their next
+  step where the user has permission.
+- Order the first-screen information around decisions and actions, then
+  supporting charts and Across the Company summaries. Do not remove or change
+  metric meaning without a separate decision.
+- Make each card's purpose, reporting period and destination clear without
+  adding duplicate labels.
+
+**DB-11-D — Refresh the visual system and aesthetics**
+
+- Establish a consistent dashboard scale for page and card headings, metric
+  labels, values, supporting text, spacing, card padding, borders and corner
+  radii across the Overview board and module cards.
+- Strengthen hierarchy through typography, spacing and restrained surface
+  contrast. Reduce the sense of many equally weighted dark panels while
+  retaining the existing DEKA amber brand accent and Filament design language.
+- Use semantic color consistently for status and trend meaning; do not use
+  color as the only signal. Keep decorative gradients and chart colors from
+  competing with urgent states.
+- Check muted text, links, focus rings, badges and chart labels against WCAG
+  2.2 AA contrast targets in light and dark themes. Prefer logical CSS
+  properties so spacing and borders work in RTL layouts.
+- Keep compact numbers tabular, align card actions consistently, and ensure
+  long amounts, labels and translations wrap without clipping.
+
+**DB-11-E — Give sparse charts honest context**
+
+- Define and display distinct states for no records, a measured zero and a
+  very small number of records. Do not draw or imply a meaningful trend from
+  one observation.
+- For a sparse period such as the production cash-flow view with one active
+  month, explain the limited data or use a restrained point/column treatment
+  with a clear accessible summary.
+- Preserve chart data, currency and date-filter semantics; add no new chart
+  library for presentation alone.
+
+**DB-11-F — Verify the refined experience**
+
+- Review the Overview at desktop, tablet and phone widths, in light and dark
+  themes, with both sparse and populated test data.
+- Check keyboard operation and visible focus for tabs, period controls,
+  filters, detail toggle and card links; check chart summaries with assistive
+  technology and verify RTL/localized long-label layouts.
+- Verify collapsed and expanded phone states, no page-level horizontal
+  overflow, loading/empty/permission-hidden states, and no change to tenant or
+  financial visibility gates.
+- Run the relevant existing dashboard tests and add focused assertions only
+  for new or changed behavior. Review screenshots as a visual check; they do
+  not replace tests.
+
+**Likely implementation areas (confirm after inspecting current code):**
+`plugins/systems365/invoices/src/Filament/Pages/Overview.php`,
+`plugins/systems365/invoices/src/Filament/Widgets/OverviewBoard.php`,
+`plugins/systems365/invoices/src/Filament/Widgets/OverviewModuleCards.php`,
+their Blade views under `plugins/systems365/invoices/resources/views/filament/`,
+the relevant shared dashboard CSS in `plugins/systems365/support/resources/css/`
+and `resources/views/vendor/filament-panels/livewire/topbar.blade.php`, plus
+affected translations and tests. Keep changes localized to the owning package
+where practical.
+
+**Implementation order:** DB-11-A/B first (first-screen and phone behavior),
+then DB-11-C/D (action hierarchy and styling), then DB-11-E and the full
+verification pass. Mock up any material reordering or visual direction before
+changing the shipped layout; keep individual changes small and reversible.
 
 ## Verification for every package
 

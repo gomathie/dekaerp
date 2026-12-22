@@ -81,6 +81,19 @@ class OverviewBoard extends Widget
             }
         }
 
+        // Owner, 2026-12-22: "keep the sales chart on the All tab". Only the
+        // Sales chart runs on All; every other module's chart still waits for
+        // its group tab, because each one reads six months of figures.
+        $salesChart = null;
+
+        if ($chosen === [] && isset($panels['sales']) && ($panels['sales']['chart'] ?? null) instanceof Closure) {
+            try {
+                $salesChart = ($panels['sales']['chart'])();
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
         // Expenses sit with Invoices & bills, so they follow that section.
         $invoiceHeadline = $sections['invoices']['headline'] ?? null;
 
@@ -105,6 +118,7 @@ class OverviewBoard extends Widget
         return [
             'layout'       => $chosen === [] ? 'all' : 'group',
             'panels'       => $panels,
+            'salesChart'   => $salesChart,
             'kpis'         => $chosen === [] ? [] : $this->groupFigures($panels, $cards, $charts),
             'charts'       => array_values($charts),
             'attention'    => OverviewRegistry::attentionItems($chosen === [] ? null : array_keys($sections)),

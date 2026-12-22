@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.13 — 2026-12-22
+
+### Improvements
+
+- Overview: the All tab shows how much is left to collect, the sales chart for the last six months, and a tidier welcome banner. Module cards stay folded until you ask for every chart and list.
+
 # CHANGELOG — v1.25.12 — 2026-12-22
 
 ### Features

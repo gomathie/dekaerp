@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-22, v1.25.13: Overview refresh (dashboard plan follow-up)
+
+**Why.** Owner's dashboard refresh (`b5c777ac8`), then "keep the sales chart on the All tab".
+
+**How.** `OverviewBoard` runs the Sales panel's `chart` closure on the All tab only (`salesChart`), printed escaped in `overview-board.blade.php`; `InvoiceHeadlineWidget::panel()` adds a "to collect" headline; module cards fold behind "Show every chart and list" (`topbar.blade.php` `.ov-mods`); dashboard banner restyled. Protected decision "the All tab must not run it" superseded for the Sales chart only.
+
+**Benefit.** The first screen answers "how are sales going" without opening a tab.
+
+**Trade-off / risk.** The All tab reads six months of sales on every load (refresh every 5 minutes at most). Other modules' charts stay on their tabs.
+
+**Verification.** OverviewTest, DashboardBannerScopeTest, attendance DashboardBannerTest (see handoff).
+
+**Rollback.** Revert the commits.
+
 ## 2026-12-22, v1.25.12: undo and edit a difference decision; gate duty flags for the app
 
 **Why.** Owner: "build undoing a difference decision and ship as hotfix", then "a mistaken entry should be able to be edited as well apart from undo". Plan 13's handoff left decisions final, corrected by hand in the books. Separately the app agent found that `/me` sent no flag for the gate duty screens, so they never showed on the real server.
