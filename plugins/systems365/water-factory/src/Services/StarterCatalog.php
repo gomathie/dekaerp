@@ -4,6 +4,7 @@ namespace Systems365\WaterFactory\Services;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Systems365\Account\Enums\InvoicePolicy;
 use Systems365\Inventory\Enums\ProductTracking;
 use Systems365\Inventory\Models\Product;
 use Systems365\PluginManager\Support\PluginEntitlement;
@@ -58,6 +59,10 @@ class StarterCatalog
                 'tracking'         => ProductTracking::LOT,
                 'requires_release' => true,
                 'enable_sales'     => true,
+                // A gate sale is invoiced before it is loaded. Following a
+                // company's "delivered quantities" default, the invoice came
+                // out empty and the paid sale failed (Sentry DEKAERP-33).
+                'invoice_policy'   => InvoicePolicy::ORDER->value,
             ]),
             $this->product($company, self::FILM, $kg, $categoryId, [
                 'tracking'        => ProductTracking::LOT,

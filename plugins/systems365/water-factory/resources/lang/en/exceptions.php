@@ -72,4 +72,6 @@ return [
     'difference-not-decided'        => 'Only a decided difference can be undone.',
     'undo-no-stock'                 => 'Not enough stock is left to undo this decision: the goods have gone since.',
     'undo-memo'                     => 'Undo of factory difference: :kind',
+    'gate-invoice-policy'           => 'This product is invoiced on delivered quantities, so a gate sale makes an empty invoice. Set the product\'s invoice policy to Ordered quantities.',
+    'momo-needs-load'               => 'Mobile Money is taken for a load. Choose the load first.',
 ];

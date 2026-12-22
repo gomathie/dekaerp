@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.14 — 2026-12-22
+
+### Fixes
+
+- Water factory: a paid gate sale no longer fails when the bag product invoices delivered quantities. New starter bags invoice ordered quantities, and a product set the other way gets a clear message.
+- Water factory phone app: Mobile Money at the gate is taken for a load, so it can always be handed over; the driver search shows each driver's usual customer and lorry.
+
 # CHANGELOG — v1.25.13 — 2026-12-22
 
 ### Improvements

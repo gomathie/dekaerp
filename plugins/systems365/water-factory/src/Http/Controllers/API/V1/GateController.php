@@ -5,6 +5,7 @@ namespace Systems365\WaterFactory\Http\Controllers\API\V1;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Knuckles\Scribe\Attributes\Authenticated;
 use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Group;
@@ -94,7 +95,22 @@ class GateController extends Controller
         return $this->inFactory($request, GateSales::PERMISSION_LOAD, function (int $companyId) use ($request): JsonResponse {
             $rows = app(GateDrivers::class)->search($companyId, (string) $request->input('filter.search', ''));
 
-            return response()->json(['data' => $rows->values()]);
+            // The agreed row (§8a), never the raw record: the app read
+            // `last_vehicle` and `customer`, and got neither (2026-12-22).
+            // Customer names read past the scopes, this company's or shared.
+            $customers = DB::table('partners_partners')
+                ->whereIn('id', $rows->pluck('customer_id')->filter()->unique())
+                ->where(fn ($query) => $query->where('company_id', $companyId)->orWhereNull('company_id'))
+                ->pluck('name', 'id');
+
+            return response()->json(['data' => $rows->map(fn ($driver): array => [
+                'id'           => $driver->id,
+                'name'         => $driver->name,
+                'phone'        => $driver->phone,
+                'customer'     => isset($customers[$driver->customer_id]) ? ['id' => (int) $driver->customer_id, 'name' => $customers[$driver->customer_id]] : null,
+                'last_vehicle' => $driver->last_vehicle_registration,
+                'last_seen_at' => $driver->last_seen_at?->toIso8601String(),
+            ])->values()]);
         });
     }
 
