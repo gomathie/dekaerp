@@ -39,6 +39,7 @@ class Difference extends Model
             'quantity'   => 'decimal:4',
             'amount'     => 'decimal:4',
             'decided_at' => 'datetime',
+            'undone_at'  => 'datetime',
         ];
     }
 

@@ -1,11 +1,13 @@
 <?php
 
+use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Illuminate\Validation\ValidationException;
 use Systems365\Account\Models\CompanySetting as AccountCompanySetting;
 use Systems365\Account\Models\Journal;
 use Systems365\Account\Models\MoveLine;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\Inventory\Models\ProductQuantity;
+use Systems365\Security\Services\RoleTemplateProvisioner;
 use Systems365\WaterFactory\Enums\DifferenceKind;
 use Systems365\WaterFactory\Enums\DifferenceState;
 use Systems365\WaterFactory\Models\Difference;
@@ -125,7 +127,7 @@ it('counts the floor down for a water shortage and refuses to charge a surplus',
 
     $day = app(FactoryDays::class)->close($ready['company'], now(), 0);
     $short = Difference::query()->forceCreate([
-        'company_id' => $ready['company']->id, 'kind' => DifferenceKind::WATER_SHORT,
+        'company_id'  => $ready['company']->id, 'kind' => DifferenceKind::WATER_SHORT,
         'source_type' => $day::class, 'source_id' => $day->id, 'quantity' => 20,
     ]);
     $before = $onHand();
@@ -135,12 +137,90 @@ it('counts the floor down for a water shortage and refuses to charge a surplus',
     expect($onHand())->toBe($before - 20);
 
     $over = Difference::query()->forceCreate([
-        'company_id' => $ready['company']->id, 'kind' => DifferenceKind::WATER_OVER,
+        'company_id'  => $ready['company']->id, 'kind' => DifferenceKind::WATER_OVER,
         'source_type' => $short->source_type, 'source_id' => $short->source_id, 'quantity' => 5,
     ]);
 
     expect(fn () => app(DifferenceDecisions::class)->decide($over, DifferenceDecisions::CHARGE, 'x', auth()->id()))
         ->toThrow(ValidationException::class, __('water-factory::exceptions.charge-over'));
+});
+
+it('undoes a written-off money shortage with the mirror entry and opens it to be decided again', function (): void {
+    $ready = decisionFactory();
+    $difference = moneyShort($ready);
+    $cashAccount = (int) Journal::withoutGlobalScopes()->findOrFail($ready['cash'])->default_account_id;
+
+    $decided = app(DifferenceDecisions::class)->decide($difference, DifferenceDecisions::WRITE_OFF, 'Wrong call');
+    $undone = app(DifferenceDecisions::class)->undo($decided, 'The guard paid it back');
+
+    expect($undone->state)->toBe(DifferenceState::OPEN)
+        ->and($undone->account_move_id)->toBeNull()
+        ->and($undone->decision_reason)->toBeNull()
+        ->and($undone->undo_reason)->toBe('The guard paid it back')
+        ->and($undone->undone_by_id)->toBe(auth()->id())
+        ->and((float) lineOn($undone->undo_move_id, (int) $ready['writeOff'])->credit)->toBe(20.0)
+        ->and((float) lineOn($undone->undo_move_id, $cashAccount)->debit)->toBe(20.0);
+
+    $again = app(DifferenceDecisions::class)->decide($undone, DifferenceDecisions::CHARGE, 'Charged after all', auth()->id());
+
+    expect($again->state)->toBe(DifferenceState::CHARGED);
+});
+
+it('puts the stock back when a water decision is undone, and refuses a blank reason, an open difference or no right', function (): void {
+    $ready = decisionFactory();
+    $location = (int) $ready['warehouse']->lot_stock_location_id;
+    $onHand = fn (): float => (float) ProductQuantity::withoutGlobalScopes()
+        ->where('product_id', $ready['sachet']->id)->where('location_id', $location)->sum('quantity');
+
+    $day = app(FactoryDays::class)->close($ready['company'], now(), 0);
+    $short = Difference::query()->forceCreate([
+        'company_id'  => $ready['company']->id, 'kind' => DifferenceKind::WATER_SHORT,
+        'source_type' => $day::class, 'source_id' => $day->id, 'quantity' => 20,
+    ]);
+    $before = $onHand();
+
+    expect(fn () => app(DifferenceDecisions::class)->undo($short, 'x'))
+        ->toThrow(ValidationException::class, __('water-factory::exceptions.difference-not-decided'));
+
+    app(DifferenceDecisions::class)->decide($short, DifferenceDecisions::WRITE_OFF, 'Burst bags');
+
+    expect(fn () => app(DifferenceDecisions::class)->undo($short, ' '))
+        ->toThrow(ValidationException::class, __('water-factory::exceptions.undo-reason'));
+
+    app(DifferenceDecisions::class)->undo($short, 'Counted again, nothing burst');
+
+    expect($onHand())->toBe($before)
+        ->and($short->refresh()->state)->toBe(DifferenceState::OPEN);
+
+    app(DifferenceDecisions::class)->decide($short, DifferenceDecisions::WRITE_OFF, 'Burst after all');
+    FilamentHelper::actingAsCompanyUser($ready['company'], [GateCollections::PERMISSION_RECORD]);
+
+    expect(fn () => app(DifferenceDecisions::class)->undo($short, 'x'))
+        ->toThrow(ValidationException::class, __('water-factory::exceptions.not-allowed'));
+});
+
+it('edits a mistaken decision in one step and keeps the old one when the new one is refused', function (): void {
+    $ready = decisionFactory();
+    $difference = moneyShort($ready);
+
+    $decided = app(DifferenceDecisions::class)->decide($difference, DifferenceDecisions::WRITE_OFF, 'Wrong call');
+    $firstMove = $decided->account_move_id;
+
+    expect(fn () => app(DifferenceDecisions::class)->change($decided, DifferenceDecisions::CHARGE, 'Charge the guard', 999999))
+        ->toThrow(ValidationException::class, __('water-factory::exceptions.charge-person'));
+
+    $kept = $decided->refresh();
+
+    expect($kept->state)->toBe(DifferenceState::WRITTEN_OFF)
+        ->and($kept->account_move_id)->toBe($firstMove);
+
+    $changed = app(DifferenceDecisions::class)->change($kept, DifferenceDecisions::CHARGE, 'Charge the guard', auth()->id());
+
+    expect($changed->state)->toBe(DifferenceState::CHARGED)
+        ->and($changed->charged_user_id)->toBe(auth()->id())
+        ->and($changed->decision_reason)->toBe('Charge the guard')
+        ->and($changed->undo_move_id)->not->toBeNull()
+        ->and($changed->account_move_id)->not->toBe($firstMove);
 });
 
 it('refuses someone without the decide right', function (): void {
@@ -156,11 +236,11 @@ it('refuses someone without the decide right', function (): void {
 it('generates the decide permission and gives it to the factory manager only', function (): void {
     FilamentHelper::bootAdminPanel();
 
-    $generated = collect(\BezhanSalleh\FilamentShield\Facades\FilamentShield::getResources())
+    $generated = collect(FilamentShield::getResources())
         ->flatMap(fn (array $resource): array => array_column($resource['permissions'] ?? [], 'key'))
         ->all();
 
-    $extras = \Systems365\Security\Services\RoleTemplateProvisioner::EXTRA_PERMISSIONS;
+    $extras = RoleTemplateProvisioner::EXTRA_PERMISSIONS;
 
     expect($generated)->toContain('view_any_water_factory_difference', DifferenceDecisions::PERMISSION)
         ->and($extras['Factory manager'])->toContain(DifferenceDecisions::PERMISSION)

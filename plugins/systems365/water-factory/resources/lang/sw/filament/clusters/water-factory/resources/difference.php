@@ -24,5 +24,14 @@ return [
             'person'       => 'Mtu',
             'notification' => 'Uamuzi umerekodiwa.',
         ],
+        'undo' => [
+            'label'        => 'Tengua uamuzi',
+            'reason'       => 'Kwa nini uamuzi si sahihi?',
+            'notification' => 'Uamuzi umetenguliwa. Tofauti iko wazi tena.',
+        ],
+        'change' => [
+            'label'        => 'Hariri uamuzi',
+            'notification' => 'Uamuzi umebadilishwa.',
+        ],
     ],
 ];

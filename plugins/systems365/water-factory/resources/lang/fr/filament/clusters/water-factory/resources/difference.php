@@ -24,5 +24,14 @@ return [
             'person'       => 'Personne',
             'notification' => 'Décision enregistrée.',
         ],
+        'undo' => [
+            'label'        => 'Annuler la décision',
+            'reason'       => 'Pourquoi la décision est-elle erronée ?',
+            'notification' => 'Décision annulée. L\'écart est de nouveau ouvert.',
+        ],
+        'change' => [
+            'label'        => 'Modifier la décision',
+            'notification' => 'Décision modifiée.',
+        ],
     ],
 ];

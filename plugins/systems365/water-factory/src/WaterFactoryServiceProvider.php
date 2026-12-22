@@ -44,6 +44,8 @@ use Systems365\WaterFactory\Services\CompanyProvisioner;
 use Systems365\WaterFactory\Services\DifferenceDecisions;
 use Systems365\WaterFactory\Services\FactoryDays;
 use Systems365\WaterFactory\Services\GateCollections;
+use Systems365\WaterFactory\Services\GateSales;
+use Systems365\WaterFactory\Services\MaterialCheck;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
@@ -98,6 +100,7 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
                 '2026_12_21_000006_create_water_factory_gate_drivers_table',
                 '2026_12_21_000007_create_water_factory_gate_collections_tables',
                 '2026_12_21_000008_create_water_factory_days_table',
+                '2026_12_22_000001_add_undo_to_water_factory_differences',
             ])
             ->runsMigrations()
             ->hasCommands([MonitorFactory::class])
@@ -171,15 +174,30 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         AppCapabilities::flag('differences', fn (User $user, int $companyId): bool => WaterFactoryAccess::enabledFor($companyId)
             && $user->can(DifferenceDecisions::PERMISSION));
 
+        // Gate duty screens (2026-12-22): each flag is the factory switch,
+        // the company's flow part and the right its service guards with, so
+        // the phone shows a screen only where the write would be allowed.
+        $duty = fn (string $part, string $permission): \Closure => fn (User $user, int $companyId): bool => WaterFactoryAccess::enabledFor($companyId)
+            && CompanySetting::forCompany($companyId)->uses($part)
+            && $user->can($permission);
+
+        AppCapabilities::flag('gate_sale', $duty('gate_sales', GateSales::PERMISSION_SELL));
+        AppCapabilities::flag('gate_loading', $duty('gate_sales', GateSales::PERMISSION_LOAD));
+        AppCapabilities::flag('invoice_waiting', $duty('gate_sales', GateSales::PERMISSION_SELL));
+        AppCapabilities::flag('gate_collections', $duty(GateCollections::PART, GateCollections::PERMISSION_RECORD));
+        AppCapabilities::flag('handover', $duty(GateCollections::PART, GateCollections::PERMISSION_HANDOVER));
+        AppCapabilities::flag('materials', $duty('material_check', MaterialCheck::PERMISSION));
+        AppCapabilities::flag('bagger_register', $duty('bagger_register', 'update_water_factory_shift'));
+
         // GF-13 (D-GF-17): "What does your company make?" on Manufacturing.
         // Available only while the company's plan holds Water factory; the
         // current type is read from the factory switch itself.
         BusinessTypes::register(
             'sachet_water',
-            fn (): string => __('water-factory::filament/clusters/configurations/pages/manage-settings.business-type'),
+            fn (): string             => __('water-factory::filament/clusters/configurations/pages/manage-settings.business-type'),
             fn (int $companyId): bool => PluginEntitlement::enabledForCompany(WaterFactoryAccess::PLUGIN, $companyId),
             fn (int $companyId): bool => WaterFactoryAccess::enabledFor($companyId),
-            fn (Company $company) => app(CompanyProvisioner::class)->enableForBusinessType($company),
+            fn (Company $company)     => app(CompanyProvisioner::class)->enableForBusinessType($company),
         );
 
         DashboardCardRegistry::card(

@@ -24,5 +24,14 @@ return [
             'person'       => 'Persona',
             'notification' => 'Decisión registrada.',
         ],
+        'undo' => [
+            'label'        => 'Deshacer decisión',
+            'reason'       => '¿Por qué la decisión es incorrecta?',
+            'notification' => 'Decisión deshecha. La diferencia vuelve a estar abierta.',
+        ],
+        'change' => [
+            'label'        => 'Editar decisión',
+            'notification' => 'Decisión cambiada.',
+        ],
     ],
 ];

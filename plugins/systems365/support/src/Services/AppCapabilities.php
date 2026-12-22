@@ -56,6 +56,15 @@ final class AppCapabilities
         'gate_collections_for_others',
         'day_close',
         'differences',
+        // Gate duties (2026-12-22, app agent: the screens never showed on
+        // the real server without them; names from plan 13 §8).
+        'gate_sale',
+        'gate_loading',
+        'invoice_waiting',
+        'gate_collections',
+        'handover',
+        'materials',
+        'bagger_register',
     ];
 
     /** Approval types; `approvals` is true when the person may decide any of them. */

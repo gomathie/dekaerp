@@ -3795,6 +3795,17 @@ log named):
   service stores `momo`; map both ways in the controller only. Gate form
   options open for the sell or the load right. Test: `GateApiTest`.
 
+• Water factory decisions can be undone and edited, 2026-12-22 (owner;
+  `docs/change-log.md`): only `DifferenceDecisions::undo()` and `change()`,
+  never an edit of the posted entry: undo posts its mirror and reverses the
+  count, then opens the difference; edit is undo plus decide in one
+  transaction. An undo that needs stock no longer on hand is refused, never
+  partly applied. Test: water-factory `DifferenceDecisionTest`.
+• Gate duty flags in `/me`, 2026-12-22: each is factory switch + flow part +
+  the right the write checks, registered by Water factory. Do not send a
+  gate flag on the right alone. Test: `GateApiTest` "tells the app each gate
+  duty ...", security `MeTest`.
+
 • Water factory differences decided, 2026-12-21 (plan 13 GF-9, D-GF-12;
   `docs/change-log.md`): a difference is decided only by
   `DifferenceDecisions`, once (row lock, open only), with a reason. A

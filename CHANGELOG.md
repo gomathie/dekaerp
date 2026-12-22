@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.12 — 2026-12-22
+
+### Features
+
+- Water factory: a manager can undo or edit a decided difference. The books keep the first entry and add its reverse, and stock goes back the way it was; nothing is deleted.
+- DEKA phone app: the gate screens (sales, loading, invoices waiting, gate money, handover, materials, bagger register) now show for the people whose role allows them.
+
 # CHANGELOG — v1.25.11 — 2026-12-22
 
 ### Fixes
