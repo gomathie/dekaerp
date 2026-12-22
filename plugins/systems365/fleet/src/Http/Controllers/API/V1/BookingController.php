@@ -132,31 +132,31 @@ class BookingController
 
     public function cancel(Request $request, int $booking): JsonResponse
     {
-        return $this->act($request, $booking, ['reason'          => ['nullable', 'string', 'max:2000']],
-            fn (VehicleBooking $record, User $user, array $data) => $this->bookings->cancel($record, $user, $data['reason'] ?? null));
+        return $this->act($request, $booking, 'cancel', ['reason'          => ['nullable', 'string', 'max:2000']],
+            fn (VehicleBooking $record, User $user, array $data)           => $this->bookings->cancel($record, $user, $data['reason'] ?? null));
     }
 
     public function approve(Request $request, int $booking): JsonResponse
     {
-        return $this->act($request, $booking, ['vehicle_id'      => ['nullable', 'integer'], 'note' => ['nullable', 'string', 'max:2000']],
-            fn (VehicleBooking $record, User $user, array $data) => $this->bookings->approve($record, $user, isset($data['vehicle_id']) ? (int) $data['vehicle_id'] : null, $data['note'] ?? null));
+        return $this->act($request, $booking, 'approve', ['vehicle_id'      => ['nullable', 'integer'], 'note' => ['nullable', 'string', 'max:2000']],
+            fn (VehicleBooking $record, User $user, array $data)            => $this->bookings->approve($record, $user, isset($data['vehicle_id']) ? (int) $data['vehicle_id'] : null, $data['note'] ?? null));
     }
 
     public function refuse(Request $request, int $booking): JsonResponse
     {
-        return $this->act($request, $booking, ['reason'          => ['required', 'string', 'max:2000']],
-            fn (VehicleBooking $record, User $user, array $data) => $this->bookings->refuse($record, $user, $data['reason']));
+        return $this->act($request, $booking, 'refuse', ['reason'          => ['required', 'string', 'max:2000']],
+            fn (VehicleBooking $record, User $user, array $data)           => $this->bookings->refuse($record, $user, $data['reason']));
     }
 
     public function reschedule(Request $request, int $booking): JsonResponse
     {
-        return $this->act($request, $booking, ['starts_at'       => ['required', 'date'], 'ends_at' => ['required', 'date']],
-            fn (VehicleBooking $record, User $user, array $data) => $this->bookings->reschedule($record, $user, $data['starts_at'], $data['ends_at']));
+        return $this->act($request, $booking, 'reschedule', ['starts_at'       => ['required', 'date'], 'ends_at' => ['required', 'date']],
+            fn (VehicleBooking $record, User $user, array $data)               => $this->bookings->reschedule($record, $user, $data['starts_at'], $data['ends_at']));
     }
 
     public function checkOut(Request $request, int $booking): JsonResponse
     {
-        return $this->act($request, $booking, $this->handoverRules(),
+        return $this->act($request, $booking, 'check-out', $this->handoverRules(),
             fn (VehicleBooking $record, User $user, array $data) => $this->bookings->checkOut($record, $user, [
                 'odometer' => $data['odometer'],
                 'fuel'     => $data['fuel'] ?? null,
@@ -166,8 +166,8 @@ class BookingController
 
     public function checkIn(Request $request, int $booking): JsonResponse
     {
-        return $this->act($request, $booking, $this->handoverRules() + ['damage' => ['nullable', 'boolean'], 'note' => ['nullable', 'string', 'max:2000']],
-            fn (VehicleBooking $record, User $user, array $data)                 => $this->bookings->checkIn($record, $user, [
+        return $this->act($request, $booking, 'check-in', $this->handoverRules() + ['damage' => ['nullable', 'boolean'], 'note' => ['nullable', 'string', 'max:2000']],
+            fn (VehicleBooking $record, User $user, array $data)                             => $this->bookings->checkIn($record, $user, [
                 'odometer' => $data['odometer'],
                 'fuel'     => $data['fuel'] ?? null,
                 'damage'   => (bool) ($data['damage'] ?? false),
@@ -195,18 +195,36 @@ class BookingController
     }
 
     /**
+     * Every action takes the Idempotency-Key (2026-12-23, app agent: a
+     * pick-up whose answer was lost on a weak network was refused on retry
+     * as "already decided"). A replay with the same key and body answers the
+     * stored booking with 200 and runs nothing, so no photo is stored twice.
+     * Photos enter the body by their content hash: an upload's temporary
+     * path changes on every request and would make a true replay a conflict.
+     *
      * @param  array<string, mixed>  $rules
      * @param  Closure(VehicleBooking, User, array<string, mixed>): mixed  $action
      */
-    protected function act(Request $request, int $id, array $rules, Closure $action): JsonResponse
+    protected function act(Request $request, int $id, string $scope, array $rules, Closure $action): JsonResponse
     {
-        return $this->inFleet($request, function (User $user, int $companyId) use ($request, $id, $rules, $action): JsonResponse {
+        return $this->inFleet($request, function (User $user, int $companyId) use ($request, $id, $scope, $rules, $action): JsonResponse {
             $record = $this->visibleForAction($user, $companyId, $id);
             $data = $request->validate($rules);
 
-            $this->mapped(fn () => $action($record, $user, $data));
+            $body = ['booking' => $id] + $data;
+            $body['photos'] = collect($request->file('photos', []))
+                ->map(fn ($file): string => (string) hash_file('sha256', $file->getRealPath()))
+                ->values()
+                ->all();
 
-            return $this->respond($user, $companyId, $id, 200);
+            return app(IdempotentWrites::class)->run($request, $companyId, 'fleet.booking.'.$scope, $body,
+                function () use ($action, $record, $user, $data, $id): int {
+                    $this->mapped(fn () => $action($record, $user, $data));
+
+                    return $id;
+                },
+                fn (int $bookingId, bool $replayed): ?JsonResponse => $this->respond($user, $companyId, $bookingId, 200),
+            );
         });
     }
 
@@ -253,8 +271,15 @@ class BookingController
             $names = ['decision_note' => 'reason', 'vehicle_type_id' => 'vehicle_id'];
             $errors = [];
 
+            // The web's "Reload the page." means nothing on a phone (app
+            // agent, 2026-12-22): the same refusal in the app's words.
+            $changed = __('fleet::exceptions.booking.already-decided');
+
             foreach ($exception->errors() as $field => $messages) {
-                $errors[$names[$field] ?? $field] = $messages;
+                $errors[$names[$field] ?? $field] = array_map(
+                    fn (string $message): string => $message === $changed ? __('fleet::exceptions.booking.api.changed') : $message,
+                    $messages,
+                );
             }
 
             throw ValidationException::withMessages($errors);

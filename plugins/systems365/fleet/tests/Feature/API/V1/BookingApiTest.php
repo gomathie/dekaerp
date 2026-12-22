@@ -130,20 +130,35 @@ it('approves with a free vehicle, hands it over with photos and refuses a lower 
 
     expect(phoneBookingCall($requester, 'GET', 'bookings.show', [], ['booking' => $id])->json('data.actions.check_out'))->toBeTrue();
 
-    auth()->forgetGuards();
-    $this->withToken($requester->createToken('app', ['read', 'write'])->plainTextToken)
-        ->withHeaders(['X-Company-Id' => (string) $this->company->id])
-        ->post(route('admin.api.v1.fleet.bookings.check-out', ['booking' => $id]), [
-            'odometer' => '38810.5',
-            'fuel'     => '75',
-            'photos'   => [UploadedFile::fake()->image('front.jpg')],
-        ], ['Accept' => 'application/json'])
+    $photo = UploadedFile::fake()->image('front.jpg');
+    $checkOut = function (string $key) use ($requester, $id, $photo): TestResponse {
+        auth()->forgetGuards();
+
+        return test()->withToken($requester->createToken('app', ['read', 'write'])->plainTextToken)
+            ->withHeaders(['X-Company-Id' => (string) test()->company->id, 'Idempotency-Key' => $key])
+            ->post(route('admin.api.v1.fleet.bookings.check-out', ['booking' => $id]), [
+                'odometer' => '38810.5',
+                'fuel'     => '75',
+                'photos'   => [$photo],
+            ], ['Accept' => 'application/json']);
+    };
+
+    $checkOut('out-1')
         ->assertOk()
         ->assertJsonPath('data.state', 'in_use')
         ->assertJsonPath('data.odometer_out', '38810.5')
         ->assertJsonPath('data.actions.check_in', true);
 
+    // A retry after a lost answer replays the stored booking and stores no
+    // second photo (app agent, 2026-12-23).
+    $checkOut('out-1')->assertOk()->assertJsonPath('data.state', 'in_use');
+
     expect(VehicleBooking::withoutGlobalScopes()->find($id)->photos_out)->toHaveCount(1);
+
+    // A new key is a new pick-up, refused in the phone's words.
+    $checkOut('out-2')
+        ->assertStatus(422)
+        ->assertJsonPath('errors.state.0', __('fleet::exceptions.booking.api.changed'));
 
     phoneBookingCall($requester, 'POST', 'bookings.check-in', ['odometer' => '38800', 'fuel' => '50'], ['booking' => $id])
         ->assertStatus(422)
