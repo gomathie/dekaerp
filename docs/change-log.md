@@ -1,5 +1,39 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-22, v1.25.15 (procedures part): one procedure per Doc tab; tables drawn as tables
+
+**Why.** HiTrace: "on the procedure, each tab is a procedure ... now its messed up". Their 28-tab Doc imported as 4 procedures. Root cause: Google's "Web page (zip)" and Markdown downloads both drop tab titles (checked on HiTrace's own Doc), so the import split on headings and ran tabs together; tables came out as "a | b" lines with empty cells dropped.
+
+**How.** `GoogleDocHtml::whole()` reads a page as one procedure; `GoogleDocImport::preview()/import()` take `onePerFile` (Import page toggle "One procedure per file", 7 locales); a leading "01 " in a file name orders files and is left out of the title. `GoogleDocHtml::rows()` keeps empty cells and turns a "|" inside a cell into "/". `ProcedureDocument::blocks()` turns two or more consecutive " | " lines into a table (first row heading); `partials/step.blade.php` and `ProcedureHtml` draw it, every cell escaped.
+
+**Benefit.** A tabbed Doc saved one file per tab imports as one procedure per tab; command tables (ISTARTEK, BSJ) read as tables.
+
+**Trade-off / risk.** The person must save each tab as its own file. A single line with " | " stays a line.
+
+**Verification.** procedures GoogleDocImportTest, ScreensTest, API ProcedureApiTest: 34 passed (250 assertions), `aureuserp_testing_gfp`.
+
+**Rollback.** Revert; existing procedures are unchanged (stored text is the same plain lines).
+
+## 2026-12-22, v1.25.15: shift screens on the phone; undo and edit a decision from the phone
+
+**Why.** Owner: "start shift screens on the phone after shipping", and "Add to phone too" for undoing and editing a difference decision. The app agent built the screens against its stand-in (deka-mobile `mock/server.cjs`); v1.25.14 held `materials` and `bagger_register` false until the server had the calls.
+
+**How.**
+- New `WaterFactory\Http\Controllers\API\V1\FactoryShiftController`, with the stand-in's routes: `GET materials`, `GET baggers`, `GET shifts/{id}`, `POST days/{date}/shifts`, `POST shifts/{id}/issues`, `PUT shifts/{id}/bagger-lines/{bagger}`, `PUT shifts/{id}/waste`, `POST shifts/{id}/submit` (201 plus `warnings`), `POST shifts/{id}/returns`. Every write goes through `MaterialCheck`, `BaggerRegister` or `ShiftService` with the `Idempotency-Key` as claim and submission key. Opening needs `create_water_factory_shift` and the material check or bagger register part, refuses a closed day (`day-closed`), a future day (`day-future`), an unknown name and a taken one (`shift-taken`, from the `(company_id, shift_key)` unique key). The issue's receiver must be an active member and becomes the shift's operator. Submit refuses a register shift with no bagger line (`shift-needs-bagger`) and warns when exchanges exceed waste.
+- One state rule, `FactoryShiftController::stateOf()` (open, submitted, returned once a bag check exists), used by the shift and by `GET days/{date}`, which now also lists `shifts` and `shift_names`.
+- `MaterialCheck::rolls()` is the one list of whole film rolls for the web form and the phone.
+- `POST differences/{id}/undo` (`reason`) and `POST differences/{id}/change` (decide's body) call `DifferenceDecisions::undo()` / `change()`, same right as decide, through `IdempotentWrites`.
+- `GET gate/loads` opens for the load, record-collection or sell right (read only), so a guard can pick the load for Mobile Money.
+- `/me` `materials` and `bagger_register` follow the duty rule again (factory switch + flow part + the right the write checks).
+
+**Benefit.** The shift screens work on the real server; a wrong decision is corrected from the phone without the books being edited.
+
+**Trade-off / risk.** The phone opens only the starter bag (`StarterCatalog::SACHET`); a company that renamed it gets `shift-no-product`. Labels are not issued from the phone.
+
+**Verification.** See handoff (ShiftApiTest, GateApiTest, DifferenceDecisionTest, MeTest on `aureuserp_testing_gf1`).
+
+**Rollback.** Revert the release; the flags then go back to the duty rule with no endpoints, so also hold them false.
+
 ## 2026-12-22, v1.25.14: gate sale with an empty invoice (Sentry DEKAERP-33)
 
 **Why.** The app agent's paid gate sale in company 10 answered 500: "You can't open the register payment wizard without at least one receivable/payable line." The starter bag had no invoice policy, so it followed production's sales default `delivery`; a gate sale is invoiced before loading, so `Invoicer` made an empty invoice and `QuickPayment::confirmAndPay()` threw.

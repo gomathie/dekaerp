@@ -21,13 +21,36 @@
     </div>
 @endif
 
-@if ($step['lines'] !== [])
-    <ul class="sop-lines">
-        @foreach ($step['lines'] as $line)
-            <li>{{ $line }}</li>
-        @endforeach
-    </ul>
-@endif
+@foreach (\Systems365\Procedure\Support\ProcedureDocument::blocks($step['lines']) as $block)
+    @if ($block['type'] === 'table')
+        <div class="sop-table-wrap">
+            <table class="sop-table">
+                <thead>
+                    <tr>
+                        @foreach ($block['rows'][0] as $cell)
+                            <th scope="col">{{ $cell }}</th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (array_slice($block['rows'], 1) as $row)
+                        <tr>
+                            @foreach ($row as $cell)
+                                <td>{{ $cell }}</td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @else
+        <ul class="sop-lines">
+            @foreach ($block['lines'] as $line)
+                <li>{{ $line }}</li>
+            @endforeach
+        </ul>
+    @endif
+@endforeach
 
 @if (filled($step['command']))
     <div

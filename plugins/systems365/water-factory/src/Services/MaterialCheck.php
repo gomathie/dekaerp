@@ -202,7 +202,19 @@ class MaterialCheck
      */
     public function rollOptions(Shift $shift, bool $inStore): array
     {
-        $companyId = (int) $shift->company_id;
+        return collect($this->rolls((int) $shift->company_id, $inStore))
+            ->mapWithKeys(fn (array $roll): array => [$roll['id'] => $roll['lot'].' ('.$roll['kg'].' kg)'])
+            ->all();
+    }
+
+    /**
+     * Film rolls with stock in the store or on the floor, as rows. The one
+     * reader for the web form (`rollOptions`) and the phone (2026-12-22).
+     *
+     * @return list<array{id: int, lot: string, kg: string}>
+     */
+    public function rolls(int $companyId, bool $inStore): array
+    {
         $locationId = $inStore
             ? Warehouse::withoutGlobalScopes()->where('company_id', $companyId)->orderBy('id')->value('lot_stock_location_id')
             : CompanySetting::forCompany($companyId)->production_floor_location_id;
@@ -226,9 +238,12 @@ class MaterialCheck
             ->with(['lot' => fn ($query) => $query->withoutGlobalScopes()])
             ->get()
             ->groupBy('lot_id')
-            ->mapWithKeys(fn (Collection $rows, $lotId): array => [
-                (int) $lotId => ($rows->first()->lot?->name ?? '#'.$lotId).' ('.rtrim(rtrim(number_format((float) $rows->sum('quantity'), 2, '.', ''), '0'), '.').' kg)',
+            ->map(fn (Collection $rows, $lotId): array => [
+                'id'  => (int) $lotId,
+                'lot' => $rows->first()->lot?->name ?? '#'.$lotId,
+                'kg'  => rtrim(rtrim(number_format((float) $rows->sum('quantity'), 2, '.', ''), '0'), '.'),
             ])
+            ->values()
             ->all();
     }
 

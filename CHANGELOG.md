@@ -10,6 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.15 — 2026-12-22
+
+### Features
+
+- Water factory phone app: run a shift from the phone. Open the shift, hand out film rolls and bags, enter each bagger's count and the waste, submit, and count the bags back; the phone shows every figure the office sees.
+- Water factory phone app: a manager can undo or edit a difference decision from the phone, as on the web.
+- Procedures: import a Google Doc one procedure per file, so each tab saved as its own file becomes its own procedure. Tables in a procedure now show as tables.
+
 # CHANGELOG — v1.25.14 — 2026-12-22
 
 ### Fixes

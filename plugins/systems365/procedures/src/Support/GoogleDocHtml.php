@@ -93,6 +93,21 @@ class GoogleDocHtml
         return array_map(fn (array $section): array => $reader->section($section['title'], $section['events']), $sections);
     }
 
+    /**
+     * The whole page as one procedure: its top headings become the steps.
+     * For a file that is one Doc tab (2026-12-22, HiTrace): Google's exports
+     * drop tab titles, so the file is the only boundary a tab keeps.
+     *
+     * @return list<DocSection>
+     */
+    public static function whole(string $html, string $title): array
+    {
+        $reader = new self;
+        $reader->read($html);
+
+        return $reader->events === [] ? [] : [$reader->section($title, $reader->events)];
+    }
+
     protected function read(string $html): void
     {
         $document = new DOMDocument;
@@ -224,7 +239,13 @@ class GoogleDocHtml
                 $cells[] = $this->clean($this->inline($cell, $images, $nesting), keepLines: false);
             }
 
-            $this->lines(implode(' | ', array_filter($cells, fn (string $cell): bool => $cell !== '')), $images);
+            // Empty cells stay, so the columns line up when the screens draw
+            // the rows as a table; a row with nothing in it is dropped.
+            if (implode('', $cells) !== '') {
+                $this->lines(implode(' | ', array_map(fn (string $cell): string => str_replace('|', '/', $cell), $cells)), $images);
+            } else {
+                $this->images($images);
+            }
         }
     }
 

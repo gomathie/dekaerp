@@ -135,6 +135,61 @@ class ProcedureDocument
     }
 
     /**
+     * The lines as the screens draw them: two or more lines in a row that
+     * hold " | " are a table (a Doc's table arrives that way, 2026-12-22),
+     * its first row the heading; every other line stays a list item. One
+     * rule for the read page and the phone's HTML. Cells stay plain text.
+     *
+     * @param  list<string>  $lines
+     * @return list<array{type: 'lines', lines: list<string>}|array{type: 'table', rows: list<list<string>>}>
+     */
+    public static function blocks(array $lines): array
+    {
+        $blocks = [];
+        $run = [];
+
+        $flush = function () use (&$blocks, &$run): void {
+            if (count($run) >= 2) {
+                $width = max(array_map('count', $run));
+                $blocks[] = ['type' => 'table', 'rows' => array_map(fn (array $row): array => array_pad($row, $width, ''), $run)];
+            } elseif ($run !== []) {
+                static::addLine($blocks, implode(' | ', $run[0]));
+            }
+
+            $run = [];
+        };
+
+        foreach ($lines as $line) {
+            if (str_contains($line, ' | ') || str_starts_with($line, '| ') || str_ends_with($line, ' |')) {
+                $run[] = array_map('trim', explode('|', trim($line, ' |')));
+
+                continue;
+            }
+
+            $flush();
+            static::addLine($blocks, $line);
+        }
+
+        $flush();
+
+        return $blocks;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $blocks
+     */
+    protected static function addLine(array &$blocks, string $line): void
+    {
+        $last = array_key_last($blocks);
+
+        if ($last !== null && $blocks[$last]['type'] === 'lines') {
+            $blocks[$last]['lines'][] = $line;
+        } else {
+            $blocks[] = ['type' => 'lines', 'lines' => [$line]];
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $step
      * @return array{number: int, id: ?int, title: string, lines: list<string>, command: ?string, photos: list<array{path: string, caption: ?string}>}
      */
