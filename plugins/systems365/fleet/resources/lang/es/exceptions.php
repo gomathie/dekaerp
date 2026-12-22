@@ -18,6 +18,7 @@ return [
         'api'                => [
             'not-allowed'   => 'Las reservas de vehículos no están disponibles en esta empresa.',
             'state-unknown' => 'Estado de reserva desconocido.',
+            'changed'       => 'Esta reserva cambió desde que la abrió. Actualice e inténtelo de nuevo.',
         ],
         'vehicle-unknown'    => 'Este vehículo no se puede reservar desde su empresa.',
         'purpose-required'   => 'Elija para qué es el vehículo.',

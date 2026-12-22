@@ -2277,6 +2277,10 @@ log named):
   checks as `request()`), and `fleet_booking_review` only `mayReview()`.
   Photos are stored only by `storePhoto()`. Test: fleet
   `API/V1/BookingApiTest`.
+  *Widened 2026-12-23 (v1.25.17):* every booking action goes through
+  `IdempotentWrites`, with photos counted by their content hash. A replay
+  answers the stored booking and runs nothing. Do not drop the hash: an
+  upload's temporary path makes every retry a conflict.
 
 • Vehicle papers, fuel and service log, 2026-12-15 (Logistics plan WP-14,
   WP-15, §6b O1-O5, O14; placement user rule "a vehicle record belongs to

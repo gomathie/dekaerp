@@ -18,6 +18,7 @@ return [
         'api'                => [
             'not-allowed'   => 'Uhifadhi wa magari haupatikani katika kampuni hii.',
             'state-unknown' => 'Hali ya uhifadhi haijulikani.',
+            'changed'       => 'Uhifadhi huu umebadilika tangu ulipoufungua. Onyesha upya na ujaribu tena.',
         ],
         'vehicle-unknown'    => 'Gari hili haliwezi kuhifadhiwa kutoka kampuni yako.',
         'purpose-required'   => 'Chagua gari ni kwa ajili ya nini.',

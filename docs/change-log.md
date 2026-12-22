@@ -1,5 +1,34 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-23, v1.25.17: booking actions replay on retry
+
+**Why.** The app agent's company-10 check: a check-out repeated with the same
+Idempotency-Key was refused with "already decided". A pick-up whose answer is
+lost on a weak network would show the driver a false refusal.
+
+**How.**
+- `BookingController::act()` runs every action (cancel, approve, refuse,
+  reschedule, check-out, check-in) through `IdempotentWrites`, scope
+  `fleet.booking.<action>`. The body is the request plus the booking id.
+- Photos enter the body by their sha256 content hash, because an upload's
+  temporary path changes on every request.
+- A replay answers the stored booking with 200 and runs nothing. A different
+  body with the same key is 409.
+- The web's "Reload the page." refusal is shown on the phone as
+  `fleet::exceptions.booking.api.changed` (7 languages).
+
+**Benefit.** A retried hand-over or decision never shows a false refusal or
+stores a second photo.
+
+**Trade-off / risk.** A key is optional. A phone that sends none gets the old
+behaviour.
+
+**Verification.** Fleet `API/V1` (BookingApiTest with the replay and wording
+cases, BookingApprovalTest): 7 passed, 83 assertions, on
+`aureuserp_testing_gfp`.
+
+**Rollback.** Revert the commit.
+
 ## 2026-12-23, v1.25.16: vehicle bookings on the phone (TRACE365); gate sale invoice number
 
 **Why.** TRACE365 asked to book vehicles from the mobile app (hotfix, investor

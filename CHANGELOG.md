@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.17 — 2026-12-23
+
+### Fixes
+
+- Fleet phone app: if a pick-up, return or decision is sent twice after a lost connection, the phone gets the saved result instead of an error, and a photo is never saved twice.
+
 # CHANGELOG — v1.25.16 — 2026-12-23
 
 ### Features

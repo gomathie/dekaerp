@@ -18,6 +18,7 @@ return [
         'api'                => [
             'not-allowed'   => 'Vehicle bookings are not available in this company.',
             'state-unknown' => 'Unknown booking state.',
+            'changed'       => 'This booking has changed since you opened it. Pull down to refresh and try again.',
         ],
         'vehicle-unknown'    => 'This vehicle cannot be booked from your company.',
         'purpose-required'   => 'Choose what the vehicle is for.',
