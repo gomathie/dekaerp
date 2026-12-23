@@ -1,5 +1,51 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-23, unreleased: Letters (Settings › Letters)
+
+**Why.** HiTrace keeps letterheads and official documents (confirmations,
+agreements, waybills) in a Google Doc. User decision (2026-12-22): type them
+in DEKA, "privy to company admins as they are administrative documents",
+plus a permission any role can be given.
+
+**How.**
+- One table `support_letters` (support migration `2026_12_23_000001`,
+  listed in `hasMigrations`); a template is a row with `is_template` and no
+  number. Model `Support\Models\Letter` (`BelongsToCompany`); `company_id`,
+  `number`, `is_template`, `creator_id` are not fillable.
+- Written only by `Support\Services\LetterWriter`, which asks
+  `LetterPolicy` directly in the letter's company (Gate::before skips
+  policies), refuses a template of another company, and numbers each letter
+  once: `SequenceService::ensure('support.letter', company)` then `next()`
+  with `modernFormat('LTR')` (LTR-260001 per company, restarting yearly).
+- `LetterPolicy` and `SequencePolicy` now share one rule,
+  `Support\Policies\Concerns\ChecksCompanyPermission` (moved out of
+  SequencePolicy unchanged): installation staff with the permission, or a
+  member of the company whose role grants it there. Permissions
+  `<affix>_support_letter` (support Shield config); Company Admin gets
+  view_any/view/create/update/delete through
+  `CompanyAdminRoleProvisioner::BASE_PERMISSIONS` (existing role on the next
+  `erp:sync-permissions`). Bulk delete stays with staff.
+- Screens: `LetterResource` in the Settings cluster, "Company and users"
+  (split form/infolist/table). Tabs Letters and Templates; a letter can start
+  from a template (fills type, subject, text). The list reads only the current
+  company's rows, also in All companies mode.
+- PDF: `support::pdfs.document` gained a letter block (subject + text, both
+  escaped, text with line breaks only) used instead of the line table when
+  `letter_body` is set; `Support\Support\LetterDocument` builds it from the
+  letter's own company (`PrintedDocument::company()`, logo included). Download
+  on the letter page and list; no email in v1.
+
+**Benefit.** Company letters on letterhead, numbered, without leaving DEKA.
+
+**Trade-off / risk.** Text is plain (line breaks only), no bold or tables
+in v1. The support structure snapshot fixture gains the new resource.
+
+**Verification.** support `Workflows/LettersTest` (database
+aureuserp_testing_ltr), see the handoff for counts.
+
+**Rollback.** Remove the resource and drop `support_letters`; restore the
+five letter lines in `BASE_PERMISSIONS`.
+
 ## 2026-12-23, v1.25.19: driver phone API (TRACE365)
 
 **Why.** User decision (2026-12-23): after the fleet booking API, drivers get

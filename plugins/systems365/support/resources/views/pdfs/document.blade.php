@@ -73,6 +73,10 @@
         .deka-doc .totals .total td { border-top: 1px solid #d1d5db; font-weight: bold; font-size: 11.5px; color: #111827; }
         .deka-doc .totals .balance td { background: #f3f4f6; font-weight: bold; font-size: 11.5px; color: #111827; padding-top: 8px; padding-bottom: 8px; }
 
+        .deka-doc .letter { margin-top: 6px; }
+        .deka-doc .letter-subject { font-size: 12px; font-weight: bold; color: #111827; margin-bottom: 12px; }
+        .deka-doc .letter-body { font-size: 11px; line-height: 1.6; }
+
         .deka-doc .notes { margin-top: 26px; page-break-inside: avoid; }
         .deka-doc .notes .block { margin-bottom: 14px; }
         .deka-doc .notes p { margin: 0 0 4px 0; }
@@ -157,6 +161,17 @@
         </tr>
     </table>
 
+    {{-- A letter (Letters, 2026-12-23) prints its subject and body here
+         instead of the line table: one layout for every printed document.
+         Both are escaped; the body keeps its line breaks only. --}}
+    @if (array_key_exists('letter_body', $document))
+        <div class="letter">
+            @if (filled($document['letter_subject'] ?? null))
+                <div class="letter-subject">{{ $document['letter_subject'] }}</div>
+            @endif
+            <div class="letter-body">{!! nl2br(e($document['letter_body'])) !!}</div>
+        </div>
+    @else
     <table class="lines">
         <thead>
             <tr>
@@ -223,6 +238,7 @@
             </tr>
         @endforeach
     </table>
+    @endif
 
     @if ($hasNotes || ! empty($document['payment']) || filled($document['terms'] ?? null) || ! empty($document['sections']))
         <div class="notes">

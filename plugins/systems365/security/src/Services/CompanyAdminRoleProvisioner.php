@@ -59,6 +59,15 @@ class CompanyAdminRoleProvisioner
         'create_support_sequence',
         'update_support_sequence',
         'delete_support_sequence',
+        // Their own company's letters and templates (user, 2026-12-22:
+        // administrative documents, "privy to company admins"). LetterPolicy
+        // still requires membership of the letter's company; bulk delete stays
+        // with installation staff, so no delete_any here.
+        'view_any_support_letter',
+        'view_support_letter',
+        'create_support_letter',
+        'update_support_letter',
+        'delete_support_letter',
     ];
 
     public function provision(): Role

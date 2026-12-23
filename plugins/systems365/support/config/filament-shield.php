@@ -6,6 +6,7 @@ use Systems365\Support\Filament\Resources\CalendarResource;
 use Systems365\Support\Filament\Resources\CompanyResource;
 use Systems365\Support\Filament\Resources\CountryResource;
 use Systems365\Support\Filament\Resources\CurrencyResource;
+use Systems365\Support\Filament\Resources\LetterResource;
 use Systems365\Support\Filament\Resources\SequenceResource;
 use Systems365\Support\Filament\Resources\StateResource;
 use Systems365\Support\Filament\Resources\UOMCategoryResource;
@@ -29,6 +30,9 @@ return [
             // these six; SequencePolicy decides who may use them.
             SequenceResource::class     => [...$basic, ...$delete],
             StateResource::class        => [...$basic, ...$delete],
+            // Letters (2026-12-23): no soft deletes or order; LetterPolicy
+            // decides who may use them.
+            LetterResource::class       => [...$basic, ...$delete],
             UOMCategoryResource::class  => [...$basic, ...$delete],
         ],
         'exclude' => [],

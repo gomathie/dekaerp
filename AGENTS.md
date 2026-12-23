@@ -1549,6 +1549,19 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Letters, 2026-12-23 (user decision 2026-12-22; `docs/change-log.md`):
+  letters and templates (`support_letters`) are written only by
+  `Support\Services\LetterWriter`, which asks `LetterPolicy` again in the
+  letter's own company, refuses another company's template, and numbers a
+  letter once per company (`support.letter`, LTR-<yy><counter>, ensure()
+  first). Who: the shared `ChecksCompanyPermission` rule (installation staff
+  with the permission, or a member whose role grants it there; Company Admin
+  through its baseline). Do not write a second access rule, give letters a
+  shared counter, or print subject or text unescaped: the PDF letter block in
+  `support::pdfs.document` prints them through `{{ }}` and `nl2br(e())`, and
+  `LetterDocument` takes the letterhead from the letter's company, never the
+  session's. Test: support `Workflows/LettersTest`.
+
 • Permissions are always looked up for the web guard, 2026-12-20
   (`docs/change-log.md`): `User::getDefaultGuardName()` returns "web". A token
   makes "sanctum" the default guard, and production has no permission for it:

@@ -117,6 +117,7 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_12_16_000001_create_support_platform_integrations_table',
                 // Mobile app, 2026-12-19: one Idempotency-Key store for every API write.
                 '2026_12_19_000001_create_support_api_idempotency_keys_table',
+                '2026_12_23_000001_create_support_letters_table',
             ])
             ->runsMigrations()
             ->hasSettings([

@@ -10,6 +10,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+### Features
+
+- Letters: Settings › Letters lets company administrators (and roles given the right) write letters, confirmations, agreements and waybills from saved templates, numbered LTR-260001, and download them as a PDF on the company letterhead.
+
 # CHANGELOG — v1.25.19 — 2026-12-23
 
 ### Features
