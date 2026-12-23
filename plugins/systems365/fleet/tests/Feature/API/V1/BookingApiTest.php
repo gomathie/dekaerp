@@ -228,6 +228,10 @@ it('lists free drivers to the approver only and changes the driver from the phon
 
     $period = ['from' => now()->modify('+1 day 09:00')->toIso8601String(), 'until' => now()->modify('+1 day 12:00')->toIso8601String(), 'booking_id' => $id];
 
+    // The row tells the app whether its Change driver button may show.
+    phoneBookingCall($manager, 'GET', 'bookings.show', [], ['booking' => $id])->assertJsonPath('data.actions.driver', true);
+    phoneBookingCall($requester, 'GET', 'bookings.show', [], ['booking' => $id])->assertJsonPath('data.actions.driver', false);
+
     $list = phoneBookingCall($manager, 'GET', 'drivers.free', $period)->assertOk();
     expect($list->json('data'))->toBe([['id' => $free->id, 'name' => 'Yaw Asante']]);
 

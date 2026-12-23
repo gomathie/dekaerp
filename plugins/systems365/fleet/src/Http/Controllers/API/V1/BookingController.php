@@ -421,6 +421,9 @@ class BookingController
                 'approve'    => $mayDecide,
                 'refuse'     => $mayDecide,
                 'reschedule' => $open && $this->bookings->mayManage($user, (int) $booking->company_id),
+                // Same two checks assignDriver() repeats, so the app's Change
+                // driver button matches what the server accepts.
+                'driver'     => $this->bookings->mayChangeDriver($booking) && $this->bookings->mayDecide($user, $booking),
                 'check_out'  => $booking->state === BookingState::APPROVED && $mayHandOver
                     && now()->greaterThanOrEqualTo($booking->starts_at->copy()->subMinutes(VehicleBookingService::PICKUP_OPENS_MINUTES)),
                 'check_in'   => $booking->state === BookingState::IN_USE && $mayHandOver,

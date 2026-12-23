@@ -2,6 +2,8 @@
 
 ## 2026-12-23, v1.25.21: change a booking's driver, and the free-drivers list on the phone
 
+- **Also (app request):** each booking's `actions` now has `driver` (true when `mayChangeDriver()` and `mayDecide()` both hold, the checks `assignDriver()` repeats), so the phone's Change driver button follows the server. Test: fleet `API/V1/BookingApiTest` "lists free drivers to the approver only ..." (6 passed, 79 assertions).
+
 **Why.** v1.25.20 let an approver name a driver only while approving. A
 driver who falls ill or a wrong pick could not be corrected, and the phone
 had no list to choose from (the app could only send an id). The user was away
