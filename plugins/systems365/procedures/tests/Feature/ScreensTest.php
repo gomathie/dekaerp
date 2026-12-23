@@ -397,6 +397,24 @@ it('reads a procedure without an empty side menu', function (): void {
     expect((new ReadProcedure)->getSubNavigation())->toBe([]);
 });
 
+it('prints a procedure without the menus and with whole photos', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    screensEditor($company);
+    $procedure = screensProcedure($folder);
+    screensPublish($procedure);
+
+    $html = $this->get(ReadProcedure::getUrl(['procedure' => $procedure->id]))->assertOk()->getContent();
+    $print = substr($html, (int) strpos($html, '@media print'));
+
+    expect($print)
+        ->toContain('.module-sidebar')
+        ->toContain('.fi-topbar-ctn')
+        ->toContain('padding-inline-start: 0 !important')
+        ->toContain('object-fit: contain !important');
+});
+
 it('lists every page of every menu group once', function (): void {
     foreach (Filament::getPanel('admin')->getClusteredComponents() as $components) {
         expect($components)->toBe(array_values(array_unique($components)));

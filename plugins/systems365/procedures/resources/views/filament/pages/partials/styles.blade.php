@@ -177,13 +177,23 @@
 
     /* Print (D-SOP-11): the read page itself, without the panel around it. */
     @media print {
-        .fi-sidebar, .fi-topbar, .fi-header, .fi-page-sub-navigation-tabs, .fi-page-sub-navigation-select, .fi-sidebar-close-overlay, .sop-no-print, .sop-read__aside, .sop-sbs__nav { display: none !important; }
+        /* DEKA's own module menu (.module-sidebar, topbar override) and the
+           room the layout keeps for it were missing: a printout carried the
+           whole menu down the left (HiTrace, 2026-12-23). */
+        .fi-sidebar, .fi-topbar, .fi-topbar-ctn, .module-sidebar, .fi-header, .fi-page-sub-navigation-tabs, .fi-page-sub-navigation-select, .fi-sidebar-close-overlay, .sop-no-print, .sop-read__aside, .sop-sbs__nav, .sop-banner--draft, [data-state-banner] { display: none !important; }
+        html, body, .fi-layout, .fi-body { background: #fff !important; }
+        html body .fi-layout, html.module-sidebar-ready body .fi-layout, html.module-sidebar-ready.module-sidebar-collapsed body .fi-layout { padding: 0 !important; padding-inline-start: 0 !important; }
         .fi-main, .fi-page, .fi-main-ctn { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+        .sop-card { box-shadow: none !important; }
+        @page { margin: 14mm; }
         .sop, .dark .sop { --sop-card: #fff; --sop-ink: #000; --sop-muted: #333; --sop-line: #ccc; color: #000; }
         .sop-read__main { flex-basis: 100%; }
         .sop-step { break-inside: avoid; page-break-inside: avoid; border: 1px solid #ccc; }
         .sop-photos { display: flex; flex-wrap: wrap; }
         .sop-photo { width: calc(50% - 0.5rem); break-inside: avoid; }
+        /* On paper a photo is shown whole: the screen's cover-crop cut the
+           edges off screenshots of commands. */
+        .sop-photo img, .sop-photos img { object-fit: contain !important; height: auto !important; max-height: 120mm; }
         .sop-command { background: #fff; border: 1px solid #999; }
         .sop-command code { color: #000; white-space: pre-wrap; }
         .sop-command button { display: none; }

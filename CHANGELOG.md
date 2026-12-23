@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.18 — 2026-12-23
+
+### Fixes
+
+- Procedures: printing a procedure now prints only the procedure, without the side menu or top bar, and photos are shown whole.
+
 # CHANGELOG — v1.25.17 — 2026-12-23
 
 ### Fixes
