@@ -45,6 +45,9 @@ return [
         'licence-required'   => 'Solo un conductor registrado de esta empresa puede conducir. Marque «Necesito un conductor» o pida a un responsable de flota que le añada como conductor.',
         'licence-expired'    => 'Su permiso vence el :date, antes del final de esta reserva. Marque «Necesito un conductor» o renuévelo primero.',
         'not-rescheduler'    => 'Solo quien gestiona las reservas puede moverlas. Cancélela y reserve de nuevo.',
+        'driver-self-drive'  => 'Esta reserva es sin conductor: conduce quien la pidió. No elija un conductor.',
+        'driver-unknown'     => 'Elija un conductor activo de esta empresa.',
+        'driver-busy'        => ':driver ya conduce durante parte de este tiempo.',
         'photo-type'         => 'Las fotos deben ser imágenes JPEG, PNG o WebP de 8 MB como máximo.',
         'photo-count'        => 'Como máximo :count fotos.',
         'clash'              => [

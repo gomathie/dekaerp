@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
+use Systems365\Fleet\Filament\Clusters\Fleet\Resources\DriverResource\Pages\CreateDriver;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\DriverResource\Pages\ListDrivers;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Pages\CreateVehicle;
 use Systems365\Fleet\Filament\Clusters\Fleet\Resources\VehicleResource\Pages\ListVehicles;
@@ -50,6 +51,30 @@ it('keeps vehicle registration numbers unique per company only', function () {
         ->assertHasNoFormErrors();
 
     expect(Vehicle::withoutGlobalScopes()->where('registration_no', 'KDA-001')->count())->toBe(2);
+});
+
+it('adds a driver with only a name and phone', function () {
+    // User, 2026-12-23: a driver is added without an employee or contact;
+    // the link stays optional for self-drive and the Logistics driver app.
+    $company = FleetHelper::enable(FleetHelper::company());
+
+    FilamentHelper::actingAsCompanyUser([$company], ['view_any_fleet_driver', 'create_fleet_driver']);
+
+    Livewire::test(CreateDriver::class)
+        ->assertOk()
+        ->fillForm([
+            'company_id' => $company->id,
+            'name'       => 'Kofi Mensah',
+            'phone'      => '+233244000222',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $driver = Driver::withoutGlobalScopes()->where('name', 'Kofi Mensah')->firstOrFail();
+
+    expect($driver->company_id)->toBe($company->id)
+        ->and($driver->employee_id)->toBeNull()
+        ->and($driver->partner_id)->toBeNull();
 });
 
 it('marks expired and soon-expiring driver licences at the 30 day boundary', function () {

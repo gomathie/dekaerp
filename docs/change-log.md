@@ -1,5 +1,101 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-23, v1.25.20: a driver on a vehicle booking, and drivers without an employee
+
+**Why.** A booking already asked "I need a driver", but nobody could name
+one: approving checked only the vehicle. User decisions (2026-12-23): "when
+an employee books a car, they will either drive themselves or choose to use a
+driver"; a driver sent on a booking needs **no** login ("driver login is
+required when he is under logistics"); and "on fleet, a driver can simply be
+added by the admin or users given the right" - the driver form required an
+employee or a contact, so company 10 (no employees) could not add one.
+
+**How.**
+- `VehicleBookingService::approve()` takes an optional `driverId`
+  (`bookingDriver()`): optional, so a company with no driver records can
+  still approve; refused on a self-drive booking (`driver-self-drive`); any
+  active, non-deleted driver of the booking's own company, read past the
+  scopes, with or without a login; a foreign, unknown or inactive id is
+  refused (`driver-unknown`), never dropped.
+- Busy is one rule, `VehicleAvailability::driverClashFor()`: an approved or
+  running booking naming the driver, plus checks other plugins add through
+  `driverBusyWhen()`. Logistics registers `trip` (planned to in-progress
+  trips naming the driver) behind `LogisticsAccess::enabledFor()`; Fleet
+  never names Logistics. Approval locks the driver row after the vehicle row,
+  so one driver is never granted twice at once (`driver-busy`).
+- `freeDrivers()` feeds the approve dialog's driver list (shown only for a
+  booking that needs a driver). The list shows a Driver column ("Needs a
+  driver" until named), escaped.
+- The driver is told after commit: through their linked login with the usual
+  notice, else by SMS to the driver record's phone under the same VB7 rules
+  (`smsTo()`: `booking_sms` on and the company's own provider), else nobody.
+  An approval never fails for it.
+- API: `bookings.approve` accepts `driver_id`; every booking returns
+  `driver` (`{id, name}` or null). IdempotentWrites unchanged.
+- `DriverForm`: employee and contact are optional; name is still required,
+  and who may add is still the driver create permission. The import never
+  had the either/or rule and no model hook enforces it.
+- Translations in the 7 fleet locales.
+
+**Benefit.** An approver names who drives; a driver is never double-booked
+across bookings and trips; any company can add drivers.
+
+**Trade-off / risk.** Changing the driver on an approved booking is not built
+(cancel and re-request, or approve with the right driver). A booking driver
+does not see the job in the Logistics driver phone API (that API stays for
+trips; its login and Driver role remain required only there).
+
+**Verification.** See the commit's handoff (fleet `VehicleBookingTest`,
+`API/V1/BookingApiTest`, `FleetResourceTest`, DB `aureuserp_testing_drv`).
+
+**Rollback.** Revert the commit; no migration (`driver_id` already existed).
+
+## 2026-12-23, v1.25.20: Letters (Settings › Letters)
+
+**Why.** HiTrace keeps letterheads and official documents (confirmations,
+agreements, waybills) in a Google Doc. User decision (2026-12-22): type them
+in DEKA, "privy to company admins as they are administrative documents",
+plus a permission any role can be given.
+
+**How.**
+- One table `support_letters` (support migration `2026_12_23_000001`,
+  listed in `hasMigrations`); a template is a row with `is_template` and no
+  number. Model `Support\Models\Letter` (`BelongsToCompany`); `company_id`,
+  `number`, `is_template`, `creator_id` are not fillable.
+- Written only by `Support\Services\LetterWriter`, which asks
+  `LetterPolicy` directly in the letter's company (Gate::before skips
+  policies), refuses a template of another company, and numbers each letter
+  once: `SequenceService::ensure('support.letter', company)` then `next()`
+  with `modernFormat('LTR')` (LTR-260001 per company, restarting yearly).
+- `LetterPolicy` and `SequencePolicy` now share one rule,
+  `Support\Policies\Concerns\ChecksCompanyPermission` (moved out of
+  SequencePolicy unchanged): installation staff with the permission, or a
+  member of the company whose role grants it there. Permissions
+  `<affix>_support_letter` (support Shield config); Company Admin gets
+  view_any/view/create/update/delete through
+  `CompanyAdminRoleProvisioner::BASE_PERMISSIONS` (existing role on the next
+  `erp:sync-permissions`). Bulk delete stays with staff.
+- Screens: `LetterResource` in the Settings cluster, "Company and users"
+  (split form/infolist/table). Tabs Letters and Templates; a letter can start
+  from a template (fills type, subject, text). The list reads only the current
+  company's rows, also in All companies mode.
+- PDF: `support::pdfs.document` gained a letter block (subject + text, both
+  escaped, text with line breaks only) used instead of the line table when
+  `letter_body` is set; `Support\Support\LetterDocument` builds it from the
+  letter's own company (`PrintedDocument::company()`, logo included). Download
+  on the letter page and list; no email in v1.
+
+**Benefit.** Company letters on letterhead, numbered, without leaving DEKA.
+
+**Trade-off / risk.** Text is plain (line breaks only), no bold or tables
+in v1. The support structure snapshot fixture gains the new resource.
+
+**Verification.** support `Workflows/LettersTest` (database
+aureuserp_testing_ltr), see the handoff for counts.
+
+**Rollback.** Remove the resource and drop `support_letters`; restore the
+five letter lines in `BASE_PERMISSIONS`.
+
 ## 2026-12-23, v1.25.19: driver phone API (TRACE365)
 
 **Why.** User decision (2026-12-23): after the fleet booking API, drivers get

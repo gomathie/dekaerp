@@ -8,7 +8,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
-## Unreleased
+# CHANGELOG — v1.25.20 — 2026-12-23
+
+### Features
+
+- Vehicle bookings: when a booking needs a driver, the approver can name one. Only drivers free for the whole booking are offered, and the driver is told (by app notice, or by SMS when the company has its own SMS provider).
+- Fleet drivers can be added with just a name and phone; linking an employee or contact is optional.
+- Letters: Settings › Letters lets company administrators (and roles given the right) write letters, confirmations, agreements and waybills from saved templates, numbered LTR-260001, and download them as a PDF on the company letterhead.
 
 # CHANGELOG — v1.25.19 — 2026-12-23
 

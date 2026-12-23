@@ -9,14 +9,16 @@ return [
         'description' => 'Réservez un véhicule et il apparaîtra ici.',
     ],
     'table' => [
-        'vehicle'   => 'Véhicule',
-        'requester' => 'Demandé par',
-        'starts-at' => 'Du',
-        'ends-at'   => 'Au',
-        'purpose'   => 'Usage',
-        'state'     => 'Statut',
-        'distance'  => 'Distance',
-        'damage'    => 'Dommage',
+        'vehicle'       => 'Véhicule',
+        'requester'     => 'Demandé par',
+        'driver'        => 'Chauffeur',
+        'driver-needed' => 'Chauffeur demandé',
+        'starts-at'     => 'Du',
+        'ends-at'       => 'Au',
+        'purpose'       => 'Usage',
+        'state'         => 'Statut',
+        'distance'      => 'Distance',
+        'damage'        => 'Dommage',
     ],
     'notices' => [
         'requested' => [
@@ -51,6 +53,10 @@ return [
             'title' => 'Dommage signalé sur un véhicule',
             'body'  => ':requester a signalé un dommage sur :vehicle au retour.',
         ],
+        'driver-assigned' => [
+            'title' => 'Chauffeur affecté à une réservation de véhicule',
+            'body'  => 'Vous conduisez :requester dans :vehicle du :from au :until.',
+        ],
     ],
     'form' => [
         'fields' => [
@@ -79,10 +85,12 @@ return [
     ],
     'actions' => [
         'approve' => [
-            'label'   => 'Approuver',
-            'heading' => 'Approuver cette réservation',
-            'note'    => 'Note au demandeur (facultatif)',
-            'done'    => 'Réservation approuvée.',
+            'label'         => 'Approuver',
+            'heading'       => 'Approuver cette réservation',
+            'note'          => 'Note au demandeur (facultatif)',
+            'driver'        => 'Chauffeur',
+            'driver-helper' => 'Facultatif. Seuls les chauffeurs libres pendant toute la réservation sont proposés.',
+            'done'          => 'Réservation approuvée.',
         ],
         'refuse' => [
             'label'   => 'Refuser',

@@ -3,10 +3,10 @@
 namespace Systems365\Support\Policies;
 
 use Illuminate\Auth\Access\HandlesAuthorization;
-use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Systems365\Security\Models\User;
 use Systems365\Security\Services\MultiCompanyAdminService;
 use Systems365\Support\Models\Sequence;
+use Systems365\Support\Policies\Concerns\ChecksCompanyPermission;
 
 /**
  * Document numbering (UF-029, user decision 2026-11-25).
@@ -36,6 +36,7 @@ use Systems365\Support\Models\Sequence;
  */
 class SequencePolicy
 {
+    use ChecksCompanyPermission;
     use HandlesAuthorization;
 
     public function __construct(protected MultiCompanyAdminService $administration) {}
@@ -106,54 +107,7 @@ class SequencePolicy
         return $sequence->company_id === null ? null : (int) $sequence->company_id;
     }
 
-    /**
-     * A null company is a shared sequence, or no company in the session for
-     * the list and create checks: either way, installation staff only.
-     */
-    protected function mayManage(User $user, string $permission, ?int $companyId): bool
-    {
-        // A permission that does not exist for the guard in use means "no",
-        // never an exception: since the Settings list (2026-11-30) every
-        // settings page asks this for its navigation, and a missing row made
-        // the whole page fail instead of hiding one link.
-        try {
-            return $this->checkManage($user, $permission, $companyId);
-        } catch (PermissionDoesNotExist) {
-            return false;
-        }
-    }
-
-    protected function checkManage(User $user, string $permission, ?int $companyId): bool
-    {
-        if (! $user->is_active) {
-            return false;
-        }
-
-        if ($this->isInstallationStaff($user)) {
-            if (! $user->can($permission)) {
-                return false;
-            }
-
-            return $companyId === null || $this->administration->mayAdministerCompany($user, $companyId);
-        }
-
-        if ($companyId === null) {
-            return false;
-        }
-
-        // Membership first: hasPermissionInCompany() counts a global role in
-        // every company, so without it one client's administrator could
-        // renumber another client's documents.
-        return $this->administration->isCompanyAssigned($user, $companyId)
-            && $user->hasPermissionInCompany($permission, $companyId);
-    }
-
-    /**
-     * Super Admin or Multi-Company Admin: the same people
-     * CompanyContext::canSwitchCompanies() names.
-     */
-    protected function isInstallationStaff(User $user): bool
-    {
-        return $user->is_active && ($user->isSuperAdmin() || $user->isMultiCompanyAdmin());
-    }
+    // mayManage() lives in ChecksCompanyPermission, shared with LetterPolicy:
+    // one rule for "Company Admin and up" (A null company is a shared
+    // sequence, or no company in the session: installation staff only.)
 }

@@ -45,6 +45,9 @@ return [
         'licence-required'   => 'Ni dereva aliyesajiliwa wa kampuni hii tu anayeweza kuendesha. Washa "Ninahitaji dereva" au mwombe msimamizi wa magari akuongeze kama dereva.',
         'licence-expired'    => 'Leseni yako inaisha :date, kabla ya uhifadhi huu kumalizika. Washa "Ninahitaji dereva" au ihuishe kwanza.',
         'not-rescheduler'    => 'Ni anayesimamia uhifadhi tu anayeweza kuhamisha uhifadhi. Ughairi na uhifadhi upya.',
+        'driver-self-drive'  => 'Uhifadhi huu ni wa kujiendesha: aliyeomba ndiye anaendesha. Usichague dereva.',
+        'driver-unknown'     => 'Chagua dereva aliye hai wa kampuni hii.',
+        'driver-busy'        => ':driver tayari anaendesha kwa sehemu ya muda huu.',
         'photo-type'         => 'Picha ziwe za JPEG, PNG au WebP zisizozidi MB 8.',
         'photo-count'        => 'Picha zisizozidi :count.',
         'clash'              => [
