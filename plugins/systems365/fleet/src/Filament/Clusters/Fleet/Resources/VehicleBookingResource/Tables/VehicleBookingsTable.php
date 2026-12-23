@@ -84,6 +84,7 @@ class VehicleBookingsTable
             ->recordActions([
                 static::approveAction(),
                 static::refuseAction(),
+                static::changeDriverAction(),
                 static::pickUpAction(),
                 static::returnAction(),
                 static::cancelAction(),
@@ -130,6 +131,34 @@ class VehicleBookingsTable
                 $action,
                 fn () => static::service()->approve($record, static::user(), (int) $data['vehicle_id'], $data['note'] ?? null, filled($data['driver_id'] ?? null) ? (int) $data['driver_id'] : null),
                 __(static::$lang.'.actions.approve.done'),
+            ));
+    }
+
+    /**
+     * Name, change or clear the driver before pick-up. Shown and accepted by
+     * the same rules (mayChangeDriver, mayDecide); the list is the same
+     * free-driver rule approve uses, and assignDriver() checks it again.
+     */
+    protected static function changeDriverAction(): Action
+    {
+        return Action::make('changeDriver')
+            ->label(__(static::$lang.'.actions.change-driver.label'))
+            ->icon('heroicon-o-user')
+            ->color('gray')
+            ->visible(fn (VehicleBooking $record): bool => static::service()->mayChangeDriver($record)
+                && static::service()->mayDecide(static::user(), $record))
+            ->modalHeading(__(static::$lang.'.actions.change-driver.heading'))
+            ->fillForm(fn (VehicleBooking $record): array => ['driver_id' => $record->driver_id])
+            ->schema([
+                Select::make('driver_id')
+                    ->label(__(static::$lang.'.actions.approve.driver'))
+                    ->helperText(__(static::$lang.'.actions.change-driver.helper'))
+                    ->options(fn (VehicleBooking $record): array => static::service()->freeDrivers($record)->pluck('name', 'id')->all()),
+            ])
+            ->action(fn (VehicleBooking $record, array $data, Action $action) => static::run(
+                $action,
+                fn () => static::service()->assignDriver($record, static::user(), filled($data['driver_id'] ?? null) ? (int) $data['driver_id'] : null),
+                __(static::$lang.'.actions.change-driver.done'),
             ));
     }
 

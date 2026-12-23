@@ -689,3 +689,39 @@ it('refuses a driver on a self-drive booking', function () {
         __('fleet::exceptions.booking.driver-self-drive'),
     );
 });
+
+it('changes, clears and refuses the driver of a booking by the approve rules, only before pick-up', function () {
+    $company = FleetHelper::enable(FleetHelper::company());
+    $approver = bookingMember($company, ['approve_fleet_vehicle::booking']);
+    $requester = bookingMember($company);
+    // Requested before any driver record exists: VB5 checks a self-driver's
+    // own licence only where the company keeps drivers.
+    $selfDrive = bookingRequest(bookingMember($company), Vehicle::factory()->create(['company_id' => $company->id]), '+2 days 09:00', '+2 days 12:00');
+    $first = Driver::factory()->create(['company_id' => $company->id, 'name' => 'Kofi Mensah']);
+    $second = Driver::factory()->create(['company_id' => $company->id, 'name' => 'Efua Boateng']);
+    $foreign = Driver::factory()->create(['company_id' => FleetHelper::enable(FleetHelper::company())->id]);
+    $booking = bookingNeedingDriver($requester, Vehicle::factory()->create(['company_id' => $company->id]));
+    $other = bookingNeedingDriver(bookingMember($company), Vehicle::factory()->create(['company_id' => $company->id]), '+1 day 10:00', '+1 day 11:00');
+    $service = app(VehicleBookingService::class);
+
+    $service->approve($booking, $approver, null, null, $first->id);
+    $service->assignDriver($booking, $approver, $second->id);
+    expect($booking->fresh()->driver_id)->toBe($second->id);
+
+    // The same busy rule as approve: Efua is now on $booking.
+    expectBookingRefusal(
+        fn () => $service->assignDriver($other, $approver, $second->id),
+        'driver_id',
+        __('fleet::exceptions.booking.driver-busy', ['driver' => 'Efua Boateng']),
+    );
+    expectBookingRefusal(fn () => $service->assignDriver($booking, $approver, $foreign->id), 'driver_id', __('fleet::exceptions.booking.driver-unknown'));
+    expectBookingRefusal(fn () => $service->assignDriver($booking, $requester, $first->id), 'state', __('fleet::exceptions.booking.not-approver'));
+
+    $service->assignDriver($booking, $approver, null);
+    expect($booking->fresh()->driver_id)->toBeNull();
+
+    VehicleBooking::withoutGlobalScopes()->whereKey($booking->id)->update(['state' => BookingState::IN_USE->value]);
+    expectBookingRefusal(fn () => $service->assignDriver($booking, $approver, $first->id), 'state', __('fleet::exceptions.booking.driver-change-closed'));
+
+    expectBookingRefusal(fn () => $service->assignDriver($selfDrive, $approver, $first->id), 'driver_id', __('fleet::exceptions.booking.driver-self-drive'));
+});

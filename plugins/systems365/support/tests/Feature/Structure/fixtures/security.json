@@ -2775,6 +2775,15 @@
                                                 "children": [
                                                     {
                                                         "type": "Filament\\Forms\\Components\\CheckboxList",
+                                                        "name": "Systems365\\Support\\Filament\\Resources\\LetterResource"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "Filament\\Schemas\\Components\\Fieldset",
+                                                "children": [
+                                                    {
+                                                        "type": "Filament\\Forms\\Components\\CheckboxList",
                                                         "name": "Systems365\\Support\\Filament\\Resources\\SequenceResource"
                                                     }
                                                 ]
