@@ -1,5 +1,51 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-23, v1.25.19: driver phone API (TRACE365)
+
+**Why.** User decision (2026-12-23): after the fleet booking API, drivers get
+the phone app. A driver is a user whose own employee record is an active
+Fleet driver of the company; they see and act only on trips naming their
+driver profile.
+
+**How.**
+- `Logistics\Support\DriverAccess`: the one rule (`driverFor()`,
+  `isDriver()`, `mayDriveTrip()`). Membership first, Logistics on, employee
+  and driver read past the scopes for that company only.
+- `Logistics\Http\Controllers\API\V1\DriverController` + `routes/api.php`
+  (`admin/api/v1/logistics/driver`): trips list and one trip with stops;
+  start/complete through `DispatchService`; deliver (`PodData`, photo and
+  signature as upload or base64, driver id from the trip, channel
+  `mobile_app`) and fail through `DeliveryService`; fuel through
+  `VehicleLogService::recordFuel()` on the trip's own vehicle, receipt via
+  `FleetFiles::store()` (deleted again if the entry is refused); problems
+  through the new `Logistics\Services\DriverProblems` as an escaped note in
+  the trip's history (no new table). Every write uses `IdempotentWrites`
+  (scope `logistics.driver.<action>`, files by content hash); ownership is
+  checked again inside the write. Not a driver, another driver's trip,
+  another company's trip, a stop not on the trip: one 404.
+- `/me` `driver` registered by Logistics with `DriverAccess::isDriver()`.
+- `ProofCaptureChannel::MOBILE_APP` (7 locales); `logistics::driver-api`
+  strings (7 locales).
+- Role template "Driver" (`RoleTemplateProvisioner`): no screen access level;
+  extras `dispatch_logistics_trip` (start uses the dispatch ability),
+  `complete_logistics_trip`, `mark_delivered_logistics_shipment`,
+  `capture_pod_logistics_shipment`, `create_fleet_fuel::entry`. Created on
+  the next deploy sync; nothing existing changes.
+
+**Benefit.** Drivers report delivery, fuel and problems from the road
+through the same rules as the office.
+
+**Trade-off / risk.** The driver template holds the trip dispatch ability;
+with no view permission they reach no trip screen, and the API limits them to
+their own trips. A shipment must be out for delivery before the phone can
+deliver it (the service's own rule).
+
+**Verification.** logistics `API/V1/DriverApiTest` (database
+aureuserp_testing_gf1); results in the handoff.
+
+**Rollback.** Remove the route file entry from `hasRoutes`, the flag and the
+template; no migration.
+
 ## 2026-12-23, v1.25.18: a printed procedure shows only the procedure (HiTrace)
 
 **Why.** HiTrace printed a procedure and got the whole admin page: DEKA's own

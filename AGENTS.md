@@ -2267,6 +2267,20 @@ log named):
     `TelematicsSettingsTest`, `FleetModuleTest`; logistics
     `Dispatch/TripGpsDistanceTest`.
 
+• Driver phone API, 2026-12-23 (user; `docs/change-log.md`): who is a driver
+  is only `Logistics\Support\DriverAccess` (own employee record is an active
+  Fleet driver of that company, membership first); the API, its writes and
+  `/me` `driver` all read it. A driver sees and acts only on trips naming
+  their driver profile; every other case is one 404, and ownership is asked
+  again inside each write. The controller (`DriverController`) decides
+  nothing: start/complete only `DispatchService`, delivery only
+  `DeliveryService` (driver id from the trip, never the request), fuel only
+  `VehicleLogService` on the trip's own vehicle, problems only
+  `DriverProblems` (escaped note, no table). Every write goes through
+  `IdempotentWrites` with files by content hash. The "Driver" role template
+  holds only the five abilities the services ask; do not give it a screen
+  access level. Test: logistics `API/V1/DriverApiTest`.
+
 • Vehicle bookings on the phone, 2026-12-22 (TRACE365; `docs/change-log.md`
   v1.25.16): the API (`Fleet\Http\Controllers\API\V1\BookingController`)
   only reads, shapes and maps field names. Every write goes through
