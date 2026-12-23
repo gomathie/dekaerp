@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.25.19 — 2026-12-23
+
+### Features
+
+- Drivers on the phone: a driver with a login sees their own trips, starts and finishes them, records a delivery with the receiver's name, photo and signature (or why it failed), adds fuel with the receipt, and reports a problem to the office.
+
 # CHANGELOG — v1.25.18 — 2026-12-23
 
 ### Fixes

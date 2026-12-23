@@ -85,6 +85,8 @@ class RoleTemplateProvisioner
         ],
         'Standard Employee' => ['project' => self::VIEW, 'timesheet' => self::STANDARD, 'time_off' => self::VIEW, 'procedure' => self::VIEW],
         // Plan 11 WF-1 (2026-12-14): factory roles. Drivers keep no login (D6).
+        // *Widened 2026-12-23:* a driver may have a login for the phone app
+        // (the "Driver" template below); factory gate drivers still do not.
         // A new installation gets these when the template is first created.
         // Deploy sync creates a missing template; an existing one is never reset.
         'Production operator' => [
@@ -115,6 +117,13 @@ class RoleTemplateProvisioner
         // Plan 13 GF-7 (§6.5): security records gate money and sees his own,
         // nothing else; so no water factory access level, only the extras.
         'Gate security' => [
+            'procedure' => self::VIEW,
+        ],
+        // Driver phone API (user, 2026-12-23): a driver with a login acts on
+        // their own trips from the app only, so no screen access level; the
+        // single abilities the services ask are the extras below. Which
+        // trips are theirs is DriverAccess, not this role.
+        'Driver' => [
             'procedure' => self::VIEW,
         ],
         'Factory manager' => [
@@ -206,6 +215,14 @@ class RoleTemplateProvisioner
         ],
         'Loader'          => ['load_water_factory_gate::sale', 'create_water_factory_gate::driver', 'page_assistant_ask_deka'],
         'Gate security'   => ['view_any_water_factory_gate::collection', 'create_water_factory_gate::collection'],
+        // Start uses the trip's "dispatch" ability (DispatchService::start),
+        // delivery asks mark_delivered and capture_pod, fuel asks Fleet's
+        // create. Without them every phone action is refused with 403.
+        'Driver' => [
+            'dispatch_logistics_trip', 'complete_logistics_trip',
+            'mark_delivered_logistics_shipment', 'capture_pod_logistics_shipment',
+            'create_fleet_fuel::entry',
+        ],
         'Factory manager' => [
             'submit_water_factory_shift', 'reverse_water_factory_shift',
             'close_water_factory_closeout', 'release_inventory_lot',

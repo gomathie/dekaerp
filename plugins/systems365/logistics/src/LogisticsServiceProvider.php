@@ -30,6 +30,7 @@ use Systems365\Logistics\Models\Expense;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\Trip;
 use Systems365\Logistics\Services\StopLinkService;
+use Systems365\Logistics\Support\DriverAccess;
 use Systems365\Logistics\Support\ExpenseApprovals;
 use Systems365\Logistics\Support\LogisticsAccess;
 use Systems365\Logistics\Support\LogisticsSequences;
@@ -113,7 +114,8 @@ class LogisticsServiceProvider extends PackageServiceProvider
             ])
             ->runsMigrations()
             ->hasCommand(PostDueContracts::class)
-            ->hasRoutes(['web'])
+            // api: the driver's own trips on the phone (2026-12-23).
+            ->hasRoutes(['web', 'api'])
             // Fleet holds the vehicles and drivers trips use (F0; user
             // 2026-12-10: every plan with Logistics includes Fleet).
             ->hasDependencies([
@@ -157,6 +159,10 @@ class LogisticsServiceProvider extends PackageServiceProvider
         AppCapabilities::approval('expense', fn (User $user, int $companyId): bool => LogisticsAccess::enabledFor($companyId)
             && $user->can('approve_logistics_expense'));
         ApprovalInbox::register('expense', ExpenseApprovals::class);
+
+        // `/me` `driver`: the one rule the driver API reads by (DriverAccess),
+        // so the app shows the driver screens exactly when the API answers.
+        AppCapabilities::flag('driver', fn (User $user, int $companyId): bool => DriverAccess::isDriver($user, $companyId));
 
         // Settings › Integrations lists this company connection (keyed: a
         // second boot replaces it).

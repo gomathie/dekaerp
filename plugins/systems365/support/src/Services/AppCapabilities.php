@@ -32,9 +32,10 @@ final class AppCapabilities
      * The flags the app reads, in the order they are returned (contract
      * agreed with the app, 2026-12-18). Every flag is always sent; one that
      * no module registered is false and hides that area in the app. `push`
-     * and `driver` have no server rule yet (no device registry, and the
-     * driver screens are not a priority, owner 2026-12-18), so nothing
-     * registers them and they read false until one exists. `approvals` is
+     * has no server rule yet (no device registry), so nothing registers it
+     * and it reads false. `driver` is registered by Logistics
+     * (DriverAccess, 2026-12-23): the person is an active driver of that
+     * company through their own employee record. `approvals` is
      * true when any registered approval type passes.
      */
     public const FLAGS = [
