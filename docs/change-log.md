@@ -1,5 +1,33 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-23, v1.25.18: a printed procedure shows only the procedure (HiTrace)
+
+**Why.** HiTrace printed a procedure and got the whole admin page: DEKA's own
+module menu down the left and the top bar. The print rules hid Filament's
+sidebar, but DEKA draws its own menu (`.module-sidebar`) and keeps room for it
+with padding on `.fi-layout`, which no print rule removed. Photos were also
+cropped on paper, cutting the edges off screenshots of commands.
+
+**How.** In `procedures/.../partials/styles.blade.php`, the `@media print`
+block also hides `.module-sidebar`, `.fi-topbar-ctn` and the draft banner,
+removes the layout padding, prints on white without card shadows, sets a 14 mm
+page margin, and shows photos whole (`object-fit: contain`).
+
+**Benefit.** A printout is the procedure alone, steps and tables readable.
+
+**Trade-off / risk.** CSS only; the screen view is unchanged.
+
+**Data (HiTrace, company 5).** The ten Doc tabs were re-imported as clean
+drafts 25 to 34: one heading per step, and commands as tables. COBAN's two
+screenshots of command tables were typed in as tables. The first import's
+drafts 15 to 23 are to be deleted; 24 was published by HiTrace and is left.
+
+**Verification.** procedures `ScreensTest` "prints a procedure without the
+menus and with whole photos" (database aureuserp_testing_gfp). Production
+print preview checked by screenshot.
+
+**Rollback.** Revert the styles file.
+
 ## 2026-12-23, v1.25.17: booking actions replay on retry
 
 **Why.** The app agent's company-10 check: a check-out repeated with the same
