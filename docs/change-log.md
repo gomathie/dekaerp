@@ -1,5 +1,61 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-24, unreleased: Letters - agreements and legal gated, Word upload, editable letterhead
+
+**Why.** HiTrace (user, 2026-12-24): "keep the dms here too because they are
+for different companies", "they should be able to create additional
+agreements or upload them on the same letterhead", "design the letterhead in
+a way that all the text on it can be edited", "a tab for agreements and
+legal", "that way the agreements and legal can be gated ... new letters that
+can be easily written and sent for print or official works".
+
+**How.**
+- Gating: `LetterType::LEGAL` added; `LetterType::agreementValues()` is the
+  one list of gated types. `LetterPolicy::permission($action, $type)` picks
+  `<action>_agreement_support_letter` or `<action>_support_letter`; view,
+  update, delete, create and `updateAs()` all go through it. Shield generates
+  the five new names from support's `filament-shield.php` affixes.
+  `LetterResource::getEloquentQuery()` drops a kind the person may not list
+  (so a direct URL and the PDF answer not found); `LetterWriter` checks the
+  type on create and both types on a type change, and `templatesQuery()`
+  hides gated templates. Tabs: All, Letters, Agreements and legal, Templates;
+  a kind's tab is shown only to who may list it. The Company Admin baseline
+  (`CompanyAdminRoleProvisioner::BASE_PERMISSIONS`) gets the five, added on
+  the next `erp:sync-permissions` by `grantMissingBasePermissions()`.
+- Word upload: `Support\Services\WordLetterImport` reads `word/document.xml`
+  in memory with ZipArchive (magic bytes, 10 MB file, 50 MB unpacked, 2,000
+  entries, unsafe names and any DOCTYPE/ENTITY refused, `LIBXML_NONET`),
+  keeps paragraphs, line breaks and tables (" | " rows), drops fields and
+  images, refuses text over 20,000 characters, and saves through
+  `LetterWriter`. List action "Upload Word file" (type defaults from the tab).
+- Letterhead: table `support_company_letterheads` (unique company_id, every
+  field nullable = the company record). `CompanyLetterhead` reads,
+  `LetterheadWriter` writes (letter update right in that company,
+  `CompanyWrites::assertAllowed()`, `#rrggbb` only, a value equal to the
+  company record stored empty). List action "Letterhead" with a live preview
+  (the real layout in a sandboxed iframe). `LetterDocument` prints it;
+  `support::pdfs.document` only shows the new tagline, registration lines,
+  footer and centred logo when a letter passes them. `PrintedDocument::accentFrom()`
+  keeps one colour guard.
+- Production data: "Copy of Agreement - DmSphere" loaded as its own template
+  (ids 19, 20), on the user's word.
+
+**Benefit.** Contracts are private to the people given the right; existing
+Word agreements reach the letterhead without retyping; each company sets its
+own letterhead text.
+
+**Trade-off / risk.** A role that held letter rights and used to see
+agreements no longer does until given the agreement rights; Company Admins
+get them on deploy. Uploads keep text only (no images or formatting).
+
+**Verification actually run.** support `Workflows/LettersTest` and
+`Plugins/MigrationRegistrationTest` on `aureuserp_testing_lh`: 21 passed,
+129 assertions. The support structure snapshot changes (new actions
+and tabs) and must be re-recorded from a full SupportFeature run.
+
+**Rollback.** Revert the commit; drop `support_company_letterheads`. Letters
+typed as `legal` would need their type changed first.
+
 ## 2026-12-23, v1.25.21: change a booking's driver, and the free-drivers list on the phone
 
 - **Also (app request):** each booking's `actions` now has `driver` (true when `mayChangeDriver()` and `mayDecide()` both hold, the checks `assignDriver()` repeats), so the phone's Change driver button follows the server. Test: fleet `API/V1/BookingApiTest` "lists free drivers to the approver only ..." (6 passed, 79 assertions).

@@ -1561,6 +1561,25 @@ log named):
   `support::pdfs.document` prints them through `{{ }}` and `nl2br(e())`, and
   `LetterDocument` takes the letterhead from the letter's company, never the
   session's. Test: support `Workflows/LettersTest`.
+  *Widened 2026-12-24 (HiTrace, user: "agreements and legal can be gated",
+  "upload them on the same letterhead", "all the text on it can be
+  edited"):* agreements and the new `legal` type need their own rights
+  (`<action>_agreement_support_letter`); ordinary letters keep
+  `<action>_support_letter`, and one set opens nothing of the other. The one
+  rule is `LetterPolicy::permission()` (by the record's type, never the tab);
+  the list query, template pickers and type options leave out a kind the
+  person may not reach, and changing a type across the line needs both. The
+  Company Admin baseline holds both sets. A Word file becomes a letter only
+  through `Support\Services\WordLetterImport` (hostile zip: type from the
+  bytes, never unpacked to disk, unsafe names and any DOCTYPE refused, size
+  caps, text only) saved through `LetterWriter`. The letterhead is read only
+  by `Support\Support\CompanyLetterhead` (saved lines over the company
+  record, the letter's own company) and written only by `LetterheadWriter`
+  (letter update right in that company, read-only guard asked, colour
+  `#rrggbb` only); stored per company in `support_company_letterheads`, never
+  the fallback settings store. Only letters print it: invoices keep
+  `PrintedDocument::company()`. Do not merge the two right sets, unpack an
+  upload, or let the letterhead reach other documents.
 
 • Permissions are always looked up for the web guard, 2026-12-20
   (`docs/change-log.md`): `User::getDefaultGuardName()` returns "web". A token

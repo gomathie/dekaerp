@@ -4,6 +4,7 @@ namespace Systems365\Support\Services;
 
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -37,11 +38,13 @@ class LetterWriter
         $actor ??= $this->actor();
         $companyId ??= current_company_id();
 
-        if ($companyId === null || ! $this->policy->createIn($actor, $companyId)) {
+        // The type decides which rights apply (agreements and legal are gated
+        // apart, 2026-12-24), so it is read before anything is written.
+        if ($companyId === null || ! $this->policy->createIn($actor, $companyId, LetterType::tryFrom((string) ($data['type'] ?? '')))) {
             throw new AuthorizationException(__('support::letters.refused'));
         }
 
-        $data = $this->clean($data, $companyId, $isTemplate);
+        $data = $this->clean($data, $companyId, $isTemplate, $actor);
 
         return DB::transaction(function () use ($data, $isTemplate, $companyId, $actor): Letter {
             $letter = new Letter($data);
@@ -69,11 +72,15 @@ class LetterWriter
     {
         $actor ??= $this->actor();
 
-        if (! $this->policy->update($actor, $letter)) {
+        // Both kinds' rights when the type changes: turning a letter into an
+        // agreement (or back) must not move a document past the gate.
+        $newType = LetterType::tryFrom((string) ($data['type'] ?? '')) ?? $letter->type;
+
+        if (! $this->policy->update($actor, $letter) || ($newType !== null && ! $this->policy->updateAs($actor, $letter, $newType))) {
             throw new AuthorizationException(__('support::letters.refused'));
         }
 
-        $letter->fill($this->clean($data, (int) $letter->company_id, (bool) $letter->is_template));
+        $letter->fill($this->clean($data, (int) $letter->company_id, (bool) $letter->is_template, $actor));
         $letter->save();
 
         return $letter;
@@ -96,30 +103,44 @@ class LetterWriter
      *
      * @return array<int, string>
      */
-    public static function templateOptions(?int $companyId): array
+    public static function templateOptions(?int $companyId, ?User $user = null): array
     {
         if ($companyId === null) {
             return [];
         }
 
-        return Letter::withoutGlobalScopes()
-            ->where('company_id', $companyId)
-            ->where('is_template', true)
+        return static::templatesQuery($companyId, $user)
             ->orderBy('subject')
             ->pluck('subject', 'id')
             ->all();
     }
 
-    public static function template(int $templateId, ?int $companyId): ?Letter
+    public static function template(int $templateId, ?int $companyId, ?User $user = null): ?Letter
     {
         if ($companyId === null) {
             return null;
         }
 
+        return static::templatesQuery($companyId, $user)->find($templateId);
+    }
+
+    /**
+     * The company's templates the person may see: an agreement template is
+     * gated like an agreement, so a letters-only clerk is neither offered one
+     * nor allowed to start from one by id.
+     */
+    protected static function templatesQuery(int $companyId, ?User $user): Builder
+    {
+        $user ??= Auth::guard('web')->user();
+        $policy = app(LetterPolicy::class);
+        $agreements = LetterType::agreementValues();
+
         return Letter::withoutGlobalScopes()
             ->where('company_id', $companyId)
             ->where('is_template', true)
-            ->find($templateId);
+            ->when(! $user instanceof User, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($user instanceof User && ! $policy->mayListKind($user, $companyId, true), fn (Builder $query) => $query->whereNotIn('type', $agreements))
+            ->when($user instanceof User && ! $policy->mayListKind($user, $companyId, false), fn (Builder $query) => $query->whereIn('type', $agreements));
     }
 
     protected function nextNumber(int $companyId, CarbonInterface $date): string
@@ -137,7 +158,7 @@ class LetterWriter
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    protected function clean(array $data, int $companyId, bool $isTemplate): array
+    protected function clean(array $data, int $companyId, bool $isTemplate, User $actor): array
     {
         $type = LetterType::tryFrom((string) ($data['type'] ?? ''));
         $subject = trim((string) ($data['subject'] ?? ''));
@@ -152,7 +173,7 @@ class LetterWriter
 
         if ($isTemplate) {
             $templateId = null;
-        } elseif ($templateId !== null && static::template($templateId, $companyId) === null) {
+        } elseif ($templateId !== null && static::template($templateId, $companyId, $actor) === null) {
             throw ValidationException::withMessages(['template_id' => __('support::letters.template-not-found')]);
         }
 

@@ -18,14 +18,21 @@ use Systems365\Security\Models\Role;
 use Systems365\Security\Models\User;
 use Systems365\Security\PermissionRegistrar as ForkPermissionRegistrar;
 use Systems365\Security\Services\CompanyAdminRoleProvisioner;
+use Systems365\Support\Enums\LetterType;
 use Systems365\Support\Filament\Resources\LetterResource;
 use Systems365\Support\Filament\Resources\LetterResource\Pages\CreateLetter;
+use Systems365\Support\Filament\Resources\LetterResource\Pages\ListLetters;
 use Systems365\Support\Filament\Resources\LetterResource\Pages\ViewLetter;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Letter;
+use Systems365\Support\Models\Letterhead;
 use Systems365\Support\Services\CompanyContext;
+use Systems365\Support\Services\LetterheadWriter;
 use Systems365\Support\Services\LetterWriter;
+use Systems365\Support\Services\WordLetterImport;
+use Systems365\Support\Support\CompanyLetterhead;
 use Systems365\Support\Support\LetterDocument;
+use Systems365\Support\Support\PrintedDocument;
 
 require_once __DIR__.'/../../Helpers/FilamentHelper.php';
 require_once __DIR__.'/../../Helpers/TestBootstrapHelper.php';
@@ -43,6 +50,18 @@ const LETTERS_TEST_PERMISSIONS = [
     'update_support_letter',
     'delete_support_letter',
     'delete_any_support_letter',
+];
+
+/**
+ * Agreements and legal documents have rights of their own (user,
+ * 2026-12-24: "that way the agreements and legal can be gated").
+ */
+const LETTERS_TEST_AGREEMENT_PERMISSIONS = [
+    'view_any_agreement_support_letter',
+    'view_agreement_support_letter',
+    'create_agreement_support_letter',
+    'update_agreement_support_letter',
+    'delete_agreement_support_letter',
 ];
 
 beforeEach(function () {
@@ -135,7 +154,7 @@ it('generates exactly the letter permissions the policy checks', function () {
         ->values()
         ->all();
 
-    expect($generated)->toEqualCanonicalizing(LETTERS_TEST_PERMISSIONS);
+    expect($generated)->toEqualCanonicalizing([...LETTERS_TEST_PERMISSIONS, ...LETTERS_TEST_AGREEMENT_PERMISSIONS]);
 });
 
 it('lets a Company Admin of the company write letters there, and refuses another company\'s admin', function () {
@@ -318,4 +337,246 @@ it('dates a letter today when no date is given', function () {
     expect($letter->letter_date->toDateString())->toBe('2026-12-23');
 
     Carbon::setTestNow();
+});
+
+/**
+ * A .docx built in memory: word/document.xml plus any extra entries.
+ *
+ * @param  array<string, string>  $extra
+ */
+function lettersDocx(string $bodyXml, array $extra = []): string
+{
+    $path = tempnam(sys_get_temp_dir(), 'docx');
+    $zip = new ZipArchive;
+    $zip->open($path, ZipArchive::OVERWRITE);
+    $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
+    $zip->addFromString('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        .'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'.$bodyXml.'</w:body></w:document>');
+
+    foreach ($extra as $name => $content) {
+        $zip->addFromString($name, $content);
+    }
+
+    $zip->close();
+
+    return $path;
+}
+
+it('turns a Word file into a letter on the letterhead, paragraphs and table kept as text', function () {
+    $admin = lettersUser($this->companyA, [lettersCompanyAdminRole()]);
+    lettersSignIn($admin, $this->companyA);
+
+    $path = lettersDocx(
+        '<w:p><w:r><w:t>Service agreement</w:t></w:r></w:p>'
+        .'<w:p><w:r><w:t xml:space="preserve">Between HiTrace </w:t></w:r><w:r><w:t>and the client.</w:t></w:r></w:p>'
+        .'<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Item</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Price</w:t></w:r></w:p></w:tc></w:tr>'
+        .'<w:tr><w:tc><w:p><w:r><w:t>Tracker</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>GHS 900</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
+        .'<w:p><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:t>&lt;b&gt;Signed&lt;/b&gt;</w:t></w:r></w:p>'
+    );
+
+    $letter = app(WordLetterImport::class)->import($path, 'Client agreement.docx', 'agreement', false, $this->companyA->id);
+
+    expect($letter->subject)->toBe('Client agreement')
+        ->and($letter->type)->toBe(LetterType::AGREEMENT)
+        ->and($letter->number)->toStartWith('LTR-26')
+        ->and($letter->body)->toBe("Service agreement\n\nBetween HiTrace and the client.\n\nItem | Price\nTracker | GHS 900\n\n<b>Signed</b>");
+
+    // Printed escaped, like any typed letter.
+    $html = view('support::pdfs.document', ['document' => LetterDocument::data($letter)])->render();
+
+    expect($html)->toContain('&lt;b&gt;Signed&lt;/b&gt;')->not->toContain('<b>Signed</b>');
+});
+
+it('refuses a file that is not a Word document, too large, or carries an unsafe name or an entity', function () {
+    $admin = lettersUser($this->companyA, [lettersCompanyAdminRole()]);
+    lettersSignIn($admin, $this->companyA);
+
+    $import = app(WordLetterImport::class);
+
+    $notZip = tempnam(sys_get_temp_dir(), 'txt');
+    file_put_contents($notZip, 'plain text, not a docx');
+
+    $noDocument = tempnam(sys_get_temp_dir(), 'zip');
+    $zip = new ZipArchive;
+    $zip->open($noDocument, ZipArchive::OVERWRITE);
+    $zip->addFromString('readme.txt', 'hello');
+    $zip->close();
+
+    $traversal = lettersDocx('<w:p><w:r><w:t>Hi</w:t></w:r></w:p>', ['../../evil.txt' => 'x']);
+
+    $entity = tempnam(sys_get_temp_dir(), 'docx');
+    $zip = new ZipArchive;
+    $zip->open($entity, ZipArchive::OVERWRITE);
+    $zip->addFromString('word/document.xml', '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]>'
+        .'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>&e;</w:t></w:r></w:p></w:body></w:document>');
+    $zip->close();
+
+    $tooBig = tempnam(sys_get_temp_dir(), 'big');
+    file_put_contents($tooBig, "PK\x03\x04".str_repeat('x', WordLetterImport::MAX_BYTES));
+
+    $message = function (string $path) use ($import): string {
+        try {
+            $import->import($path, 'x.docx', 'letter', false, $this->companyA->id);
+        } catch (ValidationException $exception) {
+            return $exception->errors()['file'][0];
+        }
+
+        return 'imported';
+    };
+
+    expect($message($notZip))->toBe(__('support::letters.upload.refused.not-word'))
+        ->and($message($noDocument))->toBe(__('support::letters.upload.refused.not-word'))
+        ->and($message($traversal))->toBe(__('support::letters.upload.refused.unsafe'))
+        ->and($message($entity))->toBe(__('support::letters.upload.refused.unsafe'))
+        ->and($message($tooBig))->toBe(__('support::letters.upload.refused.size'));
+
+    expect(Letter::withoutGlobalScopes()->where('company_id', $this->companyA->id)->count())->toBe(0);
+});
+
+it('refuses a Word upload without the right to create that kind of document', function () {
+    $clerk = lettersUser($this->companyA, [lettersRole('Letters only clerk', LETTERS_TEST_PERMISSIONS)]);
+    lettersSignIn($clerk, $this->companyA);
+
+    $path = lettersDocx('<w:p><w:r><w:t>Terms</w:t></w:r></w:p>');
+
+    expect(fn () => app(WordLetterImport::class)->import($path, 'Contract.docx', 'agreement', false, $this->companyA->id))
+        ->toThrow(AuthorizationException::class);
+
+    $plain = lettersUser($this->companyA, [lettersRole('Letters none', ['view_any_support_currency'])]);
+    lettersSignIn($plain, $this->companyA);
+
+    expect(fn () => app(WordLetterImport::class)->import($path, 'Note.docx', 'letter', false, $this->companyA->id))
+        ->toThrow(AuthorizationException::class);
+});
+
+it('keeps agreements and legal documents from someone who holds only the letter rights', function () {
+    $owner = lettersUser($this->companyA, [lettersCompanyAdminRole()]);
+    lettersSignIn($owner, $this->companyA);
+
+    $agreement = lettersWrite($this->companyA, ['type' => 'agreement', 'subject' => 'Master services agreement']);
+    $legal = lettersWrite($this->companyA, ['type' => 'legal', 'subject' => 'Notice of termination']);
+    $letter = lettersWrite($this->companyA, ['type' => 'letter', 'subject' => 'Plain letter']);
+
+    $clerk = lettersUser($this->companyA, [lettersRole('Letters desk', LETTERS_TEST_PERMISSIONS)]);
+    lettersSignIn($clerk, $this->companyA);
+
+    expect(LetterResource::canViewAny())->toBeTrue()
+        ->and(Gate::allows('view', $agreement))->toBeFalse()
+        ->and(Gate::allows('view', $legal))->toBeFalse()
+        ->and(Gate::allows('view', $letter))->toBeTrue()
+        ->and(LetterResource::getEloquentQuery()->pluck('id')->all())->toBe([$letter->id])
+        ->and(fn () => lettersWrite($this->companyA, ['type' => 'agreement']))->toThrow(AuthorizationException::class)
+        // Turning a letter into an agreement needs the agreement rights too.
+        ->and(fn () => app(LetterWriter::class)->update($letter, ['type' => 'agreement', 'subject' => 'Now a contract']))
+        ->toThrow(AuthorizationException::class)
+        ->and(LetterWriter::templateOptions($this->companyA->id))->toBe([]);
+
+    // A direct address to the agreement answers not found, and the PDF is
+    // never produced.
+    $this->get(LetterResource::getUrl('view', ['record' => $agreement->id]))->assertRedirect(url('admin'))->assertDontSee('Master services agreement');
+
+    Livewire::test(ListLetters::class)
+        ->assertCanSeeTableRecords([$letter])
+        ->assertCanNotSeeTableRecords([$agreement, $legal]);
+
+    expect($letter->refresh()->type)->toBe(LetterType::LETTER);
+});
+
+it('lets someone with the agreement rights work with agreements, and lists only agreements and legal on that tab', function () {
+    $owner = lettersUser($this->companyA, [lettersCompanyAdminRole()]);
+    lettersSignIn($owner, $this->companyA);
+
+    $agreement = lettersWrite($this->companyA, ['type' => 'agreement', 'subject' => 'Supply agreement']);
+    $legal = lettersWrite($this->companyA, ['type' => 'legal', 'subject' => 'Non-disclosure agreement']);
+    $letter = lettersWrite($this->companyA, ['type' => 'confirmation', 'subject' => 'Plain confirmation']);
+
+    Livewire::test(ListLetters::class)
+        ->set('activeTab', 'agreements')
+        ->assertCanSeeTableRecords([$agreement, $legal])
+        ->assertCanNotSeeTableRecords([$letter]);
+
+    $legalDesk = lettersUser($this->companyA, [lettersRole('Legal desk', LETTERS_TEST_AGREEMENT_PERMISSIONS)]);
+    lettersSignIn($legalDesk, $this->companyA);
+
+    $contract = lettersWrite($this->companyA, ['type' => 'agreement', 'subject' => 'New contract']);
+
+    expect(LetterResource::canViewAny())->toBeTrue()
+        ->and(Gate::allows('view', $agreement))->toBeTrue()
+        ->and(Gate::allows('update', $legal))->toBeTrue()
+        ->and(Gate::allows('view', $letter))->toBeFalse()
+        ->and($contract->number)->toStartWith('LTR-26')
+        ->and(LetterResource::getEloquentQuery()->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$agreement->id, $legal->id, $contract->id])->sort()->values()->all());
+
+    Livewire::test(ViewLetter::class, ['record' => $agreement->getRouteKey()])
+        ->callAction(TestAction::make('downloadLetter'))
+        ->assertFileDownloaded();
+});
+
+it('gives the Company Admin baseline both letter and agreement rights', function () {
+    expect(CompanyAdminRoleProvisioner::BASE_PERMISSIONS)
+        ->toContain(...LETTERS_TEST_AGREEMENT_PERMISSIONS)
+        ->toContain('view_any_support_letter', 'create_support_letter', 'update_support_letter');
+});
+
+it('prints the edited letterhead escaped, and the company record until something is edited', function () {
+    $admin = lettersUser($this->companyA, [lettersCompanyAdminRole()]);
+    lettersSignIn($admin, $this->companyA);
+
+    $letter = lettersWrite($this->companyA);
+
+    // Nothing saved: the company record, exactly as before.
+    expect(CompanyLetterhead::values($this->companyA->id)['company_name'])->toBe('Letterhead A Ltd');
+
+    app(LetterheadWriter::class)->save($this->companyA->id, [
+        'company_name'  => 'Letterhead A Ltd',
+        'tagline'       => '<script>alert(1)</script>Tracking you can trust',
+        'address'       => "Plot 5\nAccra",
+        'registration'  => 'TIN C0001',
+        'footer'        => 'Bank: <b>GCB</b>',
+        'accent_color'  => '#0f766e',
+        'logo_position' => 'center',
+    ]);
+
+    $html = view('support::pdfs.document', ['document' => LetterDocument::data($letter)])->render();
+
+    expect($html)->toContain('&lt;script&gt;alert(1)&lt;/script&gt;Tracking you can trust')
+        ->not->toContain('<script>alert(1)</script>')
+        ->toContain('Plot 5')
+        ->toContain('TIN C0001')
+        ->toContain('Bank: &lt;b&gt;GCB&lt;/b&gt;')
+        ->toContain('#0f766e');
+
+    // A value equal to the company record is stored empty, so it keeps
+    // following the company record.
+    expect(Letterhead::query()->where('company_id', $this->companyA->id)->value('company_name'))->toBeNull();
+});
+
+it('refuses a letterhead edit from another company\'s member and a colour that is not #rrggbb', function () {
+    $adminOfB = lettersUser($this->companyB, [lettersCompanyAdminRole()]);
+    lettersSignIn($adminOfB, $this->companyB);
+
+    expect(fn () => app(LetterheadWriter::class)->save($this->companyA->id, ['tagline' => 'Taken over']))
+        ->toThrow(AuthorizationException::class);
+
+    $admin = lettersUser($this->companyA, [lettersCompanyAdminRole()]);
+    lettersSignIn($admin, $this->companyA);
+
+    expect(fn () => app(LetterheadWriter::class)->save($this->companyA->id, ['accent_color' => 'red;} body{display:none']))
+        ->toThrow(ValidationException::class);
+
+    expect(Letterhead::query()->where('company_id', $this->companyA->id)->exists())->toBeFalse();
+});
+
+it('leaves invoices and other printed documents on the company record', function () {
+    $admin = lettersUser($this->companyA, [lettersCompanyAdminRole()]);
+    lettersSignIn($admin, $this->companyA);
+
+    app(LetterheadWriter::class)->save($this->companyA->id, ['company_name' => 'Letters Only Name', 'tagline' => 'Letters only tagline']);
+
+    $company = Company::withoutGlobalScopes()->find($this->companyA->id);
+
+    expect(PrintedDocument::company($company)['name'])->toBe('Letterhead A Ltd')
+        ->and(PrintedDocument::company($company))->not->toHaveKey('tagline')
+        ->and(CompanyLetterhead::forLetters($this->companyA->id)['company']['name'])->toBe('Letters Only Name');
 });

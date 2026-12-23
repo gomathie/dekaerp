@@ -15,7 +15,12 @@ class ViewLetter extends ViewRecord
     {
         return [
             EditAction::make(),
-            DownloadLetterAction::make(),
+            // The main button on a letter: print or download it on the
+            // letterhead (2026-12-24, "easily written and sent for print").
+            DownloadLetterAction::make()
+                ->label(__('support::letters.actions.print'))
+                ->icon('heroicon-o-printer')
+                ->color('primary'),
         ];
     }
 }

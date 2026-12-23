@@ -68,6 +68,14 @@ class CompanyAdminRoleProvisioner
         'create_support_letter',
         'update_support_letter',
         'delete_support_letter',
+        // Agreements and legal documents, gated apart from letters (user,
+        // 2026-12-24); the Company Admin holds both sets. Added only, by
+        // grantMissingBasePermissions() on the next permission sync.
+        'view_any_agreement_support_letter',
+        'view_agreement_support_letter',
+        'create_agreement_support_letter',
+        'update_agreement_support_letter',
+        'delete_agreement_support_letter',
     ];
 
     public function provision(): Role
