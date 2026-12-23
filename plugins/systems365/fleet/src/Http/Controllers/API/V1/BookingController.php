@@ -108,6 +108,35 @@ class BookingController
         });
     }
 
+    /**
+     * Drivers free for a period, for the approve and change-driver pickers:
+     * the same shape and rules as vehicles/free. Only for someone who
+     * reviews bookings in this company (anyone else gets 404: the list names
+     * the company's drivers). booking_id leaves that booking's own driver
+     * out of the clash check. Id and name only, never phone or licence.
+     */
+    public function freeDrivers(Request $request): JsonResponse
+    {
+        return $this->inFleet($request, function (User $user, int $companyId) use ($request): JsonResponse {
+            abort_unless($this->bookings->mayReview($user, $companyId), 404);
+
+            $data = $request->validate([
+                'from'       => ['required', 'date'],
+                'until'      => ['required', 'date', 'after:from'],
+                'booking_id' => ['nullable', 'integer'],
+            ]);
+
+            $drivers = $this->bookings->freeDriversFor(
+                $companyId,
+                Carbon::parse($data['from']),
+                Carbon::parse($data['until']),
+                filled($data['booking_id'] ?? null) ? (int) $data['booking_id'] : null,
+            );
+
+            return response()->json(['data' => $drivers->map(fn ($driver): array => ['id' => (int) $driver->getKey(), 'name' => $driver->name])->values()]);
+        });
+    }
+
     public function store(Request $request, IdempotentWrites $writes): JsonResponse
     {
         return $this->inFleet($request, function (User $user, int $companyId) use ($request, $writes): JsonResponse {
@@ -140,6 +169,17 @@ class BookingController
     {
         return $this->act($request, $booking, 'approve', ['vehicle_id'      => ['nullable', 'integer'], 'driver_id' => ['nullable', 'integer'], 'note' => ['nullable', 'string', 'max:2000']],
             fn (VehicleBooking $record, User $user, array $data)            => $this->bookings->approve($record, $user, isset($data['vehicle_id']) ? (int) $data['vehicle_id'] : null, $data['note'] ?? null, isset($data['driver_id']) ? (int) $data['driver_id'] : null));
+    }
+
+    /**
+     * Name, change or clear (driver_id null) the driver before pick-up. The
+     * service decides who may and which driver; the key replays like every
+     * other booking action.
+     */
+    public function driver(Request $request, int $booking): JsonResponse
+    {
+        return $this->act($request, $booking, 'driver', ['driver_id' => ['present', 'nullable', 'integer']],
+            fn (VehicleBooking $record, User $user, array $data)     => $this->bookings->assignDriver($record, $user, isset($data['driver_id']) ? (int) $data['driver_id'] : null));
     }
 
     public function refuse(Request $request, int $booking): JsonResponse

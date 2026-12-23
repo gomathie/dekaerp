@@ -92,6 +92,12 @@ return [
             'driver-helper' => 'Optional. Only drivers free for the whole booking are listed.',
             'done'          => 'Booking approved.',
         ],
+        'change-driver' => [
+            'label'   => 'Change driver',
+            'heading' => 'Change the driver',
+            'helper'  => 'Leave empty to remove the driver. Only drivers free for the whole booking are listed.',
+            'done'    => 'Driver updated.',
+        ],
         'refuse' => [
             'label'   => 'Refuse',
             'heading' => 'Refuse this booking',

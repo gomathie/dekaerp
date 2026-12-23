@@ -92,6 +92,12 @@ return [
             'driver-helper' => 'Facultatif. Seuls les chauffeurs libres pendant toute la réservation sont proposés.',
             'done'          => 'Réservation approuvée.',
         ],
+        'change-driver' => [
+            'label'   => 'Changer de chauffeur',
+            'heading' => 'Changer le chauffeur',
+            'helper'  => 'Laissez vide pour retirer le chauffeur. Seuls les chauffeurs libres pendant toute la réservation sont listés.',
+            'done'    => 'Chauffeur mis à jour.',
+        ],
         'refuse' => [
             'label'   => 'Refuser',
             'heading' => 'Refuser cette réservation',

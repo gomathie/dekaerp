@@ -2323,6 +2323,18 @@ log named):
   `IdempotentWrites`, with photos counted by their content hash. A replay
   answers the stored booking and runs nothing. Do not drop the hash: an
   upload's temporary path makes every retry a conflict.
+  *Widened 2026-12-23 (unreleased):* the booking's driver is named, changed
+  or cleared only by `VehicleBookingService::assignDriver()` (and at
+  approval), with the approve checks shared, not copied: `bookingDriver()`,
+  `lockDriver()`, `assertDriverFree()`. Only `mayDecide`, only while
+  `mayChangeDriver()` (needs a driver, requested or approved, not picked
+  up). The phone's driver list (`GET drivers/free?from=&until=&booking_id=`,
+  shaped like vehicles/free) is `freeDriversFor()`, the one free-driver
+  query also behind the Filament lists; id and name only, 404 unless
+  `mayReview`. Do not add a
+  second free-driver query or send a driver's phone or licence to the
+  picker. Tests: fleet `VehicleBookingTest` "changes, clears and refuses
+  the driver ...", `API/V1/BookingApiTest` "lists free drivers ...".
 
 • Vehicle papers, fuel and service log, 2026-12-15 (Logistics plan WP-14,
   WP-15, §6b O1-O5, O14; placement user rule "a vehicle record belongs to

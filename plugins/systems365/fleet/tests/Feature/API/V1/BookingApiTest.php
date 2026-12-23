@@ -215,3 +215,39 @@ it('approves a booking with a driver from the phone and shows the driver', funct
         ->assertJsonPath('data.driver.id', $driver->id)
         ->assertJsonPath('data.driver.name', 'Yaw Asante');
 });
+
+it('lists free drivers to the approver only and changes the driver from the phone', function (): void {
+    $requester = phoneBookingMember($this->company, ['create_fleet_vehicle::booking']);
+    $manager = phoneBookingMember($this->company, ['approve_fleet_vehicle::booking', 'manage_fleet_vehicle::booking']);
+    $vehicle = Vehicle::factory()->create(['company_id' => $this->company->id]);
+    $id = phoneBookingCall($requester, 'POST', 'bookings.store', phoneBookingBody($vehicle, ['needs_driver' => true]))
+        ->assertCreated()->json('data.id');
+
+    $free = Driver::factory()->create(['company_id' => $this->company->id, 'name' => 'Yaw Asante', 'phone' => '+233244000999', 'license_number' => 'GH-1']);
+    Driver::factory()->create(['company_id' => $this->company->id, 'is_active' => false]);
+
+    $period = ['from' => now()->modify('+1 day 09:00')->toIso8601String(), 'until' => now()->modify('+1 day 12:00')->toIso8601String(), 'booking_id' => $id];
+
+    $list = phoneBookingCall($manager, 'GET', 'drivers.free', $period)->assertOk();
+    expect($list->json('data'))->toBe([['id' => $free->id, 'name' => 'Yaw Asante']]);
+
+    // Only reviewers see the company's drivers; anyone else gets 404.
+    phoneBookingCall($requester, 'GET', 'drivers.free', $period)->assertNotFound();
+
+    phoneBookingCall($manager, 'POST', 'bookings.driver', ['driver_id' => $free->id], ['booking' => $id])
+        ->assertOk()
+        ->assertJsonPath('data.driver.id', $free->id);
+
+    phoneBookingCall($manager, 'POST', 'bookings.driver', ['driver_id' => null], ['booking' => $id])
+        ->assertOk()
+        ->assertJsonPath('data.driver', null);
+
+    // A driver on another overlapping booking is not offered.
+    $busy = Driver::factory()->create(['company_id' => $this->company->id, 'name' => 'Abena Ofori']);
+    $otherId = phoneBookingCall($requester, 'POST', 'bookings.store', phoneBookingBody(Vehicle::factory()->create(['company_id' => $this->company->id]), ['needs_driver' => true]))
+        ->assertCreated()->json('data.id');
+    phoneBookingCall($manager, 'POST', 'bookings.approve', ['driver_id' => $busy->id], ['booking' => $otherId])->assertOk();
+
+    expect(collect(phoneBookingCall($manager, 'GET', 'drivers.free', $period)->json('data'))->pluck('id')->all())
+        ->not->toContain($busy->id)->toContain($free->id);
+});

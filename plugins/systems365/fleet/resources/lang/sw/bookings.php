@@ -92,6 +92,12 @@ return [
             'driver-helper' => 'Si lazima. Wanaoonyeshwa ni madereva walio huru kwa muda wote wa uhifadhi.',
             'done'          => 'Uhifadhi umeidhinishwa.',
         ],
+        'change-driver' => [
+            'label'   => 'Badilisha dereva',
+            'heading' => 'Badilisha dereva',
+            'helper'  => 'Acha wazi kuondoa dereva. Madereva walio huru kwa muda wote wa nafasi tu ndio wanaoonyeshwa.',
+            'done'    => 'Dereva amesasishwa.',
+        ],
         'refuse' => [
             'label'   => 'Kataa',
             'heading' => 'Kataa uhifadhi huu',

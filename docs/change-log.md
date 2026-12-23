@@ -1,5 +1,46 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-23, unreleased: change a booking's driver, and the free-drivers list on the phone
+
+**Why.** v1.25.20 let an approver name a driver only while approving. A
+driver who falls ill or a wrong pick could not be corrected, and the phone
+had no list to choose from (the app could only send an id). The user was away
+("make all decisions and do whats left"); these were the two pieces left.
+
+**How.**
+- `VehicleBookingService::assignDriver(booking, actor, ?driverId)`: only
+  `mayDecide`; only while `mayChangeDriver()` (needs a driver, requested or
+  approved, not picked up). The approve checks moved into shared methods,
+  `lockDriver()` and `assertDriverFree()`, used by both `approve()` and
+  `assignDriver()`, with `bookingDriver()` as before: one rule. Null clears
+  the driver. Only a newly named driver is told, after commit, through the
+  same `tellDriver()` (login, else company SMS). The old driver is not told
+  (decision: they were never on the job, and a no-login driver would get an
+  SMS for nothing).
+- Filament: "Change driver" on the bookings list, shown by the same two rules,
+  listing `freeDrivers()`.
+- API: `POST bookings/{id}/driver` with `driver_id` (present, nullable),
+  through `IdempotentWrites` like every booking action; `GET
+  drivers/free?from=&until=&booking_id=` (the app agent's shape, mirroring
+  vehicles/free) returns `{data:[{id, name}]}` from `freeDriversFor()`, the
+  one free-driver query the Filament lists use too (`freeDrivers(booking)`
+  delegates to it). Only for `mayReview` in that company, else 404;
+  `booking_id` leaves that booking out of its own clash check. No phone or
+  licence is sent.
+- Translations: `actions.change-driver.*` and
+  `exceptions.booking.driver-change-closed` in 7 locales.
+
+**Benefit.** A driver can be corrected before pick-up without refusing and
+re-booking; the phone can offer only drivers who are really free.
+
+**Trade-off / risk.** After pick-up the driver cannot be changed (the
+handover records who had the vehicle). No migration.
+
+**Verification.** fleet `VehicleBookingTest` and `API/V1/BookingApiTest` on
+`aureuserp_testing_drv2` (counts in the handoff).
+
+**Rollback.** Revert the commit. No data change.
+
 ## 2026-12-23, v1.25.20: a driver on a vehicle booking, and drivers without an employee
 
 **Why.** A booking already asked "I need a driver", but nobody could name

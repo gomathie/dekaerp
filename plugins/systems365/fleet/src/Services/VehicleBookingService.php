@@ -222,9 +222,7 @@ class VehicleBookingService
 
             // The driver row too, for the same reason: one driver is never
             // granted to two overlapping bookings by approvals at once.
-            if ($driver) {
-                Driver::withoutGlobalScopes()->whereKey($driver->getKey())->lockForUpdate()->first();
-            }
+            $this->lockDriver($driver);
 
             $locked = VehicleBooking::withoutGlobalScopes()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
 
@@ -234,13 +232,7 @@ class VehicleBookingService
 
             $this->assertFree($vehicle, $locked->starts_at, $locked->ends_at, $locked->getKey());
 
-            if ($driver) {
-                $clash = $this->availability->driverClashFor($driver, $locked->starts_at, $locked->ends_at, $locked->getKey());
-
-                if ($clash) {
-                    throw ValidationException::withMessages(['driver_id' => __(self::LANG.'.driver-busy', ['driver' => $driver->name])]);
-                }
-            }
+            $this->assertDriverFree($driver, $locked);
 
             $locked->forceFill([
                 'driver_id'       => $driver?->getKey() ?? $locked->driver_id,
@@ -265,6 +257,82 @@ class VehicleBookingService
         });
 
         return $booking;
+    }
+
+    /**
+     * Name, change or clear the driver of a booking that needs one, before
+     * the vehicle is picked up. The same checks as approve() (bookingDriver,
+     * lockDriver, assertDriverFree), so a driver is never accepted here that
+     * approval would refuse. Only someone who may decide on the booking;
+     * the screens hide the button with the same rule. Refused once picked
+     * up or finished: the person driving is then recorded by the handover,
+     * and changing it afterwards would rewrite who had the vehicle.
+     */
+    public function assignDriver(VehicleBooking $booking, User $actor, ?int $driverId): VehicleBooking
+    {
+        $booking = $this->fresh($booking);
+
+        if (! $this->mayDecide($actor, $booking)) {
+            throw ValidationException::withMessages(['state' => __(self::LANG.'.not-approver')]);
+        }
+
+        if (! $booking->needs_driver) {
+            throw ValidationException::withMessages(['driver_id' => __(self::LANG.'.driver-self-drive')]);
+        }
+
+        $driver = $this->bookingDriver($booking, $driverId);
+        $previousId = $booking->driver_id;
+
+        DB::transaction(function () use ($booking, $driver): void {
+            $this->lockDriver($driver);
+
+            $locked = VehicleBooking::withoutGlobalScopes()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $this->mayChangeDriver($locked)) {
+                throw ValidationException::withMessages(['state' => __(self::LANG.'.driver-change-closed')]);
+            }
+
+            $this->assertDriverFree($driver, $locked);
+
+            $locked->forceFill(['driver_id' => $driver?->getKey()])->save();
+        });
+
+        $booking->refresh();
+
+        // Only a newly named driver is told; the requester sees the name on
+        // the booking, and a cleared or unchanged driver needs no message.
+        if ($driver && (int) $driver->getKey() !== (int) $previousId) {
+            DB::afterCommit(fn () => $this->tellDriver($driver, $booking));
+        }
+
+        return $booking;
+    }
+
+    /** A driver may be named or changed only while the booking waits or is approved and not picked up. */
+    public function mayChangeDriver(VehicleBooking $booking): bool
+    {
+        return $booking->needs_driver
+            && in_array($booking->state, [BookingState::REQUESTED, BookingState::APPROVED], true);
+    }
+
+    /** Lock the driver row so two decisions never grant one driver to overlapping bookings. */
+    protected function lockDriver(?Driver $driver): void
+    {
+        if ($driver) {
+            Driver::withoutGlobalScopes()->whereKey($driver->getKey())->lockForUpdate()->first();
+        }
+    }
+
+    /** Refuse a driver already on another booking or trip in the locked booking's period. */
+    protected function assertDriverFree(?Driver $driver, VehicleBooking $locked): void
+    {
+        if (! $driver) {
+            return;
+        }
+
+        if ($this->availability->driverClashFor($driver, $locked->starts_at, $locked->ends_at, $locked->getKey())) {
+            throw ValidationException::withMessages(['driver_id' => __(self::LANG.'.driver-busy', ['driver' => $driver->name])]);
+        }
     }
 
     /**
@@ -307,13 +375,30 @@ class VehicleBookingService
      */
     public function freeDrivers(VehicleBooking $booking): Collection
     {
+        return $this->freeDriversFor((int) $booking->company_id, $booking->starts_at, $booking->ends_at, $booking->getKey());
+    }
+
+    /**
+     * Active drivers of the company with no overlapping booking or trip in
+     * the period: the one free-driver query, behind the approve and
+     * change-driver lists and the phone's drivers/free. The booking being
+     * decided is left out of its own clash check.
+     *
+     * @return Collection<int, Driver>
+     */
+    public function freeDriversFor(int $companyId, CarbonInterface $from, CarbonInterface $until, ?int $ignoreBookingId = null): Collection
+    {
+        if ($companyId === 0 || $until->lessThanOrEqualTo($from)) {
+            return collect();
+        }
+
         return Driver::withoutGlobalScopes()
             ->whereNull('deleted_at')
-            ->where('company_id', $booking->company_id)
+            ->where('company_id', $companyId)
             ->where('is_active', true)
             ->orderBy('name')
             ->get()
-            ->filter(fn (Driver $driver): bool => $this->availability->driverClashFor($driver, $booking->starts_at, $booking->ends_at, $booking->getKey()) === null)
+            ->filter(fn (Driver $driver): bool => $this->availability->driverClashFor($driver, $from, $until, $ignoreBookingId) === null)
             ->values();
     }
 

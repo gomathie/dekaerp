@@ -8,6 +8,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
+## Unreleased
+
+### Features
+
+- Vehicle bookings: the driver can be changed or removed until the vehicle is picked up, from the bookings list or the phone, which now lists only drivers free for the booking.
+
 # CHANGELOG — v1.25.20 — 2026-12-23
 
 ### Features

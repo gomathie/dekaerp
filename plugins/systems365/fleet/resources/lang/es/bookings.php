@@ -92,6 +92,12 @@ return [
             'driver-helper' => 'Opcional. Solo se listan los conductores libres durante toda la reserva.',
             'done'          => 'Reserva aprobada.',
         ],
+        'change-driver' => [
+            'label'   => 'Cambiar conductor',
+            'heading' => 'Cambiar el conductor',
+            'helper'  => 'Déjelo vacío para quitar el conductor. Solo se muestran conductores libres durante toda la reserva.',
+            'done'    => 'Conductor actualizado.',
+        ],
         'refuse' => [
             'label'   => 'Rechazar',
             'heading' => 'Rechazar esta reserva',

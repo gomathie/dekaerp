@@ -92,6 +92,12 @@ return [
             'driver-helper' => 'Opcional. Só aparecem motoristas livres durante toda a reserva.',
             'done'          => 'Reserva aprovada.',
         ],
+        'change-driver' => [
+            'label'   => 'Trocar motorista',
+            'heading' => 'Trocar o motorista',
+            'helper'  => 'Deixe vazio para remover o motorista. Só aparecem motoristas livres durante toda a reserva.',
+            'done'    => 'Motorista atualizado.',
+        ],
         'refuse' => [
             'label'   => 'Recusar',
             'heading' => 'Recusar esta reserva',
