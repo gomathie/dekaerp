@@ -8,7 +8,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
-## Unreleased
+# CHANGELOG — v1.25.20 — 2026-12-23
 
 ### Features
 

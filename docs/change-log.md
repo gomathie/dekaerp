@@ -1,6 +1,6 @@
 # Change Log (Agent-Assisted Work)
 
-## 2026-12-23, unreleased: a driver on a vehicle booking, and drivers without an employee
+## 2026-12-23, v1.25.20: a driver on a vehicle booking, and drivers without an employee
 
 **Why.** A booking already asked "I need a driver", but nobody could name
 one: approving checked only the vehicle. User decisions (2026-12-23): "when
@@ -50,7 +50,7 @@ trips; its login and Driver role remain required only there).
 
 **Rollback.** Revert the commit; no migration (`driver_id` already existed).
 
-## 2026-12-23, unreleased: Letters (Settings › Letters)
+## 2026-12-23, v1.25.20: Letters (Settings › Letters)
 
 **Why.** HiTrace keeps letterheads and official documents (confirmations,
 agreements, waybills) in a Google Doc. User decision (2026-12-22): type them
