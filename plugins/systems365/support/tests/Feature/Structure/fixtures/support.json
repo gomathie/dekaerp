@@ -939,6 +939,140 @@
             "headerActions": []
         }
     },
+    "Systems365\\Support\\Filament\\Resources\\LetterResource": {
+        "model": "Systems365\\Support\\Models\\Letter",
+        "form": [
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "template_id"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Select",
+                        "name": "type"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\DatePicker",
+                        "name": "letter_date"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "subject"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\TextInput",
+                        "name": "recipient_name"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Textarea",
+                        "name": "recipient_address"
+                    },
+                    {
+                        "type": "Filament\\Forms\\Components\\Textarea",
+                        "name": "body"
+                    }
+                ]
+            }
+        ],
+        "infolist": [
+            {
+                "type": "Filament\\Schemas\\Components\\Section",
+                "children": [
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "number"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "type"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "letter_date"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "recipient_name"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "recipient_address"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "subject"
+                    },
+                    {
+                        "type": "Filament\\Infolists\\Components\\TextEntry",
+                        "name": "body"
+                    }
+                ]
+            }
+        ],
+        "table": {
+            "columns": [
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "number",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "subject",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "type"
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "recipient_name",
+                    "searchable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "letter_date",
+                    "sortable": true
+                }
+            ],
+            "filters": [
+                {
+                    "type": "Filament\\Tables\\Filters\\SelectFilter",
+                    "name": "type"
+                }
+            ],
+            "groups": [],
+            "defaultSort": "id",
+            "recordActions": [
+                {
+                    "type": "Filament\\Actions\\ActionGroup",
+                    "children": [
+                        {
+                            "type": "Filament\\Actions\\ViewAction",
+                            "name": "view"
+                        },
+                        {
+                            "type": "Filament\\Actions\\EditAction",
+                            "name": "edit"
+                        },
+                        {
+                            "type": "Filament\\Actions\\Action",
+                            "name": "downloadLetter"
+                        },
+                        {
+                            "type": "Filament\\Actions\\DeleteAction",
+                            "name": "delete"
+                        }
+                    ]
+                }
+            ],
+            "toolbarActions": [],
+            "headerActions": []
+        }
+    },
     "Systems365\\Support\\Filament\\Resources\\SequenceResource": {
         "model": "Systems365\\Support\\Models\\Sequence",
         "form": [
