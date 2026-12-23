@@ -698,6 +698,11 @@
                 },
                 {
                     "type": "Filament\\Tables\\Columns\\TextColumn",
+                    "name": "driver.name",
+                    "toggleable": true
+                },
+                {
+                    "type": "Filament\\Tables\\Columns\\TextColumn",
                     "name": "purpose"
                 },
                 {
@@ -721,6 +726,10 @@
                 {
                     "type": "Filament\\Actions\\Action",
                     "name": "refuse"
+                },
+                {
+                    "type": "Filament\\Actions\\Action",
+                    "name": "changeDriver"
                 },
                 {
                     "type": "Filament\\Actions\\Action",
