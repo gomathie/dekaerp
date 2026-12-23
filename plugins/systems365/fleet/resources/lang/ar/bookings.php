@@ -9,14 +9,16 @@ return [
         'description' => 'احجز مركبة وستظهر هنا.',
     ],
     'table' => [
-        'vehicle'   => 'المركبة',
-        'requester' => 'طلبه',
-        'starts-at' => 'من',
-        'ends-at'   => 'إلى',
-        'purpose'   => 'الغرض',
-        'state'     => 'الحالة',
-        'distance'  => 'المسافة',
-        'damage'    => 'ضرر',
+        'vehicle'       => 'المركبة',
+        'requester'     => 'طلبه',
+        'driver'        => 'السائق',
+        'driver-needed' => 'يحتاج إلى سائق',
+        'starts-at'     => 'من',
+        'ends-at'       => 'إلى',
+        'purpose'       => 'الغرض',
+        'state'         => 'الحالة',
+        'distance'      => 'المسافة',
+        'damage'        => 'ضرر',
     ],
     'notices' => [
         'requested' => [
@@ -51,6 +53,10 @@ return [
             'title' => 'تم الإبلاغ عن ضرر في مركبة',
             'body'  => 'أبلغ :requester عن ضرر في :vehicle عند الإرجاع.',
         ],
+        'driver-assigned' => [
+            'title' => 'تعيين سائق لحجز مركبة',
+            'body'  => 'ستقود :requester في :vehicle من :from حتى :until.',
+        ],
     ],
     'form' => [
         'fields' => [
@@ -79,10 +85,12 @@ return [
     ],
     'actions' => [
         'approve' => [
-            'label'   => 'موافقة',
-            'heading' => 'الموافقة على هذا الحجز',
-            'note'    => 'ملاحظة لمقدم الطلب (اختياري)',
-            'done'    => 'تمت الموافقة على الحجز.',
+            'label'         => 'موافقة',
+            'heading'       => 'الموافقة على هذا الحجز',
+            'note'          => 'ملاحظة لمقدم الطلب (اختياري)',
+            'driver'        => 'السائق',
+            'driver-helper' => 'اختياري. تظهر فقط أسماء السائقين المتاحين طوال الحجز.',
+            'done'          => 'تمت الموافقة على الحجز.',
         ],
         'refuse' => [
             'label'   => 'رفض',

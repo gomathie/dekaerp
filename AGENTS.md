@@ -2279,6 +2279,21 @@ log named):
   - Tests: fleet `TelematicsDriversTest`, `TelematicsSyncTest`,
     `TelematicsSettingsTest`, `FleetModuleTest`; logistics
     `Dispatch/TripGpsDistanceTest`.
+  - *Widened 2026-12-23 (users: "they will either drive themselves or
+    choose to use a driver"; "driver login is required when he is under
+    logistics"; "a driver can simply be added"):* a booking that needs a
+    driver gets one only through `approve()`'s optional driver id
+    (`bookingDriver()`): refused on self-drive, any active driver of the
+    booking's own company with or without a login, a foreign or inactive id
+    refused. Busy is only `VehicleAvailability::driverClashFor()`; Logistics
+    adds trips through `driverBusyWhen('trip')`. The driver row is locked
+    after the vehicle row. A driver with no login is told by SMS under VB7
+    or not at all; an approval never fails for it. The driver form needs no
+    employee or contact; the login and Driver role stay required only for
+    the Logistics driver phone API. Tests: fleet `VehicleBookingTest`
+    "assigns a driver with no login ...", `API/V1/BookingApiTest`
+    "approves a booking with a driver ...", `FleetResourceTest` "adds a
+    driver with only a name and phone".
 
 • Driver phone API, 2026-12-23 (user; `docs/change-log.md`): who is a driver
   is only `Logistics\Support\DriverAccess` (own employee record is an active

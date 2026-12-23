@@ -9,14 +9,16 @@ return [
         'description' => 'Book a vehicle and it appears here.',
     ],
     'table' => [
-        'vehicle'   => 'Vehicle',
-        'requester' => 'Asked by',
-        'starts-at' => 'From',
-        'ends-at'   => 'Until',
-        'purpose'   => 'Purpose',
-        'state'     => 'Status',
-        'distance'  => 'Distance',
-        'damage'    => 'Damage',
+        'vehicle'       => 'Vehicle',
+        'requester'     => 'Asked by',
+        'driver'        => 'Driver',
+        'driver-needed' => 'Needs a driver',
+        'starts-at'     => 'From',
+        'ends-at'       => 'Until',
+        'purpose'       => 'Purpose',
+        'state'         => 'Status',
+        'distance'      => 'Distance',
+        'damage'        => 'Damage',
     ],
     'notices' => [
         'requested' => [
@@ -51,6 +53,10 @@ return [
             'title' => 'Vehicle damage reported',
             'body'  => ':requester reported damage to :vehicle on return.',
         ],
+        'driver-assigned' => [
+            'title' => 'Driver assigned to a vehicle booking',
+            'body'  => 'You drive :requester in :vehicle from :from until :until.',
+        ],
     ],
     'form' => [
         'fields' => [
@@ -79,10 +85,12 @@ return [
     ],
     'actions' => [
         'approve' => [
-            'label'   => 'Approve',
-            'heading' => 'Approve this booking',
-            'note'    => 'Note to the person who asked (optional)',
-            'done'    => 'Booking approved.',
+            'label'         => 'Approve',
+            'heading'       => 'Approve this booking',
+            'note'          => 'Note to the person who asked (optional)',
+            'driver'        => 'Driver',
+            'driver-helper' => 'Optional. Only drivers free for the whole booking are listed.',
+            'done'          => 'Booking approved.',
         ],
         'refuse' => [
             'label'   => 'Refuse',

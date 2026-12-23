@@ -206,6 +206,18 @@ class LogisticsServiceProvider extends PackageServiceProvider
             ->whereRaw('(COALESCE(actual_end_at, planned_end_at) IS NULL OR COALESCE(actual_end_at, planned_end_at) > ?)', [$from])
             ->exists());
 
+        // A driver sent on a vehicle booking must not also be on a trip at
+        // that time (booking driver assignment, 2026-12-23). Same Logistics
+        // and company checks as the vehicle rule above.
+        VehicleAvailability::driverBusyWhen('trip', fn (Driver $driver, CarbonInterface $from, CarbonInterface $until): bool => LogisticsAccess::enabledFor((int) $driver->company_id) && Trip::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('driver_id', $driver->getKey())
+            ->where('company_id', $driver->company_id)
+            ->whereIn('state', [TripState::PLANNED, TripState::ASSIGNED, TripState::DISPATCHED, TripState::IN_PROGRESS])
+            ->whereRaw('COALESCE(actual_start_at, planned_start_at) < ?', [$until])
+            ->whereRaw('(COALESCE(actual_end_at, planned_end_at) IS NULL OR COALESCE(actual_end_at, planned_end_at) > ?)', [$from])
+            ->exists());
+
         // Fleet plan VB12: GPS movement covered by a trip is not a warning,
         // finished trips included (the busy check above leaves those out,
         // since they no longer stop a booking). Same company and Logistics

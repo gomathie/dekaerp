@@ -138,8 +138,8 @@ class BookingController
 
     public function approve(Request $request, int $booking): JsonResponse
     {
-        return $this->act($request, $booking, 'approve', ['vehicle_id'      => ['nullable', 'integer'], 'note' => ['nullable', 'string', 'max:2000']],
-            fn (VehicleBooking $record, User $user, array $data)            => $this->bookings->approve($record, $user, isset($data['vehicle_id']) ? (int) $data['vehicle_id'] : null, $data['note'] ?? null));
+        return $this->act($request, $booking, 'approve', ['vehicle_id'      => ['nullable', 'integer'], 'driver_id' => ['nullable', 'integer'], 'note' => ['nullable', 'string', 'max:2000']],
+            fn (VehicleBooking $record, User $user, array $data)            => $this->bookings->approve($record, $user, isset($data['vehicle_id']) ? (int) $data['vehicle_id'] : null, $data['note'] ?? null, isset($data['driver_id']) ? (int) $data['driver_id'] : null));
     }
 
     public function refuse(Request $request, int $booking): JsonResponse
@@ -294,6 +294,7 @@ class BookingController
             ->with([
                 'vehicle'     => fn ($query) => $query->withoutGlobalScopes(),
                 'vehicleType' => fn ($query) => $query->withoutGlobalScopes(),
+                'driver'      => fn ($query) => $query->withoutGlobalScopes(),
                 'requester',
             ]);
     }
@@ -361,6 +362,7 @@ class BookingController
             'destination'     => $booking->destination,
             'passengers'      => $booking->passengers,
             'needs_driver'    => (bool) $booking->needs_driver,
+            'driver'          => $booking->driver ? ['id' => $booking->driver->id, 'name' => $booking->driver->name] : null,
             'decision_note'   => $booking->decision_note,
             'decided_at'      => $booking->decided_at?->toIso8601String(),
             'checked_out_at'  => $booking->checked_out_at?->toIso8601String(),

@@ -589,3 +589,103 @@ it('starts the follow-up command only when a booking needs it', function () {
     $service->reportLateReturns();
     expect($service->hasFollowUps())->toBeFalse();
 });
+
+function bookingNeedingDriver(User $requester, Vehicle $vehicle, string $from = '+1 day 09:00', string $until = '+1 day 12:00'): VehicleBooking
+{
+    return app(VehicleBookingService::class)->request($requester, [
+        'vehicle_id'   => $vehicle->id,
+        'starts_at'    => now()->modify($from),
+        'ends_at'      => now()->modify($until),
+        'purpose'      => BookingPurpose::CLIENT_VISIT->value,
+        'reason'       => 'Visit Kumasi customers',
+        'needs_driver' => true,
+    ]);
+}
+
+it('assigns a driver with no login on approval and texts them through the company provider', function () {
+    $company = FleetHelper::enable(FleetHelper::company());
+    $vehicle = Vehicle::factory()->create(['company_id' => $company->id]);
+    $approver = bookingMember($company, ['approve_fleet_vehicle::booking']);
+    $driver = Driver::factory()->create(['company_id' => $company->id, 'employee_id' => null, 'phone' => '+233244000333']);
+    $booking = bookingNeedingDriver(bookingMember($company), $vehicle);
+
+    CompanySetting::forCompany($company->id)->forceFill(['company_id' => $company->id, 'booking_sms' => true])->save();
+    $provider = new CompanySmsProvider;
+    $provider->forceFill([
+        'company_id'  => $company->id,
+        'provider'    => 'mnotify_bms',
+        'options'     => ['api_key' => 'test', 'sender_id' => 'DEKA'],
+        'is_active'   => true,
+        'verified_at' => now(),
+    ])->save();
+
+    $sms = Mockery::mock(CompanySms::class);
+    $sms->shouldReceive('send')->once()->with($company->id, '+233244000333', Mockery::type('string'))->andReturn(true);
+    app()->instance(CompanySms::class, $sms);
+
+    app(VehicleBookingService::class)->approve($booking, $approver, null, null, $driver->id);
+
+    expect($booking->fresh()->state)->toBe(BookingState::APPROVED)
+        ->and($booking->fresh()->driver_id)->toBe($driver->id);
+});
+
+it('refuses a driver of another company or an inactive one, and approves without a driver', function () {
+    $company = FleetHelper::enable(FleetHelper::company());
+    $other = FleetHelper::enable(FleetHelper::company());
+    $vehicle = Vehicle::factory()->create(['company_id' => $company->id]);
+    $approver = bookingMember($company, ['approve_fleet_vehicle::booking']);
+    $booking = bookingNeedingDriver(bookingMember($company), $vehicle);
+    $foreign = Driver::factory()->create(['company_id' => $other->id]);
+    $inactive = Driver::factory()->create(['company_id' => $company->id, 'is_active' => false]);
+
+    foreach ([$foreign, $inactive] as $driver) {
+        expectBookingRefusal(
+            fn () => app(VehicleBookingService::class)->approve($booking, $approver, null, null, $driver->id),
+            'driver_id',
+            __('fleet::exceptions.booking.driver-unknown'),
+        );
+    }
+
+    expect($booking->fresh()->state)->toBe(BookingState::REQUESTED);
+
+    app(VehicleBookingService::class)->approve($booking, $approver);
+
+    expect($booking->fresh()->state)->toBe(BookingState::APPROVED)
+        ->and($booking->fresh()->driver_id)->toBeNull();
+});
+
+it('refuses a driver already sent on an overlapping booking', function () {
+    $company = FleetHelper::enable(FleetHelper::company());
+    $approver = bookingMember($company, ['approve_fleet_vehicle::booking']);
+    $driver = Driver::factory()->create(['company_id' => $company->id, 'name' => 'Ama Owusu']);
+    $first = bookingNeedingDriver(bookingMember($company), Vehicle::factory()->create(['company_id' => $company->id]));
+    $second = bookingNeedingDriver(bookingMember($company), Vehicle::factory()->create(['company_id' => $company->id]), '+1 day 11:00', '+1 day 14:00');
+
+    app(VehicleBookingService::class)->approve($first, $approver, null, null, $driver->id);
+
+    expect(app(VehicleBookingService::class)->freeDrivers($second)->pluck('id')->all())->not->toContain($driver->id);
+
+    expectBookingRefusal(
+        fn () => app(VehicleBookingService::class)->approve($second, $approver, null, null, $driver->id),
+        'driver_id',
+        __('fleet::exceptions.booking.driver-busy', ['driver' => 'Ama Owusu']),
+    );
+
+    expect($second->fresh()->state)->toBe(BookingState::REQUESTED);
+});
+
+it('refuses a driver on a self-drive booking', function () {
+    $company = FleetHelper::enable(FleetHelper::company());
+    $vehicle = Vehicle::factory()->create(['company_id' => $company->id]);
+    $approver = bookingMember($company, ['approve_fleet_vehicle::booking']);
+    // Requested before any driver record exists: VB5 checks the requester's
+    // own licence only where the company keeps drivers.
+    $booking = bookingRequest(bookingMember($company), $vehicle);
+    $driver = Driver::factory()->create(['company_id' => $company->id]);
+
+    expectBookingRefusal(
+        fn () => app(VehicleBookingService::class)->approve($booking, $approver, null, null, $driver->id),
+        'driver_id',
+        __('fleet::exceptions.booking.driver-self-drive'),
+    );
+});

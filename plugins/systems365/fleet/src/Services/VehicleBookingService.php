@@ -193,13 +193,15 @@ class VehicleBookingService
         return $booking;
     }
 
-    public function approve(VehicleBooking $booking, User $approver, ?int $vehicleId = null, ?string $note = null): VehicleBooking
+    public function approve(VehicleBooking $booking, User $approver, ?int $vehicleId = null, ?string $note = null, ?int $driverId = null): VehicleBooking
     {
         $booking = $this->fresh($booking);
 
         if (! $this->mayDecide($approver, $booking)) {
             throw ValidationException::withMessages(['state' => __(self::LANG.'.not-approver')]);
         }
+
+        $driver = $this->bookingDriver($booking, $driverId);
 
         $vehicleId ??= $booking->vehicle_id;
         $vehicle = $vehicleId
@@ -212,11 +214,17 @@ class VehicleBookingService
 
         $this->assertBookableVehicle($vehicle);
 
-        DB::transaction(function () use ($booking, $approver, $vehicle, $note): void {
+        DB::transaction(function () use ($booking, $approver, $vehicle, $note, $driver): void {
             // The vehicle row first, then the booking: two approvals for the
             // same slot run one after the other, and the second finds the
             // first's booking and is refused, never both granted.
             $this->lockVehicle($vehicle);
+
+            // The driver row too, for the same reason: one driver is never
+            // granted to two overlapping bookings by approvals at once.
+            if ($driver) {
+                Driver::withoutGlobalScopes()->whereKey($driver->getKey())->lockForUpdate()->first();
+            }
 
             $locked = VehicleBooking::withoutGlobalScopes()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
 
@@ -226,7 +234,16 @@ class VehicleBookingService
 
             $this->assertFree($vehicle, $locked->starts_at, $locked->ends_at, $locked->getKey());
 
+            if ($driver) {
+                $clash = $this->availability->driverClashFor($driver, $locked->starts_at, $locked->ends_at, $locked->getKey());
+
+                if ($clash) {
+                    throw ValidationException::withMessages(['driver_id' => __(self::LANG.'.driver-busy', ['driver' => $driver->name])]);
+                }
+            }
+
             $locked->forceFill([
+                'driver_id'       => $driver?->getKey() ?? $locked->driver_id,
                 'vehicle_id'      => $vehicle->getKey(),
                 'vehicle_type_id' => $vehicle->vehicle_type_id ?? $locked->vehicle_type_id,
                 'state'           => BookingState::APPROVED,
@@ -239,9 +256,87 @@ class VehicleBookingService
         });
 
         $booking->refresh();
-        DB::afterCommit(fn () => $this->tell($booking->requester, 'approved', $booking));
+        DB::afterCommit(function () use ($booking, $driver): void {
+            $this->tell($booking->requester, 'approved', $booking);
+
+            if ($driver) {
+                $this->tellDriver($driver, $booking);
+            }
+        });
 
         return $booking;
+    }
+
+    /**
+     * The driver an approver sends on a booking. Optional, so a company that
+     * keeps no driver records can still approve one that needs a driver; a
+     * self-drive booking takes none, since the requester is its driver.
+     * Any active driver record of the booking's own company qualifies, with
+     * or without a login (user, 2026-12-23: a login is needed only for the
+     * Logistics driver phone API). Read past the scopes; a foreign, unknown
+     * or inactive id is refused, never dropped.
+     */
+    protected function bookingDriver(VehicleBooking $booking, ?int $driverId): ?Driver
+    {
+        if (! $driverId) {
+            return null;
+        }
+
+        if (! $booking->needs_driver) {
+            throw ValidationException::withMessages(['driver_id' => __(self::LANG.'.driver-self-drive')]);
+        }
+
+        $driver = Driver::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('company_id', $booking->company_id)
+            ->where('is_active', true)
+            ->find($driverId);
+
+        if (! $driver) {
+            throw ValidationException::withMessages(['driver_id' => __(self::LANG.'.driver-unknown')]);
+        }
+
+        return $driver;
+    }
+
+    /**
+     * Active drivers of the company free for the booking's period, for the
+     * approver's list. The same clash rule approve() applies.
+     *
+     * @return Collection<int, Driver>
+     */
+    public function freeDrivers(VehicleBooking $booking): Collection
+    {
+        return Driver::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('company_id', $booking->company_id)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Driver $driver): bool => $this->availability->driverClashFor($driver, $booking->starts_at, $booking->ends_at, $booking->getKey()) === null)
+            ->values();
+    }
+
+    /**
+     * Tell the driver when they can be reached: through their own login when
+     * the driver record is linked to one, else by SMS to the record's phone
+     * under the company's own provider rules. Otherwise nobody is told; the
+     * approval never fails for it.
+     */
+    protected function tellDriver(Driver $driver, VehicleBooking $booking): void
+    {
+        $userId = $driver->employee_id
+            ? Employee::withoutGlobalScopes()->whereKey($driver->employee_id)->value('user_id')
+            : null;
+        $user = $userId ? User::query()->find($userId) : null;
+
+        if ($user instanceof User && $user->is_active) {
+            $this->tell($user, 'driver-assigned', $booking);
+
+            return;
+        }
+
+        $this->smsTo($booking, $driver->phone, (string) __('fleet::bookings.notices.driver-assigned.body', $this->noticeValues($booking)));
     }
 
     public function refuse(VehicleBooking $booking, User $approver, ?string $reason): VehicleBooking
@@ -1030,12 +1125,7 @@ class VehicleBookingService
             : (string) VehicleType::withoutGlobalScopes()->whereKey($booking->vehicle_type_id)->value('name');
 
         $title = __('fleet::bookings.notices.'.$event.'.title');
-        $body = __('fleet::bookings.notices.'.$event.'.body', [
-            'vehicle'   => $vehicle,
-            'from'      => $booking->starts_at->format('d M Y H:i'),
-            'until'     => $booking->ends_at->format('d M Y H:i'),
-            'requester' => (string) User::query()->whereKey($booking->requester_id)->value('name'),
-        ]);
+        $body = __('fleet::bookings.notices.'.$event.'.body', $this->noticeValues($booking, $vehicle));
 
         Notification::make()
             ->title($title)
@@ -1044,6 +1134,23 @@ class VehicleBookingService
 
         $this->email($user, $booking, $title, $body);
         $this->sms($user, $booking, $body);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function noticeValues(VehicleBooking $booking, ?string $vehicle = null): array
+    {
+        $vehicle ??= $booking->vehicle_id
+            ? (string) Vehicle::withoutGlobalScopes()->whereKey($booking->vehicle_id)->value('registration_no')
+            : (string) VehicleType::withoutGlobalScopes()->whereKey($booking->vehicle_type_id)->value('name');
+
+        return [
+            'vehicle'   => $vehicle,
+            'from'      => $booking->starts_at->format('d M Y H:i'),
+            'until'     => $booking->ends_at->format('d M Y H:i'),
+            'requester' => (string) User::query()->whereKey($booking->requester_id)->value('name'),
+        ];
     }
 
     /**
@@ -1060,9 +1167,19 @@ class VehicleBookingService
             return;
         }
 
-        $phone = $this->employeeOf($user, $companyId)?->mobile_phone;
+        $this->smsTo($booking, $this->employeeOf($user, $companyId)?->mobile_phone, $body);
+    }
 
-        if (blank($phone)) {
+    /**
+     * The SMS itself, under the same VB7 rules: the booking_sms switch and
+     * the company's own provider, never DEKA's. Shared by sms() and the
+     * driver notice, so a driver with no login is told by the same rule.
+     */
+    protected function smsTo(VehicleBooking $booking, mixed $phone, string $body): void
+    {
+        $companyId = (int) $booking->company_id;
+
+        if (blank($phone) || ! CompanySetting::forCompany($companyId)->booking_sms || ! CompanySms::provider($companyId)) {
             return;
         }
 

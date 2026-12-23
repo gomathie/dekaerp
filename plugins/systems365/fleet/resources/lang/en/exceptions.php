@@ -45,6 +45,9 @@ return [
         'licence-required'   => 'Only a registered driver of this company can drive. Tick "I need a driver", or ask a fleet keeper to add you as a driver.',
         'licence-expired'    => 'Your driving licence expires on :date, before this booking ends. Tick "I need a driver" or renew it first.',
         'not-rescheduler'    => 'Only someone who manages bookings can move a booking. Cancel it and book again.',
+        'driver-self-drive'  => 'This booking is self-drive: the person who asked drives. Do not choose a driver.',
+        'driver-unknown'     => 'Choose an active driver of this company.',
+        'driver-busy'        => ':driver is already driving for part of this time.',
         'photo-type'         => 'Photos must be JPEG, PNG or WebP pictures of at most 8 MB.',
         'photo-count'        => 'At most :count photos.',
         'clash'              => [

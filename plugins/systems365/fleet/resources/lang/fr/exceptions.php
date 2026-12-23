@@ -45,6 +45,9 @@ return [
         'licence-required'   => 'Seul un chauffeur enregistré de cette entreprise peut conduire. Cochez « J’ai besoin d’un chauffeur » ou demandez à un gestionnaire de flotte de vous ajouter comme chauffeur.',
         'licence-expired'    => 'Votre permis expire le :date, avant la fin de cette réservation. Cochez « J’ai besoin d’un chauffeur » ou renouvelez-le d’abord.',
         'not-rescheduler'    => 'Seule une personne qui gère les réservations peut déplacer une réservation. Annulez-la et réservez à nouveau.',
+        'driver-self-drive'  => 'Cette réservation est sans chauffeur : le demandeur conduit. Ne choisissez pas de chauffeur.',
+        'driver-unknown'     => 'Choisissez un chauffeur actif de cette entreprise.',
+        'driver-busy'        => ':driver conduit déjà pendant une partie de cette période.',
         'photo-type'         => 'Les photos doivent être des images JPEG, PNG ou WebP de 8 Mo au plus.',
         'photo-count'        => 'Au plus :count photos.',
         'clash'              => [

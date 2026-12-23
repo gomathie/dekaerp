@@ -37,7 +37,11 @@ class DriverForm
                     ->options(fn (Get $get): array => static::employeeOptions($get('company_id')))
                     ->searchable()
                     ->live()
-                    ->required(fn (Get $get): bool => blank($get('partner_id')))
+                    // Optional (user, 2026-12-23: "a driver can simply be
+                    // added"). A company with no employees or contacts could
+                    // not add a driver at all. Link an employee when the
+                    // driver must self-drive bookings or use the Logistics
+                    // driver app; those read the link, nothing else needs it.
                     ->afterStateUpdated(function (?int $state, Set $set): void {
                         if (! $state) {
                             return;
@@ -54,7 +58,6 @@ class DriverForm
                     ->options(fn (Get $get): array => static::partnerOptions($get('company_id')))
                     ->searchable()
                     ->live()
-                    ->required(fn (Get $get): bool => blank($get('employee_id')))
                     ->afterStateUpdated(function (?int $state, Set $set): void {
                         if (! $state) {
                             return;

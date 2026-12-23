@@ -5,6 +5,7 @@ namespace Systems365\Fleet\Services;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
+use Systems365\Fleet\Models\Driver;
 use Systems365\Fleet\Models\Vehicle;
 use Systems365\Fleet\Models\VehicleBooking;
 use Systems365\Fleet\Models\VehicleDowntime;
@@ -136,6 +137,52 @@ class VehicleAvailability
         }
 
         return false;
+    }
+
+    /**
+     * Checks other plugins add for a driver's time (Logistics: planned and
+     * running trips naming that driver), keyed like busyWhen().
+     *
+     * @var array<string, Closure(Driver, CarbonInterface, CarbonInterface): bool>
+     */
+    protected static array $driverBusyChecks = [];
+
+    /**
+     * @param  Closure(Driver, CarbonInterface, CarbonInterface): bool  $check
+     */
+    public static function driverBusyWhen(string $key, Closure $check): void
+    {
+        static::$driverBusyChecks[$key] = $check;
+    }
+
+    /**
+     * Why a driver cannot be sent in [from, until), or null when free: an
+     * approved or running booking already naming them, or another plugin's
+     * work (key, e.g. "trip"). The one rule for driver clashes, so a driver
+     * is never sent on two jobs at once. Half-open like clashFor(); read past
+     * the scopes, held to the driver's own company.
+     */
+    public function driverClashFor(Driver $driver, CarbonInterface $from, CarbonInterface $until, ?int $ignoreBookingId = null): ?string
+    {
+        $booked = VehicleBooking::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('driver_id', $driver->getKey())
+            ->where('company_id', $driver->company_id)
+            ->when($ignoreBookingId, fn ($query, $id) => $query->whereKeyNot($id))
+            ->holdingBetween($from, $until)
+            ->exists();
+
+        if ($booked) {
+            return self::CLASH_BOOKING;
+        }
+
+        foreach (static::$driverBusyChecks as $key => $check) {
+            if ($check($driver, $from, $until)) {
+                return $key;
+            }
+        }
+
+        return null;
     }
 
     public function isOffTheRoad(Vehicle $vehicle, ?CarbonInterface $at = null): bool

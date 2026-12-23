@@ -45,6 +45,9 @@ return [
         'licence-required'   => 'Somente um motorista cadastrado desta empresa pode dirigir. Marque "Preciso de um motorista" ou peça a um responsável pela frota que cadastre você como motorista.',
         'licence-expired'    => 'Sua CNH vence em :date, antes do fim desta reserva. Marque "Preciso de um motorista" ou renove-a antes.',
         'not-rescheduler'    => 'Somente quem gerencia as reservas pode movê-las. Cancele e reserve de novo.',
+        'driver-self-drive'  => 'Esta reserva é sem motorista: quem pediu dirige. Não escolha um motorista.',
+        'driver-unknown'     => 'Escolha um motorista ativo desta empresa.',
+        'driver-busy'        => ':driver já está dirigindo durante parte deste período.',
         'photo-type'         => 'As fotos devem ser imagens JPEG, PNG ou WebP de no máximo 8 MB.',
         'photo-count'        => 'No máximo :count fotos.',
         'clash'              => [

@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Systems365\Fleet\Enums\BookingPurpose;
 use Systems365\Fleet\Enums\BookingState;
+use Systems365\Fleet\Models\Driver;
 use Systems365\Fleet\Models\Vehicle;
 use Systems365\Fleet\Models\VehicleBooking;
 use Systems365\Security\Models\User;
@@ -196,4 +197,21 @@ it('names refusals with the app field names and refuses another company or a com
     phoneBookingCall($outsider, 'POST', 'bookings.approve', [], ['booking' => $id], $other)->assertNotFound();
 
     expect(VehicleBooking::withoutGlobalScopes()->find($id)->state)->toBe(BookingState::REQUESTED);
+});
+
+it('approves a booking with a driver from the phone and shows the driver', function (): void {
+    $requester = phoneBookingMember($this->company, ['create_fleet_vehicle::booking']);
+    $manager = phoneBookingMember($this->company, ['approve_fleet_vehicle::booking', 'manage_fleet_vehicle::booking']);
+    $vehicle = Vehicle::factory()->create(['company_id' => $this->company->id]);
+
+    $id = phoneBookingCall($requester, 'POST', 'bookings.store', phoneBookingBody($vehicle, ['needs_driver' => true]))
+        ->assertCreated()->json('data.id');
+
+    $driver = Driver::factory()->create(['company_id' => $this->company->id, 'name' => 'Yaw Asante']);
+
+    phoneBookingCall($manager, 'POST', 'bookings.approve', ['driver_id' => $driver->id], ['booking' => $id])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'approved')
+        ->assertJsonPath('data.driver.id', $driver->id)
+        ->assertJsonPath('data.driver.name', 'Yaw Asante');
 });

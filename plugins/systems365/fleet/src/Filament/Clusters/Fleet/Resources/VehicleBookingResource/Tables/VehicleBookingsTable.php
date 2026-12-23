@@ -56,6 +56,12 @@ class VehicleBookingsTable
                 TextColumn::make('requester.name')
                     ->label(__(static::$lang.'.table.requester'))
                     ->searchable(),
+                // The driver an approver sent; "needs a driver" until one is
+                // named. Printed escaped (TextColumn's default).
+                TextColumn::make('driver.name')
+                    ->label(__(static::$lang.'.table.driver'))
+                    ->placeholder(fn (VehicleBooking $record): string => $record->needs_driver ? __(static::$lang.'.table.driver-needed') : '—')
+                    ->toggleable(),
                 // U148: the reason wraps under the purpose instead of running
                 // into Status, which slid off the right edge at 1440 px.
                 TextColumn::make('purpose')
@@ -108,13 +114,21 @@ class VehicleBookingsTable
                     )))
                     ->helperText(__(static::$lang.'.form.fields.vehicle-helper'))
                     ->required(),
+                // Only for a booking that needs a driver, and optional: a
+                // company with no driver records can still approve it. The
+                // list is the same free-driver rule approve() checks again.
+                Select::make('driver_id')
+                    ->label(__(static::$lang.'.actions.approve.driver'))
+                    ->helperText(__(static::$lang.'.actions.approve.driver-helper'))
+                    ->visible(fn (VehicleBooking $record): bool => (bool) $record->needs_driver)
+                    ->options(fn (VehicleBooking $record): array => static::service()->freeDrivers($record)->pluck('name', 'id')->all()),
                 TextInput::make('note')
                     ->label(__(static::$lang.'.actions.approve.note'))
                     ->maxLength(2000),
             ])
             ->action(fn (VehicleBooking $record, array $data, Action $action) => static::run(
                 $action,
-                fn () => static::service()->approve($record, static::user(), (int) $data['vehicle_id'], $data['note'] ?? null),
+                fn () => static::service()->approve($record, static::user(), (int) $data['vehicle_id'], $data['note'] ?? null, filled($data['driver_id'] ?? null) ? (int) $data['driver_id'] : null),
                 __(static::$lang.'.actions.approve.done'),
             ));
     }

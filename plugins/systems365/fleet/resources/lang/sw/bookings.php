@@ -9,14 +9,16 @@ return [
         'description' => 'Hifadhi gari na litaonekana hapa.',
     ],
     'table' => [
-        'vehicle'   => 'Gari',
-        'requester' => 'Aliyeomba',
-        'starts-at' => 'Kuanzia',
-        'ends-at'   => 'Hadi',
-        'purpose'   => 'Madhumuni',
-        'state'     => 'Hali',
-        'distance'  => 'Umbali',
-        'damage'    => 'Uharibifu',
+        'vehicle'       => 'Gari',
+        'requester'     => 'Aliyeomba',
+        'driver'        => 'Dereva',
+        'driver-needed' => 'Anahitaji dereva',
+        'starts-at'     => 'Kuanzia',
+        'ends-at'       => 'Hadi',
+        'purpose'       => 'Madhumuni',
+        'state'         => 'Hali',
+        'distance'      => 'Umbali',
+        'damage'        => 'Uharibifu',
     ],
     'notices' => [
         'requested' => [
@@ -51,6 +53,10 @@ return [
             'title' => 'Uharibifu wa gari umeripotiwa',
             'body'  => ':requester ameripoti uharibifu wa :vehicle wakati wa kurudisha.',
         ],
+        'driver-assigned' => [
+            'title' => 'Dereva amepangiwa uhifadhi wa gari',
+            'body'  => 'Utamwendesha :requester kwa :vehicle kuanzia :from hadi :until.',
+        ],
     ],
     'form' => [
         'fields' => [
@@ -79,10 +85,12 @@ return [
     ],
     'actions' => [
         'approve' => [
-            'label'   => 'Idhinisha',
-            'heading' => 'Idhinisha uhifadhi huu',
-            'note'    => 'Ujumbe kwa aliyeomba (si lazima)',
-            'done'    => 'Uhifadhi umeidhinishwa.',
+            'label'         => 'Idhinisha',
+            'heading'       => 'Idhinisha uhifadhi huu',
+            'note'          => 'Ujumbe kwa aliyeomba (si lazima)',
+            'driver'        => 'Dereva',
+            'driver-helper' => 'Si lazima. Wanaoonyeshwa ni madereva walio huru kwa muda wote wa uhifadhi.',
+            'done'          => 'Uhifadhi umeidhinishwa.',
         ],
         'refuse' => [
             'label'   => 'Kataa',

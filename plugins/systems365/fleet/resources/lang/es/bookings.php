@@ -9,14 +9,16 @@ return [
         'description' => 'Reserve un vehículo y aparecerá aquí.',
     ],
     'table' => [
-        'vehicle'   => 'Vehículo',
-        'requester' => 'Pedida por',
-        'starts-at' => 'Desde',
-        'ends-at'   => 'Hasta',
-        'purpose'   => 'Uso',
-        'state'     => 'Estado',
-        'distance'  => 'Distancia',
-        'damage'    => 'Daño',
+        'vehicle'       => 'Vehículo',
+        'requester'     => 'Pedida por',
+        'driver'        => 'Conductor',
+        'driver-needed' => 'Necesita conductor',
+        'starts-at'     => 'Desde',
+        'ends-at'       => 'Hasta',
+        'purpose'       => 'Uso',
+        'state'         => 'Estado',
+        'distance'      => 'Distancia',
+        'damage'        => 'Daño',
     ],
     'notices' => [
         'requested' => [
@@ -51,6 +53,10 @@ return [
             'title' => 'Daño de vehículo informado',
             'body'  => ':requester informó un daño en :vehicle al devolverlo.',
         ],
+        'driver-assigned' => [
+            'title' => 'Conductor asignado a una reserva de vehículo',
+            'body'  => 'Usted conduce a :requester en :vehicle desde :from hasta :until.',
+        ],
     ],
     'form' => [
         'fields' => [
@@ -79,10 +85,12 @@ return [
     ],
     'actions' => [
         'approve' => [
-            'label'   => 'Aprobar',
-            'heading' => 'Aprobar esta reserva',
-            'note'    => 'Nota para quien la pidió (opcional)',
-            'done'    => 'Reserva aprobada.',
+            'label'         => 'Aprobar',
+            'heading'       => 'Aprobar esta reserva',
+            'note'          => 'Nota para quien la pidió (opcional)',
+            'driver'        => 'Conductor',
+            'driver-helper' => 'Opcional. Solo se listan los conductores libres durante toda la reserva.',
+            'done'          => 'Reserva aprobada.',
         ],
         'refuse' => [
             'label'   => 'Rechazar',
