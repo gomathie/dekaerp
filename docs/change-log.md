@@ -1,6 +1,6 @@
 # Change Log (Agent-Assisted Work)
 
-## 2026-12-23, unreleased: change a booking's driver, and the free-drivers list on the phone
+## 2026-12-23, v1.25.21: change a booking's driver, and the free-drivers list on the phone
 
 **Why.** v1.25.20 let an approver name a driver only while approving. A
 driver who falls ill or a wrong pick could not be corrected, and the phone
