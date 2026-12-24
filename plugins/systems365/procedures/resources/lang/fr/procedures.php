@@ -219,6 +219,9 @@ return [
             'training'    => 'Formation',
             'production'  => 'Production',
             'sales'       => 'Ventes',
+            'legal'       => 'Juridique',
+            'letters'     => 'Lettres',
+            'guides'      => 'Guides',
         ],
         'empty' => [
             'title' => 'Aucun espace pour le moment',

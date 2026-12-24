@@ -1,5 +1,21 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-24, unreleased: default Procedures spaces
+
+- **Why:** user, 2026-12-24: "by default there should be a space for company rules, legal and agreements, letters, and Guides/procedure/SOP".
+- **How:** `Procedure\Services\DefaultSpaces::ensureFor($companyId)` creates Company rules, Legal and agreements, Letters and Guides and procedures (icons shield-check, scale, envelope, book-open, which are added to `SpaceResource::ICONS`; sort 1-4). It runs only for a company with the Procedures grant, past the scopes, with an explicit `company_id`. It skips a name the company already has, in any case, and marks the company once in the new `procedures_company_settings.default_spaces_at`, inside the same transaction. It is triggered three ways:
+  - the plugin-manager `GRANTS_CHANGED_EVENT`, through the `ProvisionDefaultSpacesOnGrant` listener, which also covers a new company through `grantDefaults()`;
+  - the first install, through `provisionDefaultSpacesOnFirstInstall()` in `endWith`, because `grantToEveryCompany()` does not announce;
+  - the backfill migration `2026_12_24_000002`, which runs one transaction per company, catches `ValidationException` and logs a skipped read-only company.
+- **Benefit:** a company opens Procedures with a ready shelf for rules, legal documents, letters and guides.
+- **Trade-off / risk:**
+  - Spaces have no soft delete, so the once-only mark is what stops a deleted space from coming back. Never clear that mark to "repair" spaces.
+  - Names are stored in English. Spaces are company data, renamed on the Spaces page.
+  - `syncForPlugin()` (the "Companies" action on the Plugins page) still does not announce a grant change. This gap is not new; Inventory's warehouse has it too.
+- **Production effect (read 2026-12-24, before deploy):** 12 companies hold Procedures. HiTrace (5) has "HiTrace documents" and company 10 has "Water plant"; every other company has no space. The deploy migration adds the four spaces to each company and keeps the existing ones.
+- **Verification:** database `aureuserp_testing_sp`. Full ProceduresFeature suite: 137 passed, 1 failed. The failure was ScreensTest "shows readers only the attachments of the published version" (404). Run alone with DefaultSpacesTest and the rest of ScreensTest, it passed (28 passed, 184 assertions). Other runs were using the same working tree's fake storage disks at the same time.
+- **Rollback:** revert the commit. The spaces created stay. Delete them by hand only while they are empty.
+
 ## 2026-12-24, unreleased: Procedures library - one sidebar, spaces across the top
 
 **Why.** User, 2026-12-23: "the side bar in procedure is 2. one can go on top

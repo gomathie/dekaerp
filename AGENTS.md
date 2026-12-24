@@ -1738,6 +1738,14 @@ log named):
   folder on the tenant disk" (local stand-in with the tenant prefix rule;
   S3 is not used in tests); fleet `VehicleDocumentsTest`, `VehicleLogTest`.
 
+• Default Procedures spaces, 2026-12-24 (user; `docs/change-log.md`): a
+  company with Procedures gets Company rules, Legal and agreements, Letters
+  and Guides and procedures, only through `Procedure\Services\DefaultSpaces`,
+  once per company (`procedures_company_settings.default_spaces_at`). A
+  space the company deleted is never given back, and an existing name (any
+  case) is kept as it is. Do not clear the mark, re-run it on every grant
+  change, or rename a company's spaces. Test: procedures `DefaultSpacesTest`.
+
 • Procedure versions, 2026-12-17 (plan 12 Task 4, D-SOP-4; Review Focus
   4; `docs/change-log.md`): `procedures_versions` is written only by
   `Procedure\Services\Publisher::publish()`, which repeats the grant,

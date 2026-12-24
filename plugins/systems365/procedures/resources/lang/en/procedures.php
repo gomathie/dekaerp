@@ -219,6 +219,9 @@ return [
             'training'    => 'Training',
             'production'  => 'Production',
             'sales'       => 'Sales',
+            'legal'       => 'Legal',
+            'letters'     => 'Letters',
+            'guides'      => 'Guides',
         ],
         'empty' => [
             'title' => 'No spaces yet',

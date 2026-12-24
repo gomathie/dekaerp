@@ -4,6 +4,7 @@ namespace Systems365\Procedure;
 
 use Filament\Panel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\PermissionRegistrar;
 use Systems365\Invoice\Filament\Overview\OverviewRegistry;
@@ -11,8 +12,11 @@ use Systems365\PluginManager\Console\Commands\InstallCommand;
 use Systems365\PluginManager\Console\Commands\UninstallCommand;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\PluginManager\Services\PluginEntitlementService;
+use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Procedure\Filament\OverviewCard;
 use Systems365\Procedure\Filament\ProductContributions;
+use Systems365\Procedure\Listeners\ProvisionDefaultSpacesOnGrant;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
@@ -66,6 +70,8 @@ class ProcedureServiceProvider extends PackageServiceProvider
                 '2026_12_18_000006_create_procedures_field_notes_table',
                 '2026_12_18_000007_add_checked_by_to_procedures_table',
                 '2026_12_18_000008_create_procedures_tracks_table',
+                '2026_12_24_000001_create_procedures_company_settings_table',
+                '2026_12_24_000002_provision_default_procedure_spaces',
             ])
             ->hasRoutes(['web', 'api'])
             ->runsMigrations()
@@ -80,6 +86,10 @@ class ProcedureServiceProvider extends PackageServiceProvider
                     ->installDependencies()
                     ->runsMigrations()
                     ->endWith(function (): void {
+                        // Before the read grant, which clears the first-install
+                        // flag. The plugin was granted to every company just
+                        // before endWith, without the grants-changed event.
+                        static::provisionDefaultSpacesOnFirstInstall();
                         static::grantReadOnFirstInstall();
                     });
             })
@@ -102,6 +112,17 @@ class ProcedureServiceProvider extends PackageServiceProvider
         Gate::policy(Space::class, SpacePolicy::class);
         Gate::policy(Folder::class, SpacePolicy::class);
         Gate::policy(Track::class, TrackPolicy::class);
+
+        // A company given Procedures gets its default spaces (2026-12-24);
+        // grantDefaults() announces this for a new company too. Marked on the
+        // application, not a static flag: boot repeats within one
+        // application, and a rebuilt test application needs the listener
+        // again. Never gated in register() (cached routes).
+        if (Package::isPluginInstalled(static::$name) && ! $this->app->bound('procedures.grants-listener')) {
+            $this->app->instance('procedures.grants-listener', true);
+
+            Event::listen(PluginEntitlementService::GRANTS_CHANGED_EVENT, [ProvisionDefaultSpacesOnGrant::class, 'handle']);
+        }
 
         // The mobile app shows Procedures to whoever may read them in that
         // company: the read page's own rule. Keyed: a second boot replaces it.
@@ -147,6 +168,27 @@ class ProcedureServiceProvider extends PackageServiceProvider
     public static function rememberWhetherFirstInstall(): void
     {
         static::$firstInstall = ! Package::isPluginInstalled(static::$name);
+    }
+
+    /**
+     * The first install grants Procedures to every company without
+     * announcing it, so the default spaces are given here. A later install
+     * run does nothing: each company is given its spaces once
+     * (DefaultSpaces), and a read-only one is skipped and logged.
+     */
+    public static function provisionDefaultSpacesOnFirstInstall(): void
+    {
+        if (! static::$firstInstall) {
+            return;
+        }
+
+        // The grants were written moments ago in this process.
+        PluginAccess::flush();
+
+        $listener = new ProvisionDefaultSpacesOnGrant;
+
+        DB::table('companies')->whereNull('deleted_at')->orderBy('id')->pluck('id')
+            ->each(fn ($id) => $listener->handle((int) $id));
     }
 
     public static function grantReadOnFirstInstall(): int

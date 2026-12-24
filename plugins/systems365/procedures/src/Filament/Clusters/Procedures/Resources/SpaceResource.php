@@ -53,6 +53,9 @@ class SpaceResource extends Resource
         'heroicon-o-academic-cap'           => 'training',
         'heroicon-o-beaker'                 => 'production',
         'heroicon-o-building-storefront'    => 'sales',
+        'heroicon-o-scale'                  => 'legal',
+        'heroicon-o-envelope'               => 'letters',
+        'heroicon-o-book-open'              => 'guides',
     ];
 
     /**

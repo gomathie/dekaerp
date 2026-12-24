@@ -219,6 +219,9 @@ return [
             'training'    => 'تدريب',
             'production'  => 'إنتاج',
             'sales'       => 'مبيعات',
+            'legal'       => 'قانوني',
+            'letters'     => 'رسائل',
+            'guides'      => 'أدلة',
         ],
         'empty' => [
             'title' => 'لا توجد مساحات بعد',

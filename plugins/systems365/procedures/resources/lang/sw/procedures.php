@@ -219,6 +219,9 @@ return [
             'training'    => 'Mafunzo',
             'production'  => 'Uzalishaji',
             'sales'       => 'Mauzo',
+            'legal'       => 'Kisheria',
+            'letters'     => 'Barua',
+            'guides'      => 'Miongozo',
         ],
         'empty' => [
             'title' => 'Hakuna nafasi bado',
