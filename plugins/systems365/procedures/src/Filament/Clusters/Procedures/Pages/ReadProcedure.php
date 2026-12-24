@@ -30,6 +30,7 @@ use Systems365\Procedure\Policies\ProcedurePolicy;
 use Systems365\Procedure\Services\FieldNotes;
 use Systems365\Procedure\Services\ProcedureChecks;
 use Systems365\Procedure\Services\ProcedureFiles;
+use Systems365\Procedure\Services\ProcedureRemover;
 use Systems365\Procedure\Services\Publisher;
 use Systems365\Procedure\Services\Training;
 use Systems365\Procedure\Support\ProcedureDocument;
@@ -390,6 +391,52 @@ class ReadProcedure extends Page
                     ->send();
 
                 $this->redirect($this->previewUrl(false));
+            });
+    }
+
+    /**
+     * Delete (user, 2026-12-24), for whoever holds delete_procedure_procedure
+     * in the procedure's company. ProcedureRemover repeats every check and
+     * decides: never published, deleted for good; published, archived
+     * (D-SOP-14, versions are immutable history).
+     */
+    public function removeAction(): Action
+    {
+        $published = fn (): bool => $this->version() !== null;
+
+        return Action::make('remove')
+            ->label(__('procedures::procedures.read.delete'))
+            ->icon('heroicon-o-trash')
+            ->color('danger')
+            ->outlined()
+            ->requiresConfirmation()
+            ->visible(fn (): bool => $this->record()->state !== ProcedureState::ARCHIVED
+                && ProceduresAccess::mayDelete(auth()->user(), (int) $this->record()->company_id))
+            ->modalHeading(fn (): string => __('procedures::procedures.read.delete-heading'))
+            ->modalDescription(fn (): string => $published()
+                ? __('procedures::procedures.read.delete-published')
+                : __('procedures::procedures.read.delete-draft'))
+            ->modalSubmitActionLabel(fn (): string => $published()
+                ? __('procedures::procedures.read.archive')
+                : __('procedures::procedures.read.delete'))
+            ->action(function (): void {
+                try {
+                    $outcome = app(ProcedureRemover::class)->remove($this->record(), auth()->user());
+                } catch (ValidationException $exception) {
+                    Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+
+                    return;
+                } catch (AuthorizationException|ProceduresNotEnabledException) {
+                    Notification::make()->danger()->title(__('procedures::procedures.remover.not-allowed'))->send();
+
+                    return;
+                }
+
+                Notification::make()->success()
+                    ->title(__('procedures::procedures.read.'.($outcome === 'archived' ? 'archived-done' : 'deleted-done')))
+                    ->send();
+
+                $this->redirect($this->libraryUrl());
             });
     }
 

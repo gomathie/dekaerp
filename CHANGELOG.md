@@ -8,6 +8,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
+# CHANGELOG — v1.25.24 — 2026-12-24
+
+### Features
+
+- Procedures: administrators can delete a procedure from its page. One that was never published is deleted for good, with its photos and files. One that was published is archived instead: readers no longer see it and it leaves the library, while its version history is kept.
+
 # CHANGELOG — v1.25.23 — 2026-12-24
 
 ### Fixes

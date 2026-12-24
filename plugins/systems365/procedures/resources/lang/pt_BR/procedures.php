@@ -38,6 +38,10 @@ return [
         'note-too-long' => 'A nota pode ter no máximo :max caracteres.',
     ],
 
+    'remover' => [
+        'not-allowed' => 'Você não pode excluir procedimentos nesta empresa.',
+    ],
+
     'versions' => [
         'not-found' => 'Esta versão não existe mais.',
         'immutable' => 'Uma versão publicada nunca é alterada.',
@@ -99,6 +103,13 @@ return [
 
     'read' => [
         'back'                => 'Voltar à biblioteca',
+        'delete' => 'Excluir',
+        'delete-heading' => 'Excluir este procedimento?',
+        'delete-draft' => 'Ele nunca foi publicado, então é excluído definitivamente, com suas fotos e arquivos.',
+        'delete-published' => 'Ele já foi publicado, então é arquivado: os leitores deixam de vê-lo e ele sai da biblioteca, mas o histórico de versões é mantido.',
+        'archive' => 'Arquivar',
+        'archived-done' => 'Procedimento arquivado.',
+        'deleted-done' => 'Procedimento excluído.',
         'print'               => 'Imprimir',
         'whatsapp'            => 'Compartilhar no WhatsApp',
         'whatsapp-text'       => 'Procedimento “:title” (entre para abrir): :url',

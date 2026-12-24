@@ -38,6 +38,10 @@ return [
         'note-too-long' => 'La nota puede tener como máximo :max caracteres.',
     ],
 
+    'remover' => [
+        'not-allowed' => 'No puede eliminar procedimientos en esta empresa.',
+    ],
+
     'versions' => [
         'not-found' => 'Esta versión ya no existe.',
         'immutable' => 'Una versión publicada nunca se modifica.',
@@ -99,6 +103,13 @@ return [
 
     'read' => [
         'back'                => 'Volver a la biblioteca',
+        'delete' => 'Eliminar',
+        'delete-heading' => '¿Eliminar este procedimiento?',
+        'delete-draft' => 'Nunca se publicó, así que se elimina para siempre, con sus fotos y archivos.',
+        'delete-published' => 'Ya se publicó, así que se archiva: los lectores dejan de verlo y sale de la biblioteca, pero se conserva su historial de versiones.',
+        'archive' => 'Archivar',
+        'archived-done' => 'Procedimiento archivado.',
+        'deleted-done' => 'Procedimiento eliminado.',
         'print'               => 'Imprimir',
         'whatsapp'            => 'Compartir por WhatsApp',
         'whatsapp-text'       => 'Procedimiento «:title» (inicie sesión para abrirlo): :url',
