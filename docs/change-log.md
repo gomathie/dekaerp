@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-24, v1.25.23: printed procedures without empty pages
+
+- **Why:** HiTrace print of "Hoajin motor relay installation" (2026-12-24): step 2 with a tall photo moved whole to page 2 and left page 1 mostly empty; three large fact boxes and grey photo frames looked poor on paper.
+- **How:** procedures `partials/styles.blade.php` print block: `.sop-step` may break across pages (`break-inside: auto`), its heading stays with what follows (`break-after: avoid`); facts on one line; steps as numbered sections with a top rule; photos max 48% wide and 85 mm tall, `object-fit: contain`, no frame. Screen layout unchanged.
+- **Benefit:** printed procedures fill the page and read like a clean document.
+- **Trade-off / risk:** a long step's text may continue on the next page (its heading never stands alone).
+- **Verification:** procedures `ScreensTest` 20 passed, 164 assertions (print test pins the two break rules), database `aureuserp_testing_prt`.
+- **Rollback:** revert the commit. No migration.
+
 ## 2026-12-24, v1.25.22: invoice lines on the invoice API detail
 
 - **Why:** the phone's invoice screen showed totals and the PDF only. Sending the lines (`include=invoiceLines...`) was tried on 2026-12-21 and withdrawn: creating an invoice through the API recursed. Root cause: Move's line relations carry `chaperone()`, so each line arrives with its `move` already set; `MoveLineResource` prints `move` whenever it is loaded, and `MoveResource` printing its lines through it went line -> move -> lines without end.

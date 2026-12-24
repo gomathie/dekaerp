@@ -445,7 +445,10 @@ it('prints a procedure without the menus and with whole photos', function (): vo
         ->toContain('.module-sidebar')
         ->toContain('.fi-topbar-ctn')
         ->toContain('padding-inline-start: 0 !important')
-        ->toContain('object-fit: contain !important');
+        ->toContain('object-fit: contain !important')
+        // A step runs onto the next page instead of leaving a blank one.
+        ->toContain('.sop-step { break-inside: auto;')
+        ->toContain('.sop-step__head { break-after: avoid;');
 });
 
 it('offers a way back to the library from a procedure', function (): void {
