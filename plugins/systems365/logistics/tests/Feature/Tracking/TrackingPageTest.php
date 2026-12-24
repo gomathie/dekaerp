@@ -3,9 +3,11 @@
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Systems365\Logistics\Enums\ShipmentState;
+use Systems365\Logistics\Filament\Clusters\Operations\Resources\ShipmentResource\Actions\ShareTrackingLinkAction;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Models\TrackingLink;
 use Systems365\Logistics\Services\TrackingLinks;
+use Systems365\Partner\Models\Partner;
 use Systems365\Support\Services\CompanyContext;
 
 require_once __DIR__.'/../../Helpers/LogisticsHelper.php';
@@ -166,4 +168,15 @@ it('refuses to share a link without permission to change the shipment (WP-16)', 
 
     expect(fn () => app(TrackingLinks::class)->share($shipment))->toThrow(AuthorizationException::class);
     expect(TrackingLink::withoutGlobalScopes()->count())->toBe(0);
+});
+
+it('opens WhatsApp with the tracking link and the customer\'s own number (user, 2026-12-24)', function () {
+    $company = LogisticsHelper::enable(LogisticsHelper::company());
+    $shipment = CompanyHelper::asNobody(fn () => LogisticsHelper::shipment($company));
+    Partner::withoutGlobalScopes()->whereKey($shipment->customer_id)->update(['mobile' => '+260 97 1234567']);
+
+    $whatsApp = ShareTrackingLinkAction::whatsAppUrl($shipment, 'https://example.test/track#abc');
+
+    expect($whatsApp)->toStartWith('https://wa.me/260971234567?text=')
+        ->and(rawurldecode($whatsApp))->toContain('https://example.test/track#abc');
 });

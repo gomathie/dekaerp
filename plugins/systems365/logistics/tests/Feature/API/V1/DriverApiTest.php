@@ -136,6 +136,34 @@ it('starts and completes the driver\'s own trip through the dispatch service', f
     expect($trip->refresh()->actual_start_at)->not->toBeNull()->and($trip->actual_end_at)->not->toBeNull();
 });
 
+it('keeps the time the driver acted on the phone, within 72 hours, and refuses any other', function (): void {
+    [$user, $driver] = driverApiDriver($this->company);
+    $trip = driverApiTrip($this->company, $driver);
+    $started = now()->subHours(5)->startOfMinute();
+
+    // Outside the window: refused, nothing changes.
+    driverApiCall($user, 'POST', 'trips.start', ['happened_at' => now()->subHours(73)->toIso8601String()], ['trip' => $trip->id])
+        ->assertUnprocessable()->assertJsonValidationErrors('happened_at');
+    driverApiCall($user, 'POST', 'trips.start', ['happened_at' => now()->addMinutes(10)->toIso8601String()], ['trip' => $trip->id])
+        ->assertUnprocessable()->assertJsonValidationErrors('happened_at');
+    expect($trip->refresh()->state)->toBe(TripState::DISPATCHED);
+
+    driverApiCall($user, 'POST', 'trips.start', ['happened_at' => $started->toIso8601String()], ['trip' => $trip->id])->assertOk();
+
+    $stop = driverApiStop($this->company, $trip);
+    $failed = now()->subHours(2)->startOfMinute();
+    driverApiCall($user, 'POST', 'stops.fail', ['reason' => 'Gate locked', 'happened_at' => $failed->toIso8601String()], ['trip' => $trip->id, 'stop' => $stop->id])->assertOk();
+
+    $filled = now()->subHour()->startOfMinute();
+    driverApiCall($user, 'POST', 'trips.fuel', [
+        'litres' => 40, 'amount' => 600, 'odometer' => 1200, 'fuel_type' => 'diesel', 'happened_at' => $filled->toIso8601String(),
+    ], ['trip' => $trip->id])->assertOk();
+
+    expect($trip->refresh()->actual_start_at->equalTo($started))->toBeTrue()
+        ->and(Stop::withoutGlobalScopes()->find($stop->id)->actual_arrival_at->equalTo($failed))->toBeTrue()
+        ->and(FuelEntry::withoutGlobalScopes()->where('vehicle_id', $trip->vehicle_id)->sole()->filled_at->equalTo($filled))->toBeTrue();
+});
+
 it('refuses a driver whose role lacks the ability', function (): void {
     [$user, $driver] = driverApiDriver($this->company, []);
     $trip = driverApiTrip($this->company, $driver);

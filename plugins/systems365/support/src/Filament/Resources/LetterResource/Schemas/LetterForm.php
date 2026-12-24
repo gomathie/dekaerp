@@ -9,8 +9,10 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Systems365\Security\Models\User;
 use Systems365\Support\Enums\LetterType;
 use Systems365\Support\Models\Letter;
+use Systems365\Support\Policies\LetterPolicy;
 use Systems365\Support\Services\LetterWriter;
 
 class LetterForm
@@ -48,7 +50,10 @@ class LetterForm
                             ->columnSpanFull(),
                         Select::make('type')
                             ->label(__('support::letters.form.type'))
-                            ->options(LetterType::options())
+                            // Only the kinds this person may write: agreements
+                            // and legal are gated apart (2026-12-24), and
+                            // LetterWriter refuses any other type anyway.
+                            ->options(fn (?Letter $record): array => LetterForm::typeOptions($record))
                             ->default(LetterType::LETTER->value)
                             ->required()
                             ->native(false),
@@ -80,5 +85,26 @@ class LetterForm
                             ->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function typeOptions(?Letter $record = null): array
+    {
+        $user = auth()->user();
+        $companyId = $record ? (int) $record->company_id : current_company_id();
+
+        if (! $user instanceof User) {
+            return [];
+        }
+
+        $policy = app(LetterPolicy::class);
+
+        return collect(LetterType::options())
+            ->filter(fn (string $label, string $value): bool => $record
+                ? $policy->updateAs($user, $record, $value)
+                : $policy->createIn($user, $companyId, $value))
+            ->all();
     }
 }

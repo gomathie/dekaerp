@@ -9,6 +9,7 @@ return [
         'no-vehicle'       => 'Esta viagem não tem veículo.',
     ],
     'problem' => [
+        'at'    => '(visto às :time)',
         'note'  => 'Problema informado pelo motorista (:kind): :description',
         'kinds' => [
             'breakdown' => 'Avaria',

@@ -1,5 +1,15 @@
 # UX findings
 
+## Procedures library navigation (2026-12-24)
+
+- Two sidebars (module menu plus the Library's spaces tree) made the page feel
+  crowded and pushed the list right. Fixed: spaces moved to a bar across the
+  top, one click per space.
+- A folder tree several levels deep is hard to scan on a phone. Now chips for
+  the level below and crumbs for the way back.
+- Open idea: show each space's newest procedure title under its tab on wide
+  screens, so a reader sees what changed without opening it.
+
 ## Overview figure cards on a phone (2026-12-17, mobile plan P8)
 
 - Before: one figure card per row on a phone, so a tab with five figures

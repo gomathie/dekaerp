@@ -68,6 +68,7 @@ return [
         'checked-on'         => 'verificado em :date',
         'all'                => 'Todos os procedimentos',
         'spaces'             => 'Espaços',
+        'folders'            => 'Pastas',
         'new'                => 'Novo procedimento',
         'no-spaces'          => 'Ainda não há espaços.',
         'manage-spaces'      => 'Gerenciar espaços e pastas',
@@ -97,7 +98,10 @@ return [
     ],
 
     'read' => [
+        'back'                => 'Voltar à biblioteca',
         'print'               => 'Imprimir',
+        'whatsapp'            => 'Compartilhar no WhatsApp',
+        'whatsapp-text'       => 'Procedimento “:title” (entre para abrir): :url',
         'step-by-step'        => 'Passo a passo',
         'preview-draft'       => 'Prévia do rascunho',
         'show-published'      => 'Mostrar a versão publicada',
@@ -216,6 +220,9 @@ return [
             'training'    => 'Treinamento',
             'production'  => 'Produção',
             'sales'       => 'Vendas',
+            'legal'       => 'Jurídico',
+            'letters'     => 'Cartas',
+            'guides'      => 'Guias',
         ],
         'empty' => [
             'title' => 'Ainda não há espaços',

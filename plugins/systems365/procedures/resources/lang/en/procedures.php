@@ -68,6 +68,7 @@ return [
         'checked-on'         => 'checked :date',
         'all'                => 'All procedures',
         'spaces'             => 'Spaces',
+        'folders'            => 'Folders',
         'new'                => 'New procedure',
         'no-spaces'          => 'No spaces yet.',
         'manage-spaces'      => 'Manage spaces and folders',
@@ -97,7 +98,10 @@ return [
     ],
 
     'read' => [
+        'back'                => 'Back to library',
         'print'               => 'Print',
+        'whatsapp'            => 'Share on WhatsApp',
+        'whatsapp-text'       => 'Procedure “:title” (sign in to open): :url',
         'step-by-step'        => 'Step by step',
         'preview-draft'       => 'Preview draft',
         'show-published'      => 'Show the published version',
@@ -216,6 +220,9 @@ return [
             'training'    => 'Training',
             'production'  => 'Production',
             'sales'       => 'Sales',
+            'legal'       => 'Legal',
+            'letters'     => 'Letters',
+            'guides'      => 'Guides',
         ],
         'empty' => [
             'title' => 'No spaces yet',

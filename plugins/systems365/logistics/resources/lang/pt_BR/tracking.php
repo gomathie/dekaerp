@@ -49,6 +49,8 @@ return [
             'heading'      => 'Criar um link de rastreamento?',
             'description'  => 'Quem tiver o link vê o status e o andamento desta remessa, nunca seus valores, carga ou notas. Ele vale por :days dias. Copie-o agora: ele é mostrado só uma vez.',
             'notification' => 'Link de rastreamento criado. Copie-o agora: ele é mostrado só uma vez.',
+            'whatsapp'      => 'Compartilhar no WhatsApp',
+            'whatsapp-text' => 'Acompanhe sua entrega :reference aqui: :url',
         ],
     ],
 ];

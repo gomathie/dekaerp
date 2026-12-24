@@ -8,6 +8,8 @@ return [
     'warning' => 'Mtu yeyote mwenye kiungo anaweza kuona, kuchapisha na kupakua ankara hii hadi kiungo kiishe muda. Kitume kwa mteja pekee.',
     'created' => 'Kiungo kimetengenezwa. Kinakili sasa: hakitaonyeshwa tena.',
     'copy' => 'Nakili kiungo',
+    'whatsapp'      => 'Shiriki kwenye WhatsApp',
+    'whatsapp-text' => 'Hii ni ankara yako :number: :url',
     'disable' => 'Zima viungo vyote',
     'disable-description' => 'Viungo :count vinavyofanya kazi vya ankara hii vitaacha kufanya kazi mara moja.',
     'disabled' => 'Viungo :count vimezimwa.',

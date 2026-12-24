@@ -95,14 +95,23 @@
     @include($webBar['view'], $webBar['data'] ?? [])
 @endif
 <div class="deka-doc" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
+    {{-- A letter's letterhead may centre its logo above the page (2026-12-24);
+         every other document keeps the logo in the company block. --}}
+    @if (! empty($document['logo_center']) && $company['logo'])
+        <div style="text-align: center;"><img class="logo" src="{{ $company['logo'] }}" alt="{{ $company['name'] }}"></div>
+    @endif
     <table class="head">
         <tr>
             <td style="width: 55%;" class="start">
-                @if ($company['logo'])
+                @if ($company['logo'] && empty($document['logo_center']))
                     <img class="logo" src="{{ $company['logo'] }}" alt="{{ $company['name'] }}"><br>
                 @endif
 
                 <div class="company-name">{{ $company['name'] }}</div>
+
+                @if (! empty($company['tagline']))
+                    <div class="muted">{{ $company['tagline'] }}</div>
+                @endif
 
                 @foreach ($company['lines'] as $line)
                     <div>{{ $line }}</div>
@@ -111,6 +120,10 @@
                 @if ($company['tax_id'])
                     <div>{{ $labels('tax-id') }}: {{ $company['tax_id'] }}</div>
                 @endif
+
+                @foreach ($company['registration'] ?? [] as $line)
+                    <div>{{ $line }}</div>
+                @endforeach
 
                 @foreach (array_filter([$company['phone'], $company['email'], $company['website']]) as $contact)
                     <div>{{ $contact }}</div>
@@ -278,6 +291,10 @@
                 </div>
             @endif
         </div>
+    @endif
+
+    @if (filled($document['letter_footer'] ?? null))
+        <div class="block muted" style="margin-top: 18px; border-top: 1px solid #e5e7eb; padding-top: 8px; font-size: 9.5px;">{!! nl2br(e($document['letter_footer'])) !!}</div>
     @endif
 
     <div class="doc-footer">

@@ -5,4 +5,5 @@ return [
     'confirmation' => 'Confirmation',
     'agreement'    => 'Agreement',
     'waybill'      => 'Waybill',
+    'legal'        => 'Legal',
 ];

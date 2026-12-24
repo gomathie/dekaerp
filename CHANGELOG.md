@@ -8,6 +8,21 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
+# CHANGELOG — v1.25.22 — 2026-12-24
+
+### Features
+
+- Phone app: an invoice now shows its lines (product, quantity, price, taxes and line total), not only the totals.
+- Procedures: every company starts with four library spaces - Company rules, Legal and agreements, Letters, and Guides and procedures. Spaces you already have are kept, and a space you delete does not come back.
+- Procedures: the library has one menu only. Spaces sit in a bar across the top, so any space opens in one click; its folders show as buttons under it, and the path above the title takes you back up. Needs attention and training sit as cards above the list.
+- Share on WhatsApp: invoices, shipment tracking links, letters and procedures have a WhatsApp button that opens WhatsApp with the link ready to send.
+- Driver app: deliveries, fuel, problems and trip start or finish keep the time they happened on the phone, even when it was offline.
+- Letters: an "Agreements and legal" tab, with its own permission, so contracts and legal notices are seen only by the people given that right. A new "Legal" type sits beside Agreement.
+- Letters: upload a Word file (.docx) and it becomes a letter or template on your letterhead, ready to edit and print.
+- Letters: the letterhead can be edited line by line (name, tagline, address, phone, email, website, registration numbers, footer, colour, logo position), with a live preview. Invoices are not changed.
+- Letters: a clear Print / Download PDF button on each letter.
+- Procedures: a "Back to library" button on every procedure, which returns to the library with your search and folder as you left them.
+
 # CHANGELOG — v1.25.21 — 2026-12-23
 
 ### Features

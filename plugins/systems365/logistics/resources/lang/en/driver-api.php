@@ -9,6 +9,7 @@ return [
         'no-vehicle'       => 'This trip has no vehicle.',
     ],
     'problem' => [
+        'at'    => '(seen at :time)',
         'note'  => 'Problem reported by the driver (:kind): :description',
         'kinds' => [
             'breakdown' => 'Breakdown',

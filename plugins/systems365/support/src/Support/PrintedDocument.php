@@ -46,8 +46,17 @@ class PrintedDocument
      */
     public static function accent(?Company $company): string
     {
+        return static::accentFrom($company?->color);
+    }
+
+    /**
+     * The same rule for any colour (a letter's own letterhead colour too), so
+     * the style-rule guard and the light-colour fallback exist once.
+     */
+    public static function accentFrom(?string $color): string
+    {
         $default = '#1f2937';
-        $color = trim((string) ($company?->color ?? ''));
+        $color = trim((string) $color);
 
         if (preg_match('/^#[0-9a-fA-F]{6}$/', $color) !== 1) {
             return $default;

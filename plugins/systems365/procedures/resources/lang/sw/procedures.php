@@ -68,6 +68,7 @@ return [
         'checked-on'         => 'ilikaguliwa :date',
         'all'                => 'Taratibu zote',
         'spaces'             => 'Nafasi',
+        'folders'            => 'Folda',
         'new'                => 'Utaratibu mpya',
         'no-spaces'          => 'Hakuna nafasi bado.',
         'manage-spaces'      => 'Simamia nafasi na folda',
@@ -97,7 +98,10 @@ return [
     ],
 
     'read' => [
+        'back'                => 'Rudi kwenye maktaba',
         'print'               => 'Chapa',
+        'whatsapp'            => 'Shiriki kwenye WhatsApp',
+        'whatsapp-text'       => 'Utaratibu “:title” (ingia ili kuufungua): :url',
         'step-by-step'        => 'Hatua kwa hatua',
         'preview-draft'       => 'Angalia rasimu',
         'show-published'      => 'Onyesha toleo lililochapishwa',
@@ -216,6 +220,9 @@ return [
             'training'    => 'Mafunzo',
             'production'  => 'Uzalishaji',
             'sales'       => 'Mauzo',
+            'legal'       => 'Kisheria',
+            'letters'     => 'Barua',
+            'guides'      => 'Miongozo',
         ],
         'empty' => [
             'title' => 'Hakuna nafasi bado',

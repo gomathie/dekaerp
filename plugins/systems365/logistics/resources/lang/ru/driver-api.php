@@ -9,6 +9,7 @@ return [
         'no-vehicle'       => 'У этого рейса нет машины.',
     ],
     'problem' => [
+        'at'    => '(замечено в :time)',
         'note'  => 'Проблема от водителя (:kind): :description',
         'kinds' => [
             'breakdown' => 'Поломка',

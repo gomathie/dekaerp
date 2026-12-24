@@ -1,5 +1,133 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-24, v1.25.22: invoice lines on the invoice API detail
+
+- **Why:** the phone's invoice screen showed totals and the PDF only. Sending the lines (`include=invoiceLines...`) was tried on 2026-12-21 and withdrawn: creating an invoice through the API recursed. Root cause: Move's line relations carry `chaperone()`, so each line arrives with its `move` already set; `MoveLineResource` prints `move` whenever it is loaded, and `MoveResource` printing its lines through it went line -> move -> lines without end.
+- **How:** a new `Account\Http\Resources\V1\InvoiceLineResource` (id, sort, display_type, name, product {id,name}, quantity, uom {id,name}, price_unit, discount, taxes [{id,name,amount,amount_type}], price_subtotal, price_total) that never prints the move. `MoveResource` gains `invoiceLines` through it, only when loaded. `invoiceLines` is the product-lines relation (`display_type` product), so tax, payment-term and rounding lines never appear. Invoices and bills share `MoveResource`, so bills get the same. `taxes.amount` is the tax's rate, not a per-line tax sum.
+- **Benefit:** `GET accounts/invoices/{id}?include=invoiceLines.product,invoiceLines.uom,invoiceLines.taxes` answers with the lines; the create answer includes them too and finishes.
+- **Trade-off / risk:** section and note lines are not sent (the relation is product lines only). The key stays `invoiceLines`, the name the app already reads.
+- **Company 10 gate setup:** checked in production (read-only) and already complete: every flow part on since 2026-12-22, gate product "Sachet water (bag)" (id 69, invoiced on ordered quantity, 83 bags on hand in released lot 6), walk-in customer 134, Cash/Bank transfer/Mobile Money journals (69-71), write-off account set, gate rights on Business Administrator (4 members). Nothing written. The sachet keeps `requires_release` on so the app can still test batch Release/Reject.
+- **Verification:** accounts `API/V1/InvoiceTest` + `BillTest`, 75 passed (222 assertions), DB `aureuserp_testing_inv`.
+- **Rollback:** revert the commit; no migration.
+
+## 2026-12-24, v1.25.22: default Procedures spaces
+
+- **Why:** user, 2026-12-24: "by default there should be a space for company rules, legal and agreements, letters, and Guides/procedure/SOP".
+- **How:** `Procedure\Services\DefaultSpaces::ensureFor($companyId)` creates Company rules, Legal and agreements, Letters and Guides and procedures (icons shield-check, scale, envelope, book-open, which are added to `SpaceResource::ICONS`; sort 1-4). It runs only for a company with the Procedures grant, past the scopes, with an explicit `company_id`. It skips a name the company already has, in any case, and marks the company once in the new `procedures_company_settings.default_spaces_at`, inside the same transaction. It is triggered three ways:
+  - the plugin-manager `GRANTS_CHANGED_EVENT`, through the `ProvisionDefaultSpacesOnGrant` listener, which also covers a new company through `grantDefaults()`;
+  - the first install, through `provisionDefaultSpacesOnFirstInstall()` in `endWith`, because `grantToEveryCompany()` does not announce;
+  - the backfill migration `2026_12_24_000002`, which runs one transaction per company, catches `ValidationException` and logs a skipped read-only company.
+- **Benefit:** a company opens Procedures with a ready shelf for rules, legal documents, letters and guides.
+- **Trade-off / risk:**
+  - Spaces have no soft delete, so the once-only mark is what stops a deleted space from coming back. Never clear that mark to "repair" spaces.
+  - Names are stored in English. Spaces are company data, renamed on the Spaces page.
+  - `syncForPlugin()` (the "Companies" action on the Plugins page) still does not announce a grant change. This gap is not new; Inventory's warehouse has it too.
+- **Production effect (read 2026-12-24, before deploy):** 12 companies hold Procedures. HiTrace (5) has "HiTrace documents" and company 10 has "Water plant"; every other company has no space. The deploy migration adds the four spaces to each company and keeps the existing ones.
+- **Verification:** database `aureuserp_testing_sp`. Full ProceduresFeature suite: 137 passed, 1 failed. The failure was ScreensTest "shows readers only the attachments of the published version" (404). Run alone with DefaultSpacesTest and the rest of ScreensTest, it passed (28 passed, 184 assertions). Other runs were using the same working tree's fake storage disks at the same time.
+- **Rollback:** revert the commit. The spaces created stay. Delete them by hand only while they are empty.
+
+## 2026-12-24, v1.25.22: Procedures library - one sidebar, spaces across the top
+
+**Why.** User, 2026-12-23: "the side bar in procedure is 2. one can go on top
+and horizontally made"; 2026-12-24: "there should not be too many steps to
+reach a space ... that page need to be modernized". The Library had its own
+second sidebar (spaces tree, folder tree, review and training panels) beside
+the module menu.
+
+**How.** `procedures::filament.pages.library` rewritten: a header (path
+crumbs as buttons, title, Manage spaces and New procedure), a horizontal space
+bar (`data-space-bar`, All plus each space with icon and count, scrolls
+sideways on a phone), folder chips for the level below where the person
+stands (`data-folder-chips`), the search, then the review / your training /
+team training panels as cards (`sop-panels`, same `data-*` hooks), tags and
+the list. `Library::folderPath()` and `Library::subfolders()` added (counts
+from `folderTree()`, nothing counted a second way). `chooseSpace`,
+`chooseFolder`, the `#[Url]` space/folder/q/tag params, `ProcedureSearch`,
+published-only rows for readers and `Library::SHOWN` are unchanged. Styles in
+`partials/styles.blade.php`: the `sop-tree`/`sop-library__side` rules removed,
+`sop-spacebar`, `sop-space`, `sop-folder-chip`, `sop-progress` added; new
+lang key `library.folders` (7 locales). Patterns followed: space tabs across
+the top (Confluence spaces, GitBook site sections), search-first help-centre
+layout, breadcrumb plus sub-folder chips instead of a tree.
+
+**Benefit.** One menu on screen; any space is one click from the Library; on a
+phone the spaces swipe in one row.
+
+**Trade-off / risk.** Deep folder trees are walked one level at a time (chips
+plus crumbs) instead of seen whole. Read page unchanged (its Back to library
+keeps the space/folder query params).
+
+**Verification.** procedures `ScreensTest` "reaches a space in one click from
+a bar across the top, with no second sidebar"; full ProceduresFeature suite,
+see the commit. No browser check: the Playwright MCP server did not connect.
+
+**Rollback.** Revert the commit (view, styles, two Library methods, lang key).
+
+## 2026-12-24, v1.25.22: Share on WhatsApp, and the driver phone's own time
+
+- **Why:** user, 2026-12-24: a WhatsApp share on invoices, procedures, letters and shipment tracking; the driver app should keep the time the driver acted, not when an offline phone synced.
+- **How:** `Support\Support\WhatsAppShare::url()` is the one link builder (`https://wa.me/<digits>?text=...`; digits only; a local number with a leading 0 gets the company's country calling code from `countries.phone_code`, else the number is left out; text capped at 1,000 characters). DEKA sends nothing. Invoices: a WhatsApp button in the notification after `InvoiceShareLinks::issue()` (the fresh link, same share rule). Shipments: the same after `TrackingLinks::share()` (update on the shipment). The customer's number is read past the scopes only from the record's company or a shared contact, never a deleted one (UF-041). Letters: the view page shares a sign-in link to the letter itself, under the letter policy; no public letter link exists or is made. Procedures: the read page shares its own sign-in address. Driver API: every write accepts `happened_at`, checked by `Support\Support\PhoneTime::parse()` (72 hours back to 5 minutes ahead, 422 on `happened_at` otherwise) before the Idempotency-Key is claimed; `DispatchService::start/complete`, `DeliveryService::fail` and `DriverProblems::report` take an optional time (default now), delivery uses it as `receivedAt` and fuel as `filled_at`. Water factory keeps its own `phoneTime()` (it answers a plain 422, not a field error).
+- **Benefit:** staff send a link in WhatsApp in one press; an offline driver's records carry the real times.
+- **Trade-off / risk:** a replay sent more than 72 hours after the action is refused instead of answered (the time is checked before the key). A local number without a known country code opens WhatsApp without a recipient.
+- **Verification:** support `Workflows/WhatsAppShareTest`, `Workflows/LettersTest`; logistics `API/V1/DriverApiTest`, `Tracking/TrackingPageTest`; accounts `Workflows/InvoiceShareLinkTest`: 47 passed (303 assertions), database `aureuserp_testing_wa`.
+- **Rollback:** revert the commit. No migration.
+
+## 2026-12-24, v1.25.22: Letters - agreements and legal gated, Word upload, editable letterhead
+
+**Why.** HiTrace (user, 2026-12-24): "keep the dms here too because they are
+for different companies", "they should be able to create additional
+agreements or upload them on the same letterhead", "design the letterhead in
+a way that all the text on it can be edited", "a tab for agreements and
+legal", "that way the agreements and legal can be gated ... new letters that
+can be easily written and sent for print or official works".
+
+**How.**
+- Gating: `LetterType::LEGAL` added; `LetterType::agreementValues()` is the
+  one list of gated types. `LetterPolicy::permission($action, $type)` picks
+  `<action>_agreement_support_letter` or `<action>_support_letter`; view,
+  update, delete, create and `updateAs()` all go through it. Shield generates
+  the five new names from support's `filament-shield.php` affixes.
+  `LetterResource::getEloquentQuery()` drops a kind the person may not list
+  (so a direct URL and the PDF answer not found); `LetterWriter` checks the
+  type on create and both types on a type change, and `templatesQuery()`
+  hides gated templates. Tabs: All, Letters, Agreements and legal, Templates;
+  a kind's tab is shown only to who may list it. The Company Admin baseline
+  (`CompanyAdminRoleProvisioner::BASE_PERMISSIONS`) gets the five, added on
+  the next `erp:sync-permissions` by `grantMissingBasePermissions()`.
+- Word upload: `Support\Services\WordLetterImport` reads `word/document.xml`
+  in memory with ZipArchive (magic bytes, 10 MB file, 50 MB unpacked, 2,000
+  entries, unsafe names and any DOCTYPE/ENTITY refused, `LIBXML_NONET`),
+  keeps paragraphs, line breaks and tables (" | " rows), drops fields and
+  images, refuses text over 20,000 characters, and saves through
+  `LetterWriter`. List action "Upload Word file" (type defaults from the tab).
+- Letterhead: table `support_company_letterheads` (unique company_id, every
+  field nullable = the company record). `CompanyLetterhead` reads,
+  `LetterheadWriter` writes (letter update right in that company,
+  `CompanyWrites::assertAllowed()`, `#rrggbb` only, a value equal to the
+  company record stored empty). List action "Letterhead" with a live preview
+  (the real layout in a sandboxed iframe). `LetterDocument` prints it;
+  `support::pdfs.document` only shows the new tagline, registration lines,
+  footer and centred logo when a letter passes them. `PrintedDocument::accentFrom()`
+  keeps one colour guard.
+- Production data: "Copy of Agreement - DmSphere" loaded as its own template
+  (ids 19, 20), on the user's word.
+
+**Benefit.** Contracts are private to the people given the right; existing
+Word agreements reach the letterhead without retyping; each company sets its
+own letterhead text.
+
+**Trade-off / risk.** A role that held letter rights and used to see
+agreements no longer does until given the agreement rights; Company Admins
+get them on deploy. Uploads keep text only (no images or formatting).
+
+**Verification actually run.** support `Workflows/LettersTest` and
+`Plugins/MigrationRegistrationTest` on `aureuserp_testing_lh`: 21 passed,
+129 assertions. The support structure snapshot changes (new actions
+and tabs) and must be re-recorded from a full SupportFeature run.
+
+**Rollback.** Revert the commit; drop `support_company_letterheads`. Letters
+typed as `legal` would need their type changed first.
+
 ## 2026-12-23, v1.25.21: change a booking's driver, and the free-drivers list on the phone
 
 - **Also (app request):** each booking's `actions` now has `driver` (true when `mayChangeDriver()` and `mayDecide()` both hold, the checks `assignDriver()` repeats), so the phone's Change driver button follows the server. Test: fleet `API/V1/BookingApiTest` "lists free drivers to the approver only ..." (6 passed, 79 assertions).

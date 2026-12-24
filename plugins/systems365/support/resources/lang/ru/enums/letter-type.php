@@ -5,4 +5,5 @@ return [
     'confirmation' => 'Подтверждение',
     'agreement'    => 'Соглашение',
     'waybill'      => 'Накладная',
+    'legal'        => 'Юридический',
 ];

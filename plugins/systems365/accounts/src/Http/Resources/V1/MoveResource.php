@@ -112,6 +112,10 @@ class MoveResource extends JsonResource
             'source'                                 => new UTMSourceResource($this->whenLoaded('source')),
             'medium'                                 => new UTMMediumResource($this->whenLoaded('medium')),
             'paymentMethodLine'                      => new PaymentMethodLineResource($this->whenLoaded('paymentMethodLine')),
+            // Product lines only (the invoiceLines relation), never tax or
+            // payment-term lines; printed without their move, see
+            // InvoiceLineResource for why.
+            'invoiceLines'                           => InvoiceLineResource::collection($this->whenLoaded('invoiceLines')),
         ];
     }
 }

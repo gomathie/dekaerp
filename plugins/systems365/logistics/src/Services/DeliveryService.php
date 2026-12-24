@@ -136,7 +136,8 @@ class DeliveryService
         }
     }
 
-    public function fail(Shipment $shipment, string $reason): Shipment
+    /** $at is when the driver recorded it on the phone (PhoneTime checked); null means now. */
+    public function fail(Shipment $shipment, string $reason, ?CarbonInterface $at = null): Shipment
     {
         Validator::make(['reason' => $reason], [
             'reason' => ['required', 'string', 'max:2000'],
@@ -144,7 +145,7 @@ class DeliveryService
 
         $shipment = $this->guard($shipment, 'markDelivered');
 
-        return DB::transaction(function () use ($shipment, $reason): Shipment {
+        return DB::transaction(function () use ($shipment, $reason, $at): Shipment {
             $shipment = Shipment::query()
                 ->whereKey($shipment->getKey())
                 ->lockForUpdate()
@@ -154,7 +155,7 @@ class DeliveryService
                 ->whereNotIn('state', [StopState::DEPARTED->value, StopState::SKIPPED->value])
                 ->lockForUpdate()
                 ->first();
-            $occurredAt = now();
+            $occurredAt = $at ?? now();
 
             $result = $this->workflow->transition($shipment, ShipmentState::FAILED_DELIVERY, [
                 'ability'     => 'markDelivered',

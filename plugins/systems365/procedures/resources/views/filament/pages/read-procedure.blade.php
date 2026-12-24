@@ -38,8 +38,20 @@
             @include('procedures::filament.pages.partials.step-by-step', ['document' => $document])
         @else
             <div class="sop-read__bar">
+                {{-- Readers came from the Library with a search or folder open;
+                     going back in history keeps it. A page opened from a link
+                     has no such history, so the plain address is the fallback. --}}
+                <a
+                    href="{{ $this->libraryUrl() }}"
+                    class="sop-btn sop-no-print"
+                    data-back-to-library
+                    x-on:click="if (document.referrer.startsWith(window.location.origin + '/') && window.history.length > 1) { $event.preventDefault(); window.history.back() }"
+                >
+                    <x-filament::icon icon="heroicon-o-arrow-left" />
+                    {{ __($lang.'.back') }}
+                </a>
                 <div class="sop-crumbs">
-                    <span>{{ __('procedures::procedures.navigation.title') }}</span>
+                    <a href="{{ $this->libraryUrl() }}">{{ __('procedures::procedures.navigation.title') }}</a>
                     @foreach ($trail as $crumb)
                         <span aria-hidden="true">›</span><span>{{ $crumb }}</span>
                     @endforeach
@@ -49,6 +61,20 @@
                         <x-filament::icon icon="heroicon-o-printer" />
                         {{ __($lang.'.print') }}
                     </button>
+                    {{-- Share with a colleague (user, 2026-12-24): the published
+                         page's own address, so they sign in and are judged
+                         again; never the draft link. Links come only from
+                         WhatsAppShare. --}}
+                    <a
+                        href="{{ \Systems365\Support\Support\WhatsAppShare::url(null, __($lang.'.whatsapp-text', ['title' => $this->getHeading(), 'url' => \Systems365\Procedure\Filament\Clusters\Procedures\Pages\ReadProcedure::getUrl(['procedure' => $record->id])])) }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="sop-btn"
+                        data-share-whatsapp
+                    >
+                        <x-filament::icon icon="heroicon-o-chat-bubble-left-ellipsis" />
+                        {{ __($lang.'.whatsapp') }}
+                    </a>
                     @if ($total > 0)
                         <button type="button" class="sop-btn" wire:click="startStepByStep(1)">
                             <x-filament::icon icon="heroicon-o-play" />

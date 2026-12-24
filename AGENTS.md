@@ -1561,6 +1561,25 @@ log named):
   `support::pdfs.document` prints them through `{{ }}` and `nl2br(e())`, and
   `LetterDocument` takes the letterhead from the letter's company, never the
   session's. Test: support `Workflows/LettersTest`.
+  *Widened 2026-12-24 (HiTrace, user: "agreements and legal can be gated",
+  "upload them on the same letterhead", "all the text on it can be
+  edited"):* agreements and the new `legal` type need their own rights
+  (`<action>_agreement_support_letter`); ordinary letters keep
+  `<action>_support_letter`, and one set opens nothing of the other. The one
+  rule is `LetterPolicy::permission()` (by the record's type, never the tab);
+  the list query, template pickers and type options leave out a kind the
+  person may not reach, and changing a type across the line needs both. The
+  Company Admin baseline holds both sets. A Word file becomes a letter only
+  through `Support\Services\WordLetterImport` (hostile zip: type from the
+  bytes, never unpacked to disk, unsafe names and any DOCTYPE refused, size
+  caps, text only) saved through `LetterWriter`. The letterhead is read only
+  by `Support\Support\CompanyLetterhead` (saved lines over the company
+  record, the letter's own company) and written only by `LetterheadWriter`
+  (letter update right in that company, read-only guard asked, colour
+  `#rrggbb` only); stored per company in `support_company_letterheads`, never
+  the fallback settings store. Only letters print it: invoices keep
+  `PrintedDocument::company()`. Do not merge the two right sets, unpack an
+  upload, or let the letterhead reach other documents.
 
 • Permissions are always looked up for the web guard, 2026-12-20
   (`docs/change-log.md`): `User::getDefaultGuardName()` returns "web". A token
@@ -1626,7 +1645,11 @@ log named):
   `driver` stay false until a server rule exists, `procedures` is
   `ProceduresAccess::mayRead()` (2026-12-19). The expense paid-from
   default is `ExpenseRecorder::defaultJournalId()` for the form and the
-  API alike; order components are read past the scopes by the order's key. The customer balance reads only
+  API alike; order components are read past the scopes by the order's key. Invoice and bill lines in the API (2026-12-24) are printed only through
+  `InvoiceLineResource`, which never prints the move: a line printed with
+  `MoveLineResource` carries its chaperoned move and recursed without end.
+  Product lines only. Test: accounts `API/V1/InvoiceTest` "creates an
+  invoice and answers with its product lines only ...". The customer balance reads only
   `CustomerStatement::openReceivableLines()` with the request's company.
   API expenses go only through `ExpenseRecorder` (receipt via
   `storeReceipt()`), with the policy's `create` asked first; the
@@ -1719,6 +1742,14 @@ log named):
   folder on the tenant disk" (local stand-in with the tenant prefix rule;
   S3 is not used in tests); fleet `VehicleDocumentsTest`, `VehicleLogTest`.
 
+• Default Procedures spaces, 2026-12-24 (user; `docs/change-log.md`): a
+  company with Procedures gets Company rules, Legal and agreements, Letters
+  and Guides and procedures, only through `Procedure\Services\DefaultSpaces`,
+  once per company (`procedures_company_settings.default_spaces_at`). A
+  space the company deleted is never given back, and an existing name (any
+  case) is kept as it is. Do not clear the mark, re-run it on every grant
+  change, or rename a company's spaces. Test: procedures `DefaultSpacesTest`.
+
 • Procedure versions, 2026-12-17 (plan 12 Task 4, D-SOP-4; Review Focus
   4; `docs/change-log.md`): `procedures_versions` is written only by
   `Procedure\Services\Publisher::publish()`, which repeats the grant,
@@ -1751,7 +1782,11 @@ log named):
   The id in the address is a pointer: read past the scopes, then the
   session's companies and `ProcedurePolicy::view()` asked directly, on
   every request; a draft, another company's id, a missing id and a
-  reader's `?draft=1` are one 404. The Library searches published rows on
+  reader's `?draft=1` are one 404. *Widened 2026-12-24 (user: "the side bar
+  in procedure is 2"):* the Library has no second sidebar; spaces are a bar
+  across the top (one click), folders chips below with path crumbs
+  (`Library::folderPath()`/`subfolders()`). Do not bring the side tree back.
+  Test: procedures `ScreensTest` "reaches a space in one click ...". The Library searches published rows on
   `search_text` only (draft words never reach a reader). *Superseded
   2026-12-18 (Task 6):* the Library searches through `ProcedureSearch`;
   see "Procedure search" below. Library and
@@ -2127,6 +2162,11 @@ log named):
   `no-referrer`. Render under `CompanyContext::runFor()` with the
   invoice's company, never the visitor's. Test: accounts
   `InvoiceShareLinkTest`.
+  *Widened 2026-12-24 (user):* "Share on WhatsApp" sits only in the
+  notification after `issue()`, with that fresh link; the number comes from
+  the invoice's company or a shared contact, never a deleted one. Links are
+  built only by `Support\Support\WhatsAppShare`. Test: "opens WhatsApp with
+  a fresh link ...".
 
 • Settings opens Companies, 2026-12-10 (production, hotfix v1.21.1;
   `docs/change-log.md`): the Billing cluster sorts after the Settings
@@ -2308,6 +2348,10 @@ log named):
   `IdempotentWrites` with files by content hash. The "Driver" role template
   holds only the five abilities the services ask; do not give it a screen
   access level. Test: logistics `API/V1/DriverApiTest`.
+  *Widened 2026-12-24 (user):* every write may send `happened_at`, accepted
+  only through `Support\Support\PhoneTime::parse()` (72 hours back, 5 minutes
+  ahead), checked before the key is claimed and passed to the services as
+  their optional time. Test: "keeps the time the driver acted on the phone ...".
 
 • Vehicle bookings on the phone, 2026-12-22 (TRACE365; `docs/change-log.md`
   v1.25.16): the API (`Fleet\Http\Controllers\API\V1\BookingController`)
@@ -2437,6 +2481,10 @@ log named):
   only `TrackingLinks::publicView()`: never instructions, notes, charges or
   confidential fields. Sharing needs update on that shipment, re-checked in
   `share()`. Test: logistics `Tracking/TrackingPageTest`.
+  *Widened 2026-12-24 (user):* "Share on WhatsApp" sits only in the
+  notification after `share()`; the number is the shipment customer's,
+  same company or shared, never deleted. Test: "opens WhatsApp with the
+  tracking link ...".
 • Logistics returns, 2026-12-15 (WP-24, O11): a return is made only by
   `ShipmentWorkflow::createReturn()`, from a delivered or failed shipment,
   on the reversed route, linked by `return_of_id` (not fillable). Refused

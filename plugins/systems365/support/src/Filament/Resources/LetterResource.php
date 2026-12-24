@@ -6,6 +6,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Systems365\Security\Models\User;
+use Systems365\Support\Enums\LetterType;
 use Systems365\Support\Filament\Clusters\Settings;
 use Systems365\Support\Filament\Resources\LetterResource\Pages\CreateLetter;
 use Systems365\Support\Filament\Resources\LetterResource\Pages\EditLetter;
@@ -15,6 +17,7 @@ use Systems365\Support\Filament\Resources\LetterResource\Schemas\LetterForm;
 use Systems365\Support\Filament\Resources\LetterResource\Schemas\LetterInfolist;
 use Systems365\Support\Filament\Resources\LetterResource\Tables\LettersTable;
 use Systems365\Support\Models\Letter;
+use Systems365\Support\Policies\LetterPolicy;
 
 /**
  * Settings › Letters (HiTrace, user 2026-12-22): letterheads and official
@@ -60,11 +63,22 @@ class LetterResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $companyId = current_company_id();
+        $user = auth()->user();
+        $policy = app(LetterPolicy::class);
+        $agreements = LetterType::agreementValues();
+
+        // Agreements and legal are gated apart (2026-12-24): rows of a kind
+        // the person may not list never reach the table, a record page or a
+        // record action, so a direct URL answers not found.
+        $mayLetters = $user instanceof User && $policy->mayListKind($user, $companyId, false);
+        $mayAgreements = $user instanceof User && $policy->mayListKind($user, $companyId, true);
 
         return parent::getEloquentQuery()
             ->withoutGlobalScopes()
-            ->when($companyId === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
-            ->when($companyId !== null, fn (Builder $query) => $query->where('company_id', $companyId));
+            ->when($companyId === null || (! $mayLetters && ! $mayAgreements), fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($companyId !== null, fn (Builder $query) => $query->where('company_id', $companyId))
+            ->when(! $mayAgreements, fn (Builder $query) => $query->whereNotIn('type', $agreements))
+            ->when(! $mayLetters, fn (Builder $query) => $query->whereIn('type', $agreements));
     }
 
     public static function form(Schema $schema): Schema

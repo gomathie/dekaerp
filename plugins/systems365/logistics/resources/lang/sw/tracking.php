@@ -49,6 +49,8 @@ return [
             'heading'      => 'Unda kiungo cha kufuatilia?',
             'description'  => 'Yeyote mwenye kiungo anaona hali na maendeleo ya usafirishaji huu, kamwe si gharama, mzigo au maelezo yake. Kinafanya kazi kwa siku :days. Kinakili sasa: kinaonyeshwa mara moja tu.',
             'notification' => 'Kiungo cha kufuatilia kimeundwa. Kinakili sasa: kinaonyeshwa mara moja tu.',
+            'whatsapp'      => 'Shiriki kwenye WhatsApp',
+            'whatsapp-text' => 'Fuatilia mzigo wako :reference hapa: :url',
         ],
     ],
 ];

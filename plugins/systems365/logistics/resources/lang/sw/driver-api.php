@@ -9,6 +9,7 @@ return [
         'no-vehicle'       => 'Safari hii haina gari.',
     ],
     'problem' => [
+        'at'    => '(iliyoonekana saa :time)',
         'note'  => 'Tatizo limeripotiwa na dereva (:kind): :description',
         'kinds' => [
             'breakdown' => 'Hitilafu',

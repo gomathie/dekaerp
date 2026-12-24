@@ -114,10 +114,13 @@ class DispatchService
      * Starting a trip also puts its driver on the vehicle in Fleet's
      * assignment history (O4), in the same transaction: the history must not
      * say someone else drove while the trip was on the road.
+     *
+     * $at is when the driver pressed start on the phone (already checked by
+     * PhoneTime); null means now, as before.
      */
-    public function start(Trip $trip): Trip
+    public function start(Trip $trip, ?CarbonInterface $at = null): Trip
     {
-        return $this->move($trip, TripState::IN_PROGRESS, 'dispatch', requireCrew: true, stamp: 'actual_start_at', after: function (Trip $trip): void {
+        return $this->move($trip, TripState::IN_PROGRESS, 'dispatch', requireCrew: true, stamp: 'actual_start_at', at: $at, after: function (Trip $trip): void {
             if ($trip->vehicle && $trip->driver) {
                 app(AssignmentLog::class)->startTrip($trip->vehicle, $trip->driver, (int) $trip->getKey(), $trip->actual_start_at ?? now());
             }
@@ -128,9 +131,9 @@ class DispatchService
      * Completing a trip closes the assignment row the trip opened, and only
      * that one: a driver assigned by hand stays on the vehicle (O4).
      */
-    public function complete(Trip $trip): Trip
+    public function complete(Trip $trip, ?CarbonInterface $at = null): Trip
     {
-        $trip = $this->move($trip, TripState::COMPLETED, 'complete', requireCrew: false, stamp: 'actual_end_at', after: function (Trip $trip): void {
+        $trip = $this->move($trip, TripState::COMPLETED, 'complete', requireCrew: false, stamp: 'actual_end_at', at: $at, after: function (Trip $trip): void {
             if ($trip->vehicle) {
                 app(AssignmentLog::class)->endTrip($trip->vehicle, (int) $trip->getKey(), $trip->actual_end_at ?? now());
             }
@@ -370,7 +373,7 @@ class DispatchService
     /**
      * @param  (callable(Trip): void)|null  $after  runs inside the transaction, after the state is saved
      */
-    protected function move(Trip $trip, TripState $to, string $ability, bool $requireCrew, ?string $stamp = null, ?callable $after = null): Trip
+    protected function move(Trip $trip, TripState $to, string $ability, bool $requireCrew, ?string $stamp = null, ?callable $after = null, ?CarbonInterface $at = null): Trip
     {
         LogisticsAccess::ensureEnabled((int) $trip->company_id);
 
@@ -380,8 +383,8 @@ class DispatchService
             $this->assertDispatchable($trip);
         }
 
-        return DB::transaction(function () use ($trip, $to, $stamp, $after): Trip {
-            $this->transition($trip, $to, $stamp);
+        return DB::transaction(function () use ($trip, $to, $stamp, $after, $at): Trip {
+            $this->transition($trip, $to, $stamp, $at);
 
             if ($after) {
                 $after($trip);
@@ -391,7 +394,7 @@ class DispatchService
         });
     }
 
-    protected function transition(Trip $trip, TripState $to, ?string $stamp = null): void
+    protected function transition(Trip $trip, TripState $to, ?string $stamp = null, ?CarbonInterface $at = null): void
     {
         $from = $trip->state;
 
@@ -402,7 +405,7 @@ class DispatchService
         $trip->state = $to;
 
         if ($stamp) {
-            $trip->{$stamp} ??= now();
+            $trip->{$stamp} ??= $at ?? now();
         }
 
         $trip->save();

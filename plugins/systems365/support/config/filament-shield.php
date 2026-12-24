@@ -31,8 +31,13 @@ return [
             SequenceResource::class     => [...$basic, ...$delete],
             StateResource::class        => [...$basic, ...$delete],
             // Letters (2026-12-23): no soft deletes or order; LetterPolicy
-            // decides who may use them.
-            LetterResource::class       => [...$basic, ...$delete],
+            // decides who may use them. Agreements and legal documents have
+            // rights of their own (2026-12-24), so a letters clerk never
+            // reaches a contract: <action>_agreement_support_letter.
+            LetterResource::class       => [
+                ...$basic, ...$delete,
+                'view_any_agreement', 'view_agreement', 'create_agreement', 'update_agreement', 'delete_agreement',
+            ],
             UOMCategoryResource::class  => [...$basic, ...$delete],
         ],
         'exclude' => [],

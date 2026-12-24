@@ -9,6 +9,7 @@ return [
         'no-vehicle'       => 'هذه الرحلة بلا مركبة.',
     ],
     'problem' => [
+        'at'    => '(في :time)',
         'note'  => 'مشكلة أبلغ عنها السائق (:kind): :description',
         'kinds' => [
             'breakdown' => 'عطل',

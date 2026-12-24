@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Systems365\Account\Database\Factories\PaymentMethodFactory;
 use Systems365\Account\Enums\MoveState;
 use Systems365\Account\Enums\MoveType;
@@ -201,6 +202,37 @@ it('creates an invoice with lines', function () {
     ]);
 });
 
+it('creates an invoice and answers with its product lines only, without recursing through the move', function () {
+    actingAsInvoiceApiUser(['create_account_invoice', 'view_account_invoice']);
+
+    $payload = invoicePayload(lineCount: 2);
+
+    // The create answer loads invoiceLines; on 2026-12-21 printing them made
+    // the response recurse (line -> move -> lines) because chaperone() sets
+    // each line's move. It must now finish and carry exactly the two lines.
+    $response = $this->postJson(invoiceRoute('store'), $payload)->assertCreated();
+
+    $lines = $response->json('data.invoiceLines');
+
+    expect($lines)->toHaveCount(2)
+        ->and(collect($lines)->pluck('display_type')->unique()->values()->all())->toBe(['product'])
+        ->and($lines[0])->toHaveKeys(['id', 'name', 'product', 'quantity', 'uom', 'price_unit', 'discount', 'taxes', 'price_subtotal', 'price_total'])
+        ->and($lines[0])->not->toHaveKey('move');
+
+    $id = $response->json('data.id');
+
+    $shown = $this->getJson(invoiceRoute('show', $id).'?include=partner,currency,invoiceLines.product,invoiceLines.uom,invoiceLines.taxes')
+        ->assertOk()
+        ->json('data.invoiceLines');
+
+    expect($shown)->toHaveCount(2)
+        ->and($shown[0]['product']['id'])->toBe($payload['invoice_lines'][0]['product_id'])
+        ->and($shown[0]['product'])->toHaveKeys(['id', 'name']);
+
+    // Without the include the detail stays as it was: no lines key.
+    expect($this->getJson(invoiceRoute('show', $id))->assertOk()->json('data'))->not->toHaveKey('invoiceLines');
+});
+
 it('validates required fields when creating an invoice', function (string $field) {
     actingAsInvoiceApiUser(['create_account_invoice']);
 
@@ -240,6 +272,20 @@ it('returns 404 for a non-existent invoice', function () {
     actingAsInvoiceApiUser(['view_account_invoice']);
 
     $this->getJson(invoiceRoute('show', 999999))
+        ->assertNotFound();
+});
+
+it('answers 404 for another company\'s invoice even when its lines are asked for', function () {
+    actingAsInvoiceApiUser(['view_account_invoice']);
+
+    // Made in the user's company, then filed under another one by query: the
+    // other company has no sale journal for the model's hooks to find.
+    $foreign = Invoice::factory()->create();
+    DB::table('accounts_account_moves')
+        ->where('id', $foreign->id)
+        ->update(['company_id' => Company::factory()->create()->id]);
+
+    $this->getJson(invoiceRoute('show', $foreign).'?include=invoiceLines.product')
         ->assertNotFound();
 });
 
