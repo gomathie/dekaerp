@@ -189,12 +189,25 @@
         @page { margin: 14mm; }
         .sop, .dark .sop { --sop-card: #fff; --sop-ink: #000; --sop-muted: #333; --sop-line: #ccc; color: #000; }
         .sop-read__main { flex-basis: 100%; }
-        .sop-step { break-inside: avoid; page-break-inside: avoid; border: 1px solid #ccc; }
-        .sop-photos { display: flex; flex-wrap: wrap; }
-        .sop-photo { width: calc(50% - 0.5rem); break-inside: avoid; }
+        /* A step may run onto the next page: kept whole, one step with a tall
+           photo pushed to page 2 and left most of page 1 empty (HiTrace,
+           2026-12-24). Only its heading stays with what follows. */
+        .sop-step { break-inside: auto; page-break-inside: auto; border: 0 !important; border-top: 1px solid #ccc !important; border-radius: 0 !important; padding: 4mm 0 0 !important; margin-top: 4mm; }
+        .sop-step__head { break-after: avoid; page-break-after: avoid; }
+        .sop-step__num { background: #000 !important; color: #fff !important; }
+        /* The facts are one quiet line on paper, not three large boxes. */
+        .sop-facts { display: flex !important; flex-wrap: wrap; gap: 0 6mm; margin-bottom: 2mm; }
+        .sop-fact { border: 0 !important; padding: 0 !important; display: flex; gap: 1.5mm; align-items: baseline; }
+        .sop-fact__label { font-size: 9pt; color: #555; }
+        .sop-fact__label::after { content: ":"; }
+        .sop-fact__value { font-size: 10pt; font-weight: 600; }
+        .sop-title { font-size: 18pt !important; }
+        .sop-photos { display: flex; flex-wrap: wrap; gap: 3mm; }
+        .sop-photo { width: auto; max-width: 48%; break-inside: avoid; page-break-inside: avoid; }
+        .sop-photo a { aspect-ratio: auto !important; background: none !important; border: 0 !important; border-radius: 0 !important; }
         /* On paper a photo is shown whole: the screen's cover-crop cut the
-           edges off screenshots of commands. */
-        .sop-photo img, .sop-photos img { object-fit: contain !important; height: auto !important; max-height: 120mm; }
+           edges off screenshots of commands. No grey frame around it. */
+        .sop-photo img, .sop-photos img { object-fit: contain !important; width: auto !important; max-width: 100% !important; height: auto !important; max-height: 85mm; border: 1px solid #ddd; }
         .sop-command { background: #fff; border: 1px solid #999; }
         .sop-command code { color: #000; white-space: pre-wrap; }
         .sop-command button { display: none; }

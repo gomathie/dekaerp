@@ -8,6 +8,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
+# CHANGELOG — v1.25.23 — 2026-12-24
+
+### Fixes
+
+- Procedures: a printed procedure no longer leaves a page almost empty before a step with a large photo. The details print on one line, steps print as plain numbered sections, and photos print whole without a grey frame.
+
 # CHANGELOG — v1.25.22 — 2026-12-24
 
 ### Features
