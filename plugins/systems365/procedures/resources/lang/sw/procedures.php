@@ -68,6 +68,7 @@ return [
         'checked-on'         => 'ilikaguliwa :date',
         'all'                => 'Taratibu zote',
         'spaces'             => 'Nafasi',
+        'folders'            => 'Folda',
         'new'                => 'Utaratibu mpya',
         'no-spaces'          => 'Hakuna nafasi bado.',
         'manage-spaces'      => 'Simamia nafasi na folda',

@@ -68,6 +68,7 @@ return [
         'checked-on'         => 'revisado el :date',
         'all'                => 'Todos los procedimientos',
         'spaces'             => 'Espacios',
+        'folders'            => 'Carpetas',
         'new'                => 'Nuevo procedimiento',
         'no-spaces'          => 'Aún no hay espacios.',
         'manage-spaces'      => 'Gestionar espacios y carpetas',

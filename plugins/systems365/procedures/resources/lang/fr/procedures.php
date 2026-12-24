@@ -68,6 +68,7 @@ return [
         'checked-on'         => 'vérifiée le :date',
         'all'                => 'Toutes les procédures',
         'spaces'             => 'Espaces',
+        'folders'            => 'Dossiers',
         'new'                => 'Nouvelle procédure',
         'no-spaces'          => 'Aucun espace pour le moment.',
         'manage-spaces'      => 'Gérer les espaces et les dossiers',

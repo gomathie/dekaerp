@@ -148,6 +148,39 @@ it('shows the library with spaces, counts and published procedures only to reade
         ->assertDontSee('Reset a handset');
 });
 
+it('reaches a space in one click from a bar across the top, with no second sidebar', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company, 'Toyota');
+    $child = Folder::query()->create(['space_id' => $folder->space_id, 'parent_id' => $folder->id, 'name' => 'Hilux']);
+    $other = ProcedureHelper::folder($company, 'Phones');
+    Space::query()->whereKey($other->space_id)->update(['name' => 'Phone setup']);
+
+    screensEditor($company);
+    screensPublish(screensProcedure($child, ['title' => 'Published Hilux install']));
+    screensPublish(screensProcedure($other, ['title' => 'Reset a handset']));
+
+    $page = Livewire::test(Library::class)
+        ->assertSeeHtml('data-space-bar')
+        ->assertDontSeeHtml('sop-library__side')
+        ->assertSee('Vehicle installs')
+        ->assertSee('Phone setup')
+        ->assertDontSeeHtml('data-folder-chips');
+
+    // One click on a space: its procedures, and its top folders as chips.
+    $page->call('chooseSpace', (int) $folder->space_id)
+        ->assertSee('Published Hilux install')
+        ->assertDontSee('Reset a handset')
+        ->assertSeeHtml('data-folder-chips')
+        ->assertSee('Toyota');
+
+    // Into a folder: its sub-folder shows as a chip, the path as crumbs.
+    $page->call('chooseFolder', (int) $folder->id)
+        ->assertSee('Hilux');
+
+    expect($page->instance()->folderPath())->toBe([['id' => (int) $folder->id, 'name' => 'Toyota']])
+        ->and(collect($page->instance()->subfolders())->pluck('name')->all())->toBe(['Hilux']);
+});
+
 it('shows a draft to an editor and answers 404 to a reader', function (): void {
     $company = ProcedureHelper::company();
     $folder = ProcedureHelper::folder($company);

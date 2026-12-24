@@ -68,6 +68,7 @@ return [
         'checked-on'         => 'checked :date',
         'all'                => 'All procedures',
         'spaces'             => 'Spaces',
+        'folders'            => 'Folders',
         'new'                => 'New procedure',
         'no-spaces'          => 'No spaces yet.',
         'manage-spaces'      => 'Manage spaces and folders',

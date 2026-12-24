@@ -270,6 +270,58 @@ class Library extends Page
     }
 
     /**
+     * The folders from the space down to the chosen one, for the path chips.
+     * The Library has no side tree any more (user, 2026-12-24: one sidebar
+     * only, a space in one click), so the path is how someone climbs back up.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function folderPath(): array
+    {
+        $path = [];
+        $seen = [];
+        $folder = $this->currentFolder();
+
+        while ($folder && ! isset($seen[$folder->id]) && count($seen) < Folder::MAX_DEPTH) {
+            $seen[$folder->id] = true;
+            array_unshift($path, ['id' => (int) $folder->id, 'name' => (string) $folder->name]);
+            $folder = $folder->parent_id ? $this->folders()->firstWhere('id', $folder->parent_id) : null;
+        }
+
+        return $path;
+    }
+
+    /**
+     * The folders one level below where the person stands: the space's top
+     * folders, or the chosen folder's children. Counts come from the same
+     * tree the old side panel used, so nothing is counted a second way.
+     *
+     * @return list<array{id: int, name: string, count: int}>
+     */
+    public function subfolders(): array
+    {
+        $space = $this->currentSpace();
+
+        if (! $space) {
+            return [];
+        }
+
+        $parentId = (int) ($this->currentFolder()?->id ?? 0);
+        $counts = collect($this->folderTree((int) $space->id))->keyBy('id');
+
+        return $this->folders()
+            ->where('space_id', $space->id)
+            ->filter(fn (Folder $folder): bool => (int) $folder->parent_id === $parentId)
+            ->map(fn (Folder $folder): array => [
+                'id'    => (int) $folder->id,
+                'name'  => (string) $folder->name,
+                'count' => (int) ($counts->get((int) $folder->id)['count'] ?? 0),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
      * The rows of the list, each built from what this person may see.
      *
      * @return array{rows: list<array<string, mixed>>, tags: list<string>, more: bool}

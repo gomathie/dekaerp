@@ -1,5 +1,42 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-24, unreleased: Procedures library - one sidebar, spaces across the top
+
+**Why.** User, 2026-12-23: "the side bar in procedure is 2. one can go on top
+and horizontally made"; 2026-12-24: "there should not be too many steps to
+reach a space ... that page need to be modernized". The Library had its own
+second sidebar (spaces tree, folder tree, review and training panels) beside
+the module menu.
+
+**How.** `procedures::filament.pages.library` rewritten: a header (path
+crumbs as buttons, title, Manage spaces and New procedure), a horizontal space
+bar (`data-space-bar`, All plus each space with icon and count, scrolls
+sideways on a phone), folder chips for the level below where the person
+stands (`data-folder-chips`), the search, then the review / your training /
+team training panels as cards (`sop-panels`, same `data-*` hooks), tags and
+the list. `Library::folderPath()` and `Library::subfolders()` added (counts
+from `folderTree()`, nothing counted a second way). `chooseSpace`,
+`chooseFolder`, the `#[Url]` space/folder/q/tag params, `ProcedureSearch`,
+published-only rows for readers and `Library::SHOWN` are unchanged. Styles in
+`partials/styles.blade.php`: the `sop-tree`/`sop-library__side` rules removed,
+`sop-spacebar`, `sop-space`, `sop-folder-chip`, `sop-progress` added; new
+lang key `library.folders` (7 locales). Patterns followed: space tabs across
+the top (Confluence spaces, GitBook site sections), search-first help-centre
+layout, breadcrumb plus sub-folder chips instead of a tree.
+
+**Benefit.** One menu on screen; any space is one click from the Library; on a
+phone the spaces swipe in one row.
+
+**Trade-off / risk.** Deep folder trees are walked one level at a time (chips
+plus crumbs) instead of seen whole. Read page unchanged (its Back to library
+keeps the space/folder query params).
+
+**Verification.** procedures `ScreensTest` "reaches a space in one click from
+a bar across the top, with no second sidebar"; full ProceduresFeature suite,
+see the commit. No browser check: the Playwright MCP server did not connect.
+
+**Rollback.** Revert the commit (view, styles, two Library methods, lang key).
+
 ## 2026-12-24, unreleased: Share on WhatsApp, and the driver phone's own time
 
 - **Why:** user, 2026-12-24: a WhatsApp share on invoices, procedures, letters and shipment tracking; the driver app should keep the time the driver acted, not when an offline phone synced.

@@ -1770,7 +1770,11 @@ log named):
   The id in the address is a pointer: read past the scopes, then the
   session's companies and `ProcedurePolicy::view()` asked directly, on
   every request; a draft, another company's id, a missing id and a
-  reader's `?draft=1` are one 404. The Library searches published rows on
+  reader's `?draft=1` are one 404. *Widened 2026-12-24 (user: "the side bar
+  in procedure is 2"):* the Library has no second sidebar; spaces are a bar
+  across the top (one click), folders chips below with path crumbs
+  (`Library::folderPath()`/`subfolders()`). Do not bring the side tree back.
+  Test: procedures `ScreensTest` "reaches a space in one click ...". The Library searches published rows on
   `search_text` only (draft words never reach a reader). *Superseded
   2026-12-18 (Task 6):* the Library searches through `ProcedureSearch`;
   see "Procedure search" below. Library and
