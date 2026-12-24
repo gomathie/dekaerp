@@ -38,6 +38,10 @@ return [
         'note-too-long' => 'The note may be at most :max characters.',
     ],
 
+    'remover' => [
+        'not-allowed' => 'You may not delete procedures in this company.',
+    ],
+
     'versions' => [
         'not-found' => 'This version no longer exists.',
         'immutable' => 'A published version is never changed.',
@@ -99,6 +103,13 @@ return [
 
     'read' => [
         'back'                => 'Back to library',
+        'delete' => 'Delete',
+        'delete-heading' => 'Delete this procedure?',
+        'delete-draft' => 'It was never published, so it is deleted for good, with its photos and files.',
+        'delete-published' => 'It has been published, so it is archived instead: readers no longer see it and it leaves the library, while its version history is kept.',
+        'archive' => 'Archive',
+        'archived-done' => 'Procedure archived.',
+        'deleted-done' => 'Procedure deleted.',
         'print'               => 'Print',
         'whatsapp'            => 'Share on WhatsApp',
         'whatsapp-text'       => 'Procedure “:title” (sign in to open): :url',

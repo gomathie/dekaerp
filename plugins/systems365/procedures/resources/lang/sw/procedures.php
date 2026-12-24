@@ -38,6 +38,10 @@ return [
         'note-too-long' => 'Maelezo yanaweza kuwa na herufi zisizozidi :max.',
     ],
 
+    'remover' => [
+        'not-allowed' => 'Huruhusiwi kufuta taratibu katika kampuni hii.',
+    ],
+
     'versions' => [
         'not-found' => 'Toleo hili halipo tena.',
         'immutable' => 'Toleo lililochapishwa halibadilishwi kamwe.',
@@ -99,6 +103,13 @@ return [
 
     'read' => [
         'back'                => 'Rudi kwenye maktaba',
+        'delete' => 'Futa',
+        'delete-heading' => 'Futa utaratibu huu?',
+        'delete-draft' => 'Haujawahi kuchapishwa, kwa hiyo unafutwa kabisa pamoja na picha na faili zake.',
+        'delete-published' => 'Umeshachapishwa, kwa hiyo unahifadhiwa kwenye kumbukumbu badala yake: wasomaji hawauoni tena na unaondoka maktaba, historia ya matoleo ikibaki.',
+        'archive' => 'Hifadhi kumbukumbu',
+        'archived-done' => 'Utaratibu umehifadhiwa kwenye kumbukumbu.',
+        'deleted-done' => 'Utaratibu umefutwa.',
         'print'               => 'Chapa',
         'whatsapp'            => 'Shiriki kwenye WhatsApp',
         'whatsapp-text'       => 'Utaratibu “:title” (ingia ili kuufungua): :url',

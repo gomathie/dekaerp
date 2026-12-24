@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-24, v1.25.24: delete procedures
+
+- **Why:** user, "admins should be able to delete procedures". There was no delete anywhere: the policy existed but no screen used it.
+- **How:** `Procedure\Services\ProcedureRemover::remove()`, called by a Delete button on the read page (`ReadProcedure::removeAction()`). It reads the procedure past the scopes, answers another company as not found, asks the grant and `delete_procedure_procedure` in the procedure's own company, then locks the row. No version: the row is deleted (steps, tags, products, attachments, notes and track items cascade) and its photos, attachments and note photos are removed after commit. A version exists: the state becomes archived (D-SOP-14: versions are immutable and the database refuses deleting them).
+- **Benefit:** admins can clear wrong drafts and retire procedures; readers never see an archived one.
+- **Trade-off / risk:** no screen brings an archived procedure back yet. Company Admin holds delete through the business role (procedure FULL).
+- **Verification:** procedures `DeletingTest` (4) and the ProceduresFeature suite, database `aureuserp_testing_proc`.
+- **Rollback:** remove the button and the service; nothing in the schema changed.
+
 ## 2026-12-24, v1.25.23: printed procedures without empty pages
 
 - **Why:** HiTrace print of "Hoajin motor relay installation" (2026-12-24): step 2 with a tall photo moved whole to page 2 and left page 1 mostly empty; three large fact boxes and grey photo frames looked poor on paper.

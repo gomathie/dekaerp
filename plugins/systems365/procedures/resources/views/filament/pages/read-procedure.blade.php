@@ -94,6 +94,7 @@
                         </a>
                     @endif
                     {{ $this->publishAction }}
+                    {{ $this->removeAction }}
                 </div>
             </div>
 

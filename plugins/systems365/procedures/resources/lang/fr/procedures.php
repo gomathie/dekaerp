@@ -38,6 +38,10 @@ return [
         'note-too-long' => 'La note ne peut pas dépasser :max caractères.',
     ],
 
+    'remover' => [
+        'not-allowed' => 'Vous ne pouvez pas supprimer de procédures dans cette entreprise.',
+    ],
+
     'versions' => [
         'not-found' => 'Cette version n\'existe plus.',
         'immutable' => 'Une version publiée n\'est jamais modifiée.',
@@ -99,6 +103,13 @@ return [
 
     'read' => [
         'back'                => 'Retour à la bibliothèque',
+        'delete' => 'Supprimer',
+        'delete-heading' => 'Supprimer cette procédure ?',
+        'delete-draft' => 'Elle n\'a jamais été publiée : elle est supprimée définitivement, avec ses photos et fichiers.',
+        'delete-published' => 'Elle a été publiée : elle est donc archivée. Les lecteurs ne la voient plus et elle quitte la bibliothèque, mais son historique de versions est conservé.',
+        'archive' => 'Archiver',
+        'archived-done' => 'Procédure archivée.',
+        'deleted-done' => 'Procédure supprimée.',
         'print'               => 'Imprimer',
         'whatsapp'            => 'Partager sur WhatsApp',
         'whatsapp-text'       => 'Procédure « :title » (connectez-vous pour l’ouvrir) : :url',

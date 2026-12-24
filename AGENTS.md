@@ -1742,6 +1742,13 @@ log named):
   folder on the tenant disk" (local stand-in with the tenant prefix rule;
   S3 is not used in tests); fleet `VehicleDocumentsTest`, `VehicleLogTest`.
 
+• Deleting procedures, 2026-12-24 (user; `docs/change-log.md`): only
+  `Procedure\Services\ProcedureRemover`, for `delete_procedure_procedure`
+  in the procedure's own company, asked again there. Never published:
+  deleted with its files. Published: archived, never deleted (D-SOP-14; the
+  versions trigger refuses it). Do not make the versions foreign key cascade
+  or delete files before the commit. Test: procedures `DeletingTest`.
+
 • Default Procedures spaces, 2026-12-24 (user; `docs/change-log.md`): a
   company with Procedures gets Company rules, Legal and agreements, Letters
   and Guides and procedures, only through `Procedure\Services\DefaultSpaces`,
