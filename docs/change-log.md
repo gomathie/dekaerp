@@ -1,6 +1,6 @@
 # Change Log (Agent-Assisted Work)
 
-## 2026-12-24, unreleased: invoice lines on the invoice API detail
+## 2026-12-24, v1.25.22: invoice lines on the invoice API detail
 
 - **Why:** the phone's invoice screen showed totals and the PDF only. Sending the lines (`include=invoiceLines...`) was tried on 2026-12-21 and withdrawn: creating an invoice through the API recursed. Root cause: Move's line relations carry `chaperone()`, so each line arrives with its `move` already set; `MoveLineResource` prints `move` whenever it is loaded, and `MoveResource` printing its lines through it went line -> move -> lines without end.
 - **How:** a new `Account\Http\Resources\V1\InvoiceLineResource` (id, sort, display_type, name, product {id,name}, quantity, uom {id,name}, price_unit, discount, taxes [{id,name,amount,amount_type}], price_subtotal, price_total) that never prints the move. `MoveResource` gains `invoiceLines` through it, only when loaded. `invoiceLines` is the product-lines relation (`display_type` product), so tax, payment-term and rounding lines never appear. Invoices and bills share `MoveResource`, so bills get the same. `taxes.amount` is the tax's rate, not a per-line tax sum.
@@ -10,7 +10,7 @@
 - **Verification:** accounts `API/V1/InvoiceTest` + `BillTest`, 75 passed (222 assertions), DB `aureuserp_testing_inv`.
 - **Rollback:** revert the commit; no migration.
 
-## 2026-12-24, unreleased: default Procedures spaces
+## 2026-12-24, v1.25.22: default Procedures spaces
 
 - **Why:** user, 2026-12-24: "by default there should be a space for company rules, legal and agreements, letters, and Guides/procedure/SOP".
 - **How:** `Procedure\Services\DefaultSpaces::ensureFor($companyId)` creates Company rules, Legal and agreements, Letters and Guides and procedures (icons shield-check, scale, envelope, book-open, which are added to `SpaceResource::ICONS`; sort 1-4). It runs only for a company with the Procedures grant, past the scopes, with an explicit `company_id`. It skips a name the company already has, in any case, and marks the company once in the new `procedures_company_settings.default_spaces_at`, inside the same transaction. It is triggered three ways:
@@ -26,7 +26,7 @@
 - **Verification:** database `aureuserp_testing_sp`. Full ProceduresFeature suite: 137 passed, 1 failed. The failure was ScreensTest "shows readers only the attachments of the published version" (404). Run alone with DefaultSpacesTest and the rest of ScreensTest, it passed (28 passed, 184 assertions). Other runs were using the same working tree's fake storage disks at the same time.
 - **Rollback:** revert the commit. The spaces created stay. Delete them by hand only while they are empty.
 
-## 2026-12-24, unreleased: Procedures library - one sidebar, spaces across the top
+## 2026-12-24, v1.25.22: Procedures library - one sidebar, spaces across the top
 
 **Why.** User, 2026-12-23: "the side bar in procedure is 2. one can go on top
 and horizontally made"; 2026-12-24: "there should not be too many steps to
@@ -63,7 +63,7 @@ see the commit. No browser check: the Playwright MCP server did not connect.
 
 **Rollback.** Revert the commit (view, styles, two Library methods, lang key).
 
-## 2026-12-24, unreleased: Share on WhatsApp, and the driver phone's own time
+## 2026-12-24, v1.25.22: Share on WhatsApp, and the driver phone's own time
 
 - **Why:** user, 2026-12-24: a WhatsApp share on invoices, procedures, letters and shipment tracking; the driver app should keep the time the driver acted, not when an offline phone synced.
 - **How:** `Support\Support\WhatsAppShare::url()` is the one link builder (`https://wa.me/<digits>?text=...`; digits only; a local number with a leading 0 gets the company's country calling code from `countries.phone_code`, else the number is left out; text capped at 1,000 characters). DEKA sends nothing. Invoices: a WhatsApp button in the notification after `InvoiceShareLinks::issue()` (the fresh link, same share rule). Shipments: the same after `TrackingLinks::share()` (update on the shipment). The customer's number is read past the scopes only from the record's company or a shared contact, never a deleted one (UF-041). Letters: the view page shares a sign-in link to the letter itself, under the letter policy; no public letter link exists or is made. Procedures: the read page shares its own sign-in address. Driver API: every write accepts `happened_at`, checked by `Support\Support\PhoneTime::parse()` (72 hours back to 5 minutes ahead, 422 on `happened_at` otherwise) before the Idempotency-Key is claimed; `DispatchService::start/complete`, `DeliveryService::fail` and `DriverProblems::report` take an optional time (default now), delivery uses it as `receivedAt` and fuel as `filled_at`. Water factory keeps its own `phoneTime()` (it answers a plain 422, not a field error).
@@ -72,7 +72,7 @@ see the commit. No browser check: the Playwright MCP server did not connect.
 - **Verification:** support `Workflows/WhatsAppShareTest`, `Workflows/LettersTest`; logistics `API/V1/DriverApiTest`, `Tracking/TrackingPageTest`; accounts `Workflows/InvoiceShareLinkTest`: 47 passed (303 assertions), database `aureuserp_testing_wa`.
 - **Rollback:** revert the commit. No migration.
 
-## 2026-12-24, unreleased: Letters - agreements and legal gated, Word upload, editable letterhead
+## 2026-12-24, v1.25.22: Letters - agreements and legal gated, Word upload, editable letterhead
 
 **Why.** HiTrace (user, 2026-12-24): "keep the dms here too because they are
 for different companies", "they should be able to create additional

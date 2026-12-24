@@ -8,7 +8,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
-## Unreleased
+# CHANGELOG — v1.25.22 — 2026-12-24
 
 ### Features
 
@@ -21,6 +21,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - Letters: upload a Word file (.docx) and it becomes a letter or template on your letterhead, ready to edit and print.
 - Letters: the letterhead can be edited line by line (name, tagline, address, phone, email, website, registration numbers, footer, colour, logo position), with a live preview. Invoices are not changed.
 - Letters: a clear Print / Download PDF button on each letter.
+- Procedures: a "Back to library" button on every procedure, which returns to the library with your search and folder as you left them.
 
 # CHANGELOG — v1.25.21 — 2026-12-23
 
