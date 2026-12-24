@@ -98,6 +98,7 @@ return [
     ],
 
     'read' => [
+        'back'                => 'Back to library',
         'print'               => 'Print',
         'whatsapp'            => 'Share on WhatsApp',
         'whatsapp-text'       => 'Procedure “:title” (sign in to open): :url',

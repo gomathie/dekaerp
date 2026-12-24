@@ -258,6 +258,15 @@ class ReadProcedure extends Page
      *
      * @return list<string>
      */
+    /**
+     * Where "Back to library" goes when the browser has no library page to
+     * return to (a link opened from a message or a new tab).
+     */
+    public function libraryUrl(): string
+    {
+        return Library::getUrl();
+    }
+
     public function trail(): array
     {
         $record = $this->record();

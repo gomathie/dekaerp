@@ -98,6 +98,7 @@ return [
     ],
 
     'read' => [
+        'back'                => 'Назад в библиотеку',
         'print'               => 'Печать',
         'whatsapp'            => 'Поделиться в WhatsApp',
         'whatsapp-text'       => 'Процедура «:title» (войдите, чтобы открыть): :url',

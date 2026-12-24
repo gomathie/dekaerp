@@ -38,8 +38,20 @@
             @include('procedures::filament.pages.partials.step-by-step', ['document' => $document])
         @else
             <div class="sop-read__bar">
+                {{-- Readers came from the Library with a search or folder open;
+                     going back in history keeps it. A page opened from a link
+                     has no such history, so the plain address is the fallback. --}}
+                <a
+                    href="{{ $this->libraryUrl() }}"
+                    class="sop-btn sop-no-print"
+                    data-back-to-library
+                    x-on:click="if (document.referrer.startsWith(window.location.origin + '/') && window.history.length > 1) { $event.preventDefault(); window.history.back() }"
+                >
+                    <x-filament::icon icon="heroicon-o-arrow-left" />
+                    {{ __($lang.'.back') }}
+                </a>
                 <div class="sop-crumbs">
-                    <span>{{ __('procedures::procedures.navigation.title') }}</span>
+                    <a href="{{ $this->libraryUrl() }}">{{ __('procedures::procedures.navigation.title') }}</a>
                     @foreach ($trail as $crumb)
                         <span aria-hidden="true">›</span><span>{{ $crumb }}</span>
                     @endforeach

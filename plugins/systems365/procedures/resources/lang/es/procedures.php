@@ -98,6 +98,7 @@ return [
     ],
 
     'read' => [
+        'back'                => 'Volver a la biblioteca',
         'print'               => 'Imprimir',
         'whatsapp'            => 'Compartir por WhatsApp',
         'whatsapp-text'       => 'Procedimiento «:title» (inicie sesión para abrirlo): :url',

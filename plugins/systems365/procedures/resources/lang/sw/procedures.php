@@ -98,6 +98,7 @@ return [
     ],
 
     'read' => [
+        'back'                => 'Rudi kwenye maktaba',
         'print'               => 'Chapa',
         'whatsapp'            => 'Shiriki kwenye WhatsApp',
         'whatsapp-text'       => 'Utaratibu “:title” (ingia ili kuufungua): :url',

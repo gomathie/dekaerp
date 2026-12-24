@@ -448,6 +448,21 @@ it('prints a procedure without the menus and with whole photos', function (): vo
         ->toContain('object-fit: contain !important');
 });
 
+it('offers a way back to the library from a procedure', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+
+    screensEditor($company);
+    $procedure = screensProcedure($folder);
+    screensPublish($procedure);
+
+    $this->get(ReadProcedure::getUrl(['procedure' => $procedure->id]))
+        ->assertOk()
+        ->assertSee('data-back-to-library', false)
+        ->assertSee(Library::getUrl(), false)
+        ->assertSee(__('procedures::procedures.read.back'));
+});
+
 it('lists every page of every menu group once', function (): void {
     foreach (Filament::getPanel('admin')->getClusteredComponents() as $components) {
         expect($components)->toBe(array_values(array_unique($components)));
