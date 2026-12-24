@@ -99,6 +99,8 @@ return [
 
     'read' => [
         'print'               => 'Chapa',
+        'whatsapp'            => 'Shiriki kwenye WhatsApp',
+        'whatsapp-text'       => 'Utaratibu “:title” (ingia ili kuufungua): :url',
         'step-by-step'        => 'Hatua kwa hatua',
         'preview-draft'       => 'Angalia rasimu',
         'show-published'      => 'Onyesha toleo lililochapishwa',

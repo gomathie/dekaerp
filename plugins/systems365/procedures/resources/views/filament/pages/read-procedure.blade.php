@@ -49,6 +49,20 @@
                         <x-filament::icon icon="heroicon-o-printer" />
                         {{ __($lang.'.print') }}
                     </button>
+                    {{-- Share with a colleague (user, 2026-12-24): the published
+                         page's own address, so they sign in and are judged
+                         again; never the draft link. Links come only from
+                         WhatsAppShare. --}}
+                    <a
+                        href="{{ \Systems365\Support\Support\WhatsAppShare::url(null, __($lang.'.whatsapp-text', ['title' => $this->getHeading(), 'url' => \Systems365\Procedure\Filament\Clusters\Procedures\Pages\ReadProcedure::getUrl(['procedure' => $record->id])])) }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="sop-btn"
+                        data-share-whatsapp
+                    >
+                        <x-filament::icon icon="heroicon-o-chat-bubble-left-ellipsis" />
+                        {{ __($lang.'.whatsapp') }}
+                    </a>
                     @if ($total > 0)
                         <button type="button" class="sop-btn" wire:click="startStepByStep(1)">
                             <x-filament::icon icon="heroicon-o-play" />

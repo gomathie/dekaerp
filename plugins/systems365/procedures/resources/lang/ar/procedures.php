@@ -99,6 +99,8 @@ return [
 
     'read' => [
         'print'               => 'طباعة',
+        'whatsapp'            => 'مشاركة عبر واتساب',
+        'whatsapp-text'       => 'الإجراء «:title» (سجّل الدخول لفتحه): :url',
         'step-by-step'        => 'خطوة بخطوة',
         'preview-draft'       => 'معاينة المسودة',
         'show-published'      => 'عرض الإصدار المنشور',

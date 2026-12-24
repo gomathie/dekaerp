@@ -99,6 +99,8 @@ return [
 
     'read' => [
         'print'               => 'Imprimir',
+        'whatsapp'            => 'Compartir por WhatsApp',
+        'whatsapp-text'       => 'Procedimiento «:title» (inicie sesión para abrirlo): :url',
         'step-by-step'        => 'Paso a paso',
         'preview-draft'       => 'Vista previa del borrador',
         'show-published'      => 'Mostrar la versión publicada',

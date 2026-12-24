@@ -99,6 +99,8 @@ return [
 
     'read' => [
         'print'               => 'Print',
+        'whatsapp'            => 'Share on WhatsApp',
+        'whatsapp-text'       => 'Procedure “:title” (sign in to open): :url',
         'step-by-step'        => 'Step by step',
         'preview-draft'       => 'Preview draft',
         'show-published'      => 'Show the published version',
