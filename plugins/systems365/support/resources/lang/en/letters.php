@@ -17,6 +17,8 @@ return [
         'upload-word'  => 'Upload Word file',
         'letterhead'   => 'Letterhead',
         'print'        => 'Print / Download PDF',
+        'whatsapp'      => 'Share on WhatsApp',
+        'whatsapp-text' => 'Letter “:subject” (sign in to open): :url',
     ],
     'form'               => [
         'template'          => 'Start from a template',

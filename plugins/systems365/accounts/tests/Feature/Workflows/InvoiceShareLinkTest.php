@@ -14,6 +14,7 @@ use Systems365\Account\Models\InvoiceShareLink;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Services\InvoiceShareLinks;
 use Systems365\Chatter\Models\Message;
+use Systems365\Partner\Models\Partner;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\Support\PluginAccess;
@@ -156,4 +157,20 @@ it('makes and disables links from the Share menu and writes both to the invoice 
         ->pluck('body')->implode("\n");
     expect($history)->toContain('created a share link valid until')
         ->and($history)->toContain('disabled 1 share link(s)');
+});
+
+it('opens WhatsApp with a fresh link and the customer\'s own number, never a deleted contact\'s', function () {
+    $invoice = sharedInvoice();
+    Partner::withoutGlobalScopes()->whereKey($invoice->partner_id)->update(['mobile' => '+233 24 412 3456', 'phone' => null]);
+    $url = app(InvoiceShareLinks::class)->issue($invoice, today()->addDays(10));
+
+    $whatsApp = ShareLinkAction::whatsAppUrl($invoice, $url);
+
+    expect($whatsApp)->toStartWith('https://wa.me/233244123456?text=')
+        ->and(rawurldecode($whatsApp))->toContain($url)->toContain((string) $invoice->name);
+
+    // A deleted contact is shown on old documents, never messaged (UF-041).
+    Partner::withoutGlobalScopes()->whereKey($invoice->partner_id)->update(['deleted_at' => now()]);
+
+    expect(ShareLinkAction::whatsAppUrl($invoice, $url))->toStartWith('https://wa.me/?text=');
 });

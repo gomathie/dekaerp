@@ -17,6 +17,8 @@ return [
         'upload-word'  => 'Subir archivo de Word',
         'letterhead'   => 'Membrete',
         'print'        => 'Imprimir / Descargar PDF',
+        'whatsapp'      => 'Compartir por WhatsApp',
+        'whatsapp-text' => 'Carta «:subject» (inicie sesión para abrirla): :url',
     ],
     'form'               => [
         'template'          => 'Empezar desde una plantilla',

@@ -17,6 +17,8 @@ return [
         'upload-word'  => 'Importer un fichier Word',
         'letterhead'   => 'En-tête',
         'print'        => 'Imprimer / Télécharger le PDF',
+        'whatsapp'      => 'Partager sur WhatsApp',
+        'whatsapp-text' => 'Lettre « :subject » (connectez-vous pour l’ouvrir) : :url',
     ],
     'form'               => [
         'template'          => 'Partir d\'un modèle',

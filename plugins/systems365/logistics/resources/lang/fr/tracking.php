@@ -49,6 +49,8 @@ return [
             'heading'      => 'Créer un lien de suivi ?',
             'description'  => 'Toute personne disposant du lien voit le statut et la progression de cette expédition, jamais ses frais, sa marchandise ni ses notes. Il est valable :days jours. Copiez-le maintenant : il n’est affiché qu’une fois.',
             'notification' => 'Lien de suivi créé. Copiez-le maintenant : il n’est affiché qu’une fois.',
+            'whatsapp'      => 'Partager sur WhatsApp',
+            'whatsapp-text' => 'Suivez votre livraison :reference ici : :url',
         ],
     ],
 ];

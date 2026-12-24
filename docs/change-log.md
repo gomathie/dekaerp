@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-24, unreleased: Share on WhatsApp, and the driver phone's own time
+
+- **Why:** user, 2026-12-24: a WhatsApp share on invoices, procedures, letters and shipment tracking; the driver app should keep the time the driver acted, not when an offline phone synced.
+- **How:** `Support\Support\WhatsAppShare::url()` is the one link builder (`https://wa.me/<digits>?text=...`; digits only; a local number with a leading 0 gets the company's country calling code from `countries.phone_code`, else the number is left out; text capped at 1,000 characters). DEKA sends nothing. Invoices: a WhatsApp button in the notification after `InvoiceShareLinks::issue()` (the fresh link, same share rule). Shipments: the same after `TrackingLinks::share()` (update on the shipment). The customer's number is read past the scopes only from the record's company or a shared contact, never a deleted one (UF-041). Letters: the view page shares a sign-in link to the letter itself, under the letter policy; no public letter link exists or is made. Procedures: the read page shares its own sign-in address. Driver API: every write accepts `happened_at`, checked by `Support\Support\PhoneTime::parse()` (72 hours back to 5 minutes ahead, 422 on `happened_at` otherwise) before the Idempotency-Key is claimed; `DispatchService::start/complete`, `DeliveryService::fail` and `DriverProblems::report` take an optional time (default now), delivery uses it as `receivedAt` and fuel as `filled_at`. Water factory keeps its own `phoneTime()` (it answers a plain 422, not a field error).
+- **Benefit:** staff send a link in WhatsApp in one press; an offline driver's records carry the real times.
+- **Trade-off / risk:** a replay sent more than 72 hours after the action is refused instead of answered (the time is checked before the key). A local number without a known country code opens WhatsApp without a recipient.
+- **Verification:** support `Workflows/WhatsAppShareTest`, `Workflows/LettersTest`; logistics `API/V1/DriverApiTest`, `Tracking/TrackingPageTest`; accounts `Workflows/InvoiceShareLinkTest`: 47 passed (303 assertions), database `aureuserp_testing_wa`.
+- **Rollback:** revert the commit. No migration.
+
 ## 2026-12-24, unreleased: Letters - agreements and legal gated, Word upload, editable letterhead
 
 **Why.** HiTrace (user, 2026-12-24): "keep the dms here too because they are

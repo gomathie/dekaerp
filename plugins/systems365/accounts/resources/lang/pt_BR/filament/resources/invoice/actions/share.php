@@ -8,6 +8,8 @@ return [
     'warning' => 'Qualquer pessoa com o link pode ver, imprimir e baixar esta fatura até o link expirar. Envie-o apenas ao cliente.',
     'created' => 'Link criado. Copie-o agora: ele não será mostrado de novo.',
     'copy' => 'Copiar link',
+    'whatsapp'      => 'Compartilhar no WhatsApp',
+    'whatsapp-text' => 'Aqui está sua fatura :number: :url',
     'disable' => 'Desativar todos os links',
     'disable-description' => 'O(s) :count link(s) ativo(s) desta fatura deixarão de funcionar imediatamente.',
     'disabled' => ':count link(s) desativado(s).',

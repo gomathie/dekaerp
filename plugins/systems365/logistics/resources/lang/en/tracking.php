@@ -49,6 +49,8 @@ return [
             'heading'      => 'Create a tracking link?',
             'description'  => 'Anyone with the link sees this shipment’s status and progress, never its charges, cargo or notes. It works for :days days. Copy it now: it is shown only once.',
             'notification' => 'Tracking link created. Copy it now: it is shown only once.',
+            'whatsapp'      => 'Share on WhatsApp',
+            'whatsapp-text' => 'Track your delivery :reference here: :url',
         ],
     ],
 ];

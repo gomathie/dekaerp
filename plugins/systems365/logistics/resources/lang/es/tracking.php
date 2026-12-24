@@ -49,6 +49,8 @@ return [
             'heading'      => '¿Crear un enlace de seguimiento?',
             'description'  => 'Quien tenga el enlace verá el estado y el progreso de este envío, nunca sus cargos, carga ni notas. Funciona durante :days días. Cópielo ahora: solo se muestra una vez.',
             'notification' => 'Enlace de seguimiento creado. Cópielo ahora: solo se muestra una vez.',
+            'whatsapp'      => 'Compartir por WhatsApp',
+            'whatsapp-text' => 'Siga su envío :reference aquí: :url',
         ],
     ],
 ];

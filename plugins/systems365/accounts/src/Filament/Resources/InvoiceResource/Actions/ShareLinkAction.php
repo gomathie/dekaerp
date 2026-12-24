@@ -9,6 +9,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Js;
 use Systems365\Account\Models\Move;
 use Systems365\Account\Services\InvoiceShareLinks;
+use Systems365\Partner\Models\Partner;
+use Systems365\Support\Support\WhatsAppShare;
 
 /**
  * IZ-8 (invoice parity plan, Zoho's "Share Invoice Link"): make a link that opens this
@@ -60,8 +62,35 @@ class ShareLinkAction extends Action
                             ->label(__($lang.'.copy'))
                             ->icon('heroicon-o-clipboard-document')
                             ->alpineClickHandler('window.navigator.clipboard.writeText('.Js::from($url).')'),
+                        // Opens WhatsApp with the fresh link ready; nothing is
+                        // sent by DEKA (user, 2026-12-24). The link was made by
+                        // issue() above, under the same share rule.
+                        Action::make('whatsapp')
+                            ->label(__($lang.'.whatsapp'))
+                            ->icon('heroicon-o-chat-bubble-left-ellipsis')
+                            ->url(static::whatsAppUrl($record, $url), shouldOpenInNewTab: true),
                     ])
                     ->send();
             });
+    }
+
+    /**
+     * The customer's own number, read past the scopes but only from the
+     * invoice's company or a shared contact, and never a deleted contact
+     * (they are shown, never messaged: UF-041).
+     */
+    public static function whatsAppUrl(Move $move, string $url): string
+    {
+        $partner = Partner::withoutGlobalScopes()
+            ->whereKey($move->partner_id)
+            ->whereNull('deleted_at')
+            ->where(fn ($query) => $query->whereNull('company_id')->orWhere('company_id', $move->company_id))
+            ->first(['id', 'mobile', 'phone']);
+
+        return WhatsAppShare::url(
+            $partner?->mobile ?: $partner?->phone,
+            __(InvoiceShareLinks::LANG.'.whatsapp-text', ['number' => (string) $move->name, 'url' => $url]),
+            WhatsAppShare::dialCodeFor($move->company_id),
+        );
     }
 }

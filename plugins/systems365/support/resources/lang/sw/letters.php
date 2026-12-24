@@ -17,6 +17,8 @@ return [
         'upload-word'  => 'Pakia faili la Word',
         'letterhead'   => 'Kichwa cha barua',
         'print'        => 'Chapisha / Pakua PDF',
+        'whatsapp'      => 'Shiriki kwenye WhatsApp',
+        'whatsapp-text' => 'Barua “:subject” (ingia ili kuifungua): :url',
     ],
     'form'               => [
         'template'          => 'Anza kutoka kiolezo',

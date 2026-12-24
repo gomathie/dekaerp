@@ -8,6 +8,8 @@ return [
     'warning' => 'Anyone who has the link can view, print and download this invoice until the link expires. Send it only to the customer.',
     'created' => 'Link created. Copy it now: it will not be shown again.',
     'copy' => 'Copy link',
+    'whatsapp'      => 'Share on WhatsApp',
+    'whatsapp-text' => 'Here is your invoice :number: :url',
     'disable' => 'Disable all links',
     'disable-description' => 'The :count working link(s) of this invoice will stop working at once.',
     'disabled' => ':count link(s) disabled.',

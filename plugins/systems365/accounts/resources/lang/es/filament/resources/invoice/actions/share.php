@@ -8,6 +8,8 @@ return [
     'warning' => 'Cualquier persona con el enlace puede ver, imprimir y descargar esta factura hasta que caduque. Envíelo solo al cliente.',
     'created' => 'Enlace creado. Cópielo ahora: no se volverá a mostrar.',
     'copy' => 'Copiar enlace',
+    'whatsapp'      => 'Compartir por WhatsApp',
+    'whatsapp-text' => 'Aquí está su factura :number: :url',
     'disable' => 'Desactivar todos los enlaces',
     'disable-description' => 'Los :count enlace(s) activos de esta factura dejarán de funcionar de inmediato.',
     'disabled' => ':count enlace(s) desactivado(s).',

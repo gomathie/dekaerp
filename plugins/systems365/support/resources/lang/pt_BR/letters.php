@@ -17,6 +17,8 @@ return [
         'upload-word'  => 'Enviar arquivo do Word',
         'letterhead'   => 'Papel timbrado',
         'print'        => 'Imprimir / Baixar PDF',
+        'whatsapp'      => 'Compartilhar no WhatsApp',
+        'whatsapp-text' => 'Carta “:subject” (entre para abrir): :url',
     ],
     'form'               => [
         'template'          => 'Começar a partir de um modelo',

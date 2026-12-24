@@ -2,6 +2,7 @@
 
 namespace Systems365\Logistics\Services;
 
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Systems365\Chatter\Models\Message;
@@ -23,7 +24,8 @@ class DriverProblems
 {
     public const KINDS = ['breakdown', 'accident', 'damage', 'delay', 'road', 'other'];
 
-    public function report(User $user, Trip $trip, string $kind, string $description): Message
+    /** $at is when the driver saw it, from the phone (PhoneTime checked); it is written into the note. */
+    public function report(User $user, Trip $trip, string $kind, string $description, ?CarbonInterface $at = null): Message
     {
         if (! DriverAccess::mayDriveTrip($user, $trip)) {
             throw ValidationException::withMessages(['trip' => __('logistics::driver-api.errors.not-your-trip')]);
@@ -43,7 +45,7 @@ class DriverProblems
             'body' => e(__('logistics::driver-api.problem.note', [
                 'kind'        => __('logistics::driver-api.problem.kinds.'.$kind),
                 'description' => $description,
-            ])),
+            ]).($at ? ' '.__('logistics::driver-api.problem.at', ['time' => $at->format('d M Y H:i')]) : '')),
         ]);
     }
 }

@@ -17,6 +17,8 @@ return [
         'upload-word'  => 'رفع ملف Word',
         'letterhead'   => 'ترويسة الخطابات',
         'print'        => 'طباعة / تنزيل PDF',
+        'whatsapp'      => 'مشاركة عبر واتساب',
+        'whatsapp-text' => 'الخطاب «:subject» (سجّل الدخول لفتحه): :url',
     ],
     'form'               => [
         'template'          => 'البدء من قالب',

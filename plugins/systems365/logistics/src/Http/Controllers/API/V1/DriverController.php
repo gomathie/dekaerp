@@ -32,6 +32,7 @@ use Systems365\Logistics\Services\PodData;
 use Systems365\Logistics\Support\DriverAccess;
 use Systems365\Security\Models\User;
 use Systems365\Support\Services\IdempotentWrites;
+use Systems365\Support\Support\PhoneTime;
 use Systems365\Support\Support\WebSession;
 
 /**
@@ -80,12 +81,12 @@ class DriverController
 
     public function start(Request $request, int $trip): JsonResponse
     {
-        return $this->onTrip($request, $trip, 'start', [], fn (Trip $record) => $this->dispatch->start($record));
+        return $this->onTrip($request, $trip, 'start', [], fn (Trip $record, array $data) => $this->dispatch->start($record, PhoneTime::parse($data['happened_at'] ?? null)));
     }
 
     public function complete(Request $request, int $trip): JsonResponse
     {
-        return $this->onTrip($request, $trip, 'complete', [], fn (Trip $record) => $this->dispatch->complete($record));
+        return $this->onTrip($request, $trip, 'complete', [], fn (Trip $record, array $data) => $this->dispatch->complete($record, PhoneTime::parse($data['happened_at'] ?? null)));
     }
 
     public function deliver(Request $request, int $trip, int $stop): JsonResponse
@@ -108,7 +109,7 @@ class DriverController
 
             $this->delivery->deliver($shipment, new PodData(
                 recipientName: $data['recipient_name'],
-                receivedAt: now(),
+                receivedAt: PhoneTime::parse($data['happened_at'] ?? null) ?? now(),
                 stopId: $stop,
                 notes: $data['notes'] ?? null,
                 photo: $this->file($request, 'photo'),
@@ -128,7 +129,7 @@ class DriverController
     public function fail(Request $request, int $trip, int $stop): JsonResponse
     {
         return $this->onTrip($request, $trip, 'fail.'.$stop, ['reason' => ['required', 'string', 'max:2000']],
-            fn (Trip $record, array $data)                             => $this->delivery->fail($this->deliveryShipment($record, $stop), $data['reason']));
+            fn (Trip $record, array $data)                             => $this->delivery->fail($this->deliveryShipment($record, $stop), $data['reason'], PhoneTime::parse($data['happened_at'] ?? null)));
     }
 
     public function fuel(Request $request, int $trip): JsonResponse
@@ -157,7 +158,7 @@ class DriverController
                     // The trip's own vehicle and driver: the phone never names them.
                     'vehicle_id'   => $record->vehicle_id,
                     'driver_id'    => $driver->getKey(),
-                    'filled_at'    => now(),
+                    'filled_at'    => PhoneTime::parse($data['happened_at'] ?? null) ?? now(),
                     'fuel_type'    => $data['fuel_type'],
                     'litres'       => $data['litres'],
                     'amount'       => $data['amount'],
@@ -181,7 +182,7 @@ class DriverController
         return $this->onTrip($request, $trip, 'problem', [
             'kind'        => ['required', 'string', 'in:'.implode(',', DriverProblems::KINDS)],
             'description' => ['required', 'string', 'max:2000'],
-        ], fn (Trip $record, array $data, Driver $driver, User $user) => app(DriverProblems::class)->report($user, $record, $data['kind'], $data['description']));
+        ], fn (Trip $record, array $data, Driver $driver, User $user) => app(DriverProblems::class)->report($user, $record, $data['kind'], $data['description'], PhoneTime::parse($data['happened_at'] ?? null)));
     }
 
     /**
@@ -217,7 +218,11 @@ class DriverController
     {
         return $this->asDriver($request, function (User $user, int $companyId, Driver $driver) use ($request, $id, $scope, $rules, $action): JsonResponse {
             $record = $this->ownTrip($companyId, $driver, $id);
-            $data = $request->validate($rules);
+            // Every write may say when it happened on the phone (user,
+            // 2026-12-24): a record kept offline is sent later. Checked
+            // before the key is claimed, so a refused time leaves it free.
+            $data = $request->validate($rules + ['happened_at' => ['nullable', 'date']]);
+            PhoneTime::parse($data['happened_at'] ?? null);
 
             $body = ['trip' => $id] + collect($data)->except(['photo', 'signature', 'receipt', 'photo_base64', 'signature_base64', 'receipt_base64'])->all();
 

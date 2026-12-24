@@ -300,6 +300,21 @@ it('prints the letter on its own company letterhead and downloads it', function 
         ->assertFileDownloaded('LTR-260001.pdf');
 });
 
+it('shares a letter on WhatsApp only as a sign-in link to its own page (user, 2026-12-24)', function () {
+    $superAdmin = User::query()->where('email', 'admin@example.com')->firstOrFail();
+    $superAdmin->allowedCompanies()->syncWithoutDetaching([$this->companyA->id]);
+    lettersSignIn($superAdmin, $this->companyA);
+    $letter = lettersWrite($this->companyA);
+
+    $url = Livewire::test(ViewLetter::class, ['record' => $letter->getRouteKey()])
+        ->assertActionVisible('whatsapp')
+        ->instance()->getAction('whatsapp')->getUrl();
+
+    expect($url)->toStartWith('https://wa.me/?text=')
+        ->and(rawurldecode($url))->toContain(LetterResource::getUrl('view', ['record' => $letter]))
+        ->not->toContain('.pdf');
+});
+
 it('prints the recipient and text escaped, never as HTML', function () {
     $superAdmin = User::query()->where('email', 'admin@example.com')->firstOrFail();
     $superAdmin->allowedCompanies()->syncWithoutDetaching([$this->companyA->id]);

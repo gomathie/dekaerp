@@ -17,6 +17,8 @@ return [
         'upload-word'  => 'Загрузить файл Word',
         'letterhead'   => 'Бланк',
         'print'        => 'Печать / Скачать PDF',
+        'whatsapp'      => 'Поделиться в WhatsApp',
+        'whatsapp-text' => 'Письмо «:subject» (войдите, чтобы открыть): :url',
     ],
     'form'               => [
         'template'          => 'Начать с шаблона',
