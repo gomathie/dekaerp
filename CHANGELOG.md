@@ -12,6 +12,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Features
 
+- Phone app: an invoice now shows its lines (product, quantity, price, taxes and line total), not only the totals.
 - Procedures: every company starts with four library spaces - Company rules, Legal and agreements, Letters, and Guides and procedures. Spaces you already have are kept, and a space you delete does not come back.
 - Procedures: the library has one menu only. Spaces sit in a bar across the top, so any space opens in one click; its folders show as buttons under it, and the path above the title takes you back up. Needs attention and training sit as cards above the list.
 - Share on WhatsApp: invoices, shipment tracking links, letters and procedures have a WhatsApp button that opens WhatsApp with the link ready to send.

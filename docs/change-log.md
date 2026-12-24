@@ -1,5 +1,15 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-24, unreleased: invoice lines on the invoice API detail
+
+- **Why:** the phone's invoice screen showed totals and the PDF only. Sending the lines (`include=invoiceLines...`) was tried on 2026-12-21 and withdrawn: creating an invoice through the API recursed. Root cause: Move's line relations carry `chaperone()`, so each line arrives with its `move` already set; `MoveLineResource` prints `move` whenever it is loaded, and `MoveResource` printing its lines through it went line -> move -> lines without end.
+- **How:** a new `Account\Http\Resources\V1\InvoiceLineResource` (id, sort, display_type, name, product {id,name}, quantity, uom {id,name}, price_unit, discount, taxes [{id,name,amount,amount_type}], price_subtotal, price_total) that never prints the move. `MoveResource` gains `invoiceLines` through it, only when loaded. `invoiceLines` is the product-lines relation (`display_type` product), so tax, payment-term and rounding lines never appear. Invoices and bills share `MoveResource`, so bills get the same. `taxes.amount` is the tax's rate, not a per-line tax sum.
+- **Benefit:** `GET accounts/invoices/{id}?include=invoiceLines.product,invoiceLines.uom,invoiceLines.taxes` answers with the lines; the create answer includes them too and finishes.
+- **Trade-off / risk:** section and note lines are not sent (the relation is product lines only). The key stays `invoiceLines`, the name the app already reads.
+- **Company 10 gate setup:** checked in production (read-only) and already complete: every flow part on since 2026-12-22, gate product "Sachet water (bag)" (id 69, invoiced on ordered quantity, 83 bags on hand in released lot 6), walk-in customer 134, Cash/Bank transfer/Mobile Money journals (69-71), write-off account set, gate rights on Business Administrator (4 members). Nothing written. The sachet keeps `requires_release` on so the app can still test batch Release/Reject.
+- **Verification:** accounts `API/V1/InvoiceTest` + `BillTest`, 75 passed (222 assertions), DB `aureuserp_testing_inv`.
+- **Rollback:** revert the commit; no migration.
+
 ## 2026-12-24, unreleased: default Procedures spaces
 
 - **Why:** user, 2026-12-24: "by default there should be a space for company rules, legal and agreements, letters, and Guides/procedure/SOP".

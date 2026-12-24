@@ -1645,7 +1645,11 @@ log named):
   `driver` stay false until a server rule exists, `procedures` is
   `ProceduresAccess::mayRead()` (2026-12-19). The expense paid-from
   default is `ExpenseRecorder::defaultJournalId()` for the form and the
-  API alike; order components are read past the scopes by the order's key. The customer balance reads only
+  API alike; order components are read past the scopes by the order's key. Invoice and bill lines in the API (2026-12-24) are printed only through
+  `InvoiceLineResource`, which never prints the move: a line printed with
+  `MoveLineResource` carries its chaperoned move and recursed without end.
+  Product lines only. Test: accounts `API/V1/InvoiceTest` "creates an
+  invoice and answers with its product lines only ...". The customer balance reads only
   `CustomerStatement::openReceivableLines()` with the request's company.
   API expenses go only through `ExpenseRecorder` (receipt via
   `storeReceipt()`), with the policy's `create` asked first; the
