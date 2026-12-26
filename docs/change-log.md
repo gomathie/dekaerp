@@ -1,5 +1,32 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-26, v1.25.25: gate sale buyer is the driver
+
+- **Why:** owner, 2026-12-26: "the buyer is normally the same as the driver" in water factory gate sales (option 3: both directions).
+- **How:** `WaterFactory\Services\GateSales::sell()`. With no customer chosen and a driver picked or typed, `driverAsCustomer()` resolves the driver through `GateDrivers::resolve()` and uses the contact linked to him. When there is none, or only the walk-in contact, it creates a contact of his own (name, phone, individual, the sale's company) and links it to the driver, so it is made once. With a named customer and no driver, the customer's name and phone become the driver. Nobody named: walk-in as before. Screen and phone API both go through `sell()`.
+- **Benefit:** each repeat buyer has his own invoices, history and credit list entry.
+- **Trade-off / risk:** each newly typed driver name adds a contact. Two drivers with the same name are still never guessed between (D-GF-15), so a duplicate contact is possible and is merged by picking.
+- **Verification:** water-factory suite, database `aureuserp_testing_wf`. GateDriverTest has 4 new tests. GateSaleTest's walk-in test now names nobody (behaviour deliberately changed).
+- **Rollback:** restore the previous customer block in `sell()`.
+
+## 2026-12-26: nightly encrypted database backup
+
+- **Why:** user, 2026-12-26. Production runs on Supabase's free plan, which keeps no restorable backups.
+- **How:** `.github/workflows/db_backup.yml`, nightly at 01:30 UTC and on demand. It runs `pg_dump` 17 of the `public` schema, encrypts it with age to the owner's public key before it leaves the runner, and uploads it to Cloudflare R2 (`daily/`, plus `monthly/` on the 1st). It runs in GitHub Actions, not in the app: Laravel Cloud's image has no `pg_dump`, and an app job would wake the billed instance. Secrets live only in GitHub Actions secrets. Only `gomathie/dekaerp` runs it. A file under 100 KB is refused. Retention is an R2 lifecycle rule. Setup and restore: `docs/database-backups.md`.
+- **Benefit:** a restorable off-site copy that survives a problem at Laravel Cloud or Supabase.
+- **Trade-off / risk:** losing the age private key makes every backup unreadable. The Supabase connection string sits in GitHub secrets. Nothing runs until the owner adds the six secrets.
+- **Verification:** workflow YAML parsed; not executed (secrets not set yet).
+- **Rollback:** delete the workflow file.
+
+## 2026-12-26, v1.25.25: Overview sales chart in one query
+
+- **Why:** Sentry DEKAERP-34 (N+1, performance only). The six-month sales chart on the Overview summed invoiced revenue once per month: six identical queries per load, about 0.8 s.
+- **How:** `HasSaleDashboardFilters::invoicedRevenueByMonth()` groups the same rows as `invoicedRevenue()` by `TO_CHAR(invoice_date::date, 'YYYY-MM')`; `SaleHeadlineWidget::panel()`'s `chart` closure reads it once and looks each month up. Same rule, same rows, same figures.
+- **Benefit:** one query instead of six on every Overview load that shows the sales chart.
+- **Trade-off / risk:** `TO_CHAR` is PostgreSQL (production and tests). None for the figures.
+- **Verification:** sales `Dashboard` tests and invoices `OverviewTest`, database `aureuserp_testing_ovw`; new test "reads the six-month sales chart in one query with the same monthly figures".
+- **Rollback:** restore the per-month closure.
+
 ## 2026-12-24, v1.25.24: delete procedures
 
 - **Why:** user, "admins should be able to delete procedures". There was no delete anywhere: the policy existed but no screen used it.

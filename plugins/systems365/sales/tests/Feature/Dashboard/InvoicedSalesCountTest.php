@@ -126,3 +126,30 @@ it('pairs the sales headline and the overview sales panel with the invoiced coun
     expect($caption)->toContain(trans_choice('invoices::filament/pages/overview.headline.orders', 3, ['count' => 3]))
         ->and($panel['metrics'][1]['value'])->toBe('3');
 });
+
+it('reads the six-month sales chart in one query with the same monthly figures', function (): void {
+    // Sentry DEKAERP-34: the chart summed each month on its own, six
+    // identical queries per Overview load. One grouped query now, with the
+    // same invoiced-revenue rows month by month.
+    $this->travelTo(Carbon::parse('2026-03-20 12:00'));
+
+    $filters = invoicedSalesFixture();
+    $panel = (new SaleHeadlineWidget)->panel($filters);
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $chart = $panel['chart']();
+    $sums = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'amount_total_signed'))->count();
+    DB::disableQueryLog();
+
+    // October to March; only March has invoices (600 + 80 from 5 March).
+    expect($chart)->toBeNull()
+        ->and($sums)->toBe(1);
+
+    $widget = new SaleHeadlineWidget;
+    $widget->pageFilters = $filters;
+
+    $byMonth = (fn (): array => $this->invoicedRevenueByMonth(Carbon::parse('2026-01-01'), Carbon::parse('2026-03-31 23:59:59')))->call($widget);
+
+    expect($byMonth)->toBe(['2026-03' => 680.0]);
+});

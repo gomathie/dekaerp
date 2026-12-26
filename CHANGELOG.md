@@ -8,6 +8,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
+# CHANGELOG — v1.25.25 — 2026-12-26
+
+### Improvements
+
+- Water factory gate sales: the buyer is usually the driver. A driver sold to with no customer chosen now becomes his own customer, so his sales, invoices and balance show under his name instead of the walk-in customer. Choosing a customer with no driver names that customer as the driver. A sale with nobody named still goes to the walk-in customer.
+- Overview: the sales chart loads faster. Its six months are now read at once instead of one month at a time.
+
 # CHANGELOG — v1.25.24 — 2026-12-24
 
 ### Features

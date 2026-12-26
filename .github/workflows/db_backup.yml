@@ -1,0 +1,93 @@
+name: Nightly database backup
+
+# Why (user, 2026-12-26): production runs on Supabase's free plan, which keeps
+# no restorable backups. This dumps the database every night, encrypts it with
+# the owner's age public key before it leaves the runner, and stores it in a
+# Cloudflare R2 bucket - another company than Laravel Cloud and Supabase, so a
+# restricted or closed account there does not take the backups with it.
+#
+# It runs here, not in the app: Laravel Cloud's image has no pg_dump, and a
+# job in the app would wake the instance (compute is billed per awake hour).
+#
+# Public repository: never echo a secret, never turn on `set -x`, and keep the
+# dump encrypted on disk. Only the owner holds the age private key; nobody
+# with access to this repository or the bucket can read a backup without it.
+# Retention (14 daily, 12 monthly) is an R2 lifecycle rule, see
+# docs/database-backups.md.
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Dump, encrypt, upload
+    runs-on: ubuntu-latest
+    # Forks never get the secrets; refuse to run anywhere but the real repo.
+    if: github.repository == 'gomathie/dekaerp'
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: ${{ secrets.BACKUP_R2_ENDPOINT }}
+      R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+    steps:
+      - name: Check configuration
+        run: |
+          for name in DATABASE_URL AGE_RECIPIENT AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ENDPOINT R2_BUCKET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Backup secret for $name is not set."
+              exit 1
+            fi
+          done
+
+      # pg_dump must be at least the server's version (Supabase runs 17).
+      - name: Install pg_dump 17 and age
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age > /dev/null
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Dump and encrypt
+        run: |
+          set -euo pipefail
+          stamp="$(date -u +%Y-%m-%dT%H%M%SZ)"
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          # Custom format is compressed and restorable table by table. The
+          # plain dump never touches disk: it goes straight into age.
+          /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" \
+            --format=custom --no-owner --no-privileges --schema=public \
+            | age --recipient "$AGE_RECIPIENT" --output "dekaerp-$stamp.dump.age"
+          size=$(stat -c%s "dekaerp-$stamp.dump.age")
+          # A dump this small is an empty or failed one; refuse to store it.
+          if [ "$size" -lt 100000 ]; then
+            echo "::error::Backup is only $size bytes; refusing to upload it."
+            exit 1
+          fi
+          echo "Encrypted backup: $size bytes"
+
+      - name: Upload to R2
+        run: |
+          set -euo pipefail
+          file="dekaerp-$STAMP.dump.age"
+          aws s3 cp "$file" "s3://$R2_BUCKET/daily/$file" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          # The first night of each month is also kept as a monthly copy.
+          if [ "$(date -u +%d)" = "01" ]; then
+            aws s3 cp "$file" "s3://$R2_BUCKET/monthly/$file" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          fi
+          rm -f "$file"
+          echo "Uploaded $file"

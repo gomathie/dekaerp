@@ -3990,6 +3990,14 @@ log named):
   money: the customer does. Registrations only through
   `GateDrivers::registration()`. Test: water-factory `GateDriverTest`.
 
+• Gate sale buyer is the driver, 2026-12-26 (owner, option 3;
+  `docs/change-log.md`): in `GateSales::sell()`, a driver with no customer
+  chosen becomes his own contact (`driverAsCustomer()`, made once, linked on
+  the driver; a link to the walk-in contact does not count), and a named
+  customer with no driver is named as the driver. Walk-in only when nobody
+  is named. Do not link a driver to the walk-in contact again. Test:
+  water-factory `GateDriverTest`.
+
 • Water factory gate sales, 2026-12-21 (plan 13 GF-5, D-GF-13, D-GF-14;
   `docs/change-log.md`): a gate sale is made only by `GateSales::sell()`
   (sales order, `Invoicer`, then `QuickPayment::confirmAndPay()`, so the
