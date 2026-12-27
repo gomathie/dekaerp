@@ -71,6 +71,16 @@ return [
                 'fields' => [
                     'company-logo' => 'Logo de la société',
                     'color'        => 'Couleur',
+                    'print-hidden'      => 'Masquer sur les documents imprimés',
+                    'print-hidden-help' => 'Les informations renseignées s\'impriment sur les factures, devis et commandes, sauf si elles sont cochées ici.',
+                    'print-details'     => [
+                        'logo' => 'Logo',
+                        'address' => 'Adresse',
+                        'tax_id' => 'Numéro fiscal',
+                        'phone' => 'Téléphone',
+                        'email' => 'E-mail',
+                        'website' => 'Site web',
+                    ],
                 ],
             ],
 

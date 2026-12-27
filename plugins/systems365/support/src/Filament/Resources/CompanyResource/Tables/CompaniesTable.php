@@ -26,16 +26,23 @@ use Systems365\Support\Enums\CompanyStatus;
 use Systems365\Support\Filament\Resources\CompanyResource;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
+use Systems365\Support\Support\CompanyStorage;
 
 class CompaniesTable
 {
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['country', 'currency']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['country', 'currency', 'partner']))
             ->reorderableColumns()
             ->columns(CompanyResource::mergeCustomTableColumns([
                 ImageColumn::make('partner.avatar')
+                    // Each logo from its own company's folder (2026-12-26): the
+                    // disk URL used the active company's prefix, so staff saw
+                    // every other company's logo broken.
+                    ->getStateUsing(fn (Company $record): ?string => filled($record->partner?->avatar)
+                        ? CompanyStorage::url($record->getKey(), (string) $record->partner->avatar)
+                        : null)
                     ->circular()
                     ->imageSize(50)
                     ->label(__('support::filament/resources/company.table.columns.logo')),

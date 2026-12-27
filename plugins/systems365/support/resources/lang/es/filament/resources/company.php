@@ -71,6 +71,16 @@ return [
                 'fields' => [
                     'company-logo' => 'Logotipo de la empresa',
                     'color'        => 'Color',
+                    'print-hidden'      => 'Ocultar en documentos impresos',
+                    'print-hidden-help' => 'Los datos completados se imprimen en facturas, presupuestos y pedidos, salvo que se marquen aquí.',
+                    'print-details'     => [
+                        'logo' => 'Logotipo',
+                        'address' => 'Dirección',
+                        'tax_id' => 'NIF',
+                        'phone' => 'Teléfono',
+                        'email' => 'Correo',
+                        'website' => 'Sitio web',
+                    ],
                 ],
             ],
 

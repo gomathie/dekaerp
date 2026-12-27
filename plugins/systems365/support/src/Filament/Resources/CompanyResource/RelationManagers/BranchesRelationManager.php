@@ -2,6 +2,7 @@
 
 namespace Systems365\Support\Filament\Resources\CompanyResource\RelationManagers;
 
+use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanyLogoUpload;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -86,11 +87,8 @@ class BranchesRelationManager extends RelationManager
                                 Section::make(__('support::filament/resources/company/relation-managers/manage-branch.form.tabs.general-information.sections.branding.title'))
                                     ->relationship('partner', 'avatar')
                                     ->schema([
-                                        FileUpload::make('avatar')
-                                            ->label(__('support::filament/resources/company/relation-managers/manage-branch.form.tabs.general-information.sections.branding.fields.branch-logo'))
-                                            ->image()
-                                            ->directory('company-logos')
-                                            ->visibility('public'),
+                                        CompanyLogoUpload::configure(FileUpload::make('avatar'))
+                                            ->label(__('support::filament/resources/company/relation-managers/manage-branch.form.tabs.general-information.sections.branding.fields.branch-logo')),
                                     ]),
                             ])
                             ->columnSpanFull(),

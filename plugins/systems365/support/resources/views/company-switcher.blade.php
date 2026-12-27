@@ -25,12 +25,24 @@
                 </x-filament::link>
             </x-slot>
 
-            <form method="POST" action="{{ route('company-context.set') }}" x-data class="company-switcher-form">
+            <form method="POST" action="{{ route('company-context.set') }}" x-data="{ q: '' }" class="company-switcher-form">
                 @csrf
+
+                {{-- Owner, 2026-12-26: past seven companies the list scrolled with no visible
+                     scrollbar, so it looked as if only a few companies existed. --}}
+                @if ($companies->count() > 6)
+                    <div style="padding:0.5rem 0.5rem 0;">
+                        <x-filament::input.wrapper>
+                            <x-filament::input type="search" x-model="q" x-on:keydown.enter.prevent placeholder="{{ __('support::company-switcher.search') }}" autocomplete="off" />
+                        </x-filament::input.wrapper>
+                    </div>
+                @endif
 
                 <div style="display:flex;flex-direction:column;gap:0.125rem;padding:0.5rem;max-height:18rem;overflow-y:auto;">
                     @foreach ($companies as $company)
                         <div
+                            data-name="{{ \Illuminate\Support\Str::lower($company->name) }}"
+                            x-show="q === '' || $el.dataset.name.includes(q.toLowerCase())"
                             @click="
                                 const boxes = [...$root.querySelectorAll('input[type=checkbox]')];
                                 const me = $el.querySelector('input[type=checkbox]');

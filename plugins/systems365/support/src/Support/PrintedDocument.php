@@ -20,20 +20,28 @@ class PrintedDocument
     protected const MAX_LOGO_BYTES = 1_500_000;
 
     /**
+     * Company details a company may leave off its printed documents
+     * (`companies.print_hidden`, owner 2026-12-26). Each filled detail prints
+     * unless listed there; the name always prints.
+     */
+    public const HIDEABLE_DETAILS = ['logo', 'address', 'tax_id', 'phone', 'email', 'website'];
+
+    /**
      * @return array{name: string, lines: list<string>, tax_id: ?string, phone: ?string, email: ?string, website: ?string, logo: ?string}
      */
     public static function company(?Company $company): array
     {
         $partner = $company?->partner;
+        $shown = fn (string $detail): bool => ! in_array($detail, (array) ($company?->print_hidden ?? []), true);
 
         return [
             'name'    => (string) ($company?->name ?? ''),
-            'lines'   => static::addressLines($partner),
-            'tax_id'  => filled($company?->tax_id) ? (string) $company->tax_id : null,
-            'phone'   => filled($company?->phone) ? (string) $company->phone : null,
-            'email'   => filled($company?->email) ? (string) $company->email : null,
-            'website' => filled($company?->website) ? (string) $company->website : null,
-            'logo'    => static::logo($company),
+            'lines'   => $shown('address') ? static::addressLines($partner) : [],
+            'tax_id'  => $shown('tax_id') && filled($company?->tax_id) ? (string) $company->tax_id : null,
+            'phone'   => $shown('phone') && filled($company?->phone) ? (string) $company->phone : null,
+            'email'   => $shown('email') && filled($company?->email) ? (string) $company->email : null,
+            'website' => $shown('website') && filled($company?->website) ? (string) $company->website : null,
+            'logo'    => $shown('logo') ? static::logo($company) : null,
         ];
     }
 
