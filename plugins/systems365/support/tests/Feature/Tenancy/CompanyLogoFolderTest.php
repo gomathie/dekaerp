@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Systems365\Partner\Models\Partner;
@@ -45,7 +46,7 @@ it('files a company logo under the edited company even while working in another 
     } finally {
         config(['filesystems.disks.public.driver' => 'local']);
         Storage::forgetDisk('public');
-        \Illuminate\Support\Facades\File::deleteDirectory($root);
+        File::deleteDirectory($root);
     }
 });
 

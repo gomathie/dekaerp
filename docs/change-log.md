@@ -1,12 +1,21 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-28, v1.25.25: company logos in their own folder, print choices, company search, arrows
+
+- **Why:** setting NORTHSTAR's (company #10) logo while switched to another company stored it in that company's folder (tenant-s3 prefixes the *active* company), so its invoices showed no logo; the Companies list showed every other company's logo broken for the same reason. Owner, 2026-12-26: tax ID "should show on it or an option of what to show". The company dropdown showed 7 of 12 companies with no visible scrollbar. Overview trend arrows printed "â†—" (view saved through a wrong encoding).
+- **How:** `Support\...\CompanyResource\Support\CompanyLogoUpload` saves, shows and deletes the logo inside `CompanyStorage::run()` with the logo's own company (company form and branches). `CompaniesTable` logo column reads `CompanyStorage::url()` per row (served by `/secure-storage`, which still checks the viewer may see that company). New `companies.print_hidden` (json, null = show all; support migration `2026_12_26_000001`, listed in `hasMigrations`), read only in `PrintedDocument::company()` (`HIDEABLE_DETAILS`: logo, address, tax_id, phone, email, website; name always prints); "Hide on printed documents" on the company form. Company switcher: "Find a company" filter past six companies. `overview-board.blade.php` arrows restored.
+- **Benefit:** a client's logo prints wherever staff set it from; each company decides which filled details its documents show; staff find every company.
+- **Trade-off / risk:** a logo set before this from another company stays in the wrong folder; re-upload it (company #10 was re-uploaded). A stray copy remains in company #1's folder.
+- **Verification:** support `Tenancy/CompanyLogoFolderTest` (2) and `Workflows/PrintedCompanyDetailsTest` (1): 3 passed, 13 assertions. `Structure/NoMojibakeTest` (new guard for double-encoded text in every view and language file), `Tenancy/CompanySwitcherTest`, platform-billing `CompaniesListTest`, invoices `OverviewTest`: 47 passed, 258 assertions. Database `aureuserp_testing_wf`. Locale files `php -l` clean.
+- **Rollback:** revert the files; the `print_hidden` column is nullable and can stay.
+
 ## 2026-12-26, v1.25.25: gate sale buyer is the driver
 
 - **Why:** owner, 2026-12-26: "the buyer is normally the same as the driver" in water factory gate sales (option 3: both directions).
 - **How:** `WaterFactory\Services\GateSales::sell()`. With no customer chosen and a driver picked or typed, `driverAsCustomer()` resolves the driver through `GateDrivers::resolve()` and uses the contact linked to him. When there is none, or only the walk-in contact, it creates a contact of his own (name, phone, individual, the sale's company) and links it to the driver, so it is made once. With a named customer and no driver, the customer's name and phone become the driver. Nobody named: walk-in as before. Screen and phone API both go through `sell()`.
 - **Benefit:** each repeat buyer has his own invoices, history and credit list entry.
 - **Trade-off / risk:** each newly typed driver name adds a contact. Two drivers with the same name are still never guessed between (D-GF-15), so a duplicate contact is possible and is merged by picking.
-- **Verification:** water-factory suite, database `aureuserp_testing_wf`. GateDriverTest has 4 new tests. GateSaleTest's walk-in test now names nobody (behaviour deliberately changed).
+- **Verification:** GateSaleTest + GateDriverTest, 26 passed (98 assertions with the logo run), database `aureuserp_testing_wf`. The full suite run hung on its database and was stopped; only the affected files were run. GateDriverTest has 4 new tests. GateSaleTest's walk-in test now names nobody (behaviour deliberately changed).
 - **Rollback:** restore the previous customer block in `sell()`.
 
 ## 2026-12-26: nightly encrypted database backup

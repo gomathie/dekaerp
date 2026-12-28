@@ -3990,6 +3990,15 @@ log named):
   money: the customer does. Registrations only through
   `GateDrivers::registration()`. Test: water-factory `GateDriverTest`.
 
+• Company logos and printed details, 2026-12-28 (`docs/change-log.md`): a
+  company or branch logo is stored, shown and deleted only through
+  `CompanyLogoUpload` inside `CompanyStorage::run()` with the logo's own
+  company, and lists read it with `CompanyStorage::url()`; never the plain
+  disk URL (it uses the active company's folder). Which filled details print
+  is only `companies.print_hidden`, read only in `PrintedDocument::company()`;
+  the name always prints. Tests: support `Tenancy/CompanyLogoFolderTest`,
+  `Workflows/PrintedCompanyDetailsTest`, `Structure/NoMojibakeTest`.
+
 • Gate sale buyer is the driver, 2026-12-26 (owner, option 3;
   `docs/change-log.md`): in `GateSales::sell()`, a driver with no customer
   chosen becomes his own contact (`driverAsCustomer()`, made once, linked on

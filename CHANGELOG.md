@@ -8,12 +8,19 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
-# CHANGELOG — v1.25.25 — 2026-12-26
+# CHANGELOG — v1.25.25 — 2026-12-28
 
 ### Improvements
 
 - Water factory gate sales: the buyer is usually the driver. A driver sold to with no customer chosen now becomes his own customer, so his sales, invoices and balance show under his name instead of the walk-in customer. Choosing a customer with no driver names that customer as the driver. A sale with nobody named still goes to the walk-in customer.
 - Overview: the sales chart loads faster. Its six months are now read at once instead of one month at a time.
+- Companies: choose which details print on your invoices, quotations and orders. Under Branding on the company page, tick "Hide on printed documents" for the logo, address, tax ID, phone, email or website. Every filled detail prints unless ticked.
+- The company switcher has a search box when you work with many companies.
+
+### Fixes
+
+- A company logo set by support staff while working in another company now appears on that company's invoices and in the companies list.
+- The trend arrows on the Overview cards show correctly again.
 
 # CHANGELOG — v1.25.24 — 2026-12-24
 
