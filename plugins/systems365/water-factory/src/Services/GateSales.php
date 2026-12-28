@@ -10,6 +10,7 @@ use Systems365\Account\Models\Move;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\Account\Services\WalkInCustomer;
 use Systems365\Inventory\Models\Product;
+use Systems365\Partner\Enums\AccountType;
 use Systems365\Partner\Models\Partner;
 use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Product\Models\Product as PricedProduct;
@@ -25,7 +26,6 @@ use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Models\CreditCustomer;
 use Systems365\WaterFactory\Models\GateCollection;
-use Systems365\WaterFactory\Models\GateDriver;
 use Systems365\WaterFactory\Models\GateLoad;
 use Systems365\WaterFactory\Models\GateSale;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
@@ -68,16 +68,25 @@ class GateSales
 
             $quantity = static::wholeBags($data['quantity'] ?? null);
             $product = $this->product($company->id, $data['product_id'] ?? null);
-            // A picked driver brings his usual customer when none is chosen
-            // (owner: one driver usually loads for one buyer).
-            if (blank($data['customer_id'] ?? null) && filled($data['gate_driver_id'] ?? null)) {
-                $data['customer_id'] = GateDriver::withoutGlobalScopes()
-                    ->where('company_id', $company->id)
-                    ->whereKey($data['gate_driver_id'])
-                    ->value('customer_id');
+            // The buyer is normally the driver (owner, 2026-12-26, option 3):
+            // a driver with no customer chosen becomes his own customer, so a
+            // repeat buyer gets his own invoices, history and credit instead
+            // of the shared walk-in contact.
+            if (blank($data['customer_id'] ?? null) && (filled($data['gate_driver_id'] ?? null) || filled($data['driver']['name'] ?? $data['driver_name'] ?? null))) {
+                $buyer = $this->driverAsCustomer($company->id, $data);
+                $data['customer_id'] = $buyer['customer_id'];
+                $data['gate_driver_id'] = $buyer['driver_id'];
             }
 
             $customer = $this->customer($company->id, $data['customer_id'] ?? null);
+
+            // And the other way: a named customer with no driver given drives
+            // himself, so the sale names him as its driver.
+            if (blank($data['gate_driver_id'] ?? null) && blank($data['driver']['name'] ?? $data['driver_name'] ?? null)
+                && $customer->reference !== WalkInCustomer::REFERENCE) {
+                $data['driver_name'] = $customer->name;
+                $data['driver_phone'] ??= $customer->phone;
+            }
             $onCredit = (bool) ($data['on_credit'] ?? false);
 
             // Only chosen customers load before paying; a walk-in always pays.
@@ -240,6 +249,48 @@ class GateSales
      * walk-in customer (D-GF-10, the direct sale's own, never a second).
      */
     /** @internal Shared with GateLoading's load without invoice. */
+    /**
+     * The driver of a sale with no customer chosen, as his own customer
+     * contact (owner, 2026-12-26: the buyer is normally the driver). A driver
+     * already linked to a real contact of this company keeps it; one linked
+     * to nothing, or only to the walk-in contact, gets a contact of his own,
+     * made once and remembered on the driver.
+     *
+     * @return array{customer_id: int, driver_id: int}
+     */
+    protected function driverAsCustomer(int $companyId, array $data): array
+    {
+        $driver = app(GateDrivers::class)->resolve(
+            $companyId,
+            $data['gate_driver_id'] ?? null,
+            $data['driver']['name'] ?? $data['driver_name'] ?? null,
+            $data['vehicle_registration'] ?? null,
+            null,
+            $data['driver']['phone'] ?? $data['driver_phone'] ?? null,
+        );
+
+        $linked = $driver->customer_id === null ? null : Partner::withoutGlobalScopes()
+            ->whereKey($driver->customer_id)
+            ->whereNull('deleted_at')
+            ->where('company_id', $companyId)
+            ->first();
+
+        if ($linked && $linked->reference !== WalkInCustomer::REFERENCE) {
+            return ['customer_id' => $linked->id, 'driver_id' => $driver->id];
+        }
+
+        $contact = Partner::query()->create([
+            'name'         => $driver->name,
+            'phone'        => $driver->phone,
+            'account_type' => AccountType::INDIVIDUAL,
+            'company_id'   => $companyId,
+        ]);
+
+        $driver->forceFill(['customer_id' => $contact->id])->save();
+
+        return ['customer_id' => $contact->id, 'driver_id' => $driver->id];
+    }
+
     public function customer(int $companyId, int|string|null $customerId): Partner
     {
         if (blank($customerId)) {

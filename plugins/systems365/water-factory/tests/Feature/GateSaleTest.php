@@ -39,7 +39,9 @@ it('generates the gate permissions the services ask for', function (): void {
 it('sells a paid walk-in sale with one confirmed order and invoice', function (): void {
     $ready = gateFactory();
 
-    $sale = gateSale($ready, 200);
+    // Walk-in only when nobody is named: a named driver becomes his own
+    // customer since 2026-12-26 (GateDriverTest).
+    $sale = gateSale($ready, 200, ['driver_name' => null]);
 
     expect($sale->customer_id)->toBe(app(WalkInCustomer::class)->forCompany($ready['company']->id)->id)
         ->and($sale->on_credit)->toBeFalse()

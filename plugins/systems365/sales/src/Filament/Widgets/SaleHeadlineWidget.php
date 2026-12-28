@@ -262,12 +262,18 @@ class SaleHeadlineWidget extends StatsOverviewWidget
                 ],
             ],
             // The group tab's six-month area chart (DB-10 charts row), from
-            // the same invoiced-revenue rule as the figure above.
-            'chart'   => fn (): ?array => DashboardTrend::chart(
-                __($lang.'.charts.sales'),
-                fn (Carbon $start, Carbon $end): float => $this->revenueBetween($start, $end),
-                fn (float $total): string              => __($lang.'.charts.total', ['amount' => DashboardCurrency::displayMoney($total, $filters)]),
-            ),
+            // the same invoiced-revenue rule as the figure above, read for
+            // all six months in one grouped query (Sentry DEKAERP-34).
+            'chart'   => function () use ($lang, $filters): ?array {
+                $months = DashboardTrend::months();
+                $byMonth = $this->invoicedRevenueByMonth($months[0][0], end($months)[1]);
+
+                return DashboardTrend::chart(
+                    __($lang.'.charts.sales'),
+                    fn (Carbon $start): float => $byMonth[$start->format('Y-m')] ?? 0.0,
+                    fn (float $total): string => __($lang.'.charts.total', ['amount' => DashboardCurrency::displayMoney($total, $filters)]),
+                );
+            },
         ];
     }
 

@@ -71,6 +71,16 @@ return [
                 'fields' => [
                     'company-logo' => 'Company Logo',
                     'color'        => 'Color',
+                    'print-hidden'      => 'Hide on printed documents',
+                    'print-hidden-help' => 'Filled details print on invoices, quotations and orders unless ticked here.',
+                    'print-details'     => [
+                        'logo' => 'Logo',
+                        'address' => 'Address',
+                        'tax_id' => 'Tax ID',
+                        'phone' => 'Phone',
+                        'email' => 'Email',
+                        'website' => 'Website',
+                    ],
                 ],
             ],
 

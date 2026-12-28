@@ -40,6 +40,7 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanyLogoUpload;
 use Systems365\Support\Models\Country;
 use Systems365\Support\Models\Currency;
 
@@ -86,11 +87,8 @@ class BranchesRelationManager extends RelationManager
                                 Section::make(__('support::filament/resources/company/relation-managers/manage-branch.form.tabs.general-information.sections.branding.title'))
                                     ->relationship('partner', 'avatar')
                                     ->schema([
-                                        FileUpload::make('avatar')
-                                            ->label(__('support::filament/resources/company/relation-managers/manage-branch.form.tabs.general-information.sections.branding.fields.branch-logo'))
-                                            ->image()
-                                            ->directory('company-logos')
-                                            ->visibility('public'),
+                                        CompanyLogoUpload::configure(FileUpload::make('avatar'))
+                                            ->label(__('support::filament/resources/company/relation-managers/manage-branch.form.tabs.general-information.sections.branding.fields.branch-logo')),
                                     ]),
                             ])
                             ->columnSpanFull(),

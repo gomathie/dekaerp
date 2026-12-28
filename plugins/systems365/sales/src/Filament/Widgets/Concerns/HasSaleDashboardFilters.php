@@ -141,6 +141,28 @@ trait HasSaleDashboardFilters
         return (float) $query->sum($query->qualifyColumn('amount_total_signed'));
     }
 
+    /**
+     * Invoiced revenue per calendar month ('Y-m' => amount), in one grouped
+     * query over the same rows as invoicedRevenue(). The Overview's six-month
+     * chart summed each month separately: six identical queries per load
+     * (Sentry DEKAERP-34, N+1). The month is the invoice date's, as the
+     * per-month sums used.
+     *
+     * @return array<string, float>
+     */
+    protected function invoicedRevenueByMonth(Carbon $start, Carbon $end): array
+    {
+        $query = $this->invoicedRevenueDocuments($start, $end);
+        $month = 'TO_CHAR('.$query->qualifyColumn('invoice_date')."::date, 'YYYY-MM')";
+
+        return $query->toBase()
+            ->selectRaw($month.' as month, SUM('.$query->qualifyColumn('amount_total_signed').') as total')
+            ->groupByRaw($month)
+            ->pluck('total', 'month')
+            ->map(fn ($total): float => (float) $total)
+            ->all();
+    }
+
     protected function invoicedRevenueDocuments(?Carbon $start = null, ?Carbon $end = null): Builder
     {
         return DashboardCurrency::whereRateIsUsable($this->invoicedSales($start, $end), 'accounts_account_moves', 'invoice_currency_rate');

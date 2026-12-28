@@ -3,6 +3,7 @@
 namespace Systems365\Support\Filament\Resources\CompanyResource\Schemas;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -17,10 +18,12 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Systems365\Support\Filament\Resources\CompanyResource;
+use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanyLogoUpload;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Country;
 use Systems365\Support\Models\Currency;
+use Systems365\Support\Support\PrintedDocument;
 
 class CompanyForm
 {
@@ -212,15 +215,20 @@ class CompanyForm
                                         Group::make()
                                             ->relationship('partner', 'avatar')
                                             ->schema([
-                                                FileUpload::make('avatar')
-                                                    ->label(__('support::filament/resources/company.form.sections.branding.fields.company-logo'))
-                                                    ->image()
-                                                    ->directory('company-logos')
-                                                    ->visibility('public'),
+                                                CompanyLogoUpload::configure(FileUpload::make('avatar'))
+                                                    ->label(__('support::filament/resources/company.form.sections.branding.fields.company-logo')),
                                             ]),
                                         ColorPicker::make('color')
                                             ->label(__('support::filament/resources/company.form.sections.branding.fields.color'))
                                             ->hexColor(),
+                                        // Owner, 2026-12-26: a company decides which filled details its printed documents show.
+                                        CheckboxList::make('print_hidden')
+                                            ->label(__('support::filament/resources/company.form.sections.branding.fields.print-hidden'))
+                                            ->helperText(__('support::filament/resources/company.form.sections.branding.fields.print-hidden-help'))
+                                            ->options(collect(PrintedDocument::HIDEABLE_DETAILS)->mapWithKeys(fn (string $detail): array => [
+                                                $detail => __('support::filament/resources/company.form.sections.branding.fields.print-details.'.$detail),
+                                            ])->all())
+                                            ->columns(2),
                                     ]),
                                 Section::make(__('support::filament/resources/company.form.sections.contact-information.title'))
                                     // CR-4: optional details start closed on create so the required fields stand out; open on edit.

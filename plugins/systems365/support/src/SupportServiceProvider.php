@@ -119,6 +119,8 @@ class SupportServiceProvider extends PackageServiceProvider
                 '2026_12_19_000001_create_support_api_idempotency_keys_table',
                 '2026_12_23_000001_create_support_letters_table',
                 '2026_12_24_000001_create_support_company_letterheads_table',
+                // Details a company leaves off its printed documents (2026-12-26).
+                '2026_12_26_000001_add_print_hidden_to_companies_table',
             ])
             ->runsMigrations()
             ->hasSettings([

@@ -60,12 +60,14 @@ class Company extends Model implements Sortable
         'website',
         'account_type',
         'test_ends_at',
+        'print_hidden',
     ];
 
     protected function casts(): array
     {
         return [
             'test_ends_at' => 'immutable_datetime',
+            'print_hidden' => 'array',
         ];
     }
 
