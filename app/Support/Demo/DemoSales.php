@@ -158,6 +158,13 @@ class DemoSales
             // As the Check availability button does before Validate: a
             // delivery completes only what is reserved.
             Inventory::reserveTransfer($ready);
+
+            // Nothing on hand for what is left (a backorder): it stays
+            // open, as it would for a real customer, instead of failing.
+            if (! \Systems365\Inventory\Models\Move::withoutGlobalScopes()->where('operation_id', $ready->id)->where('quantity', '>', 0)->exists()) {
+                return;
+            }
+
             Inventory::completeTransfer($ready->refresh());
         }
     }

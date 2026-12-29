@@ -110,6 +110,9 @@ class DemoPurchases
             'price_unit'      => $price,
             'discount'        => 0,
             'planned_at'      => $date->copy()->addDays(3),
+            // As the API and the form set it: received goods count from the
+            // receipt, so the bill is for what came in.
+            'qty_received_method' => \Systems365\Purchase\Enums\QtyReceivedMethod::STOCK_MOVE,
         ]);
     }
 

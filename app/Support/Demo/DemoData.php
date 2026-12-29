@@ -50,7 +50,7 @@ class DemoData
         ['Office Paper A4 (ream)', 'Office supplies', 45.0, 30.0, 200, false],
         ['Printer Toner Black', 'Office supplies', 380.0, 250.0, 40, false],
         ['Plastic Chairs', 'Furniture', 120.0, 70.0, 150, false],
-        ['Water Dispenser Unit', 'Equipment', 950.0, 600.0, 25, false],
+        ['Water Dispenser Unit', 'Equipment', 950.0, 600.0, 80, false],
         ['Delivery Service (Accra)', 'Services', 150.0, 0.0, 0, true],
         ['Dispenser Installation', 'Services', 200.0, 0.0, 0, true],
         ['Monthly Maintenance Contract', 'Services', 500.0, 0.0, 0, true],

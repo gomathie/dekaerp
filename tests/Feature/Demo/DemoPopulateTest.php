@@ -93,7 +93,7 @@ function demoCounts(int $companyId): array
         'shifts'     => Shift::withoutGlobalScopes()->where('company_id', $companyId)->count(),
         'vehicles'   => Vehicle::withoutGlobalScopes()->where('company_id', $companyId)->count(),
         'fuel'       => FuelEntry::withoutGlobalScopes()->whereIn('vehicle_id', Vehicle::withoutGlobalScopes()->where('company_id', $companyId)->pluck('id'))->count(),
-        'documents'  => Document::withoutGlobalScopes()->count(),
+        'documents'  => Document::withoutGlobalScopes()->where('company_id', $companyId)->count(),
         'shipments'  => Shipment::withoutGlobalScopes()->where('company_id', $companyId)->count(),
         'employees'  => Employee::withoutGlobalScopes()->where('company_id', $companyId)->count(),
     ];
