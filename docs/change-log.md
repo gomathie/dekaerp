@@ -1,6 +1,28 @@
 # Change Log (Agent-Assisted Work)
 
-## 2026-12-28, v1.25.26: frequent jobs share one interval so the app can sleep
+## 2026-12-29, unreleased: the web Overview board for the mobile app
+
+- **Why:** owner (2026-12-26): "some users use the web as a PWA, some prefer
+  the mobile app, so the dashboard should look as great as the web."
+- **How:** `GET /admin/api/v1/dashboard/overview?group=` in invoices'
+  `OwnerHomeController::overview()`, inside `WebSession::during()` behind the
+  same `Overview::canAccess()` as `dashboard/today`. `OverviewBoard`'s view
+  data moved into `public static boardFor($filters)`, which the widget and
+  the API both call; `groupFigures()` is public and each figure carries a
+  stable `key` (section, then position). Money in and out is
+  `OverviewCashFlowChart::moneyOver()` and is sent only when the board would
+  show the cash chart. Chart closures run only for the requested group (All:
+  the Sales chart only, as on the web).
+- **Benefit:** the app shows the web board's own texts; no second formula.
+- **Trade-off / risk:** figure values are the web's formatted text, not
+  numbers (the panels compute text only); figure keys are positional, so a
+  module that reorders its metrics changes them. Groups answer 404 when the
+  person has nothing in them.
+- **Verification:** `OverviewApiTest` and `OwnerHomeTest` on
+  `aureuserp_testing_overviewapi` (see the branch handoff for counts).
+- **Rollback:** remove the route and method; `boardFor()` is behaviour-neutral
+  for the web.
+: frequent jobs share one interval so the app can sleep
 
 - **Why:** owner, 2026-12-28: "start with letting the app sleep". Laravel Cloud wakes a sleeping app at every scheduled time it reads from `schedule:list` at deploy and keeps it awake for the sleep timeout (docs: scheduled-tasks, scale to zero). `customer-messages:send-due` every minute and `sales:books-sync-send` every 5 minutes meant the app never slept; compute (595 h, $12.40 of $19.65 for Nov 23 - Dec 22) was billed around the clock. The `when()` checks (`ScheduledWork::waiting()`) skip the command but not the wake.
 - **How:** `ScheduledWork::frequently($event)` puts a job on `*/N * * * *`, N from `config('app.frequent_schedule_minutes')` (env `SCHEDULE_FREQUENT_MINUTES`, default 30, accepted 5-60 dividing 60, else 30). Used by `customer-messages:send-due`, `sales:books-sync-send`, `fleet:booking-follow-up`, `fleet:telematics-sync --positions`, `attendances:auto-check-out`. All at the same minutes, so one wake serves all; hourly jobs fall on :00 too.

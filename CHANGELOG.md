@@ -8,6 +8,11 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
+## Unreleased
+
+### Improvements
+- The mobile app can show the same Overview as the web: the same tabs, figure cards, items that need attention, money in and out and six-month charts.
+
 # CHANGELOG — v1.25.26 — 2026-12-28
 
 ### Improvements

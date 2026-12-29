@@ -52,7 +52,20 @@ class OverviewBoard extends Widget
      */
     protected function getViewData(): array
     {
-        $filters = $this->pageFilters ?? [];
+        return static::boardFor($this->pageFilters ?? []);
+    }
+
+    /**
+     * Everything the board shows for these filters, for the current user
+     * and company. One reader for the web board and the mobile app's
+     * Overview (`GET dashboard/overview`, 2026-12-29), so the two never
+     * disagree: the app must not compute a figure of its own.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public static function boardFor(array $filters): array
+    {
 
         // On a group tab (DB-10) the board leads the page with that group's
         // panels and Needs attention items only; on All, every section.
@@ -113,14 +126,16 @@ class OverviewBoard extends Widget
             DashboardCardRegistry::visible($filters),
             fn (array $card): bool => array_key_exists($card['key'], $sections),
         ));
-        $charts = $chosen === [] ? [] : $this->groupCharts($panels, $cards);
+        $charts = $chosen === [] ? [] : static::groupCharts($panels, $cards);
 
         return [
             'layout'       => $chosen === [] ? 'all' : 'group',
             'panels'       => $panels,
             'salesChart'   => $salesChart,
-            'kpis'         => $chosen === [] ? [] : $this->groupFigures($panels, $cards, $charts),
+            'kpis'         => $chosen === [] ? [] : static::groupFigures($panels, $cards, $charts),
             'charts'       => array_values($charts),
+            'chartKeys'    => array_keys($charts),
+            'cards'        => $cards,
             'attention'    => OverviewRegistry::attentionItems($chosen === [] ? null : array_keys($sections)),
             'showCashFlow' => array_key_exists('invoices', $sections) && OverviewCashFlowChart::canView(),
             'filters'      => $filters,
@@ -153,9 +168,9 @@ class OverviewBoard extends Widget
      * @param  array<string, array<string, mixed>>  $panels
      * @param  list<array<string, mixed>>  $cards  the group's module cards
      * @param  array<string, array<string, mixed>>  $charts  from groupCharts(), by module
-     * @return list<array{module: string, colour: string, label: string, value: string, url: ?string, trend: ?array<string, string>, note: ?string, tone: ?string, viz: ?array<string, mixed>}>
+     * @return list<array{key: string, module: string, colour: string, label: string, value: string, url: ?string, trend: ?array<string, string>, note: ?string, tone: ?string, viz: ?array<string, mixed>}>
      */
-    protected function groupFigures(array $panels, array $cards, array $charts): array
+    public static function groupFigures(array $panels, array $cards, array $charts): array
     {
         $figures = [];
 
@@ -166,8 +181,10 @@ class OverviewBoard extends Widget
                 continue;
             }
 
-            foreach ($panel['metrics'] ?? [] as $metric) {
+            foreach (array_values($panel['metrics'] ?? []) as $index => $metric) {
                 $figures[] = [
+                    // Stable name the mobile app reads: module, then position.
+                    'key'    => $key.'.'.($index + 1),
                     'module' => (string) $panel['label'],
                     'colour' => self::MODULE_COLOURS[$key],
                     'label'  => (string) $metric['label'],
@@ -214,6 +231,7 @@ class OverviewBoard extends Widget
                 };
 
                 $figures[] = [
+                    'key'    => $card['key'].'.'.($position + 1),
                     'module' => (string) $card['label'],
                     'colour' => self::MODULE_COLOURS[$card['key']] ?? '#94a3b8',
                     'label'  => (string) $first['label'],
@@ -242,7 +260,7 @@ class OverviewBoard extends Widget
      * @param  list<array<string, mixed>>  $cards
      * @return array<string, array{module: string, colour: string, url: ?string, title: string, summary: string, labels: list<string>, values: list<float>, display: list<string>}>
      */
-    protected function groupCharts(array $panels, array $cards): array
+    protected static function groupCharts(array $panels, array $cards): array
     {
         $sources = [];
 
