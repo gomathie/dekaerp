@@ -1703,6 +1703,10 @@ log named):
   - `attention` and `dashboard/today` only read what the Overview registers
     (item `key`, section `today`). Do not compute a figure there, do not send
     an admin URL, and do not rename a key: the app maps it to a screen.
+    *Widened 2026-12-29:* `dashboard/overview` reads only
+    `OverviewBoard::boardFor()` (the web board's own reader) and
+    `OverviewCashFlowChart::moneyOver()`; never a figure of its own. Test:
+    invoices `API/V1/OverviewApiTest`.
   - Approvals are registered in `ApprovalInbox` by the module that owns the
     rule, and only where the web has an approval. Invoices expenses have
     none; do not invent one. Not allowed on that item answers 404.

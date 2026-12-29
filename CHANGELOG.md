@@ -18,6 +18,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 - Letters are now part of Procedures. Each company sees only its own letters, and the Letters and Legal and agreements spaces list them. Old Settings links still work.
 - While you write or edit a letter, a preview on your company letterhead shows above the editor.
+- The mobile app can show the same Overview as the web: the same tabs, figure cards, items that need attention, money in and out and six-month charts.
 
 # CHANGELOG — v1.25.26 — 2026-12-28
 

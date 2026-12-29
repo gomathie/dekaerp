@@ -15,4 +15,5 @@ Route::name('admin.api.v1.invoices.')->prefix('admin/api/v1/invoices')->middlewa
 Route::name('admin.api.v1.')->prefix('admin/api/v1')->middleware(['auth:sanctum'])->withoutMiddleware(['plugin.entitlement:invoices'])->group(function () {
     Route::get('attention', [OwnerHomeController::class, 'attention'])->name('attention');
     Route::get('dashboard/today', [OwnerHomeController::class, 'today'])->name('dashboard.today');
+    Route::get('dashboard/overview', [OwnerHomeController::class, 'overview'])->name('dashboard.overview');
 });

@@ -121,6 +121,18 @@ request stores nothing.
 - `GET /admin/api/v1/dashboard/today` (read): `currency`, `as_of`, and
   `sales`, `cash_in`, `cash_out`, `owed_to_you`, each left out when the person
   may not see that section. Both answer 403 to a person without the Overview.
+- `GET /admin/api/v1/dashboard/overview?group=all|sales-purchases|operations|accounting`
+  (read, 2026-12-29; optional `start_date`, `end_date` as `Y-m-d`, default the
+  year to date as on the web): the web Overview board. `groups` (only tabs the
+  person has a section in, `all` first), `period`, `figures` (`key` such as
+  `sales.1`, `section`, `module`, `label`, `value` and `note` as the web prints
+  them, `tone`, `trend` `{text, direction}` or null), `attention` (the shape of
+  `/attention`), `money` (`currency`, `in`, `out` numbers, or null when the
+  person may not see the cash chart or money), `charts` (`key`, `module`,
+  `title`, `summary`, `months` of `{month: YYYY-MM, label, value, axis_value}`).
+  Read through `OverviewBoard::boardFor()`, the board's own reader: the app
+  computes nothing. A group the person may not see answers 404; 403 as
+  `dashboard/today`.
 - `GET /admin/api/v1/approvals` (read) and
   `POST /admin/api/v1/approvals/{type}/{id}/decision` (write; `decision`
   approve or refuse, `reason` required to refuse): `vehicle_booking`,
