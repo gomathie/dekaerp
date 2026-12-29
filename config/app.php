@@ -21,7 +21,17 @@ return [
     | (VersionMatchesChangelogTest). It was hard-coded at 1.5.0 in
     | HasFilamentDefaults while production ran 1.7.0 (2026-11-12).
     */
-    'version' => env('APP_VERSION', '1.25.25'),
+    'version' => env('APP_VERSION', '1.25.26'),
+
+    /*
+    | How often the frequent background jobs run, in minutes (owner,
+    | 2026-12-28: "let the app sleep"). Laravel Cloud wakes the app at every
+    | scheduled time it reads from schedule:list at deploy and keeps it awake
+    | for the sleep timeout, so a job every minute meant the app never slept
+    | and compute was billed all day. Read only by ScheduledWork::frequently().
+    | A change takes effect at the next deploy.
+    */
+    'frequent_schedule_minutes' => (int) env('SCHEDULE_FREQUENT_MINUTES', 30),
 
     /*
     | Set up accounting (chart, journals, taxes, payment methods) for a company

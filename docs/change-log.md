@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-28, v1.25.26: frequent jobs share one interval so the app can sleep
+
+- **Why:** owner, 2026-12-28: "start with letting the app sleep". Laravel Cloud wakes a sleeping app at every scheduled time it reads from `schedule:list` at deploy and keeps it awake for the sleep timeout (docs: scheduled-tasks, scale to zero). `customer-messages:send-due` every minute and `sales:books-sync-send` every 5 minutes meant the app never slept; compute (595 h, $12.40 of $19.65 for Nov 23 - Dec 22) was billed around the clock. The `when()` checks (`ScheduledWork::waiting()`) skip the command but not the wake.
+- **How:** `ScheduledWork::frequently($event)` puts a job on `*/N * * * *`, N from `config('app.frequent_schedule_minutes')` (env `SCHEDULE_FREQUENT_MINUTES`, default 30, accepted 5-60 dividing 60, else 30). Used by `customer-messages:send-due`, `sales:books-sync-send`, `fleet:booking-follow-up`, `fleet:telematics-sync --positions`, `attendances:auto-check-out`. All at the same minutes, so one wake serves all; hourly jobs fall on :00 too.
+- **Benefit:** with a sleep timeout under 30 minutes the app sleeps between runs instead of never.
+- **Trade-off / risk:** scheduled messages up to 30 minutes late; GPS positions and VB12 unaccounted-movement checks every 30 minutes; no-show / late-return marking within 30 minutes (VB6 said 15); attendance auto check-out every 30. The owner must set the Laravel Cloud sleep timeout below the interval or nothing changes. Daily jobs (01:30, 02:15, 02:30, 06:00, 07:00, 07:30, 08:00) still wake it once each.
+- **Verification:** support `Workflows/ScheduledWorkTest` (new: shared interval and fallback; no registered job more often than the interval), customer-messages `SendingTest`, fleet `VehicleBookingTest`, attendances `AttendanceServiceTest`: 64 passed, 222 assertions, database `aureuserp_testing_sleep`.
+- **Rollback:** set `SCHEDULE_FREQUENT_MINUTES=15` (or 5) and redeploy; or revert the five provider lines.
+
 ## 2026-12-28, v1.25.25: company logos in their own folder, print choices, company search, arrows
 
 - **Why:** setting NORTHSTAR's (company #10) logo while switched to another company stored it in that company's folder (tenant-s3 prefixes the *active* company), so its invoices showed no logo; the Companies list showed every other company's logo broken for the same reason. Owner, 2026-12-26: tax ID "should show on it or an option of what to show". The company dropdown showed 7 of 12 companies with no visible scrollbar. Overview trend arrows printed "â†—" (view saved through a wrong encoding).

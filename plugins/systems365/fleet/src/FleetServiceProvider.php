@@ -106,24 +106,22 @@ class FleetServiceProvider extends PackageServiceProvider
         });
 
         // VB6: no-show after the company's minutes, and one late-return
-        // notice. Every 15 minutes, so a missed pick-up frees the vehicle
-        // within a quarter of an hour of its deadline.
+        // notice, on the shared frequent interval (ScheduledWork::frequently(),
+        // 30 minutes by default since 2026-12-28, so the app can sleep).
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            $schedule->command('fleet:booking-follow-up')
-                ->everyFifteenMinutes()
+            ScheduledWork::frequently($schedule->command('fleet:booking-follow-up'))
                 ->withoutOverlapping()
                 ->when(fn (): bool => Package::isPluginInstalled(static::$name)
                     && ScheduledWork::waiting(fn (): bool => app(VehicleBookingService::class)->hasFollowUps()));
 
             // Fleet plan T5 (TQ6, D21): the vehicle list once a day, positions
-            // every 15 minutes; each queues one job per company.
+            // on the shared frequent interval; each queues one job per company.
             $schedule->command('fleet:telematics-sync')
                 ->dailyAt('02:30')
                 ->withoutOverlapping()
                 ->when(fn (): bool => Package::isPluginInstalled(static::$name));
 
-            $schedule->command('fleet:telematics-sync --positions')
-                ->everyFifteenMinutes()
+            ScheduledWork::frequently($schedule->command('fleet:telematics-sync --positions'))
                 ->withoutOverlapping()
                 ->when(fn (): bool => Package::isPluginInstalled(static::$name)
                     && ScheduledWork::waiting(fn (): bool => TelematicsSync::connectedCompanies()->exists()));

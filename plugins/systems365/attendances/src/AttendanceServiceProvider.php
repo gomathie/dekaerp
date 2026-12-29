@@ -102,8 +102,7 @@ class AttendanceServiceProvider extends PackageServiceProvider
         });
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            $schedule->command('attendances:auto-check-out')
-                ->everyFifteenMinutes()
+            ScheduledWork::frequently($schedule->command('attendances:auto-check-out'))
                 ->withoutOverlapping()
                 ->when(fn (): bool => Package::isPluginInstalled(static::$name)
                     && ScheduledWork::waiting(fn (): bool => app(AttendanceService::class)->hasOpenRows()));

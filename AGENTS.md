@@ -1604,6 +1604,16 @@ log named):
   rebuilds all caches in one process, and a deployment ran out of its 256 MB.
   Test: plugin-manager `InstallDependenciesTest`.
 
+• Frequent jobs share one interval, 2026-12-28 (owner: "let the app sleep";
+  `docs/change-log.md` v1.25.26): every job more frequent than hourly is
+  scheduled only through `ScheduledWork::frequently()` (30 minutes by default,
+  `SCHEDULE_FREQUENT_MINUTES`). Laravel Cloud wakes the app at every scheduled
+  time, so a job of its own every minute or 5 minutes kept it awake and billed
+  all day. Do not add `everyMinute()`/`everyFiveMinutes()`/`everyFifteenMinutes()`.
+  Supersedes "every 15 minutes" in the Fleet VB6 and T5 entries. Test: support
+  `Workflows/ScheduledWorkTest` "schedules no job more often than the shared
+  interval".
+
 • Frequent scheduled commands ask first, 2026-12-20 (memory limit reached in
   production; `docs/change-log.md`): every scheduled command starts a second
   copy of the application (about 180 MB). A command that runs more often than
