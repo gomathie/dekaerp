@@ -155,7 +155,10 @@ class DemoSales
                 return;
             }
 
-            Inventory::completeTransfer($ready);
+            // As the Check availability button does before Validate: a
+            // delivery completes only what is reserved.
+            Inventory::reserveTransfer($ready);
+            Inventory::completeTransfer($ready->refresh());
         }
     }
 }

@@ -53,7 +53,9 @@ class DemoProcedures
                 'folder_id' => $folder->id,
                 'title'     => $title,
                 'summary'   => $summary,
+                'difficulty' => \Systems365\Procedure\Enums\Difficulty::EASY,
                 'tags'      => ['demo'],
+                'product_ids' => [],
                 'steps'     => array_map(fn (array $step): array => ['title' => $step[0], 'body' => $step[1]], $steps),
             ], $demo->user());
 

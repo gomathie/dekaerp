@@ -112,4 +112,64 @@ class ProcedureRemover
 
         return $outcome;
     }
+
+    /**
+     * Brings an archived procedure back (owner, 2026-12-28: "restore archived
+     * procedure"). Only the people who may archive may restore, in the
+     * procedure's own company. It returns as published: an archived procedure
+     * always has versions (the never-published ones are deleted instead), and
+     * readers see its newest version again, unchanged. Nothing is re-published
+     * and no version is written, so reads and training confirmations stay
+     * valid. Only from archived: any other state is left alone.
+     *
+     * @throws ValidationException
+     * @throws AuthorizationException
+     */
+    public function restore(Procedure $procedure, User $actor): void
+    {
+        $stored = $procedure->exists
+            ? Procedure::withoutGlobalScopes()->whereKey($procedure->getKey())->first()
+            : null;
+
+        if (! $stored || ! ProceduresAccess::worksIn($actor, (int) $stored->company_id)) {
+            throw ValidationException::withMessages([
+                'procedure' => __('procedures::procedures.writer.procedure-not-found'),
+            ]);
+        }
+
+        $companyId = (int) $stored->company_id;
+
+        ProceduresAccess::ensureEnabled($companyId);
+
+        if (! ProceduresAccess::mayDelete($actor, $companyId)) {
+            throw new AuthorizationException(__('procedures::procedures.remover.not-allowed-restore'));
+        }
+
+        DB::transaction(function () use ($stored, $companyId): void {
+            CompanyWrites::assertAllowed($companyId);
+
+            $locked = Procedure::withoutGlobalScopes()
+                ->whereKey($stored->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->state !== ProcedureState::ARCHIVED) {
+                throw ValidationException::withMessages([
+                    'procedure' => __('procedures::procedures.remover.not-archived'),
+                ]);
+            }
+
+            // Published needs a version to show; without one the row would
+            // promise readers a page that does not exist.
+            if (! Version::withoutGlobalScopes()->where('procedure_id', $locked->getKey())->exists()) {
+                throw ValidationException::withMessages([
+                    'procedure' => __('procedures::procedures.remover.not-archived'),
+                ]);
+            }
+
+            Procedure::withoutGlobalScopes()
+                ->whereKey($locked->getKey())
+                ->update(['state' => ProcedureState::PUBLISHED->value, 'updated_at' => now()]);
+        });
+    }
 }

@@ -6,6 +6,7 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Systems365\Procedure\Enums\Difficulty;
 use Systems365\Procedure\Enums\NoteState;
@@ -675,6 +676,40 @@ class Library extends Page
                     'name'   => (string) $track->name,
                     'people' => $people[(int) $track->getKey()] ?? 0,
                     'url'    => TrackResource::getUrl('edit', ['record' => $track->getKey()]),
+                ])
+                ->all();
+        });
+    }
+
+    /**
+     * "Archived" (owner, 2026-12-28: restore archived procedures): archived
+     * procedures never show on the shelf, so the people who may archive and
+     * restore (delete_procedure_procedure in the current company) get them
+     * listed here, newest first, titled from their newest version.
+     *
+     * @return list<array{title: string, url: string}>
+     */
+    public function archivedItems(): array
+    {
+        return once(function (): array {
+            $companyId = (int) $this->companyId();
+
+            if (! ProceduresAccess::mayDelete(auth()->user(), $companyId)) {
+                return [];
+            }
+
+            return Procedure::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->where('state', ProcedureState::ARCHIVED->value)
+                ->orderByDesc('updated_at')
+                ->limit(20)
+                ->get(['id', 'title'])
+                ->map(fn (Procedure $procedure): array => [
+                    'title' => (string) (Version::withoutGlobalScopes()
+                        ->where('procedure_id', $procedure->id)
+                        ->orderByDesc('number')
+                        ->value(DB::raw("snapshot->>'title'")) ?? $procedure->title),
+                    'url'   => ReadProcedure::getUrl(['procedure' => $procedure->id]),
                 ])
                 ->all();
         });

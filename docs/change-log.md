@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-29 (unreleased): restore an archived procedure
+
+- **Why:** owner, 2026-12-28. Since v1.25.24 deleting a published procedure archives it, and nothing could bring it back.
+- **How:** `ProcedureRemover::restore()` repeats the delete rule (`delete_procedure_procedure` in the procedure's own company, membership first, module on, read-only guard), locks the row, refuses anything not archived or without a version, and sets the state to published. The read page shows Restore on an archived procedure to that right; the Library lists archived procedures (newest version's title) to that right only.
+- **Benefit:** an archived procedure returns to readers unchanged, with its versions, reads and training confirmations intact.
+- **Trade-off / risk:** none on data; no version is written, so a restore never changes what readers saw before.
+- **Verification:** procedures `DeletingTest` and `ScreensTest` on `aureuserp_testing_restore` (see the run in the handoff); `php -l` on all 7 locale files.
+- **Rollback:** revert the commit; archived rows stay archived.
+
 ## 2026-12-28, v1.25.26: frequent jobs share one interval so the app can sleep
 
 - **Why:** owner, 2026-12-28: "start with letting the app sleep". Laravel Cloud wakes a sleeping app at every scheduled time it reads from `schedule:list` at deploy and keeps it awake for the sleep timeout (docs: scheduled-tasks, scale to zero). `customer-messages:send-due` every minute and `sales:books-sync-send` every 5 minutes meant the app never slept; compute (595 h, $12.40 of $19.65 for Nov 23 - Dec 22) was billed around the clock. The `when()` checks (`ScheduledWork::waiting()`) skip the command but not the wake.

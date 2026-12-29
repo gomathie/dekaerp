@@ -39,6 +39,8 @@ return [
     ],
 
     'remover' => [
+        'not-allowed-restore' => 'لا يمكنك استعادة الإجراءات في هذه الشركة.',
+        'not-archived' => 'يمكن استعادة الإجراء المؤرشف فقط.',
         'not-allowed' => 'لا يمكنك حذف الإجراءات في هذه الشركة.',
     ],
 
@@ -65,6 +67,7 @@ return [
     ],
 
     'library' => [
+        'archived' => 'المؤرشفة',
         'navigation'         => 'المكتبة',
         'title'              => 'الإجراءات',
         'steps'              => '{1} خطوة واحدة (:count)|[2,*] الخطوات: :count',
@@ -102,6 +105,10 @@ return [
     ],
 
     'read' => [
+        'restore-archived' => 'استعادة',
+        'restore-archived-heading' => 'استعادة هذا الإجراء؟',
+        'restore-archived-description' => 'يرى القراء أحدث إصدار له مرة أخرى ويعود إلى المكتبة. لا يُنشر شيء من جديد.',
+        'restored-archived' => 'تمت استعادة الإجراء.',
         'back'                => 'العودة إلى المكتبة',
         'delete' => 'حذف',
         'delete-heading' => 'حذف هذا الإجراء؟',

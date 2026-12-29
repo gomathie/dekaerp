@@ -17,6 +17,7 @@
         $yourTraining = $this->yourTraining();
         $teamTraining = $this->teamTraining();
         $tracksUrl = $this->tracksUrl();
+        $archivedItems = $this->archivedItems();
     @endphp
 
     {{-- One sidebar only (user, 2026-12-24): the module menu stays on the
@@ -116,7 +117,7 @@
             @endif
         </div>
 
-        @if ($reviewItems !== [] || $yourTraining !== [] || $tracksUrl)
+        @if ($reviewItems !== [] || $yourTraining !== [] || $tracksUrl || $archivedItems !== [])
             {{-- Work waiting for this person, as cards above the list. They
                  used to sit under the spaces in the second sidebar. --}}
             <div class="sop-panels">
@@ -172,6 +173,17 @@
                             </ul>
                         @endif
                         <a class="sop-link" style="font-size: 0.8125rem;" href="{{ $tracksUrl }}">{{ __('procedures::training.library.manage') }}</a>
+                    </div>
+                @endif
+
+                @if ($archivedItems !== [])
+                    <div class="sop-card sop-panel" data-archived>
+                        <h2>{{ __($lang.'.archived') }}</h2>
+                        <ul>
+                            @foreach ($archivedItems as $item)
+                                <li><a class="sop-link" href="{{ $item['url'] }}">{{ $item['title'] }}</a></li>
+                            @endforeach
+                        </ul>
                     </div>
                 @endif
             </div>

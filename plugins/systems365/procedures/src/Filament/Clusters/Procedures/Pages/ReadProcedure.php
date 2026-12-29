@@ -395,6 +395,41 @@ class ReadProcedure extends Page
     }
 
     /**
+     * Restore an archived procedure (owner, 2026-12-28): the same people who
+     * may archive it. ProcedureRemover::restore() repeats every check.
+     */
+    public function restoreArchivedAction(): Action
+    {
+        return Action::make('restoreArchived')
+            ->label(__('procedures::procedures.read.restore-archived'))
+            ->icon('heroicon-o-arrow-uturn-left')
+            ->color('primary')
+            ->outlined()
+            ->requiresConfirmation()
+            ->modalHeading(__('procedures::procedures.read.restore-archived-heading'))
+            ->modalDescription(__('procedures::procedures.read.restore-archived-description'))
+            ->visible(fn (): bool => $this->record()->state === ProcedureState::ARCHIVED
+                && ProceduresAccess::mayDelete(auth()->user(), (int) $this->record()->company_id))
+            ->action(function (): void {
+                try {
+                    app(ProcedureRemover::class)->restore($this->record(), auth()->user());
+                } catch (ValidationException $exception) {
+                    Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+
+                    return;
+                } catch (AuthorizationException|ProceduresNotEnabledException) {
+                    Notification::make()->danger()->title(__('procedures::procedures.remover.not-allowed-restore'))->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title(__('procedures::procedures.read.restored-archived'))->send();
+
+                $this->redirect(ReadProcedure::getUrl(['procedure' => $this->record()->getKey()]));
+            });
+    }
+
+    /**
      * Delete (user, 2026-12-24), for whoever holds delete_procedure_procedure
      * in the procedure's company. ProcedureRemover repeats every check and
      * decides: never published, deleted for good; published, archived

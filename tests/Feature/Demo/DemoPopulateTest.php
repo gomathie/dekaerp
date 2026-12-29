@@ -70,6 +70,8 @@ function demoCompany(): Systems365\Support\Models\Company
     app(FactoryProvisioner::class)->enable($company);
     WaterFactoryAccess::flush();
     FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_manage_settings']);
+    // The material check needs a warehouse, as company #10 has.
+    app(Systems365\Inventory\Services\CompanyWarehouseProvisioner::class)->provision($company);
     app(FlowSetup::class)->apply($company, [
         'gate_sales' => true, 'truck_deliveries' => true, 'bagger_register' => true,
         'material_check' => true, 'security_collections' => true, 'day_close' => true,
@@ -98,8 +100,9 @@ function demoCounts(int $companyId): array
 }
 
 it('fills every section through the services, then adds nothing on a second run', function (): void {
-    $company = demoCompany();
+    // Made first: no one is signed in yet, so it is not a cross-company write.
     $other = CompanyHelper::company();
+    $company = demoCompany();
     $otherBefore = demoCounts($other->id);
 
     $report = app(DemoPopulator::class)->run($company);

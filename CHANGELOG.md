@@ -8,6 +8,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
+## Unreleased
+
+### Features
+
+- An archived procedure can be restored: open it from Archived in the Library and choose Restore. Readers see it again as it was.
+
 # CHANGELOG — v1.25.26 — 2026-12-28
 
 ### Improvements

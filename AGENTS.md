@@ -1767,6 +1767,13 @@ log named):
   deleted with its files. Published: archived, never deleted (D-SOP-14; the
   versions trigger refuses it). Do not make the versions foreign key cascade
   or delete files before the commit. Test: procedures `DeletingTest`.
+  *Widened 2026-12-29 (owner: "restore archived procedure"):* an archived
+  procedure comes back only through `ProcedureRemover::restore()`, for the
+  same right in its own company, row locked, only from archived, only with a
+  version; it returns as published and shows its newest version again.
+  Nothing is re-published and no version is written. The Library lists
+  archived ones only to that right (`Library::archivedItems()`). Test:
+  procedures `DeletingTest` "restores an archived procedure ...".
 
 • Default Procedures spaces, 2026-12-24 (user; `docs/change-log.md`): a
   company with Procedures gets Company rules, Legal and agreements, Letters

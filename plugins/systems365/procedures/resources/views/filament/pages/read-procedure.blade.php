@@ -95,6 +95,7 @@
                     @endif
                     {{ $this->publishAction }}
                     {{ $this->removeAction }}
+                    {{ $this->restoreArchivedAction }}
                 </div>
             </div>
 
