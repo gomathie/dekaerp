@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Systems365\PluginManager\Package;
 use Systems365\Procedure\Http\Controllers\AttachmentController;
 use Systems365\Procedure\Http\Controllers\NotePhotoController;
 
@@ -25,3 +26,17 @@ Route::middleware(['web', 'auth:web'])
     ->get('procedures/notes/{note}/photo', NotePhotoController::class)
     ->where('note', '[0-9]{1,18}')
     ->name('procedures.note-photo');
+
+// Letters moved from Settings into Procedures (owner, 2026-12-26). Old links
+// and bookmarks keep working with a 301. Plain segments only, so this can only
+// send someone to another page under /admin/procedures/letters. Registered only
+// while Procedures is installed: without it the letters stay in Settings.
+if (Package::isPluginInstalled('procedures')) {
+    Route::middleware('web')
+        ->get('/admin/settings/letters/{path?}', function (?string $path = null) {
+            $query = request()->getQueryString();
+
+            return redirect('/admin/procedures/letters'.($path ? '/'.$path : '').($query ? '?'.$query : ''), 301);
+        })
+        ->where('path', '[A-Za-z0-9/_-]*');
+}

@@ -17,6 +17,8 @@
         $yourTraining = $this->yourTraining();
         $teamTraining = $this->teamTraining();
         $tracksUrl = $this->tracksUrl();
+        $letters = $this->letters();
+        $lettersUrl = $this->letterKind($space) !== null ? $this->lettersUrl() : null;
     @endphp
 
     {{-- One sidebar only (user, 2026-12-24): the module menu stays on the
@@ -186,6 +188,32 @@
             </div>
         @endif
 
+        @if ($letters !== [] || $lettersUrl)
+            {{-- The company's letters (or agreements and legal) on the
+                 matching default space (owner, 2026-12-26). Every value is
+                 printed escaped. --}}
+            <section class="sop-card sop-list" aria-labelledby="sop-letters-heading" data-space-letters>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem 0.25rem;">
+                    <h2 id="sop-letters-heading" style="font-weight: 600; font-size: 0.875rem;">{{ __($lang.'.letters.heading') }}</h2>
+                    @if ($lettersUrl)
+                        <a class="sop-link" style="font-size: 0.8125rem;" href="{{ $lettersUrl }}">{{ __($lang.'.letters.open-all') }}</a>
+                    @endif
+                </div>
+                @forelse ($letters as $letter)
+                    <a href="{{ $letter['url'] }}" class="sop-row" wire:key="sop-letter-{{ $letter['id'] }}">
+                        <span class="sop-thumb"><x-filament::icon icon="heroicon-o-envelope" /></span>
+                        <span class="sop-row__body">
+                            <span class="sop-row__title">{{ $letter['title'] }}</span>
+                            <span class="sop-row__meta">{{ $letter['meta'] }}</span>
+                        </span>
+                    </a>
+                @empty
+                    <p class="sop-muted" style="padding: 0.5rem 1rem 1rem; font-size: 0.8125rem;">{{ __($lang.'.letters.empty') }}</p>
+                @endforelse
+            </section>
+        @endif
+
+        @if ($listing['rows'] !== [] || $letters === [])
         <section class="sop-card sop-list" aria-labelledby="sop-library-heading" wire:loading.class="sop-loading" wire:target="q, tag, chooseSpace, chooseFolder, toggleTag">
             @forelse ($listing['rows'] as $row)
                 <a href="{{ $row['url'] }}" class="sop-row" wire:key="sop-row-{{ $row['id'] }}">
@@ -225,6 +253,7 @@
                 </div>
             @endforelse
         </section>
+        @endif
 
         @if ($listing['more'])
             <p class="sop-note">{{ __($lang.'.more', ['count' => \Systems365\Procedure\Filament\Clusters\Procedures\Pages\Library::SHOWN]) }}</p>

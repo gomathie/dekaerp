@@ -65,6 +65,11 @@ return [
     ],
 
     'library' => [
+        'letters' => [
+            'heading'  => 'Barua na nyaraka',
+            'open-all' => 'Fungua barua',
+            'empty'    => 'Bado hakuna barua.',
+        ],
         'navigation'         => 'Maktaba',
         'title'              => 'Taratibu',
         'steps'              => '{1} hatua :count|[2,*] hatua :count',

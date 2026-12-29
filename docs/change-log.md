@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-26 (unreleased): letters in Procedures, letterhead while editing
+
+- **Why:** owner, 2026-12-26: "I want it as part of procedures. each company get theirs. when editing a letter, the letter head should show while editing so we see how it looks like."
+- **How:** `LetterResource::placeIn()` lets the Procedures plugin move the letters list into its cluster from `ProcedurePlugin::register()` (installed check only; support never names Procedures). Old `/admin/settings/letters/...` addresses redirect 301 in procedures `routes/web.php`. The Library's Letters and Legal and agreements spaces list the company's letters or agreements+legal through `LetterResource::getEloquentQuery()` (LetterPolicy, current company, kinds the person may list), and their chips count them. The letter form shows a live preview at the top: `LetterForm::previewFor()` renders `LetterDocument::preview()` (unsaved letter, same layout and escaping as the PDF) for the letter's own company in a sandboxed iframe.
+- **Benefit:** letters sit beside the company's procedures, each company sees only its own, and the writer sees the letterhead while typing.
+- **Trade-off / risk:** without Procedures installed letters stay in Settings. Each pause in typing re-renders the preview (debounced 600 ms).
+- **Verification:** database `aureuserp_testing_letters`: procedures `LettersInProceduresTest` 5 passed (19 assertions), support `Workflows/LettersTest` 21 passed (140), procedures `ScreensTest` 20 passed (164).
+- **Rollback:** remove the `placeIn()` call and the redirect; move the preview section back or delete it.
+
 ## 2026-12-26, v1.25.25: gate sale buyer is the driver
 
 - **Why:** owner, 2026-12-26: "the buyer is normally the same as the driver" in water factory gate sales (option 3: both directions).

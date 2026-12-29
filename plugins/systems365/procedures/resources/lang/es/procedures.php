@@ -65,6 +65,11 @@ return [
     ],
 
     'library' => [
+        'letters' => [
+            'heading'  => 'Cartas y documentos',
+            'open-all' => 'Abrir cartas',
+            'empty'    => 'Aún no hay cartas.',
+        ],
         'navigation'         => 'Biblioteca',
         'title'              => 'Procedimientos',
         'steps'              => '{1} :count paso|[2,*] :count pasos',
