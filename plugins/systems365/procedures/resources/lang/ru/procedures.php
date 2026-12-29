@@ -68,6 +68,11 @@ return [
 
     'library' => [
         'archived' => 'В архиве',
+        'letters' => [
+            'heading'  => 'Письма и документы',
+            'open-all' => 'Открыть письма',
+            'empty'    => 'Писем пока нет.',
+        ],
         'navigation'         => 'Библиотека',
         'title'              => 'Процедуры',
         'steps'              => '{1} :count шаг|[2,4] :count шага|[5,*] шагов: :count',

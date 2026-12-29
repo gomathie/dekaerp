@@ -21,6 +21,7 @@ return [
         'whatsapp-text' => 'Lettre « :subject » (connectez-vous pour l’ouvrir) : :url',
     ],
     'form'               => [
+        'preview' => 'Aperçu sur votre en-tête',
         'template'          => 'Partir d\'un modèle',
         'template-help'     => 'Remplit le type, l\'objet et le texte. Vous pouvez les modifier.',
         'type'              => 'Type',

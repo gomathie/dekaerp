@@ -21,6 +21,7 @@ return [
         'whatsapp-text' => 'Carta “:subject” (entre para abrir): :url',
     ],
     'form'               => [
+        'preview' => 'Prévia no seu papel timbrado',
         'template'          => 'Começar a partir de um modelo',
         'template-help'     => 'Preenche o tipo, o assunto e o texto. Você pode alterá-los.',
         'type'              => 'Tipo',

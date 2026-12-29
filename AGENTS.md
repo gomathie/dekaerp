@@ -1611,6 +1611,21 @@ log named):
   the fallback settings store. Only letters print it: invoices keep
   `PrintedDocument::company()`. Do not merge the two right sets, unpack an
   upload, or let the letterhead reach other documents.
+  *Widened 2026-12-26 (owner: "I want it as part of procedures. each
+  company get theirs"; letterhead while editing):* when Procedures is
+  installed, `LetterResource` sits in the Procedures cluster, placed only by
+  `ProcedurePlugin::register()` through `LetterResource::placeIn()` (support
+  never names Procedures; global install, never per company). Old
+  `/admin/settings/letters/...` links answer 301 (procedures `routes/web.php`).
+  Without Procedures letters stay in Settings. The Library's Letters and
+  Legal and agreements spaces (matched by `DefaultSpaces::LETTERS` /
+  `AGREEMENTS`) list letters only through `LetterResource::getEloquentQuery()`.
+  The create/edit form shows a live preview above the editor:
+  `LetterForm::previewFor()` renders `LetterDocument::preview()` with the
+  letter's own company (current company on create) in a sandboxed iframe,
+  srcdoc escaped. Do not read letters a second way or preview on the
+  session's company. Tests: support `Workflows/LettersTest` "previews a
+  letter being typed ...", procedures `LettersInProceduresTest`.
 
 • Permissions are always looked up for the web guard, 2026-12-20
   (`docs/change-log.md`): `User::getDefaultGuardName()` returns "web". A token
@@ -1710,6 +1725,10 @@ log named):
   - `attention` and `dashboard/today` only read what the Overview registers
     (item `key`, section `today`). Do not compute a figure there, do not send
     an admin URL, and do not rename a key: the app maps it to a screen.
+    *Widened 2026-12-29:* `dashboard/overview` reads only
+    `OverviewBoard::boardFor()` (the web board's own reader) and
+    `OverviewCashFlowChart::moneyOver()`; never a figure of its own. Test:
+    invoices `API/V1/OverviewApiTest`.
   - Approvals are registered in `ApprovalInbox` by the module that owns the
     rule, and only where the web has an approval. Invoices expenses have
     none; do not invent one. Not allowed on that item answers 404.
