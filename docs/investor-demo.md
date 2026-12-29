@@ -1,6 +1,6 @@
 # Investor demo, 17 December 2026 (CR-9)
 
-Plan: `docs/planned/01-comprehensive-review-plan.md`, CR-9. Brief:
+Plan: `docs/planned/04-comprehensive-review-plan.md`, CR-9. Brief:
 `docs/completed/comprehensive-review-brief.md`, Deliverable 8.
 
 Rule from the brief: every step uses a feature that is built and in

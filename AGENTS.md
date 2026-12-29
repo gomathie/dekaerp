@@ -1092,6 +1092,28 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
   whole suite runs only when the user asks, or when a structure-snapshot
   fixture must be regenerated (it needs the full suite). Never kill a run
   with `timeout`: that leaves the container running; wait for it to exit.
+• **Find code cheaply: grep when you know the context, the graph when you
+  don't (user rule, 2026-12-29: "so you don't burn credits reading the entire
+  codebase"; "use grep as stated if you know the context").** In this order:
+  1. Already read in this conversation, or named in this file or the task
+     (a class, method, file, decision): go straight to it. Do not search
+     again.
+  2. You know a name, string, route, permission or translation key: plain
+     search (Grep / `grep -nF`), then read only the matching lines with a
+     line range.
+  3. You do not know the area, or the question is about links ("what uses
+     X", "how does A reach B", "what breaks if I change C"): ask the graph
+     first, then read only the files it names:
+       python -m graphify query "<question>"   (also: path "A" "B", explain "X")
+  4. Broad sweeps across many folders: one Explore subagent, which returns
+     the answer, not the file dumps.
+  Never read whole plugins, folders or long files "for context"; read the
+  part you need (offset and limit). Re-read a file only when it may have
+  changed (another agent, your own edit you need to check). `graphify-out/`
+  is git ignored and local; git hooks (`graphify hook install`) refresh the
+  code part after every commit, merge and checkout with no AI, while
+  documents refresh only by a deliberate `/graphify . --update`, which costs
+  credits: ask first. No graph on the machine (CI, cloud agents): skip step 3.
 • Translation source structure is checked line by line. Use quoted numeric keys
   (`'4' =>`) in both English and locale arrays: PHP casts them back to integers,
   while bare numeric keys make translated values look like structure changes.
@@ -5033,7 +5055,7 @@ REFERENCES
   `CompanyUserIsolationTest`; the plan is in `docs/completed/`.
 • docs/completed/ — finished plans (index in its README.md, 2026-11-12):
   Attendance, module dashboards, Company Admin, SaaS administration (merged:
-  its remainder is CR-10 in docs/planned/01-comprehensive-review-plan.md),
+  its remainder is CR-10 in docs/planned/04-comprehensive-review-plan.md),
   agent review 2026-11-11, Harness² assessment.
 • docs/completed/logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
   packages, handoff log.

@@ -971,7 +971,7 @@ the migration (drops the table).
 **Why.** Blue Water (Blue Springs Water) runs its factory differently from plan
 11's flow: drivers buy and load at the gate, the office issues film and bags
 and takes the unused bags back, and baggers are counted one by one (owner's
-workflow, `docs/planned/11-water-factory-workflow.md`; plan 13, decisions
+workflow, `docs/planned/01-water-factory-workflow.md`; plan 13, decisions
 D-GF-1..12). Owner, 2026-12-21: build it so a company can be set up "that way
 or according to the initial standard".
 
@@ -6119,7 +6119,7 @@ items 3 to 5 (user: "do items 3 to 5"; item 3 from mockup screens 1-3,
   - Enterprise: unlimited seats, $129/$1,290.
   
   Every plan has a monthly price and a yearly price; prices are in USD. The
-  modules are in `docs/planned/01-comprehensive-review-plan.md` CR-9.
+  modules are in `docs/planned/04-comprehensive-review-plan.md` CR-9.
 - **Verification:** a read-only SQL query on `platform_billing_plans` and
   `platform_billing_prices` showed each plan with its modules (7, 10, 17 and
   19), its seat limit and both prices.

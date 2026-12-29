@@ -18,6 +18,7 @@ use Systems365\PluginManager\Filament\Resources\PluginResource\Schemas\PluginInf
 use Systems365\PluginManager\Filament\Resources\PluginResource\Tables\PluginsTable;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
+use Systems365\Security\Models\User;
 use Systems365\Support\Enums\NavigationGroup;
 use Throwable;
 
@@ -79,8 +80,25 @@ class PluginResource extends Resource
             ->placeholder(__('plugin-manager::filament/resources/plugin.infolist.'.$key.'.placeholder'));
     }
 
+    /**
+     * Who may install or uninstall a module (upstream #1981, UF-045b).
+     * Installing is global and uninstalling drops the module's tables for
+     * every company, so it is the Super Admin's alone, like the company
+     * grants. The buttons used to check only the module's state, so any role
+     * holding the Plugins page could press them, or call them by a crafted
+     * Livewire request.
+     */
+    public static function mayInstallOrUninstall(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->isSuperAdmin();
+    }
+
     public static function uninstallPlugin($record)
     {
+        abort_unless(static::mayInstallOrUninstall(), 403);
+
         $errors = [];
 
         $dependents = $record->getDependentsFromConfig();

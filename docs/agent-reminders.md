@@ -48,7 +48,7 @@ rollback: `docs/change-log.md`; protected decision "Modern document numbers" in
 
 Branch `chore/cr-10-finish` from `develop`; owner authorized continued work and
 decisions while away. Never push, merge, or access production. Full progress and
-the current gap table are in `docs/planned/01-comprehensive-review-plan.md`,
+the current gap table are in `docs/planned/04-comprehensive-review-plan.md`,
 under CR-10 progress.
 
 - Fixed the customer Website entitlement route gap by registering the guard

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Systems365\Project\Filament\Pages\Dashboard;
 use Systems365\Security\Livewire\AcceptInvitation;
@@ -267,4 +268,25 @@ it('keeps a new user signed in and sends them to the dashboard after they choose
 
     expect(Auth::guard('web')->check())->toBeTrue()
         ->and((int) Auth::guard('web')->id())->toBe((int) $user->getKey());
+});
+
+it('refuses to switch an open invitation page to another pending invitation', function () {
+    URL::resolveMissingNamedRoutesUsing(fn () => '#');
+
+    $superAdmin = multiCompanyAdminTestSuperAdmin();
+    multiCompanyAdminTestAuthenticate($superAdmin, []);
+
+    $company = multiCompanyAdminTestCompany();
+    $roleIds = [CompanyAdministratorInviter::companyAdminRoleId()];
+    $mine = app(UserInvitationService::class)->create($superAdmin, 'mine@tenant-lock.test', (int) $company->getKey(), $roleIds);
+    $theirs = app(UserInvitationService::class)->create($superAdmin, 'theirs@tenant-lock.test', (int) $company->getKey(), $roleIds);
+
+    Auth::guard('web')->logout();
+
+    expect(fn () => Livewire::test(AcceptInvitation::class, ['invitation' => $mine->getKey()])
+        ->set('invitation', $theirs->getKey()))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+
+    expect(User::query()->where('email', 'theirs@tenant-lock.test')->exists())->toBeFalse()
+        ->and($theirs->refresh()->isPending())->toBeTrue();
 });

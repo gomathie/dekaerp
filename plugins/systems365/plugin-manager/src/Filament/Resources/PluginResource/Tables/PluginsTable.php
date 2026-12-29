@@ -166,11 +166,14 @@ class PluginsTable
                         ->icon('heroicon-o-arrow-down-tray')
                         ->color('success')
                         ->visible(fn ($record) => ! $record->is_installed)
+                        ->authorize(fn (): bool => PluginResource::mayInstallOrUninstall())
                         ->requiresConfirmation()
                         ->modalHeading(fn ($record) => __('plugin-manager::filament/resources/plugin.actions.install.heading', ['name' => $record->name]))
                         ->modalDescription(fn ($record) => __('plugin-manager::filament/resources/plugin.actions.install.description', ['name' => $record->name]))
                         ->modalSubmitActionLabel(__('plugin-manager::filament/resources/plugin.actions.install.submit'))
                         ->action(function ($record) {
+                            abort_unless(PluginResource::mayInstallOrUninstall(), 403);
+
                             // No transaction around the install.
                             //
                             // `{plugin}:install` runs as a separate PHP process on its
@@ -276,6 +279,7 @@ class PluginsTable
                         ->color('danger')
                         ->modalWidth(Width::ExtraLarge)
                         ->visible(fn ($record) => $record->is_installed)
+                        ->authorize(fn (): bool => PluginResource::mayInstallOrUninstall())
                         ->modalHeading(__('plugin-manager::filament/resources/plugin.actions.uninstall.heading'))
                         ->modalSubmitActionLabel(__('plugin-manager::filament/resources/plugin.actions.uninstall.submit'))
                         ->modalSubmitAction(
