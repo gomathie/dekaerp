@@ -971,7 +971,7 @@ the migration (drops the table).
 **Why.** Blue Water (Blue Springs Water) runs its factory differently from plan
 11's flow: drivers buy and load at the gate, the office issues film and bags
 and takes the unused bags back, and baggers are counted one by one (owner's
-workflow, `docs/planned/01-water-factory-workflow.md`; plan 13, decisions
+workflow, `docs/planned/01-water-factory-plan.md`; plan 13, decisions
 D-GF-1..12). Owner, 2026-12-21: build it so a company can be set up "that way
 or according to the initial standard".
 

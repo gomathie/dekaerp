@@ -80,6 +80,12 @@ class DemoPopulator
         $this->company = $company;
         $this->report = [];
 
+        // AdminPanelProvider caps every boot at 300 seconds, console included.
+        // A full demo (six months of sales, deliveries, bills, shifts) runs
+        // longer and was cut off half way; like the Zoho import, this one-off
+        // staff command lifts the cap for its own run.
+        set_time_limit(0);
+
         // A read-only company (trial ended, invoice overdue) refuses every
         // write; the guard is protected and never forced (AGENTS.md).
         if ($this->isReadOnly()) {

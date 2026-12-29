@@ -4,6 +4,7 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use Systems365\PluginManager\Console\Commands\InstallInBackground;
+use Systems365\PluginManager\Filament\Resources\PluginResource;
 use Systems365\PluginManager\Filament\Resources\PluginResource\Pages\ListPlugins;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Services\PluginInstallRunner;
@@ -196,7 +197,12 @@ it('refuses install and uninstall to anyone but a Super Admin, even holding the 
     });
 
     $plugin = backgroundTestPlugin();
-    $installed = Plugin::query()->where('is_installed', true)->firstOrFail();
+    $installed = Plugin::query()->create([
+        'name'         => 'zz-installed-demo',
+        'author'       => 'Test',
+        'is_installed' => true,
+        'is_active'    => true,
+    ]);
 
     Livewire::test(ListPlugins::class)
         ->set('activeTab', 'not_installed')
@@ -207,5 +213,6 @@ it('refuses install and uninstall to anyone but a Super Admin, even holding the 
         ->assertActionHidden(TestAction::make('uninstall')->table($installed));
 
     expect($fake->started)->toBe([])
-        ->and(\Systems365\PluginManager\Filament\Resources\PluginResource::mayInstallOrUninstall())->toBeFalse()
-        ->and($installed->re
+        ->and(PluginResource::mayInstallOrUninstall())->toBeFalse()
+        ->and($installed->refresh()->is_installed)->toBeTrue();
+});

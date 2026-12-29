@@ -42,7 +42,7 @@ class CompanySetting extends Model
 
     /**
      * The two starting set-ups (D-GF-3). "standard" is plan 11's flow; "gate"
-     * is the Blue Water workflow (docs/planned/01-water-factory-workflow.md)
+     * is the Blue Water workflow (docs/planned/01-water-factory-plan.md)
      * with their own trucks kept on (D-GF-5). A preset only fills the parts;
      * each part can still be changed afterwards.
      *
