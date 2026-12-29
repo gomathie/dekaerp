@@ -1,6 +1,6 @@
 # Water factory, gate flow: implementation plan
 
-Status: **planned** (written 2026-12-21, not started). Owner: Mathias.
+Status: **shipped** GF-1 to GF-13 (v1.25.4 to v1.25.15, 2026-12-21 to 2026-12-22); left: the Blue Springs setup with the owner (§11a). *Was:* planned (written 2026-12-21, not started). Owner: Mathias.
 
 Source: the factory's own workflow, written down by the owner in
 [11-water-factory-workflow.md](11-water-factory-workflow.md) ("this is the

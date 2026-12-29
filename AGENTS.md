@@ -311,7 +311,7 @@ Current architecture:
 Plugin architecture: `plugins/systems365/<plugin>/`, each a `PackageServiceProvider` plus a Filament `Plugin` class, registered in `bootstrap/providers.php` and autoloaded via `wikimedia/composer-merge-plugin`. Multi-company scoping through `BelongsToCompany` → `CompanyScope` + `CompanyContext`. See "DEKA ERP — PROJECT MEMORY" at the end of this file.
 
 Current task:
-Logistics plugin (branch `feature/logistics`). The plan and status board live in `docs/completed/logistics-plan.md`.
+*Updated 2026-12-29:* no single feature branch. Work lands on `develop` and ships as hotfixes; the queue is `docs/planned/README.md`. Current items: the company #10 public demo (`demo:populate`), Letters under Procedures with a live letterhead preview, the Plugins page grant event, mobile dashboard parity, restoring an archived procedure. *Was:* Logistics plugin (branch `feature/logistics`), finished; its record is `docs/completed/logistics-plan.md`.
 
 Project conventions:
 Follow sibling files. Standing instructions are in `docs/agent-reminders.md`. The user commits manually.
@@ -1083,6 +1083,15 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
 • Host PHP is too old. Run tests, artisan and composer in the Sail image:
     docker compose up -d pgsql
     docker compose run --rm --no-deps laravel.test php artisan test --testsuite=SUITE_NAME
+• **Run only the tests relevant to the change, and stop when they pass (user
+  rule, 2026-12-29).** Pass the changed and new test files by path (plus the
+  pinned tests the change touches), not whole suites:
+    docker compose run --rm --no-deps -e DB_DATABASE=<yours> laravel.test php artisan test --compact <file> <file>
+  Once they pass, the run is done: do not start a full suite or other suites
+  "to be safe". A failure gets fixed and only the failing files re-run. A
+  whole suite runs only when the user asks, or when a structure-snapshot
+  fixture must be regenerated (it needs the full suite). Never kill a run
+  with `timeout`: that leaves the container running; wait for it to exit.
 • Translation source structure is checked line by line. Use quoted numeric keys
   (`'4' =>`) in both English and locale arrays: PHP casts them back to integers,
   while bare numeric keys make translated values look like structure changes.
@@ -4852,6 +4861,17 @@ log named):
     `Expenses/ExpenseResourceTest.php`.
 
 DONE RECENTLY (newest first; details in docs/change-log.md)
+
+• 2026-11-26 to 2026-12-28 — v1.17.2 to v1.25.26, mostly hotfixes for
+  TRACE365, HiTrace and Blue Water: Fleet as its own module with bookings,
+  GPS platforms and papers; Logistics phase 2 (notices, tracking, returns,
+  routes, rate cards); Deka AI; Zoho Books sync; modern document numbers;
+  price lists; perpetual stock valuation, FIFO and landed costs; water
+  factory (plans 11 and 13, gate flow, phone API); Procedures (plan 12);
+  mobile app API batches 1-2 and the driver phone API; Letters; company
+  logos, print choices and company search (v1.25.25); frequent jobs on one
+  30-minute interval so Laravel Cloud can sleep (v1.25.26). Company #10
+  renamed NORTHSTAR GROUP LTD and made the public demo (2026-12-26).
 
 • 2026-11-25 — v1.17.0 (everything collected, shipped early on the user's
   word) and hotfix v1.17.1: multi-currency plan complete (sale currency

@@ -1,0 +1,576 @@
+<?php
+
+namespace App\Support\Demo;
+
+use Closure;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Systems365\Account\Enums\AccountType;
+use Systems365\Account\Enums\DisplayType;
+use Systems365\Account\Enums\JournalType;
+use Systems365\Account\Enums\MoveState;
+use Systems365\Account\Enums\MoveType;
+use Systems365\Account\Enums\PaymentType;
+use Systems365\Account\Facades\Account as AccountFacade;
+use Systems365\Account\Models\Account;
+use Systems365\Account\Models\Journal;
+use Systems365\Account\Models\Move;
+use Systems365\Account\Models\MoveLine;
+use Systems365\Account\Models\PaymentRegister;
+use Systems365\Account\Services\AccountingSetupService;
+use Systems365\Account\Services\CreditNoteFromInvoice;
+use Systems365\Account\Services\ExpenseRecorder;
+use Systems365\Account\Services\PaymentWaysProvisioner;
+use Systems365\Partner\Enums\AccountType as PartnerAccountType;
+use Systems365\Partner\Models\Partner;
+use Systems365\PluginManager\Models\Plugin;
+use Systems365\PluginManager\Package;
+use Systems365\PluginManager\Services\PluginEntitlementService;
+use Systems365\PluginManager\Support\PluginAccess;
+use Systems365\Security\Enums\PermissionType;
+use Systems365\Security\Models\User;
+use Systems365\Security\Services\CompanyAdministratorInviter;
+use Systems365\Security\Services\SeatCapacityService;
+use Systems365\Security\Services\TenantRoleAssigner;
+use Systems365\Support\Models\Company;
+use Systems365\Support\Models\UOM;
+use Systems365\Support\Services\CompanyContext;
+use Throwable;
+
+/**
+ * The demo company's sample data (owner decision 2026-12-26).
+ *
+ * Why it is built this way: visitors log in to the demo with full Company
+ * Admin rights, so the figures they see must behave like real ones. Every
+ * document is therefore made by the same services a person uses (sales
+ * confirm and invoice, goods received, expense recorder, shift submit,
+ * fleet log, booking service...), never inserted into tables, so numbering,
+ * journal entries and stock agree. Each section runs in its own
+ * transaction, as the demo user, inside the demo company; a section that a
+ * service refuses rolls back alone and is reported, the rest go on.
+ *
+ * Idempotent: each section first looks for its own markers (names, a
+ * DEMO- reference) and adds nothing that is already there.
+ */
+class DemoPopulator
+{
+    public const REF = 'DEMO-';
+
+    /** @var list<string> */
+    public const SECTIONS = [
+        'grants', 'user', 'accounting', 'contacts', 'products', 'sales',
+        'purchases', 'factory', 'fleet', 'logistics', 'hr', 'procedures',
+    ];
+
+    protected Company $company;
+
+    protected ?User $user = null;
+
+    /** @var array<string, array{status: string, message: string}> */
+    protected array $report = [];
+
+    /**
+     * @param  list<string>  $only
+     * @return array<string, array{status: string, message: string}>
+     */
+    public function run(Company $company, ?string $grantAs = null, array $only = []): array
+    {
+        $this->company = $company;
+        $this->report = [];
+
+        // A read-only company (trial ended, invoice overdue) refuses every
+        // write; the guard is protected and never forced (AGENTS.md).
+        if ($this->isReadOnly()) {
+            return ['all' => ['status' => 'failed', 'message' => 'The company is read-only (trial ended or invoice overdue). Extend it first; nothing was written.']];
+        }
+
+        $sections = $only === [] ? self::SECTIONS : array_values(array_intersect(self::SECTIONS, $only));
+
+        foreach ($sections as $section) {
+            if ($section === 'grants') {
+                $this->section('grants', fn (): string => $this->grants($grantAs), withUser: false);
+
+                continue;
+            }
+
+            if ($section === 'user') {
+                $this->section('user', fn (): string => $this->demoUser(), withUser: false);
+
+                continue;
+            }
+
+            $this->user ??= $this->findDemoUser();
+
+            if (! $this->user) {
+                $this->report[$section] = ['status' => 'skipped', 'message' => 'No demo user yet: run the "user" section first.'];
+
+                continue;
+            }
+
+            $this->section($section, fn (): string => $this->{$section}());
+        }
+
+        Auth::guard('web')->forgetUser();
+
+        return $this->report;
+    }
+
+    /**
+     * One section: its own transaction, inside the company, as the demo
+     * user. A refusal is reported, never bypassed.
+     */
+    protected function section(string $name, Closure $work, bool $withUser = true): void
+    {
+        try {
+            if ($withUser) {
+                Auth::shouldUse('web');
+                Auth::guard('web')->setUser($this->user);
+            }
+
+            $message = app(CompanyContext::class)->runFor(
+                (int) $this->company->getKey(),
+                fn (): string => DB::transaction($work),
+            );
+
+            $this->report[$name] = [
+                'status'  => str_starts_with($message, 'skipped:') ? 'skipped' : 'done',
+                'message' => trim(Str::after($message, 'skipped:')),
+            ];
+        } catch (Throwable $exception) {
+            report($exception);
+
+            $this->report[$name] = ['status' => 'failed', 'message' => class_basename($exception).': '.Str::limit($exception->getMessage(), 300)];
+        }
+    }
+
+    protected function isReadOnly(): bool
+    {
+        $lifecycle = 'Systems365\PlatformBilling\Services\SubscriptionLifecycle';
+
+        return class_exists($lifecycle) && app($lifecycle)->isReadOnly($this->company);
+    }
+
+    public function installedPlugin(string $plugin): bool
+    {
+        return $this->installed($plugin);
+    }
+
+    protected function installed(string $plugin): bool
+    {
+        return Package::isPluginInstalled($plugin);
+    }
+
+    protected function cid(): int
+    {
+        return (int) $this->company->getKey();
+    }
+
+    // ----------------------------------------------------------------- grants
+
+    /**
+     * Adds every installed module to the company's grants, never removes
+     * one. Grants are a platform decision, so the service asks for an
+     * active Super Admin (it refuses anyone else).
+     */
+    protected function grants(?string $grantAs): string
+    {
+        if ($grantAs === null) {
+            return 'skipped: pass --grant-as=<Super Admin email> to grant every installed module.';
+        }
+
+        $actor = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($grantAs)])->first();
+
+        if (! $actor) {
+            throw new \RuntimeException('No user with that email.');
+        }
+
+        $service = app(PluginEntitlementService::class);
+        $current = $service->grantedPluginIds($this->cid());
+        $installed = Plugin::query()->where('is_installed', true)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $missing = array_values(array_diff($installed, $current));
+
+        if ($missing === []) {
+            return 'skipped: every installed module is already granted.';
+        }
+
+        $service->syncForCompany($this->company, array_values(array_unique([...$current, ...$installed])), $actor);
+        PluginAccess::flush();
+
+        return 'granted '.count($missing).' module(s).';
+    }
+
+    // ------------------------------------------------------------- demo user
+
+    public function demoEmail(): string
+    {
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost';
+
+        return 'demo@'.$host;
+    }
+
+    public function findDemoUser(): ?User
+    {
+        return User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($this->demoEmail())])->first();
+    }
+
+    /**
+     * The shared demo login: Company Admin plus the configured business
+     * role, member of this company only, no platform role. Its password is
+     * random and shown to nobody; the owner sets one from Users and logins.
+     */
+    protected function demoUser(): string
+    {
+        if ($existing = $this->findDemoUser()) {
+            $this->user = $existing;
+
+            return 'skipped: the demo user already exists.';
+        }
+
+        $roleIds = CompanyAdministratorInviter::administratorRoleIds();
+
+        if ($roleIds === []) {
+            throw new \RuntimeException('No Company Admin role is configured.');
+        }
+
+        $capacity = app(SeatCapacityService::class);
+        $companyId = $this->cid();
+
+        $this->user = $capacity->withLockedCompany($companyId, function () use ($capacity, $companyId, $roleIds): User {
+            $capacity->assertCanAttachMembership($companyId);
+
+            $user = User::query()->create([
+                'name'                 => 'Demo User',
+                'email'                => $this->demoEmail(),
+                'password'             => Str::random(64),
+                'default_company_id'   => $companyId,
+                'resource_permission'  => PermissionType::GLOBAL,
+                'must_change_password' => false,
+            ]);
+
+            $user->allowedCompanies()->sync([$companyId]);
+
+            app(TenantRoleAssigner::class)->sync($user, $roleIds, [$companyId]);
+
+            return $user->refresh();
+        });
+
+        return 'created '.$this->demoEmail().' (set its password from Users and logins).';
+    }
+
+    // ------------------------------------------------------------ accounting
+
+    protected function accounting(): string
+    {
+        app(AccountingSetupService::class)->setUp($this->company);
+        app(PaymentWaysProvisioner::class)->provision($this->company);
+
+        if (Move::withoutGlobalScopes()->where('company_id', $this->cid())->where('reference', self::REF.'OPENING')->exists()) {
+            return 'skipped: opening balances already posted.';
+        }
+
+        $general = $this->journal(JournalType::GENERAL);
+        $equity = $this->account([AccountType::EQUITY]);
+
+        if (! $general || ! $equity) {
+            throw new \RuntimeException('Accounting is not set up for this company (no general journal or equity account).');
+        }
+
+        $date = now()->subMonths(6)->startOfMonth();
+        $move = Move::query()->create([
+            'move_type'   => MoveType::ENTRY,
+            'state'       => MoveState::DRAFT,
+            'journal_id'  => $general->id,
+            'currency_id' => $this->company->currency_id,
+            'company_id'  => $this->cid(),
+            'date'        => $date->toDateString(),
+            'reference'   => self::REF.'OPENING',
+            'narration'   => 'Opening balances',
+        ]);
+
+        $total = 0;
+
+        foreach ([[JournalType::BANK, null, 85000], [JournalType::CASH, null, 12000], [JournalType::BANK, PaymentWaysProvisioner::MOBILE_MONEY_CODE, 8500]] as [$type, $code, $amount]) {
+            $journal = $this->journal($type, $code);
+
+            if (! $journal?->default_account_id) {
+                continue;
+            }
+
+            $this->entryLine($move, (int) $journal->default_account_id, $amount, 0, 'Opening balance');
+            $total += $amount;
+        }
+
+        $this->entryLine($move, $equity->id, 0, $total, 'Opening balances');
+
+        AccountFacade::confirmMove($move->refresh());
+
+        return 'chart, payment ways and GHS '.number_format($total).' opening balance posted.';
+    }
+
+    protected function entryLine(Move $move, int $accountId, float $debit, float $credit, string $label): MoveLine
+    {
+        return MoveLine::query()->create([
+            'move_id'         => $move->id,
+            'journal_id'      => $move->journal_id,
+            'account_id'      => $accountId,
+            'display_type'    => DisplayType::PRODUCT,
+            'name'            => $label,
+            'debit'           => $debit,
+            'credit'          => $credit,
+            'balance'         => $debit - $credit,
+            'amount_currency' => $debit - $credit,
+            'currency_id'     => $move->currency_id,
+            'company_currency_id' => $move->currency_id,
+            'date'            => $move->date,
+            'company_id'      => $move->company_id,
+            'parent_state'    => MoveState::DRAFT,
+        ]);
+    }
+
+    public function journal(JournalType $type, ?string $code = null): ?Journal
+    {
+        return Journal::withoutGlobalScopes()
+            ->where('company_id', $this->cid())
+            ->where('type', $type)
+            ->when($code, fn ($query) => $query->where('code', $code), fn ($query) => $query->where('code', '!=', PaymentWaysProvisioner::MOBILE_MONEY_CODE))
+            ->orderBy('id')
+            ->first();
+    }
+
+    /**
+     * @param  list<AccountType>  $types
+     */
+    public function account(array $types): ?Account
+    {
+        return Account::withoutGlobalScopes()
+            ->whereIn('account_type', array_map(fn (AccountType $type): string => $type->value, $types))
+            ->whereExists(fn ($query) => $query->selectRaw('1')
+                ->from('accounts_account_companies')
+                ->whereColumn('accounts_account_companies.account_id', 'accounts_accounts.id')
+                ->where('accounts_account_companies.company_id', $this->cid()))
+            ->where(fn ($query) => $query->whereNull('deprecated')->orWhere('deprecated', false))
+            ->orderBy('code')
+            ->first();
+    }
+
+    /**
+     * Pays a posted invoice or bill like the Pay window: a payment
+     * register over its open lines, then the payments service.
+     */
+    public function pay(Move $move, float $amount, Carbon $date, JournalType $type = JournalType::BANK, ?string $code = null): void
+    {
+        $move = $move->refresh();
+        $journal = $this->journal($type, $code) ?? $this->journal(JournalType::BANK);
+
+        $register = new PaymentRegister;
+        $register->lines = $move->lines;
+        $register->company = $move->company;
+        $register->currency = $move->currency;
+        $register->currency_id = $move->currency_id;
+        $register->payment_type = $move->isInbound(true) ? PaymentType::RECEIVE : PaymentType::SEND;
+        $register->computeBatches();
+        $register->journal_id = $journal->id;
+        $register->journal = $journal;
+        $register->computePaymentMethodLineId();
+
+        $paymentRegister = PaymentRegister::create([
+            'currency_id'                 => $move->currency_id,
+            'journal_id'                  => $journal->id,
+            'payment_method_line_id'      => $register->payment_method_line_id,
+            'company_id'                  => $move->company_id,
+            'partner_id'                  => $move->partner_id,
+            'payment_type'                => $register->payment_type,
+            'payment_date'                => $date->toDateString(),
+            'amount'                      => round($amount, 2),
+            'installments_mode'           => 'full',
+            'payment_difference_handling' => 'open',
+            'communication'               => $move->name,
+        ]);
+
+        $paymentRegister->lines()->sync($move->paymentTermLines->filter(fn ($line) => ! $line->reconciled)->pluck('id')->all());
+        $paymentRegister->refresh();
+        $paymentRegister->computeFromLines();
+        $paymentRegister->amount = round($amount, 2);
+        $paymentRegister->payment_date = $date->toDateString();
+        $paymentRegister->save();
+
+        AccountFacade::createPayments($paymentRegister);
+    }
+
+    /**
+     * A draft invoice or bill takes the date of the order it came from, so
+     * six months of history fill the charts.
+     */
+    public function backdate(Move $move, Carbon $date, int $dueDays = 30): Move
+    {
+        $move->forceFill([
+            'invoice_date'     => $date->toDateString(),
+            'date'             => $date->toDateString(),
+            'invoice_date_due' => $date->copy()->addDays($dueDays)->toDateString(),
+        ])->save();
+
+        return $move->refresh();
+    }
+
+    // -------------------------------------------------------------- contacts
+
+    protected function contacts(): string
+    {
+        $created = 0;
+
+        foreach ([...DemoData::CUSTOMERS, ...DemoData::SUPPLIERS] as $row) {
+            $created += $this->partner($row[0], $row[1], $row[2]) ? 1 : 0;
+        }
+
+        return $created === 0 ? 'skipped: contacts already there.' : "{$created} contact(s) created.";
+    }
+
+    /**
+     * @return bool Whether it was created.
+     */
+    protected function partner(string $name, string $city, string $phone): bool
+    {
+        if ($this->contact($name)) {
+            return false;
+        }
+
+        Partner::query()->create([
+            'name'         => $name,
+            'account_type' => PartnerAccountType::COMPANY,
+            'email'        => Str::slug($name, '.').'@example.com',
+            'phone'        => $phone,
+            'city'         => $city,
+            'company_id'   => $this->cid(),
+            'country_id'   => $this->company->country_id,
+        ]);
+
+        return true;
+    }
+
+    public function contact(string $name): ?Partner
+    {
+        return Partner::withoutGlobalScopes()->where('company_id', $this->cid())->where('name', $name)->whereNull('deleted_at')->first();
+    }
+
+    // -------------------------------------------------------------- products
+
+    protected function products(): string
+    {
+        if (! $this->installed('inventories')) {
+            return 'skipped: Inventory is not installed.';
+        }
+
+        app(\Systems365\Inventory\Services\CompanyWarehouseProvisioner::class)->provision($this->company);
+
+        $root = app(\Systems365\Product\Services\CompanyCategoryProvisioner::class)->provision($this->company);
+        $units = UOM::query()->where('name', 'Units')->firstOrFail();
+        $created = 0;
+
+        foreach (DemoData::PRODUCTS as [$name, $category, $price, $cost, $stock, $isService]) {
+            if ($this->product($name)) {
+                continue;
+            }
+
+            $categoryId = $this->category($category, $root?->id);
+
+            $product = \Systems365\Inventory\Models\Product::query()->create([
+                'type'            => $isService ? \Systems365\Product\Enums\ProductType::SERVICE : \Systems365\Product\Enums\ProductType::GOODS,
+                'name'            => $name,
+                'price'           => $price,
+                'cost'            => $cost,
+                'is_storable'     => ! $isService,
+                'enable_sales'    => true,
+                'enable_purchase' => true,
+                'uom_id'          => $units->id,
+                'uom_po_id'       => $units->id,
+                'category_id'     => $categoryId,
+                'company_id'      => $this->cid(),
+            ]);
+
+            if (! $isService && $stock > 0) {
+                app(\Systems365\Inventory\Services\ProductStock::class)->setOnHand($product, $stock);
+            }
+
+            $created++;
+        }
+
+        return $created === 0 ? 'skipped: products already there.' : "{$created} product(s) created with opening stock.";
+    }
+
+    public function product(string $name): ?\Systems365\Inventory\Models\Product
+    {
+        return \Systems365\Inventory\Models\Product::withoutGlobalScopes()
+            ->where('company_id', $this->cid())->where('name', $name)->whereNull('deleted_at')->first();
+    }
+
+    protected function category(string $name, ?int $parentId): ?int
+    {
+        $category = \Systems365\Product\Models\Category::withoutGlobalScopes()
+            ->where('company_id', $this->cid())->where('name', $name)->first();
+
+        return ($category ?? \Systems365\Product\Models\Category::query()->create([
+            'name'       => $name,
+            'parent_id'  => $parentId,
+            'company_id' => $this->cid(),
+        ]))->id;
+    }
+
+    // ----------------------------------------------------------------- sales
+
+    protected function sales(): string
+    {
+        return app(DemoSales::class)->run($this);
+    }
+
+    protected function purchases(): string
+    {
+        return app(DemoPurchases::class)->run($this);
+    }
+
+    protected function factory(): string
+    {
+        return app(DemoFactory::class)->run($this);
+    }
+
+    protected function fleet(): string
+    {
+        return app(DemoFleet::class)->run($this);
+    }
+
+    protected function logistics(): string
+    {
+        return app(DemoLogistics::class)->run($this);
+    }
+
+    protected function hr(): string
+    {
+        return app(DemoPeople::class)->run($this);
+    }
+
+    protected function procedures(): string
+    {
+        return app(DemoProcedures::class)->run($this);
+    }
+
+    public function company(): Company
+    {
+        return $this->company;
+    }
+
+    public function user(): User
+    {
+        return $this->user;
+    }
+
+    public function creditNote(Move $invoice): Move
+    {
+        return app(CreditNoteFromInvoice::class)->issue($invoice, 'Damaged goods returned', CreditNoteFromInvoice::APPLY);
+    }
+
+    public function expenses(): ExpenseRecorder
+    {
+        return app(ExpenseRecorder::class);
+    }
+}
