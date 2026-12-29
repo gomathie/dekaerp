@@ -29,6 +29,13 @@ use Systems365\Procedure\Support\ProceduresAccess;
 class DefaultSpaces
 {
     /**
+     * The two names the Library also lists letters under (2026-12-26).
+     */
+    public const AGREEMENTS = 'Legal and agreements';
+
+    public const LETTERS = 'Letters';
+
+    /**
      * name => [icon, sort]. Every icon is in SpaceResource::ICONS, so the
      * library can draw it.
      *
@@ -36,8 +43,8 @@ class DefaultSpaces
      */
     public const SPACES = [
         'Company rules'         => ['heroicon-o-shield-check', 1],
-        'Legal and agreements'  => ['heroicon-o-scale', 2],
-        'Letters'               => ['heroicon-o-envelope', 3],
+        self::AGREEMENTS        => ['heroicon-o-scale', 2],
+        self::LETTERS           => ['heroicon-o-envelope', 3],
         'Guides and procedures' => ['heroicon-o-book-open', 4],
     ];
 

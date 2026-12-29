@@ -2,6 +2,7 @@
 
 namespace Systems365\Support\Support;
 
+use Illuminate\Support\Carbon;
 use Systems365\Support\Enums\LetterType;
 use Systems365\Support\Models\Letter;
 
@@ -87,6 +88,36 @@ class LetterDocument
             'notes'          => null,
             'terms'          => null,
         ];
+    }
+
+    /**
+     * The letter being typed, on its company's letterhead, for the live
+     * preview of the create and edit pages (owner, 2026-12-26: "the letter
+     * head should show while editing"). Built through data() on an unsaved
+     * copy, so the preview is the printed letter: same layout, same
+     * escaping, and the letterhead of the company passed in (the record's
+     * own on edit), never another one.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    public static function preview(int $companyId, array $values, ?string $number = null): array
+    {
+        $letter = new Letter;
+        $type = LetterType::tryFrom((string) ($values['type'] ?? '')) ?? LetterType::LETTER;
+
+        $letter->forceFill([
+            'company_id'        => $companyId,
+            'type'              => $type,
+            'number'            => (string) $number,
+            'subject'           => mb_substr((string) ($values['subject'] ?? ''), 0, 255),
+            'recipient_name'    => mb_substr((string) ($values['recipient_name'] ?? ''), 0, 255),
+            'recipient_address' => mb_substr((string) ($values['recipient_address'] ?? ''), 0, 2000),
+            'body'              => mb_substr((string) ($values['body'] ?? ''), 0, 20000),
+            'letter_date'       => rescue(fn () => filled($values['letter_date'] ?? null) ? Carbon::parse((string) $values['letter_date']) : null, null, false),
+        ]);
+
+        return static::data($letter);
     }
 
     public static function fileName(Letter $letter): string

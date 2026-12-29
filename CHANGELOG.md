@@ -14,6 +14,11 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 - An archived procedure can be restored: open it from Archived in the Library and choose Restore. Readers see it again as it was.
 
+### Improvements
+
+- Letters are now part of Procedures. Each company sees only its own letters, and the Letters and Legal and agreements spaces list them. Old Settings links still work.
+- While you write or edit a letter, a preview on your company letterhead shows above the editor.
+
 # CHANGELOG — v1.25.26 — 2026-12-28
 
 ### Improvements

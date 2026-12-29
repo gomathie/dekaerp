@@ -23,6 +23,7 @@ use Systems365\Support\Filament\Resources\LetterResource;
 use Systems365\Support\Filament\Resources\LetterResource\Pages\CreateLetter;
 use Systems365\Support\Filament\Resources\LetterResource\Pages\ListLetters;
 use Systems365\Support\Filament\Resources\LetterResource\Pages\ViewLetter;
+use Systems365\Support\Filament\Resources\LetterResource\Schemas\LetterForm;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Letter;
 use Systems365\Support\Models\Letterhead;
@@ -565,6 +566,36 @@ it('prints the edited letterhead escaped, and the company record until something
     // A value equal to the company record is stored empty, so it keeps
     // following the company record.
     expect(Letterhead::query()->where('company_id', $this->companyA->id)->value('company_name'))->toBeNull();
+});
+
+it('previews a letter being typed on its own company letterhead, escaped, above the editor', function () {
+    $admin = lettersUser($this->companyA, [lettersCompanyAdminRole()]);
+    lettersSignIn($admin, $this->companyA);
+
+    $html = view('support::pdfs.document', ['document' => LetterDocument::preview($this->companyA->id, [
+        'type'    => 'letter',
+        'subject' => '<img src=x onerror=alert(1)>Offer',
+        'body'    => '<script>alert(2)</script>Dear partner',
+    ])])->render();
+
+    expect($html)->toContain('Letterhead A Ltd')
+        ->not->toContain('Letterhead B Ltd')
+        ->toContain('&lt;img src=x onerror=alert(1)&gt;Offer')
+        ->not->toContain('<img src=x onerror=alert(1)>')
+        ->toContain('&lt;script&gt;alert(2)&lt;/script&gt;Dear partner')
+        ->not->toContain('<script>alert(2)</script>');
+
+    // The form's frame takes the letter's own company, even while the
+    // person works in another one.
+    $letter = lettersWrite($this->companyA);
+    lettersSignIn(lettersUser($this->companyB, [lettersCompanyAdminRole()]), $this->companyB);
+
+    $preview = (string) LetterForm::previewFor($letter, ['subject' => 'Typed now']);
+
+    expect($preview)->toContain('<iframe sandbox=""')
+        ->toContain('Letterhead A Ltd')
+        ->toContain('Typed now')
+        ->not->toContain('Letterhead B Ltd');
 });
 
 it('refuses a letterhead edit from another company\'s member and a colour that is not #rrggbb', function () {

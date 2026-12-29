@@ -9,6 +9,14 @@
 - **Verification:** procedures `DeletingTest` and `ScreensTest` on `aureuserp_testing_restore` (see the run in the handoff); `php -l` on all 7 locale files.
 - **Rollback:** revert the commit; archived rows stay archived.
 
+## 2026-12-26 (unreleased): letters in Procedures, letterhead while editing
+
+- **Why:** owner, 2026-12-26: "I want it as part of procedures. each company get theirs. when editing a letter, the letter head should show while editing so we see how it looks like."
+- **How:** `LetterResource::placeIn()` lets the Procedures plugin move the letters list into its cluster from `ProcedurePlugin::register()` (installed check only; support never names Procedures). Old `/admin/settings/letters/...` addresses redirect 301 in procedures `routes/web.php`. The Library's Letters and Legal and agreements spaces list the company's letters or agreements+legal through `LetterResource::getEloquentQuery()` (LetterPolicy, current company, kinds the person may list), and their chips count them. The letter form shows a live preview at the top: `LetterForm::previewFor()` renders `LetterDocument::preview()` (unsaved letter, same layout and escaping as the PDF) for the letter's own company in a sandboxed iframe.
+- **Benefit:** letters sit beside the company's procedures, each company sees only its own, and the writer sees the letterhead while typing.
+- **Trade-off / risk:** without Procedures installed letters stay in Settings. Each pause in typing re-renders the preview (debounced 600 ms).
+- **Verification:** database `aureuserp_testing_letters`: procedures `LettersInProceduresTest` 5 passed (19 assertions), support `Workflows/LettersTest` 21 passed (140), procedures `ScreensTest` 20 passed (164).
+- **Rollback:** remove the `placeIn()` call and the redirect; move the preview section back or delete it.
 ## 2026-12-28, v1.25.26: frequent jobs share one interval so the app can sleep
 
 - **Why:** owner, 2026-12-28: "start with letting the app sleep". Laravel Cloud wakes a sleeping app at every scheduled time it reads from `schedule:list` at deploy and keeps it awake for the sleep timeout (docs: scheduled-tasks, scale to zero). `customer-messages:send-due` every minute and `sales:books-sync-send` every 5 minutes meant the app never slept; compute (595 h, $12.40 of $19.65 for Nov 23 - Dec 22) was billed around the clock. The `when()` checks (`ScheduledWork::waiting()`) skip the command but not the wake.

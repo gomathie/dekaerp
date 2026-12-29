@@ -1589,6 +1589,21 @@ log named):
   the fallback settings store. Only letters print it: invoices keep
   `PrintedDocument::company()`. Do not merge the two right sets, unpack an
   upload, or let the letterhead reach other documents.
+  *Widened 2026-12-26 (owner: "I want it as part of procedures. each
+  company get theirs"; letterhead while editing):* when Procedures is
+  installed, `LetterResource` sits in the Procedures cluster, placed only by
+  `ProcedurePlugin::register()` through `LetterResource::placeIn()` (support
+  never names Procedures; global install, never per company). Old
+  `/admin/settings/letters/...` links answer 301 (procedures `routes/web.php`).
+  Without Procedures letters stay in Settings. The Library's Letters and
+  Legal and agreements spaces (matched by `DefaultSpaces::LETTERS` /
+  `AGREEMENTS`) list letters only through `LetterResource::getEloquentQuery()`.
+  The create/edit form shows a live preview above the editor:
+  `LetterForm::previewFor()` renders `LetterDocument::preview()` with the
+  letter's own company (current company on create) in a sandboxed iframe,
+  srcdoc escaped. Do not read letters a second way or preview on the
+  session's company. Tests: support `Workflows/LettersTest` "previews a
+  letter being typed ...", procedures `LettersInProceduresTest`.
 
 • Permissions are always looked up for the web guard, 2026-12-20
   (`docs/change-log.md`): `User::getDefaultGuardName()` returns "web". A token

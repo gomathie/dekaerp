@@ -68,6 +68,11 @@ return [
 
     'library' => [
         'archived' => 'Archivées',
+        'letters' => [
+            'heading'  => 'Lettres et documents',
+            'open-all' => 'Ouvrir les lettres',
+            'empty'    => 'Aucune lettre pour le moment.',
+        ],
         'navigation'         => 'Bibliothèque',
         'title'              => 'Procédures',
         'steps'              => '{1} :count étape|[2,*] :count étapes',

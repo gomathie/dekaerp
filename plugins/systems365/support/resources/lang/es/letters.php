@@ -21,6 +21,7 @@ return [
         'whatsapp-text' => 'Carta «:subject» (inicie sesión para abrirla): :url',
     ],
     'form'               => [
+        'preview' => 'Vista previa con su membrete',
         'template'          => 'Empezar desde una plantilla',
         'template-help'     => 'Rellena el tipo, el asunto y el texto. Puede cambiarlos.',
         'type'              => 'Tipo',
