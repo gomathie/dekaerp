@@ -14,7 +14,8 @@ use Systems365\Fleet\Support\FleetAccess;
 /**
  * Vehicle bookings in every state - returned (one with damage), picked
  * up, approved, requested - all through VehicleBookingService, on the
- * first five demo vehicles (the fleet section books the last two).
+ * demo vehicles 1 to 4 (the fleet section books the last two, and the
+ * logistics trip holds vehicle 0).
  *
  * Why the returned ones start today: the service refuses a booking that
  * starts in the past and a pick-up more than an hour before the start.
@@ -59,8 +60,11 @@ class DemoBookings
         $soon = now()->addMinutes(30)->startOfMinute();
 
         // [vehicle, start, hours, purpose, reason, destination, driver index, outcome]
+        // Never vehicle 0 in the next two days: the logistics section puts it
+        // on a trip from an hour from now, and the service refuses the clash
+        // ("GR 2451-21 is on a trip for part of this time").
         $plans = [
-            [0, $soon, 4, BookingPurpose::CLIENT_VISIT, 'deliver samples to Accra Fresh Mart', 'Osu, Accra', 0, 'returned'],
+            [3, $soon, 4, BookingPurpose::CLIENT_VISIT, 'deliver samples to Accra Fresh Mart', 'Osu, Accra', 0, 'returned'],
             [1, $soon, 5, BookingPurpose::CLIENT_VISIT, 'collect empty crates in Tema', 'Tema Community 1', 2, 'damaged'],
             [2, $soon, 6, BookingPurpose::BANK, 'cash deposit and supplier payment', 'Ridge, Accra', 3, 'picked_up'],
             [3, now()->addDays(3)->setTime(8, 0), 6, BookingPurpose::CLIENT_VISIT, 'sales visit to Cape Coast', 'Cape Coast', 1, 'approved'],
