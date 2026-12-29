@@ -1,9 +1,7 @@
 <?php
 
 use App\Support\Demo\DemoPopulator;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Systems365\Account\Models\Expense;
 use Systems365\Account\Models\Move;
 use Systems365\Employee\Models\Employee;
@@ -12,25 +10,14 @@ use Systems365\Fleet\Models\FuelEntry;
 use Systems365\Fleet\Models\TelematicsRun;
 use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Models\Shipment;
-use Systems365\Logistics\Services\CompanyProvisioner as LogisticsProvisioner;
-use Systems365\Logistics\Support\LogisticsAccess;
 use Systems365\Partner\Models\Partner;
-use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Purchase\Models\Order as PurchaseOrder;
 use Systems365\Sale\Models\Order as SaleOrder;
-use Systems365\Security\Models\Permission;
 use Systems365\Security\Models\Role;
-use Systems365\Security\Services\CompanyAdminRoleProvisioner;
-use Systems365\Security\Settings\UserSettings;
+use Systems365\Security\Models\User;
 use Systems365\WaterFactory\Models\Shift;
-use Systems365\WaterFactory\Services\CompanyProvisioner as FactoryProvisioner;
-use Systems365\WaterFactory\Services\FlowSetup;
-use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
-require_once __DIR__.'/../../../plugins/systems365/support/tests/Helpers/TestBootstrapHelper.php';
-require_once __DIR__.'/../../../plugins/systems365/support/tests/Helpers/CompanyHelper.php';
-require_once __DIR__.'/../../../plugins/systems365/support/tests/Helpers/SecurityHelper.php';
-require_once __DIR__.'/../../../plugins/systems365/support/tests/Helpers/FilamentHelper.php';
+require_once __DIR__.'/Helpers.php';
 
 /**
  * demo:populate (owner decision 2026-12-26): a demo company filled through
@@ -38,48 +25,8 @@ require_once __DIR__.'/../../../plugins/systems365/support/tests/Helpers/Filamen
  * belongs to that company only and holds no platform role.
  */
 beforeEach(function (): void {
-    foreach (['accounts', 'invoices', 'sales', 'purchases', 'inventories', 'water-factory', 'employees', 'attendances', 'time-off', 'projects', 'timesheets', 'maintenance', 'recruitments', 'procedures'] as $plugin) {
-        TestBootstrapHelper::ensurePluginInstalled($plugin);
-    }
-
-    config(['app.inventory_auto_warehouse' => true, 'app.url' => 'https://demo-test.example.com']);
-    Mail::fake();
-    PluginAccess::flush();
-    LogisticsAccess::flush();
-    WaterFactoryAccess::flush();
-
-    app(CompanyAdminRoleProvisioner::class)->provision();
-
-    // Production's business role holds every template permission; the
-    // stand-in holds every non-platform permission.
-    $business = Role::query()->firstOrCreate(['name' => 'Business Administrator', 'guard_name' => 'web']);
-    $business->syncPermissions(Permission::query()->where('guard_name', 'web')->where('name', 'not like', 'bypass_%')->get());
-    settings(UserSettings::class)->company_admin_business_role_id = $business->getKey();
-    settings(UserSettings::class)->save();
-    app(Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
-    app(Systems365\Security\PermissionRegistrar::class)->forgetCachedPermissions();
+    demoSetUp();
 });
-
-function demoCompany(): Systems365\Support\Models\Company
-{
-    $company = CompanyHelper::company(['name' => 'Northstar Group Ltd']);
-
-    // As in production: Logistics, Fleet and the water factory are on,
-    // with every factory part.
-    app(LogisticsProvisioner::class)->enable($company);
-    app(FactoryProvisioner::class)->enable($company);
-    WaterFactoryAccess::flush();
-    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_manage_settings']);
-    // The material check needs a warehouse, as company #10 has.
-    app(Systems365\Inventory\Services\CompanyWarehouseProvisioner::class)->provision($company);
-    app(FlowSetup::class)->apply($company, [
-        'gate_sales' => true, 'truck_deliveries' => true, 'bagger_register' => true,
-        'material_check' => true, 'security_collections' => true, 'day_close' => true,
-    ]);
-    Auth::guard('web')->logout();
-
-    return $company;
-}
 
 /** @return array<string, int> */
 function demoCounts(int $companyId): array
@@ -143,7 +90,7 @@ it('makes a demo login that belongs to the demo company only and holds no platfo
     $populator->run($company, null, ['user']);
     $populator->run($company, null, ['user']);
 
-    $users = Systems365\Security\Models\User::query()->where('email', 'demo@demo-test.example.com')->get();
+    $users = User::query()->where('email', 'demo@demo-test.example.com')->get();
     expect($users)->toHaveCount(1);
 
     $user = $users->first();

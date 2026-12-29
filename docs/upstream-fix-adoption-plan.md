@@ -1589,6 +1589,47 @@ waiting for the owner's go-ahead.
 | #1732, #1739 | Documents of a deleted contact lose its name, preview fails | **Fixed 2026-12-19**. No warning was added on delete: nothing is lost any more |
 | #1731 | Employee save fails on the distance unit | Already fixed (UF-003) |
 
+### UF-045 - Upstream review 2026-12-29 (master to `7625e8c49`, v1.8.1; issues and PRs to #2006)
+
+Upstream `master` at `7625e8c49` (106 commits since `e80dcb70c`, v1.8.1
+released 2026-12-29). Merged PRs read and checked in code by a read-only
+reviewer; a-d confirmed in DEKA's code by hand. Owner (2026-12-29): fix a-d
+and ship them with the demo hotfix; e-g go to the next monthly release.
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-045a | #1979 | `AcceptInvitation::$invitation` was a public Livewire property without `#[Locked]`, and `create()` reads the invitation again by it. Anyone holding one valid signed link could switch the id to another pending invitation (ids are sequential) and accept it, taking that person's account in their company | **P0 security** | **Fixed 2026-12-29** (unreleased): `#[Locked]`; a tampered update answers 400. Test: security `CompanyAdministratorInvitationTest` "refuses to switch an open invitation page to another pending invitation" |
+| UF-045b | #1981, #1880 | Plugins page Install and Uninstall checked only the module's state, so any role holding the Plugins page could install, or uninstall and drop a module's tables for every company, also by a crafted Livewire call | P2 security | **Fixed 2026-12-29** (unreleased): Super Admin only, `PluginResource::mayInstallOrUninstall()` on `authorize()` and again inside the action and `uninstallPlugin()`. Test: plugin-manager `InstallInBackgroundTest` "refuses install and uninstall to anyone but a Super Admin ..." |
+| UF-045c | #1980 | Password-reset links were built from the request's host, so a forged Host or X-Forwarded-Host header could mail a valid reset token to another site | P1 hardening | **Fixed 2026-12-29** (unreleased): `URL::formatHostUsing` in `AppServiceProvider` gives only `filament.*.auth.password-reset.reset` the configured `APP_URL`; an invalid `APP_URL` refuses to send. Test: security `PasswordResetLinkTest` |
+| UF-045d | #1947, PR #1986 | Support `BankPolicy` asked for misspelled permissions (`view_any_supporbank`, `view_support_acbank` and six more), so the Bank API refused people holding the real `<affix>_support_bank` rights; its API tests pinned the misspellings | P2 | **Fixed 2026-12-29** (unreleased): the generated names; `BankTest` inverted. Contacts and partners `BankPolicy` were already right |
+| UF-045e | #1857 | Generating variants queried existing combinations once per candidate (100 variants: 5,050 queries) | P3 performance | **Planned, next monthly release**: port the one-query index |
+| UF-045f | #1702 (part) | Archived variants are offered in product pickers (Add quantity, packaging) | P3 | **Planned, next monthly release**: port the hiding only; not the header-button move (cosmetic, conflicts with our layout) |
+| UF-045g | #1879 | Filament 5.12.7 | P3 | **Planned, next monthly release**: check the changelog; re-diff the three overridden views first (protected decision) |
+| - | #1700 | Nested branches in the company switcher | - | **Later**: only staff switch companies; consider with CR-12 DEKA Admin |
+| - | #1860, #1712 | Plugin availability resolver; POS session picker | - | **Not applicable**: our per-company grants already decide availability; POS not installed |
+
+Open upstream issues read by title only, **not yet checked in our code**
+(next session): P1 tenant or security #1894 (accounts of other companies
+visible), #1883, #1875, #1948 (chatter attachments without sign-in), #1916,
+#1946, #1885, #1889/#1887/#1899/#1882/#1881/#1929 and PR #2001 (view-only
+record actions), #2006; P1 money #1890, #1893, #1935/#1867/PR #1994, #1925
+(Dozens invoiced 12 times), #1924/#1888/#1926, #1913, #1928, #1905,
+#1908/PR #1987, #1874, #1869, #1958, #1906 (likely covered by
+`ReceiptPlanner`); P2 #1909, #1904, #1898, #1903, #1868, Time Off
+#1918-#1922 and #1949-#1952, Projects #1900-#1902, #1940, #1941,
+Recruitment #1944, #1945, #1912. Already fixed here: #1892, #1891, #1873,
+#1923, #1968, #1917, #1967, #1953 (tokens expire), #1934 (API rate limit).
+
+Owner decisions (2026-12-29) on the open list above, to build with batch 2
+(money): #1893 a duplicate vendor bill reference (same company, same vendor,
+same reference, ignoring case) **warns and still allows**, like negative
+stock; never a refusal. #1909 purchase order approval over the limit gets
+**its own permission** ("approve purchase orders", held by the Purchase
+Manager template and Company Admin, checked in the order's company); it no
+longer follows the visibility setting, which is `global` by default and made
+approval a no-op. Batch 1 (security: #1894/#1883, #1885, #1875, #1887,
+#1882) started the same day as UF-046.
+
 ## Already Present Locally
 
 The following upstream runtime work does not need to be reimplemented:
@@ -1810,6 +1851,7 @@ They must not claim tests or production checks that were not executed.
 | 2026-12-05 | upstream `master` at `37f02b974` (#1658, #1660, #1667, #1655, #1654 merged since `d1d5cbf43`); about 60 new issues and 30 open fix PRs read by title through the public GitHub API | develop `05ff7dcbb` | Four apply and are checked in code: UF-037 numbering restarts on a back-dated entry (P0 before 2027-01-01), UF-038 paid payments deletable (P1), UF-039 posted journal entries deletable (P1), UF-040 validate without edit right, panel and barcode (P1 security). UF-041 lists the rest, still to check. #1660 not applicable (no Octane). | No cadence |
 | 2026-12-11 | upstream `master` at `69300d43f` (18 PRs merged 2026-12-11) | develop `b8554fd7e` | Merged PRs since `37f02b974` read and checked in code: UF-043 (three P1 stock/sales bugs, a P2 tenant gap in the products API, and smaller items). | No cadence |
 | 2026-12-17 | upstream `master` at `e80dcb70c` (#1719 merged; open issues and PRs to #1866) | develop `fa7a9c793` | UF-044: four P1 security or money gaps on the view pages and in reversing, a P1 tax-included bug, three P1/P2 stock bugs, smaller items; #1788 needs the owner | No cadence |
+| 2026-12-29 | upstream `master` at `7625e8c49` (v1.8.1; issues and PRs to #2006) | develop `a817b7415` | UF-045: a P0 (invitation id not locked), Plugins page install/uninstall, password-reset host, Bank permission names, all fixed the same day; three improvements for the monthly release; about 25 open issues still to check in code | No cadence |
 
 ## Completion Criteria for This Plan
 

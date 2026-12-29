@@ -36,3 +36,17 @@ it('prints every filled company detail unless the company hides it', function ()
         ->website->toBe('https://northstar.example')
         ->name->toBe($company->name);
 });
+
+/**
+ * A `json` column has no equality operator in PostgreSQL, so `select distinct
+ * companies.*` failed (SQLSTATE 42883) and the invitation sign-up page
+ * answered 500. The column is `jsonb` since 2026-12-29.
+ */
+it('lets companies be selected distinct with print choices stored', function (): void {
+    $company = Company::factory()->create(['print_hidden' => ['tax_id']]);
+
+    $rows = Company::query()->withoutGlobalScopes()->distinct()->whereKey($company->getKey())->get();
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows->first()->print_hidden)->toBe(['tax_id']);
+});

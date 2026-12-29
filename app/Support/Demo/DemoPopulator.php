@@ -62,6 +62,7 @@ class DemoPopulator
     public const SECTIONS = [
         'grants', 'user', 'accounting', 'contacts', 'products', 'sales',
         'purchases', 'factory', 'fleet', 'logistics', 'hr', 'procedures',
+        'bank', 'recurring', 'bookings', 'timeoff', 'letters',
     ];
 
     protected Company $company;
@@ -558,6 +559,31 @@ class DemoPopulator
     protected function procedures(): string
     {
         return app(DemoProcedures::class)->run($this);
+    }
+
+    protected function bank(): string
+    {
+        return app(DemoBank::class)->run($this);
+    }
+
+    protected function recurring(): string
+    {
+        return app(DemoRecurring::class)->run($this);
+    }
+
+    protected function bookings(): string
+    {
+        return app(DemoBookings::class)->run($this);
+    }
+
+    protected function timeoff(): string
+    {
+        return app(DemoTimeOff::class)->run($this);
+    }
+
+    protected function letters(): string
+    {
+        return app(DemoLetters::class)->run($this);
     }
 
     public function company(): Company
