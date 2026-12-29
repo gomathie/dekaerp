@@ -54,6 +54,16 @@ class DemoData
         ['Delivery Service (Accra)', 'Services', 150.0, 0.0, 0, true],
         ['Dispenser Installation', 'Services', 200.0, 0.0, 0, true],
         ['Monthly Maintenance Contract', 'Services', 500.0, 0.0, 0, true],
+        // Appended, never inserted: sales and purchases pick products by position.
+        ['Laptop 14" Core i5, 16 GB', 'Technology', 9500.0, 7200.0, 60, false],
+        ['Monitor 24" Full HD', 'Technology', 1800.0, 1250.0, 80, false],
+        ['Smartphone 128 GB', 'Technology', 3200.0, 2400.0, 90, false],
+        ['Wireless Router Dual Band', 'Technology', 650.0, 420.0, 120, false],
+        ['POS Terminal with Receipt Printer', 'Technology', 4800.0, 3500.0, 60, false],
+        ['Barcode Scanner USB', 'Technology', 450.0, 280.0, 150, false],
+        ['UPS 1500VA Backup', 'Technology', 1400.0, 950.0, 70, false],
+        ['External SSD 1 TB', 'Technology', 1100.0, 760.0, 100, false],
+        ['IT Setup and Support (per hour)', 'Services', 250.0, 0.0, 0, true],
     ];
 
     /** @var list<array{0: string, 1: string, 2: string}> name, job title, department */
