@@ -224,8 +224,7 @@ class SaleServiceProvider extends PackageServiceProvider
         $this->app->scoped(BooksSync::class);
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            $schedule->command('sales:books-sync-send')
-                ->everyFiveMinutes()
+            ScheduledWork::frequently($schedule->command('sales:books-sync-send'))
                 ->withoutOverlapping()
                 ->when(fn (): bool => Package::isPluginInstalled(static::$name)
                     && ScheduledWork::waiting(fn (): bool => app(BooksSync::class)->companiesWithDueItems() !== []));

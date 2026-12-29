@@ -69,8 +69,8 @@ class CustomerMessageServiceProvider extends PackageServiceProvider
             // core plugin, so no scheduled message would ever leave. The
             // table check only covers the minutes between a deploy's code
             // going live and its `migrate` finishing.
-            $schedule->command('customer-messages:send-due')
-                ->everyMinute()
+            // Shared interval (2026-12-28): every minute kept the app awake all day.
+            ScheduledWork::frequently($schedule->command('customer-messages:send-due'))
                 ->withoutOverlapping()
                 ->when(fn (): bool => Schema::hasTable('customer_messages_messages')
                     && ScheduledWork::waiting(fn (): bool => app(MessageSender::class)->hasDue()));

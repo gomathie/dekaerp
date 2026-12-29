@@ -8,6 +8,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
+# CHANGELOG — v1.25.26 — 2026-12-28
+
+### Improvements
+
+- Background jobs now run every 30 minutes, at the same times, so DEKA can rest between them and costs less to run. Scheduled customer messages may leave up to 30 minutes after their time, GPS positions are recorded every 30 minutes, and a missed vehicle pick-up is marked within 30 minutes.
+
 # CHANGELOG — v1.25.25 — 2026-12-28
 
 ### Improvements
