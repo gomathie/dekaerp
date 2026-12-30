@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-30: production data repair, receivable lines moved to their own company's account (UF-046a)
+
+- **Why:** the read-only check before shipping UF-046a found 38 posted lines in company 2 (since 2026-11-19) and company 10 (demo, 2026-12-22..26) on company 1's Account Receivable (`121000`, account id 7): invoice payment-term lines and customer payment receivable lines. Source: the fallback that treated an account linked only to another company as shared (fixed in UF-046a). No contact had the account stored.
+- **How:** owner approved ("yes fix the 38 lines"). One SQL statement on production moved `account_id` 7 to 58 (company 2's `121000`) and 512 (company 10's `121000`), with a guard that raised unless exactly 38 rows changed. Checked first: no lock dates in either company, all 18 partial reconciliations pair lines on account 7 inside one company, no triggers on the table.
+- **Benefit:** each company's ledger and Balance Sheet show these amounts on its own receivable; the UF-046a line guard will not refuse later edits of them.
+- **Trade-off / risk:** written directly, bypassing model hooks (no lock dates applied). Amounts, dates, states, residuals and reconciliations unchanged.
+- **Verification actually run:** after the update, company 2: 28 lines, debit 2,527.50 = credit 2,527.50, residual 0; company 10: 10 lines, residual -14.00 (two open credits of 1 and 13, as before). Lines on another company's account anywhere: 0.
+- **Rollback:** `UPDATE accounts_account_move_lines SET account_id = 7 WHERE id IN (4,6,8,10,12,14,18,20,22,24,25,27,43,45,47,49,51,53,55,57,59,83,85,86,88,1079,1091,1093,1130,1132,1134,1136,1138,1144,1146,1148,1150,1152);`
+
 ## 2026-12-29 (unreleased): demo:populate - bank, recurring, bookings, time off, letters
 
 - **Why:** owner asked for five more demo sections on company #10 (NORTHSTAR GROUP LTD) so the public demo shows more modules.

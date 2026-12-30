@@ -36,6 +36,7 @@ use Systems365\Accounting\Services\BankReconciliation as Reconciliation;
 use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Filament\ImportUpload;
+use Systems365\Support\Models\Scopes\AllowedCompanyScope;
 use Systems365\Support\Services\CompanyContext;
 
 /**
@@ -543,7 +544,8 @@ class BankReconciliation extends Page implements HasTable
             ->whereNotIn('account_type', [AccountType::ASSET_RECEIVABLE, AccountType::LIABILITY_PAYABLE])
             ->where(fn (Builder $query) => $query
                 ->whereHas('companies', fn (Builder $companies) => $companies->where('companies.id', $line->company_id))
-                ->orWhereDoesntHave('companies'))
+                // Shared = no company at all, past the membership scope (UF-046a).
+                ->orWhereDoesntHave('companies', fn (Builder $companies) => $companies->withoutGlobalScope(AllowedCompanyScope::class)))
             ->orderBy('code')
             ->get(['id', 'code', 'name'])
             ->mapWithKeys(fn (Account $account): array => [$account->id => trim($account->code.' '.$account->name)])
