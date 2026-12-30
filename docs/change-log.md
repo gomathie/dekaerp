@@ -1,6 +1,5 @@
 # Change Log (Agent-Assisted Work)
 
-<<<<<<< HEAD
 ## 2026-12-29 (unreleased): demo:populate - bank, recurring, bookings, time off, letters
 
 - **Why:** owner asked for five more demo sections on company #10 (NORTHSTAR GROUP LTD) so the public demo shows more modules.
@@ -10,7 +9,7 @@
 - **Trade-off / risk:** demo only; touches no module code. Bookings are dated around the run time, not spread over past weeks. The test set-up now lifts PHP's time limit (`set_time_limit(0)` in `tests/Feature/Demo/Helpers.php`): the first run stopped at 300 s with no assertion.
 - **Verification actually run:** `tests/Feature/Demo/DemoMoreSectionsTest.php` on `aureuserp_testing_demo5`: 1 passed (20 assertions), 9538 s (plugin installs dominate). `DemoPopulateTest` was not re-run (only its set-up moved to `Helpers.php`).
 - **Rollback:** revert the commit; no migration.
-=======
+
 ## 2026-12-29 (unreleased): UF-046 batch 1, five upstream security fixes
 
 - **Why:** a read-only review on 2026-12-29 confirmed five upstream reports in our code (UF-046a..e in `docs/upstream-fix-adoption-plan.md`): #1894/#1883 (accounts of another company offered as shared), #1885 (portal access with view rights), #1875 (currency rates of every company in the API), #1887 (purchase order buttons with view rights), #1882 (leave approval with view rights).
@@ -24,7 +23,6 @@
 - **Trade-off / risk:** existing move lines are not re-checked (the guard runs only when the account or company changes). A company-owned currency rate is now invisible from other companies (intended). The currency form's rates repeater shows and syncs only the current company's and shared rates. Purchases `PurchaseOrderResourceTest` "shows the create-bill action once the purchase order is done" was inverted to grant update (docblock says so).
 - **Verification:** database `aureuserp_testing_uf46` (dropped after). Run 1 (new tests plus accounts `CurrencyRatePrecisionTest`, support `API/V1/CurrencyRateTest`, purchases `PurchaseOrderResourceTest`, inventories `ProductStockFieldsTest`): 41 passed, 8 failed, all test-side (accounts test used a product line whose account is recomputed; partners test read a `password` column Website adds; time-off factories do not resolve; the inverted create-bill test). Run 2 after fixes: 24 passed, 3 failed (same two test-side causes). Run 3: accounts `Tenancy/AccountCompanyIsolationTest` and time-off `TimeOffApprovalPermissionTest`, 3 passed (12 assertions). Every listed file green in its last run.
 - **Rollback:** revert the branch's commit; no migration.
->>>>>>> fix/uf-046-batch1
 
 ## 2026-12-29 (unreleased): restore an archived procedure
 
