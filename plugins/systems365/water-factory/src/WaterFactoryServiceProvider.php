@@ -4,6 +4,7 @@ namespace Systems365\WaterFactory;
 
 use Filament\Panel;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Systems365\Inventory\Services\LotQuality;
 use Systems365\Manufacturing\Support\BusinessTypes;
@@ -15,6 +16,7 @@ use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Security\Models\User;
 use Systems365\Security\Services\RoleTemplateProvisioner;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
+use Systems365\Support\Filament\Contributions\HomeBlockRegistry;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\AppCapabilities;
 use Systems365\WaterFactory\Console\Commands\MonitorFactory;
@@ -46,6 +48,7 @@ use Systems365\WaterFactory\Services\FactoryDays;
 use Systems365\WaterFactory\Services\GateCollections;
 use Systems365\WaterFactory\Services\GateSales;
 use Systems365\WaterFactory\Services\MaterialCheck;
+use Systems365\WaterFactory\Support\OwnerHome;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
@@ -208,6 +211,11 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
             fn (): array => OverviewCard::data(),
             sort: 15,
         );
+
+        // The owner's Home in the mobile app (2026-12-30): the factory and
+        // the gate, each beside yesterday, from the closing report's rule.
+        HomeBlockRegistry::block('factory', fn (int $companyId): bool => OwnerHome::factoryVisible($companyId), fn (int $companyId, Carbon $today, Carbon $yesterday): array => OwnerHome::factory($companyId, $today, $yesterday), sort: 10);
+        HomeBlockRegistry::block('gate', fn (int $companyId): bool => OwnerHome::gateVisible($companyId), fn (int $companyId, Carbon $today, Carbon $yesterday): array => OwnerHome::gate($companyId, $today, $yesterday), sort: 20);
 
         $this->app->booted(function (): void {
             if ($this->app->runningInConsole() && $this->app->bound(Schedule::class) && ! $this->app->bound('water-factory.monitor.scheduled')) {

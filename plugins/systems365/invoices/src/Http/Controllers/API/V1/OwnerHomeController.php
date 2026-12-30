@@ -18,6 +18,7 @@ use Systems365\Invoice\Filament\Pages\Overview;
 use Systems365\Invoice\Filament\Widgets\OverviewBoard;
 use Systems365\Invoice\Filament\Widgets\OverviewCashFlowChart;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
+use Systems365\Support\Filament\Contributions\HomeBlockRegistry;
 use Systems365\Support\Filament\DashboardPeriod;
 use Systems365\Support\Filament\DashboardTrend;
 use Systems365\Support\Support\WebSession;
@@ -38,6 +39,9 @@ class OwnerHomeController extends Controller
      */
     protected const APPROVAL_KEYS = ['purchase_orders_to_approve', 'vehicle_bookings_waiting'];
 
+    /** The day's movements the app shows beside yesterday's (app agent, 2026-12-26). */
+    protected const YESTERDAY_FIGURES = ['sales', 'cash_in', 'cash_out'];
+
     #[Endpoint('Needs attention', 'The open items of the web Overview for the company named by X-Company-Id. id is a stable name; type names the app screen (approvals, overdue_invoices, transfers_ready) or repeats the id. Labels are in the person\'s language. No web address is sent.')]
     #[Response(status: 200, description: 'Open items', content: '{"data":[{"id":"overdue_invoices","type":"overdue_invoices","label":"3 customer invoices overdue","count":3},{"id":"purchase_orders_to_approve","type":"approvals","label":"1 purchase order to approve","count":1}]}')]
     #[Response(status: 403, description: 'No dashboard', content: '{"message": "This action is unauthorized."}')]
@@ -47,20 +51,34 @@ class OwnerHomeController extends Controller
         return $this->asOverview($request, fn (): array => $this->attentionList(OverviewRegistry::attentionItems()));
     }
 
-    #[Endpoint('Today', 'Today\'s money in the company currency, as text: sales invoiced, cash in, cash out and what customers owe now. A figure the person may not see is left out. Days follow the application time zone.')]
-    #[Response(status: 200, description: 'Today\'s figures', content: '{"data":{"currency":"GHS","as_of":"2026-12-19T14:05:00+00:00","sales":"12450.00","cash_in":"8200.00","cash_out":"1350.00","owed_to_you":"48200.00"}}')]
+    #[Endpoint('Today', 'Today\'s money in the company currency, as text: sales invoiced, cash in, cash out and what customers owe now, with yesterday\'s sales, cash in and cash out beside them. Then one block per module the person may see in this company: factory (bags produced today and yesterday, finished bags expected on the floor, batches on hold), gate (gate sales amount and bags loaded today and yesterday, loads waiting for an invoice, money still held) and trips (trips on the road, shipments delivered and failed today and yesterday, vehicles out). A figure or block the person may not see is left out. Days follow the application time zone.')]
+    #[Response(status: 200, description: 'Today\'s figures', content: '{"data":{"currency":"GHS","as_of":"2026-12-19T14:05:00+00:00","sales":"12450.00","cash_in":"8200.00","cash_out":"1350.00","owed_to_you":"48200.00","yesterday":{"sales":"10100.00","cash_in":"7600.00","cash_out":"900.00"},"factory":{"produced":{"today":"1200","yesterday":"1150"},"uom":"bags","stock":"640","held_batches":2},"gate":{"sales":{"today":"3600.00","yesterday":"3150.00"},"loads":{"today":"420","yesterday":"380"},"waiting_invoice":1,"money_held":"850.00"},"trips":{"on_road":3,"delivered":{"today":12,"yesterday":15},"failed":{"today":1,"yesterday":0},"vehicles_out":3}}}')]
     #[Response(status: 403, description: 'No dashboard', content: '{"message": "This action is unauthorized."}')]
     #[Response(status: 401, description: 'Unauthenticated', content: '{"message": "Unauthenticated."}')]
     public function today(Request $request): JsonResponse
     {
-        return $this->asOverview($request, fn (): array => [
-            'currency' => current_company()?->currency?->name,
-            'as_of'    => now()->toIso8601String(),
-            ...array_map(
-                fn (float $amount): string => number_format($amount, 2, '.', ''),
-                OverviewRegistry::todayFigures(today()->startOfDay(), today()->endOfDay()),
-            ),
-        ]);
+        return $this->asOverview($request, function (): array {
+            $money = fn (array $figures): array => array_map(fn (float $amount): string => number_format($amount, 2, '.', ''), $figures);
+            $yesterday = today()->subDay();
+
+            // Yesterday is today's own registered closures over yesterday's
+            // range, so the two can never be worked out differently. Only the
+            // day's movements: "owed to you" is a balance now, not a day's.
+            $yesterdayFigures = array_intersect_key(
+                OverviewRegistry::todayFigures($yesterday->copy()->startOfDay(), $yesterday->copy()->endOfDay()),
+                array_flip(self::YESTERDAY_FIGURES),
+            );
+
+            return [
+                'currency' => current_company()?->currency?->name,
+                'as_of'    => now()->toIso8601String(),
+                ...$money(OverviewRegistry::todayFigures(today()->startOfDay(), today()->endOfDay())),
+                ...($yesterdayFigures === [] ? [] : ['yesterday' => $money($yesterdayFigures)]),
+                // Water factory and Logistics blocks, each registered by its
+                // module with its own web rule; absent when not allowed.
+                ...HomeBlockRegistry::for((int) current_company_id(), today(), $yesterday),
+            ];
+        });
     }
 
     #[Endpoint('Overview board', 'The web Overview board for the company named by X-Company-Id, tab by tab: the groups the person may see, then the chosen group\'s figure cards, Needs attention, money in and out and six-month charts. Every figure is the web board\'s own text; nothing is computed for the app. A section the person may not see is absent; money in and out needs the money switch and the cash chart. No web address is sent: key names the item.')]

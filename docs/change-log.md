@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-30 (unreleased): owner's Home on the phone, factory, gate and trips beside yesterday
+
+- **Why:** app agent, 2026-12-26 (owner: "water factory, gate, trucks and trips, approvals, each next to yesterday"). Home stays on `GET dashboard/today`; the field names are the app's, unchanged.
+- **How:** `OwnerHomeController::today()` adds `yesterday` (`OverviewRegistry::todayFigures()` over yesterday, `sales`, `cash_in`, `cash_out` only; `owed_to_you` is a balance) and the blocks of the new support registry `Support\Filament\Contributions\HomeBlockRegistry` (keyed, member or staff of the company via `CompanyContext::mayWriteTo()`, a failing block reported and left out; support names no module). Water factory registers `factory` and `gate` (`WaterFactory\Support\OwnerHome`: `ClosingReports::day()` for produced, expected floor stock, gate sales money and loaded bags; held lots, loads waiting and collections held, company filtered past the scopes; visible with the Factory reports or Closing report page permission, the factory switch, and gate sales on). Logistics registers `trips` from its dashboard tiles, made public statics: `FleetStatsWidget::onRoadTrips()`, `vehiclesOut()`, `ShipmentStatsWidget::deliveredOn()`, `failedOn()` (a `delivery_failed` timeline event that day; the Failed tile has no day), behind the Logistics dashboard and both tiles' rules. Scribe example updated; `docs/api-access.md`.
+- **Benefit:** the owner sees the factory, the gate and the trucks on one screen, from the web's own rules.
+- **Trade-off / risk:** `failed` per day is new (from the timeline); `waiting_invoice` and `money_held` are all open items, not the day's; Logistics counts follow the forced company scope, as the web widgets do.
+- **Verification actually run:** Sail image, database `aureuserp_testing_home` (dropped). Run 1 (invoices `OwnerHomeTest`, `OverviewApiTest`): 16 passed, 1 failed: the file's first test, "lists the Overview's open items", at the pre-existing `cashChartPermission()` helper (Shield had no `RevenueOverTimeWidget` entry yet on a fresh database; untouched code). Run 2 (water-factory `OwnerHomeBlocksTest`, logistics `OwnerHomeTripsTest`, invoices `OwnerHomeTest`): 16 passed, 70 assertions, 0 failed, the same first test included. Pint on every changed PHP file.
+- **Rollback:** revert the commit; no migration.
+
 ## 2026-12-30 (unreleased): UF-047 batch 2, nine upstream money fixes
 
 - **Why:** AureusERP issues #1893, #1909, #1888, #1925, #1905, #1924, #1890, #1928 and #1868 were each reproduced in our code (register UF-047a..i). Owner decisions: a duplicate bill reference warns and still posts; over-limit purchase approval is its own permission.

@@ -23,6 +23,8 @@ use Systems365\Logistics\Filament\CompanyIntegrationRows;
 use Systems365\Logistics\Filament\IntegrationContributions;
 use Systems365\Logistics\Filament\Pages\Dashboard as LogisticsDashboard;
 use Systems365\Logistics\Filament\PartnerContributions;
+use Systems365\Logistics\Filament\Widgets\FleetStatsWidget;
+use Systems365\Logistics\Filament\Widgets\ShipmentStatsWidget;
 use Systems365\Logistics\Listeners\BookVehicleCostAsExpense;
 use Systems365\Logistics\Listeners\CreateShipmentFromOrder;
 use Systems365\Logistics\Listeners\RecordDeliveryOnOperation;
@@ -42,6 +44,7 @@ use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Sale\Events\OrderConfirmed;
 use Systems365\Security\Models\User;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
+use Systems365\Support\Filament\Contributions\HomeBlockRegistry;
 use Systems365\Support\Services\AppCapabilities;
 use Systems365\Support\Services\ApprovalInbox;
 use Systems365\Support\Services\SequenceService;
@@ -237,6 +240,25 @@ class LogisticsServiceProvider extends PackageServiceProvider
             fn (): bool  => Filament\OverviewCard::visible(),
             fn (): array => Filament\OverviewCard::data(),
             sort: 50,
+        );
+
+        // The owner's Home in the mobile app (2026-12-30): the Logistics
+        // dashboard's own tiles, for someone who may open that dashboard and
+        // see both tiles. The widgets' queries are company scoped, and the
+        // API forces the request's company, so another company never counts.
+        HomeBlockRegistry::block(
+            'trips',
+            fn (int $companyId): bool => LogisticsAccess::enabledFor($companyId)
+                && LogisticsDashboard::canAccess()
+                && FleetStatsWidget::canView()
+                && ShipmentStatsWidget::canView(),
+            fn (int $companyId, CarbonInterface $today, CarbonInterface $yesterday): array => [
+                'on_road'      => FleetStatsWidget::onRoadTrips(),
+                'delivered'    => ['today' => ShipmentStatsWidget::deliveredOn($today), 'yesterday' => ShipmentStatsWidget::deliveredOn($yesterday)],
+                'failed'       => ['today' => ShipmentStatsWidget::failedOn($today), 'yesterday' => ShipmentStatsWidget::failedOn($yesterday)],
+                'vehicles_out' => FleetStatsWidget::vehiclesOut(),
+            ],
+            sort: 30,
         );
 
         // A Logistics tab on the Overview (user, 2026-11-14), only when

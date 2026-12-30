@@ -14,6 +14,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 - The public demo company now also shows a bank statement to reconcile, a monthly maintenance contract with its invoices, vehicle bookings, leave requests and letters on the company letterhead.
 - An archived procedure can be restored: open it from Archived in the Library and choose Restore. Readers see it again as it was.
+- The mobile app's Home can show the water factory, the gate and trips next to yesterday, and yesterday's sales and cash, to people who may see them on the web.
 
 ### Improvements
 
