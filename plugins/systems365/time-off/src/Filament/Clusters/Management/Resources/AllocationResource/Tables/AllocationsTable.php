@@ -79,7 +79,13 @@ class AllocationsTable
                         ->icon('heroicon-o-check-circle')
                         ->color('success')
                         ->hidden(fn ($record) => $record->state === State::VALIDATE_TWO->value)
+                        // Edit rights on the record, not only its state: a view-only
+                        // user could approve or refuse leave (upstream #1882, UF-046e).
+                        ->authorize('update')
                         ->action(function ($record) {
+                            // Repeated here: a crafted Livewire call reaches the closure.
+                            abort_unless(auth()->user()?->can('update', $record), 403);
+
                             if ($record->state === State::VALIDATE_ONE->value) {
                                 $record->update(['state' => State::VALIDATE_TWO->value]);
                             } else {
@@ -103,7 +109,13 @@ class AllocationsTable
                         ->icon('heroicon-o-x-circle')
                         ->hidden(fn ($record) => $record->state === State::REFUSE->value)
                         ->color('danger')
+                        // Edit rights on the record, not only its state: a view-only
+                        // user could approve or refuse leave (upstream #1882, UF-046e).
+                        ->authorize('update')
                         ->action(function ($record) {
+                            // Repeated here: a crafted Livewire call reaches the closure.
+                            abort_unless(auth()->user()?->can('update', $record), 403);
+
                             $record->update(['state' => State::REFUSE->value]);
 
                             Notification::make()

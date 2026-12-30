@@ -93,7 +93,7 @@ class ExchangeRateSync
                     continue;
                 }
 
-                $manual = CurrencyRate::query()
+                $manual = CurrencyRate::withoutGlobalScopes()
                     ->where('company_id', $company->getKey())
                     ->where('currency_id', $currency->getKey())
                     ->whereDate('name', $date)
@@ -104,7 +104,7 @@ class ExchangeRateSync
                     continue;
                 }
 
-                CurrencyRate::query()->updateOrCreate(
+                CurrencyRate::withoutGlobalScopes()->updateOrCreate(
                     [
                         'company_id'  => $company->getKey(),
                         'currency_id' => $currency->getKey(),

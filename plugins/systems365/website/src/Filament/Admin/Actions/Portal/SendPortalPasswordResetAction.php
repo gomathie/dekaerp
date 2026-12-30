@@ -26,8 +26,15 @@ class SendPortalPasswordResetAction extends Action
             ->requiresConfirmation()
             ->modalHeading(__('website::filament/admin/portal-access.password-reset.modal.heading'))
             ->modalDescription(fn (Partner $record): string => __('website::filament/admin/portal-access.password-reset.modal.description', ['email' => $record->email]))
+            // Portal access needs edit rights on the contact, not only the
+            // module: a view-only user could grant or reset a customer's
+            // portal login (upstream #1885, UF-046b).
+            ->authorize('update')
             ->visible(fn (Partner $record): bool => PortalAccess::isAvailable() && PortalAccess::hasAccess($record) && filled($record->email))
             ->action(function (Partner $record): void {
+                // Repeated here: a crafted Livewire call reaches the closure.
+                abort_unless(auth()->user()?->can('update', $record), 403);
+
                 $status = PortalAccess::sendSetPasswordLink($record);
 
                 if ($status === Password::RESET_LINK_SENT) {

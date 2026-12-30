@@ -1,5 +1,6 @@
 # Change Log (Agent-Assisted Work)
 
+<<<<<<< HEAD
 ## 2026-12-29 (unreleased): demo:populate - bank, recurring, bookings, time off, letters
 
 - **Why:** owner asked for five more demo sections on company #10 (NORTHSTAR GROUP LTD) so the public demo shows more modules.
@@ -9,6 +10,21 @@
 - **Trade-off / risk:** demo only; touches no module code. Bookings are dated around the run time, not spread over past weeks. The test set-up now lifts PHP's time limit (`set_time_limit(0)` in `tests/Feature/Demo/Helpers.php`): the first run stopped at 300 s with no assertion.
 - **Verification actually run:** `tests/Feature/Demo/DemoMoreSectionsTest.php` on `aureuserp_testing_demo5`: 1 passed (20 assertions), 9538 s (plugin installs dominate). `DemoPopulateTest` was not re-run (only its set-up moved to `Helpers.php`).
 - **Rollback:** revert the commit; no migration.
+=======
+## 2026-12-29 (unreleased): UF-046 batch 1, five upstream security fixes
+
+- **Why:** a read-only review on 2026-12-29 confirmed five upstream reports in our code (UF-046a..e in `docs/upstream-fix-adoption-plan.md`): #1894/#1883 (accounts of another company offered as shared), #1885 (portal access with view rights), #1875 (currency rates of every company in the API), #1887 (purchase order buttons with view rights), #1882 (leave approval with view rights).
+- **How:**
+  - UF-046a: `CompaniesScope`, `owned_by_company()` and the payment-term fallback in `MoveLine::computeAccountId()` treat a record as shared only when it has no company at all, counted past `AllowedCompanyScope`. A `MoveLine` saving guard (`assertAccountOwnedByCompany()`) refuses an account that belongs only to other companies (`CrossCompanyException`, 422 on the API).
+  - UF-046b: the four Website portal actions carry `->authorize('update')` (the contact's policy) and repeat it inside the action.
+  - UF-046c: `CurrencyRate` uses `BelongsToCompany` with `autoAssignsCompany()` false. The API's scoped queries answer 404 for another company's rate; writing a rate into another company is refused by the trait. `Currency::resolveRate()`, `canConvertTo()`, `SaleCurrencyQuestion` and `ExchangeRateSync` read past the scopes for the company they are given.
+  - UF-046d: new `Purchase\Support\OrderEditAccess::mayChange()` (the record's `update` policy; a base `Order` is asked as `PurchaseOrder`) on Confirm, Cancel, Draft, Lock, Unlock, Send (both), Create bill, through `authorize()` and inside the action. `canApprove` unchanged.
+  - UF-046e: time off and allocation Approve/Refuse (and allocation "mark as ready") carry `->authorize('update')` and an inner check; time off Delete asks `delete` explicitly.
+- **Benefit:** a user restricted to one company no longer sees or books another company's accounts or rates; view-only users can no longer grant portal access, confirm/cancel/bill purchase orders or approve leave, by button or crafted call.
+- **Trade-off / risk:** existing move lines are not re-checked (the guard runs only when the account or company changes). A company-owned currency rate is now invisible from other companies (intended). The currency form's rates repeater shows and syncs only the current company's and shared rates. Purchases `PurchaseOrderResourceTest` "shows the create-bill action once the purchase order is done" was inverted to grant update (docblock says so).
+- **Verification:** database `aureuserp_testing_uf46` (dropped after). Run 1 (new tests plus accounts `CurrencyRatePrecisionTest`, support `API/V1/CurrencyRateTest`, purchases `PurchaseOrderResourceTest`, inventories `ProductStockFieldsTest`): 41 passed, 8 failed, all test-side (accounts test used a product line whose account is recomputed; partners test read a `password` column Website adds; time-off factories do not resolve; the inverted create-bill test). Run 2 after fixes: 24 passed, 3 failed (same two test-side causes). Run 3: accounts `Tenancy/AccountCompanyIsolationTest` and time-off `TimeOffApprovalPermissionTest`, 3 passed (12 assertions). Every listed file green in its last run.
+- **Rollback:** revert the branch's commit; no migration.
+>>>>>>> fix/uf-046-batch1
 
 ## 2026-12-29 (unreleased): restore an archived procedure
 

@@ -1580,6 +1580,22 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Shared means no company at all, 2026-12-29 (UF-046a, upstream #1894/#1883;
+  `docs/change-log.md`): `CompaniesScope`, `owned_by_company()` and the
+  payment-term fallback in `MoveLine::computeAccountId()` count "has no
+  company" past `AllowedCompanyScope`. Do not go back to a bare
+  `orWhereDoesntHave('companies')`: the subquery is narrowed to the user's
+  memberships, so another client's account looked shared. A move line refuses
+  an account owned only by other companies (`assertAccountOwnedByCompany()`).
+  Test: accounts `Tenancy/AccountCompanyIsolationTest`.
+• Currency rates belong to a company, 2026-12-29 (UF-046c, upstream #1875):
+  `CurrencyRate` uses `BelongsToCompany` with `autoAssignsCompany()` false
+  (a rate saved without a company stays shared). Readers given a company
+  (`Currency::resolveRate()`, `canConvertTo()`, `SaleCurrencyQuestion`,
+  `ExchangeRateSync`) read past the scopes for that company. Do not remove the
+  trait or auto-assign the session's company. Tests: support
+  `API/V1/CurrencyRateCompanyTest`, accounts `Workflows/CurrencyRatePrecisionTest`.
+
 • Letters, 2026-12-23 (user decision 2026-12-22; `docs/change-log.md`):
   letters and templates (`support_letters`) are written only by
   `Support\Services\LetterWriter`, which asks `LetterPolicy` again in the

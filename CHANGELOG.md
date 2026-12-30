@@ -21,6 +21,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 - While you write or edit a letter, a preview on your company letterhead shows above the editor.
 - The mobile app can show the same Overview as the web: the same tabs, figure cards, items that need attention, money in and out and six-month charts.
 
+### Fixes
+
+- [Security] Accounts and exchange rates of another company are no longer shown or usable in your company, and people who may only view contacts, purchase orders or time off can no longer give portal access, confirm, cancel or bill an order, or approve leave.
+
 # CHANGELOG — v1.25.26 — 2026-12-28
 
 ### Improvements
