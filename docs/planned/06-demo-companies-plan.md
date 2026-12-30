@@ -49,7 +49,7 @@ Recommendation: **service firm first.** NORTHSTAR already shows fleet,
 logistics shipments, trips and vehicle costs, so a logistics demo repeats much
 of it, while a service firm shows modules no demo has yet.
 
-Service firm **KORLE CONSULTING LTD**:
+Service firm **MERU ADVISORY LTD**, Nairobi, Kenya, KES:
 projects with tasks and stages, timesheets billed to clients, recurring
 monthly retainers, time off and attendance, letters (engagement letters on the
 letterhead), procedures, expenses with receipts, aged receivables with
@@ -96,8 +96,8 @@ GPS account.
 
 ## Decisions (owner, 2026-12-29)
 
-1. D1 is **VOLTA TECH HUB LTD**; D2 is a **service firm, KORLE CONSULTING
-   LTD**. Logos are made the same way as NORTHSTAR's.
+1. D1 is **VOLTA TECH HUB LTD**; D2 is a **service firm, MERU ADVISORY
+   LTD** (Nairobi, Kenya, KES; renamed from KORLE CONSULTING LTD, owner 2026-12-30). Logos are made the same way as NORTHSTAR's.
 2. The logistics-firm option is not built.
 3. Demo logins are handed out by DEKA staff only, never listed on the landing
    page.
