@@ -1580,6 +1580,17 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Demo profiles, 2026-12-30 (plan 06; `docs/change-log.md`): what a demo
+  company is filled with comes only from a `App\Support\Demo\Profiles\DemoProfile`;
+  sections read the profile and never name one, and a section's own settings
+  live in `extras()`. Add a contract method only with a default in
+  `AbstractDemoProfile`. Each profile has its own login, and a login that is a
+  member of another company is refused, never added (one login, one company).
+  Imports never switch a company to perpetual valuation (Super Admin, on the
+  screen), and the demo never sends or marks sent a customer message. Water
+  stays the default so company #10 is unchanged. Tests: `tests/Feature/Demo/DemoTechProfileTest.php`,
+  `DemoPopulateTest`.
+
 • Upstream batch 2, money (UF-047, 2026-12-30; owner decisions 2026-12-29;
   `docs/change-log.md`):
   - A repeated vendor bill reference (same company, vendor and type,
