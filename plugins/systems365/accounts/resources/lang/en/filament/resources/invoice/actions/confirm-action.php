@@ -18,6 +18,8 @@ return [
         'dont-apply' => 'Don\'t apply',
     ],
 
+    'duplicate-reference' => 'Bill :names from this vendor already has the reference “:reference”. It may be the same invoice entered twice. Confirm anyway?',
+
     'notification' => [
         'error' => [
             'title' => 'Confirmation Error',

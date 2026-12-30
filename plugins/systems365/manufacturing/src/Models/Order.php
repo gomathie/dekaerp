@@ -23,6 +23,7 @@ use Systems365\Inventory\Models\Location;
 use Systems365\Inventory\Models\Operation;
 use Systems365\Inventory\Models\OperationType;
 use Systems365\Inventory\Models\OrderPoint;
+use Systems365\Inventory\Services\LotQuality;
 use Systems365\Manufacturing\Database\Factories\OrderFactory;
 use Systems365\Manufacturing\Enums\BillOfMaterialConsumption;
 use Systems365\Manufacturing\Enums\BillOfMaterialReadyToProduce;
@@ -1053,7 +1054,7 @@ class Order extends Model
             }
 
             foreach ($move->lines as $moveLine) {
-                if (float_is_zero($moveLine->quantity, precisionRounding: $moveLine->uom->rounding)) {
+                if (float_is_zero($moveLine->qty, precisionRounding: $moveLine->uom->rounding)) {
                     continue;
                 }
 
@@ -1081,7 +1082,7 @@ class Order extends Model
             foreach ($move->lines as $moveLine) {
                 if (
                     ! $moveLine->is_picked
-                    || float_is_zero($moveLine->quantity, precisionRounding: $moveLine->uom->rounding)
+                    || float_is_zero($moveLine->qty, precisionRounding: $moveLine->uom->rounding)
                     || ! $moveLine->lot_id
                 ) {
                     continue;
@@ -1100,9 +1101,13 @@ class Order extends Model
 
                 $coProdMoveLines = $this->rawMaterialMoves->flatMap->lines;
 
+                // UF-047 (upstream #1868): the column is `qty`, and the closure
+                // argument must not shadow the line being checked, or a line is
+                // compared with itself and a serial used twice is never found.
                 $duplicates = $coProdMoveLines
-                    ->filter(fn ($moveLine) => $moveLine->quantity && $moveLine->lot_id === $smlSn->id)
-                    ->filter(fn ($moveLine) => $moveLine->id !== $moveLine->id);
+                    ->filter(fn ($otherLine) => $otherLine->qty
+                        && $otherLine->lot_id === $smlSn->id
+                        && $otherLine->id !== $moveLine->id);
 
                 if ($duplicates->isNotEmpty()) {
                     throw new \Exception($message);
@@ -1115,12 +1120,12 @@ class Order extends Model
         }
 
         $consumedSmlGroups = MoveLine::whereIn('lot_id', $consumedSnIds)
-            ->where('quantity', 1)
+            ->where('qty', 1)
             ->where('state', MoveState::DONE)
             ->whereHas('destinationLocation', fn ($q) => $q->where('type', LocationType::PRODUCTION))
             ->whereNotNull('order_id')
             ->groupBy('lot_id')
-            ->selectRaw('lot_id, SUM(quantity) as total')
+            ->selectRaw('lot_id, SUM(qty) as total')
             ->pluck('total', 'lot_id')
             ->all();
 
@@ -1131,12 +1136,12 @@ class Order extends Model
         }
 
         $cancelledSmlGroups = MoveLine::whereIn('lot_id', $problematicSnIds)
-            ->where('quantity', 1)
+            ->where('qty', 1)
             ->where('state', MoveState::DONE)
             ->whereHas('sourceLocation', fn ($q) => $q->where('type', LocationType::PRODUCTION))
             ->whereDoesntHave('move.order')
             ->groupBy('lot_id')
-            ->selectRaw('lot_id, SUM(quantity) as total')
+            ->selectRaw('lot_id, SUM(qty) as total')
             ->pluck('total', 'lot_id')
             ->all();
 
@@ -1163,7 +1168,7 @@ class Order extends Model
         // WF-2: a manufactured lot of a product that requires release starts
         // held. The maker does not need the release ability for this: putting
         // the lot on hold is the factory's default, not a QC decision.
-        app(\Systems365\Inventory\Services\LotQuality::class)->holdManufacturedLot($lot);
+        app(LotQuality::class)->holdManufacturedLot($lot);
 
         $this->update([
             'producing_lot_id' => $lot->id,
@@ -1268,7 +1273,7 @@ class Order extends Model
         }
 
         $duplicates = MoveLine::where('lot_id', $lot->id)
-            ->where('quantity', 1)
+            ->where('qty', 1)
             ->where('state', MoveState::DONE)
             ->whereHas('sourceLocation', fn ($q) => $q->where('type', LocationType::PRODUCTION))
             ->whereHas('move', fn ($q) => $q->whereNull('unbuild_order_id'))
@@ -1276,7 +1281,7 @@ class Order extends Model
 
         if ($duplicates) {
             $duplicatesUnbuild = MoveLine::where('lot_id', $lot->id)
-                ->where('quantity', 1)
+                ->where('qty', 1)
                 ->where('state', MoveState::DONE)
                 ->whereNull('order_id')
                 ->whereHas('destinationLocation', fn ($q) => $q->where('type', LocationType::PRODUCTION))

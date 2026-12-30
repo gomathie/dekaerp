@@ -376,3 +376,35 @@ it('is not moved by an imported number that only looks alike', function () {
 
     expect($next)->toBe($journal->code.'-260001');
 });
+
+/**
+ * UF-047 (upstream #1890): a customer invoice was booked, and numbered, on the
+ * day it was typed, not on its invoice date.
+ */
+it('books a back-dated customer invoice on its invoice date and numbers it in that year', function () {
+    $journal = AccountHelper::saleJournal();
+
+    $this->travelTo('2027-01-03 10:00:00');
+
+    $invoice = AccountHelper::invoice(MoveType::OUT_INVOICE, $this->partner, $journal, overrides: [
+        'name'         => null,
+        'date'         => '2027-01-03',
+        'invoice_date' => '2026-12-30',
+    ]);
+    AccountHelper::productLine($invoice, $this->income, qty: 1, priceUnit: 100);
+    AccountHelper::post($invoice);
+
+    $invoice->refresh();
+
+    expect($invoice->date->toDateString())->toBe('2026-12-30')
+        ->and($invoice->name)->toStartWith($journal->code.'-26');
+});
+
+it('keeps the accounting date a vendor bill was given', function () {
+    $bill = AccountHelper::invoice(MoveType::IN_INVOICE, $this->partner, overrides: [
+        'date'         => '2026-12-05',
+        'invoice_date' => '2026-12-01',
+    ]);
+
+    expect($bill->refresh()->date->toDateString())->toBe('2026-12-05');
+});

@@ -96,6 +96,8 @@ class SecurityServiceProvider extends PackageServiceProvider
                 '2026_12_14_000001_grant_sales_manager_price_list_permissions',
                 // Phones of the mobile app (2026-12-19).
                 '2026_12_19_000001_create_security_user_devices_table',
+                // Existing Purchase Manager roles approve purchase orders (UF-047, 2026-12-30).
+                '2026_12_30_000001_grant_purchase_manager_approve_permission',
             ])
             ->hasSettings([
                 '2024_11_05_042358_create_user_settings',
