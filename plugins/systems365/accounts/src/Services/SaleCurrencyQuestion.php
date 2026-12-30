@@ -207,7 +207,7 @@ class SaleCurrencyQuestion
             return null;
         }
 
-        $latest = $currency->rates()
+        $latest = $currency->rates()->withoutGlobalScopes()
             ->where(fn ($query) => $query->whereNull('company_id')->orWhere('company_id', $company->getKey()))
             ->whereDate('name', '<=', now()->toDateString())
             ->max('name');

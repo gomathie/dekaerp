@@ -14,6 +14,10 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 - An archived procedure can be restored: open it from Archived in the Library and choose Restore. Readers see it again as it was.
 
+### Fixes
+
+- [Security] Accounts and exchange rates of another company are no longer shown or usable in your company, and people who may only view contacts, purchase orders or time off can no longer give portal access, confirm, cancel or bill an order, or approve leave.
+
 # CHANGELOG — v1.25.26 — 2026-12-28
 
 ### Improvements

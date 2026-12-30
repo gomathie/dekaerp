@@ -1589,6 +1589,19 @@ waiting for the owner's go-ahead.
 | #1732, #1739 | Documents of a deleted contact lose its name, preview fails | **Fixed 2026-12-19**. No warning was added on delete: nothing is lost any more |
 | #1731 | Employee save fails on the distance unit | Already fixed (UF-003) |
 
+### UF-046 - batch 1 security fixes (read-only review 2026-12-29)
+
+Upstream issues confirmed in our code by a read-only review on 2026-12-29 and
+fixed on branch `fix/uf-046-batch1`. Details: `docs/change-log.md`, 2026-12-29.
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-046a | #1894, #1883 | `CompaniesScope` and `owned_by_company()` kept a record "with no company" through `orWhereDoesntHave('companies')`, but that subquery is narrowed by `AllowedCompanyScope` to the user's memberships, so an account linked only to another company looked shared and was offered in journal-entry pickers, `Account::resolveForCompany()` and the payment-term fallback in `MoveLine::computeAccountId()` | P1 tenant leak | **Fixed 2026-12-29 (unreleased)**: the "no company" test lifts `AllowedCompanyScope` in all three places, and a `MoveLine` saving guard refuses an account not owned by the line's company (`CrossCompanyException`). Test: accounts `Tenancy/AccountCompanyIsolationTest` |
+| UF-046b | #1885 | Website portal actions (grant, change password, send reset, revoke) on a contact were gated by the module only | P1 security (same company) | **Fixed 2026-12-29 (unreleased)**: `->authorize('update')` (the contact's policy) and the same check inside each action. Test: partners `Filament/PortalAccessPermissionTest` (Website has no test suite) |
+| UF-046c | #1875 | `CurrencyRate` had no company scope; the rates API listed, showed, changed and deleted any company's rate for anyone who could see the currency | P1 tenant leak | **Fixed 2026-12-29 (unreleased)**: `BelongsToCompany` with `autoAssignsCompany()` false (shared rates stay shared); the API answers 404 for another company's rate; `Currency::resolveRate()`, `canConvertTo()`, `SaleCurrencyQuestion` and `ExchangeRateSync` read past the scopes for the company they are given. Tests: support `API/V1/CurrencyRateCompanyTest`; accounts `Workflows/CurrencyRatePrecisionTest` |
+| UF-046d | #1887 | Purchase order actions (Confirm, Cancel, Draft, Lock, Unlock, Send, Create bill) checked only the state | P1 security (same company) | **Fixed 2026-12-29 (unreleased)**: one rule, `Purchase\Support\OrderEditAccess::mayChange()` (the record's `update` policy), on each action's `authorize()` and again inside. The approval rule (`canApprove`) is unchanged. Test: purchases `Filament/PurchaseOrderActionPermissionTest` |
+| UF-046e | #1882 | Time off Approve/Refuse (list), and allocation Approve/Refuse (list and edit page) were hidden by state only | P1 security (same company) | **Fixed 2026-12-29 (unreleased)**: `->authorize('update')` and the inner check on each; Delete on the time off list asks `delete` explicitly. Test: time-off `TimeOffApprovalPermissionTest` |
+
 ## Already Present Locally
 
 The following upstream runtime work does not need to be reimplemented:

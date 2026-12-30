@@ -168,8 +168,12 @@ it('hides the create-bill action on a draft rfq', function () {
         ->assertActionHidden(CreateBillAction::class);
 });
 
+/**
+ * Inverted 2026-12-29 (UF-046d, upstream #1887): Create bill now also needs
+ * the order's update right; a view-only user no longer sees it.
+ */
 it('shows the create-bill action once the purchase order is done', function () {
-    $user = FilamentHelper::actingAs(['view_any_purchase_purchase::order', 'view_purchase_purchase::order']);
+    $user = FilamentHelper::actingAs(['view_any_purchase_purchase::order', 'view_purchase_purchase::order', 'update_purchase_purchase::order']);
 
     $order = PurchaseHelper::order([
         'state'   => OrderState::DONE,

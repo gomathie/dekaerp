@@ -41,8 +41,15 @@ class ChangePortalPasswordAction extends Action
                     ->required()
                     ->dehydrated(false),
             ])
+            // Portal access needs edit rights on the contact, not only the
+            // module: a view-only user could grant or reset a customer's
+            // portal login (upstream #1885, UF-046b).
+            ->authorize('update')
             ->visible(fn (Partner $record): bool => PortalAccess::isAvailable() && PortalAccess::hasAccess($record))
             ->action(function (array $data, Partner $record): void {
+                // Repeated here: a crafted Livewire call reaches the closure.
+                abort_unless(auth()->user()?->can('update', $record), 403);
+
                 PortalAccess::deleteResetTokens($record);
 
                 $record->forceFill(['password' => Hash::make($data['password'])])->save();
