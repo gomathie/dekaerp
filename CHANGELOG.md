@@ -12,6 +12,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Features
 
+- A second demo company can be filled: a phone, laptop and accessories shop (VOLTA TECH HUB LTD) with serial numbers, barcodes, retail and wholesale price lists, imports with duty and freight in the stock cost, walk-in sales, repairs, a stock count and a transfer to the shop.
 - The public demo company now also shows a bank statement to reconcile, a monthly maintenance contract with its invoices, vehicle bookings, leave requests and letters on the company letterhead.
 - An archived procedure can be restored: open it from Archived in the Library and choose Restore. Readers see it again as it was.
 

@@ -1,7 +1,23 @@
 # Demo companies: tech and retail shop, then a service or logistics firm
 
-Status: planned, decisions taken (owner, 2026-12-29: "plan a tech and retail shop demo, then a
-logistic or service company"). Builds on `demo:populate` (company #10,
+Status: P1 and P2 built, P3 code done (2026-12-30, branch `feature/demo-profiles`,
+unreleased). P3's production step (owner creates VOLTA TECH HUB LTD and runs
+it) and P4/P5 (service profile) are open. Decisions taken (owner, 2026-12-29:
+"plan a tech and retail shop demo, then a logistic or service company").
+
+Built (2026-12-30): profile contract `App\Support\Demo\Profiles\DemoProfile`
+(+ `AbstractDemoProfile`), `WaterProfile`, `TechProfile`; new generic sections
+`pricelists`, `imports`, `retail`, `stock`, `messages`. Differences from the
+plan: the promotion SMS stays a draft (sending would text invented numbers;
+marking it sent would bypass `MessageSender`); `imports` waits until a Super
+Admin switches the company to perpetual valuation. Each profile has its own
+demo login (`demo.volta@<host>` for tech).
+
+Production run for VOLTA (owner): create the company (commercial, GHS,
+Ghana), upload the logo; `php artisan demo:populate --company=<id>
+--profile=tech --grant-as=<Super Admin email>`; switch Inventory > Settings >
+Stock valuation to perpetual; run `--only=imports` again; set the
+`demo.volta@` login's password from Users and logins. Builds on `demo:populate` (company #10,
 NORTHSTAR GROUP LTD, a water and distribution business).
 
 ## Why separate companies, not NORTHSTAR branches

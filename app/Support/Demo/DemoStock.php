@@ -10,6 +10,7 @@ use Systems365\Inventory\Enums\ReceptionStep;
 use Systems365\Inventory\Facades\Inventory;
 use Systems365\Inventory\Models\Move;
 use Systems365\Inventory\Models\Operation;
+use Systems365\Inventory\Models\OperationType;
 use Systems365\Inventory\Models\ProductQuantity;
 use Systems365\Inventory\Models\Warehouse;
 use Systems365\Inventory\Services\ProductStock;
@@ -70,6 +71,19 @@ class DemoStock
                 'delivery_steps'     => DeliveryStep::ONE_STEP,
             ]);
         $shop->refresh();
+
+        // A first warehouse made while storage locations were off keeps its
+        // internal transfer type soft-deleted (Warehouse::createOperationTypes),
+        // so the transfer's moves found no type and confirming it failed on
+        // "reservation_method" on null. A second warehouse switches locations
+        // on; the settings page then restores the internal types
+        // (ManageWarehouses::afterSave). Do the same, for this company's main
+        // warehouse only, never another company's.
+        OperationType::withTrashed()
+            ->whereKey($main->internal_type_id)
+            ->where('company_id', $companyId)
+            ->whereNotNull('deleted_at')
+            ->restore();
 
         $transfer = Operation::query()->create([
             'operation_type_id'       => $main->internal_type_id,
