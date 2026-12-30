@@ -1770,6 +1770,15 @@ log named):
     `OverviewBoard::boardFor()` (the web board's own reader) and
     `OverviewCashFlowChart::moneyOver()`; never a figure of its own. Test:
     invoices `API/V1/OverviewApiTest`.
+    *Widened 2026-12-30 (owner's Home):* `dashboard/today`'s `yesterday` is
+    today's registered closures over yesterday; `factory`, `gate` and
+    `trips` come only through support's `HomeBlockRegistry` (member or staff
+    of the company), registered by Water factory (`OwnerHome`, from
+    `ClosingReports::day()`) and Logistics (its dashboard tiles' statics),
+    each behind its web page or widget rule. Do not compute a block in the
+    controller or send one with zeros when hidden. Tests: invoices
+    `API/V1/OwnerHomeTest`, water-factory `API/V1/OwnerHomeBlocksTest`,
+    logistics `API/V1/OwnerHomeTripsTest`.
   - Approvals are registered in `ApprovalInbox` by the module that owns the
     rule, and only where the web has an approval. Invoices expenses have
     none; do not invent one. Not allowed on that item answers 404.
