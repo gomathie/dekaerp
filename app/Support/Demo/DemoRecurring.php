@@ -29,7 +29,7 @@ class DemoRecurring
             return 'skipped: the recurring invoice is already there.';
         }
 
-        $customer = $demo->contact(DemoData::CUSTOMERS[2][0]);
+        $customer = $demo->contact($demo->profile()->customers()[2][0]);
         $journal = $demo->journal(JournalType::SALE);
 
         if (! $customer || ! $journal) {

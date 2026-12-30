@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\Demo\DemoPopulator;
+use App\Support\Demo\Profiles\AbstractDemoProfile;
 use Illuminate\Console\Command;
 use Systems365\Support\Models\Company;
 
@@ -19,7 +20,8 @@ class DemoPopulate extends Command
     protected $signature = 'demo:populate
         {--company=10 : The company to fill}
         {--grant-as= : Email of an active Super Admin; needed only to grant every installed module to the company}
-        {--only= : Comma-separated sections to run (default: all)}';
+        {--only= : Comma-separated sections to run (default: all)}
+        {--profile=water : The kind of demo business (water, tech)}';
 
     protected $description = 'Fill a demo company with sample data through the application services (idempotent).';
 
@@ -33,9 +35,17 @@ class DemoPopulate extends Command
             return self::FAILURE;
         }
 
+        try {
+            $profile = AbstractDemoProfile::for((string) $this->option('profile'));
+        } catch (\InvalidArgumentException $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
+
         $only = array_filter(array_map('trim', explode(',', (string) $this->option('only'))));
 
-        $report = $populator->run($company, $this->option('grant-as') ?: null, $only);
+        $report = $populator->run($company, $this->option('grant-as') ?: null, $only, $profile);
 
         foreach ($report as $section => $outcome) {
             $line = sprintf('%-14s %s', $section, $outcome['message']);

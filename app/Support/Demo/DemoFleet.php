@@ -2,6 +2,7 @@
 
 namespace App\Support\Demo;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Systems365\Fleet\Enums\BookingPurpose;
@@ -51,7 +52,7 @@ class DemoFleet
         $vehicles = [];
         $created = 0;
 
-        foreach (DemoData::VEHICLES as $index => [$registration, $name, $type, $capacity]) {
+        foreach ($this->demo->profile()->vehicles() as $index => [$registration, $name, $type, $capacity]) {
             $vehicle = Vehicle::withoutGlobalScopes()->where('company_id', $companyId)->where('registration_no', $registration)->first();
 
             if (! $vehicle) {
@@ -110,7 +111,7 @@ class DemoFleet
 
         return array_map(fn (array $row): Driver => Driver::withoutGlobalScopes()->where('company_id', $companyId)->where('name', $row[0])->first()
             ?? Driver::query()->create([
-                'name' => $row[0], 'phone' => $row[1], 'license_number' => $row[2], 'license_class' => $row[3],
+                'name'               => $row[0], 'phone' => $row[1], 'license_number' => $row[2], 'license_class' => $row[3],
                 'license_expires_at' => now()->addYears(2)->toDateString(), 'is_active' => true, 'company_id' => $companyId,
             ]), $rows);
     }
@@ -134,7 +135,7 @@ class DemoFleet
         }
     }
 
-    protected function document(array $owner, DocumentType $type, string $number, \Illuminate\Support\Carbon $expires): void
+    protected function document(array $owner, DocumentType $type, string $number, Carbon $expires): void
     {
         $exists = Document::withoutGlobalScopes()->where($owner)->where('type', $type)->where('number', $number)->exists();
 
@@ -197,7 +198,7 @@ class DemoFleet
             $start = now()->addDays($days)->setTime(9, 0);
             $booking = $service->request($user, [
                 'vehicle_id' => $vehicles[$vehicleIndex]->id, 'starts_at' => $start, 'ends_at' => $start->copy()->addHours(5),
-                'purpose' => $purpose, 'reason' => $reason, 'destination' => $destination, 'passengers' => 2, 'needs_driver' => true,
+                'purpose'    => $purpose, 'reason' => $reason, 'destination' => $destination, 'passengers' => 2, 'needs_driver' => true,
             ]);
 
             if ($approve && $booking->state->value === 'requested') {
