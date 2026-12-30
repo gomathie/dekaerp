@@ -2,6 +2,8 @@
 
 namespace App\Support\Demo;
 
+use App\Support\Demo\Profiles\DemoProfile;
+use App\Support\Demo\Profiles\WaterProfile;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -23,12 +25,18 @@ use Systems365\Account\Services\AccountingSetupService;
 use Systems365\Account\Services\CreditNoteFromInvoice;
 use Systems365\Account\Services\ExpenseRecorder;
 use Systems365\Account\Services\PaymentWaysProvisioner;
+use Systems365\Inventory\Models\Product;
+use Systems365\Inventory\Services\CompanyWarehouseProvisioner;
+use Systems365\Inventory\Services\ProductStock;
 use Systems365\Partner\Enums\AccountType as PartnerAccountType;
 use Systems365\Partner\Models\Partner;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\Services\PluginEntitlementService;
 use Systems365\PluginManager\Support\PluginAccess;
+use Systems365\Product\Enums\ProductType;
+use Systems365\Product\Models\Category;
+use Systems365\Product\Services\CompanyCategoryProvisioner;
 use Systems365\Security\Enums\PermissionType;
 use Systems365\Security\Models\User;
 use Systems365\Security\Services\CompanyAdministratorInviter;
@@ -58,7 +66,12 @@ class DemoPopulator
 {
     public const REF = 'DEMO-';
 
-    /** @var list<string> */
+    /**
+     * Every section there is, in run order. A profile picks its own from
+     * these (DemoProfile::sections()).
+     *
+     * @var list<string>
+     */
     public const SECTIONS = [
         'grants', 'user', 'accounting', 'contacts', 'products', 'sales',
         'purchases', 'factory', 'fleet', 'logistics', 'hr', 'procedures',
@@ -66,6 +79,8 @@ class DemoPopulator
     ];
 
     protected Company $company;
+
+    protected DemoProfile $profile;
 
     protected ?User $user = null;
 
@@ -76,9 +91,11 @@ class DemoPopulator
      * @param  list<string>  $only
      * @return array<string, array{status: string, message: string}>
      */
-    public function run(Company $company, ?string $grantAs = null, array $only = []): array
+    public function run(Company $company, ?string $grantAs = null, array $only = [], ?DemoProfile $profile = null): array
     {
         $this->company = $company;
+        $this->profile = $profile ?? new WaterProfile;
+        $this->user = null;
         $this->report = [];
 
         // AdminPanelProvider caps every boot at 300 seconds, console included.
@@ -93,7 +110,8 @@ class DemoPopulator
             return ['all' => ['status' => 'failed', 'message' => 'The company is read-only (trial ended or invoice overdue). Extend it first; nothing was written.']];
         }
 
-        $sections = $only === [] ? self::SECTIONS : array_values(array_intersect(self::SECTIONS, $only));
+        $own = array_values(array_intersect(self::SECTIONS, $this->profile->sections()));
+        $sections = $only === [] ? $own : array_values(array_intersect($own, $only));
 
         foreach ($sections as $section) {
             if ($section === 'grants') {
@@ -108,7 +126,9 @@ class DemoPopulator
                 continue;
             }
 
-            $this->user ??= $this->findDemoUser();
+            // Only a login that is a member of this company: another
+            // profile's login must never write here.
+            $this->user ??= $this->findDemoUser(memberOnly: true);
 
             if (! $this->user) {
                 $this->report[$section] = ['status' => 'skipped', 'message' => 'No demo user yet: run the "user" section first.'];
@@ -214,12 +234,15 @@ class DemoPopulator
     {
         $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost';
 
-        return 'demo@'.$host;
+        return $this->profile->loginName().'@'.$host;
     }
 
-    public function findDemoUser(): ?User
+    public function findDemoUser(bool $memberOnly = false): ?User
     {
-        return User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($this->demoEmail())])->first();
+        return User::query()
+            ->whereRaw('LOWER(email) = ?', [mb_strtolower($this->demoEmail())])
+            ->when($memberOnly, fn ($query) => $query->whereHas('allowedCompanies', fn ($companies) => $companies->where('companies.id', $this->cid())))
+            ->first();
     }
 
     /**
@@ -230,6 +253,12 @@ class DemoPopulator
     protected function demoUser(): string
     {
         if ($existing = $this->findDemoUser()) {
+            // One login per demo company (plan 06): a login already used by
+            // another company is refused, never added to this one.
+            if (! $existing->allowedCompanies()->where('companies.id', $this->cid())->exists()) {
+                throw new \RuntimeException('The login '.$this->demoEmail().' belongs to another company. Choose another --profile.');
+            }
+
             $this->user = $existing;
 
             return 'skipped: the demo user already exists.';
@@ -319,20 +348,20 @@ class DemoPopulator
     protected function entryLine(Move $move, int $accountId, float $debit, float $credit, string $label): MoveLine
     {
         return MoveLine::query()->create([
-            'move_id'         => $move->id,
-            'journal_id'      => $move->journal_id,
-            'account_id'      => $accountId,
-            'display_type'    => DisplayType::PRODUCT,
-            'name'            => $label,
-            'debit'           => $debit,
-            'credit'          => $credit,
-            'balance'         => $debit - $credit,
-            'amount_currency' => $debit - $credit,
-            'currency_id'     => $move->currency_id,
+            'move_id'             => $move->id,
+            'journal_id'          => $move->journal_id,
+            'account_id'          => $accountId,
+            'display_type'        => DisplayType::PRODUCT,
+            'name'                => $label,
+            'debit'               => $debit,
+            'credit'              => $credit,
+            'balance'             => $debit - $credit,
+            'amount_currency'     => $debit - $credit,
+            'currency_id'         => $move->currency_id,
             'company_currency_id' => $move->currency_id,
-            'date'            => $move->date,
-            'company_id'      => $move->company_id,
-            'parent_state'    => MoveState::DRAFT,
+            'date'                => $move->date,
+            'company_id'          => $move->company_id,
+            'parent_state'        => MoveState::DRAFT,
         ]);
     }
 
@@ -427,7 +456,7 @@ class DemoPopulator
     {
         $created = 0;
 
-        foreach ([...DemoData::CUSTOMERS, ...DemoData::SUPPLIERS] as $row) {
+        foreach ([...$this->profile()->customers(), ...$this->profile()->suppliers()] as $row) {
             $created += $this->partner($row[0], $row[1], $row[2]) ? 1 : 0;
         }
 
@@ -469,21 +498,21 @@ class DemoPopulator
             return 'skipped: Inventory is not installed.';
         }
 
-        app(\Systems365\Inventory\Services\CompanyWarehouseProvisioner::class)->provision($this->company);
+        app(CompanyWarehouseProvisioner::class)->provision($this->company);
 
-        $root = app(\Systems365\Product\Services\CompanyCategoryProvisioner::class)->provision($this->company);
+        $root = app(CompanyCategoryProvisioner::class)->provision($this->company);
         $units = UOM::query()->where('name', 'Units')->firstOrFail();
         $created = 0;
 
-        foreach (DemoData::PRODUCTS as [$name, $category, $price, $cost, $stock, $isService]) {
+        foreach ($this->profile()->products() as [$name, $category, $price, $cost, $stock, $isService]) {
             if ($this->product($name)) {
                 continue;
             }
 
             $categoryId = $this->category($category, $root?->id);
 
-            $product = \Systems365\Inventory\Models\Product::query()->create([
-                'type'            => $isService ? \Systems365\Product\Enums\ProductType::SERVICE : \Systems365\Product\Enums\ProductType::GOODS,
+            $product = Product::query()->create([
+                'type'            => $isService ? ProductType::SERVICE : ProductType::GOODS,
                 'name'            => $name,
                 'price'           => $price,
                 'cost'            => $cost,
@@ -497,7 +526,7 @@ class DemoPopulator
             ]);
 
             if (! $isService && $stock > 0) {
-                app(\Systems365\Inventory\Services\ProductStock::class)->setOnHand($product, $stock);
+                app(ProductStock::class)->setOnHand($product, $stock);
             }
 
             $created++;
@@ -506,18 +535,18 @@ class DemoPopulator
         return $created === 0 ? 'skipped: products already there.' : "{$created} product(s) created with opening stock.";
     }
 
-    public function product(string $name): ?\Systems365\Inventory\Models\Product
+    public function product(string $name): ?Product
     {
-        return \Systems365\Inventory\Models\Product::withoutGlobalScopes()
+        return Product::withoutGlobalScopes()
             ->where('company_id', $this->cid())->where('name', $name)->whereNull('deleted_at')->first();
     }
 
     protected function category(string $name, ?int $parentId): ?int
     {
-        $category = \Systems365\Product\Models\Category::withoutGlobalScopes()
+        $category = Category::withoutGlobalScopes()
             ->where('company_id', $this->cid())->where('name', $name)->first();
 
-        return ($category ?? \Systems365\Product\Models\Category::query()->create([
+        return ($category ?? Category::query()->create([
             'name'       => $name,
             'parent_id'  => $parentId,
             'company_id' => $this->cid(),
@@ -584,6 +613,11 @@ class DemoPopulator
     protected function letters(): string
     {
         return app(DemoLetters::class)->run($this);
+    }
+
+    public function profile(): DemoProfile
+    {
+        return $this->profile;
     }
 
     public function company(): Company

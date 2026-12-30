@@ -45,7 +45,7 @@ class DemoLetters
             ], $user);
         }
 
-        $supplier = DemoData::SUPPLIERS[0][0] ?? 'Packaging supplier';
+        $supplier = $demo->profile()->suppliers()[0][0] ?? 'Packaging supplier';
         $writer = app(LetterWriter::class);
 
         $writer->create([

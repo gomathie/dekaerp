@@ -3,8 +3,9 @@
 namespace App\Support\Demo;
 
 use Illuminate\Support\Carbon;
+use Systems365\Account\Enums\JournalType;
 use Systems365\Account\Facades\Account as AccountFacade;
-use Systems365\Account\Models\Move;
+use Systems365\Account\Services\PaymentWaysProvisioner;
 use Systems365\Inventory\Enums\OperationState;
 use Systems365\Inventory\Facades\Inventory;
 use Systems365\Inventory\Models\Operation;
@@ -38,7 +39,7 @@ class DemoSales
             return 'skipped: sales history already there.';
         }
 
-        $goods = array_values(array_filter(DemoData::PRODUCTS, fn (array $row): bool => ! $row[5]));
+        $goods = array_values(array_filter($this->demo->profile()->products(), fn (array $row): bool => ! $row[5]));
         $invoices = [];
 
         // 12 orders over six months, two lines each.
@@ -72,7 +73,7 @@ class DemoSales
 
             match (true) {
                 $index < 6                 => $demo->pay($invoice, $total, $date->copy()->addDays(12)),
-                in_array($index, [6, 8])   => $demo->pay($invoice, round($total * 0.4, 2), $date->copy()->addDays(10), \Systems365\Account\Enums\JournalType::BANK, \Systems365\Account\Services\PaymentWaysProvisioner::MOBILE_MONEY_CODE),
+                in_array($index, [6, 8])   => $demo->pay($invoice, round($total * 0.4, 2), $date->copy()->addDays(10), JournalType::BANK, PaymentWaysProvisioner::MOBILE_MONEY_CODE),
                 default                    => null,
             };
         }
@@ -81,25 +82,31 @@ class DemoSales
 
         // Quotations: one sent and still valid, one sent and expired (lost),
         // and one draft.
-        $sent = $this->order($this->customer(12), now()->subDays(5), DemoPopulator::REF.'Q01', OrderState::SENT, now()->addDays(25));
-        $this->line($sent, DemoData::PRODUCTS[7][0], 4, DemoData::PRODUCTS[7][2]);
-        SaleOrderFacade::computeSaleOrder($sent->refresh());
+        // In the profile's order: sent and valid, sent and expired (lost), draft.
+        $products = $demo->profile()->products();
+        $kinds = [
+            [12, now()->subDays(5), OrderState::SENT, now()->addDays(25), false],
+            [13, now()->subDays(60), OrderState::SENT, now()->subDays(30), true],
+            [14, now()->subDay(), OrderState::DRAFT, now()->addDays(30), false],
+        ];
 
-        $expired = $this->order($this->customer(13), now()->subDays(60), DemoPopulator::REF.'Q02', OrderState::SENT, now()->subDays(30));
-        $this->line($expired, DemoData::PRODUCTS[6][0], 50, DemoData::PRODUCTS[6][2]);
-        SaleOrderFacade::computeSaleOrder($expired->refresh());
-        app(QuotationOutcomeMarker::class)->markLost($expired->refresh(), $demo->user());
+        foreach (array_slice($demo->profile()->quotations(), 0, 3) as $index => [$product, $quantity]) {
+            [$customer, $date, $state, $validUntil, $lost] = $kinds[$index];
+            $quotation = $this->order($this->customer($customer), $date, sprintf('%sQ%02d', DemoPopulator::REF, $index + 1), $state, $validUntil);
+            $this->line($quotation, $products[$product][0], $quantity, $products[$product][2]);
+            SaleOrderFacade::computeSaleOrder($quotation->refresh());
 
-        $draft = $this->order($this->customer(14), now()->subDay(), DemoPopulator::REF.'Q03', OrderState::DRAFT, now()->addDays(30));
-        $this->line($draft, DemoData::PRODUCTS[10][0], 12, DemoData::PRODUCTS[10][2]);
-        SaleOrderFacade::computeSaleOrder($draft->refresh());
+            if ($lost) {
+                app(QuotationOutcomeMarker::class)->markLost($quotation->refresh(), $demo->user());
+            }
+        }
 
-        return '12 orders delivered and invoiced, 6 paid, 2 part paid, 1 credit note, 3 quotations.';
+        return '12 orders delivered and invoiced, 6 paid, 2 part paid, 1 credit note, '.min(3, count($demo->profile()->quotations())).' quotations.';
     }
 
     protected function customer(int $index): Partner
     {
-        return $this->demo->contact(DemoData::CUSTOMERS[$index % count(DemoData::CUSTOMERS)][0])
+        return $this->demo->contact($this->demo->profile()->customers()[$index % count($this->demo->profile()->customers())][0])
             ?? throw new \RuntimeException('Run the contacts section first.');
     }
 

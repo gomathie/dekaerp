@@ -1,14 +1,13 @@
 <?php
 
-namespace App\Support\Demo;
+namespace App\Support\Demo\Profiles;
 
 /**
- * Fixed sample data for the demo company (Northstar Group, Ghana). Fixed
- * lists rather than a random generator, so every run and every test sees
- * the same names and the idempotency checks can find them again.
- * Phones are invented, emails are on example.com.
+ * NORTHSTAR GROUP LTD (company #10, owner decision 2026-12-26): a water and
+ * distribution business in Ghana. Moved unchanged from DemoData (plan 06
+ * P1), so #10's output stays the same.
  */
-class DemoData
+class WaterProfile extends AbstractDemoProfile
 {
     /** @var list<array{0: string, 1: string, 2: string}> name, city, phone */
     public const CUSTOMERS = [
@@ -92,4 +91,89 @@ class DemoData
         ['GE 9014-24', 'Pickup (Toyota Hilux)', 'Pickup', 900],
         ['GR 6638-23', 'Pool Car (Toyota Corolla)', 'Car', 300],
     ];
+
+    public function key(): string
+    {
+        return 'water';
+    }
+
+    public function loginName(): string
+    {
+        // Kept from before profiles: production's #10 login is demo@<host>.
+        return 'demo';
+    }
+
+    public function emailDomain(): string
+    {
+        return 'northstar.example.com';
+    }
+
+    public function sections(): array
+    {
+        return [
+            'grants', 'user', 'accounting', 'contacts', 'products', 'sales',
+            'purchases', 'factory', 'fleet', 'logistics', 'hr', 'procedures',
+            'bank', 'recurring', 'bookings', 'timeoff', 'letters',
+        ];
+    }
+
+    public function customers(): array
+    {
+        return self::CUSTOMERS;
+    }
+
+    public function suppliers(): array
+    {
+        return self::SUPPLIERS;
+    }
+
+    public function products(): array
+    {
+        return self::PRODUCTS;
+    }
+
+    public function employees(): array
+    {
+        return self::EMPLOYEES;
+    }
+
+    public function vehicles(): array
+    {
+        return self::VEHICLES;
+    }
+
+    public function purchasePlan(): array
+    {
+        return [[0, 0, 400], [1, 1, 300], [2, 4, 100], [4, 5, 20], [6, 7, 10], [0, 2, 200], [1, 3, 200], [4, 6, 80]];
+    }
+
+    public function quotations(): array
+    {
+        return [[7, 4], [6, 50], [10, 12]];
+    }
+
+    public function expenses(): array
+    {
+        return [
+            ['Office rent', 4500], ['Electricity (ECG)', 1850], ['Internet and phone', 650],
+            ['Fuel for generator', 900], ['Cleaning services', 400], ['Office rent', 4500],
+            ['Electricity (ECG)', 2100], ['Staff lunch', 350], ['Office rent', 4500], ['Water bill (GWCL)', 300],
+        ];
+    }
+
+    public function procedures(): array
+    {
+        return [
+            ['title' => 'Daily sachet machine start-up', 'summary' => 'Start the filling line at the beginning of a shift.', 'folder' => 'Factory', 'steps' => [
+                ['Check the water treatment unit', 'Confirm the RO pressure gauge reads between 8 and 10 bar.'],
+                ['Load the film roll', 'Use the roll issued for this shift and write its lot number on the shift sheet.'],
+                ['Run ten test sachets', 'Discard them and check the seal and the printed date.'],
+            ]],
+            ['title' => 'Loading a delivery truck safely', 'summary' => 'Load and secure bags on a Northstar truck.', 'folder' => 'Factory', 'steps' => [
+                ['Check the vehicle papers', 'Insurance and roadworthiness must be valid.'],
+                ['Load heaviest first', 'Stack bags no higher than the side rails.'],
+                ['Strap and sign', 'Strap the load and sign the loading sheet with the driver.'],
+            ]],
+        ];
+    }
 }

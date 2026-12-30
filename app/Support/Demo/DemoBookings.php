@@ -40,7 +40,7 @@ class DemoBookings
 
         $vehicles = [];
 
-        foreach (array_slice(DemoData::VEHICLES, 0, 5) as [$registration]) {
+        foreach (array_slice($demo->profile()->vehicles(), 0, 5) as [$registration]) {
             $vehicle = Vehicle::withoutGlobalScopes()->where('company_id', $companyId)->where('registration_no', $registration)->whereNull('deleted_at')->first();
 
             if (! $vehicle) {

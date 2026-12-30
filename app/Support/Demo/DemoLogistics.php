@@ -4,7 +4,6 @@ namespace App\Support\Demo;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Systems365\Fleet\Models\Driver;
 use Systems365\Fleet\Models\Vehicle;
 use Systems365\Logistics\Enums\ShipmentState;
@@ -61,7 +60,7 @@ class DemoLogistics
                 ? now()->subDays(165 - $index * 20)->setTime(8, 0)
                 : now()->addDays(1 + $index % 3)->setTime(8, 0);
             $route = $routes[$index % count($routes)];
-            $customer = $this->demo->contact(DemoData::CUSTOMERS[$index % count(DemoData::CUSTOMERS)][0]) ?? throw new \RuntimeException('Run the contacts section first.');
+            $customer = $this->demo->contact($this->demo->profile()->customers()[$index % count($this->demo->profile()->customers())][0]) ?? throw new \RuntimeException('Run the contacts section first.');
 
             $shipment = Shipment::query()->create([
                 'customer_reference'   => sprintf('%sL%02d', DemoPopulator::REF, $index + 1),
@@ -141,7 +140,7 @@ class DemoLogistics
     protected function trip(array $shipments): ?Trip
     {
         $companyId = $this->demo->company()->id;
-        $vehicle = Vehicle::withoutGlobalScopes()->where('company_id', $companyId)->where('registration_no', DemoData::VEHICLES[0][0])->first();
+        $vehicle = Vehicle::withoutGlobalScopes()->where('company_id', $companyId)->where('registration_no', $this->demo->profile()->vehicles()[0][0])->first();
         $driver = Driver::withoutGlobalScopes()->where('company_id', $companyId)->where('name', 'Nana Agyeman')->first();
 
         if (! $vehicle || ! $driver || $shipments === []) {

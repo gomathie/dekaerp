@@ -2,10 +2,12 @@
 
 namespace App\Support\Demo;
 
+use Illuminate\Support\Carbon;
 use Systems365\Account\Enums\JournalType;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Expense;
 use Systems365\Purchase\Enums\OrderState;
+use Systems365\Purchase\Enums\QtyReceivedMethod;
 use Systems365\Purchase\Facades\PurchaseOrder as PurchaseOrderFacade;
 use Systems365\Purchase\Models\Order;
 use Systems365\Purchase\Models\OrderLine;
@@ -44,20 +46,19 @@ class DemoPurchases
             return 'Purchase history already there.';
         }
 
-        // Supplier, product, quantity, cost.
-        $plan = [
-            [0, 0, 400], [1, 1, 300], [2, 4, 100], [4, 5, 20], [6, 7, 10], [0, 2, 200], [1, 3, 200], [4, 6, 80],
-        ];
+        // Supplier, product, quantity; the cost is the product's.
+        $plan = $this->demo->profile()->purchasePlan();
+        $requests = max(0, count($plan) - 2);
 
         foreach ($plan as $index => [$supplier, $product, $quantity]) {
             $date = now()->subDays(175 - $index * 21)->setTime(9, 0);
-            $row = DemoData::PRODUCTS[$product];
+            $row = $this->demo->profile()->products()[$product];
             $order = $this->order($supplier, $date, sprintf('%sP%02d', DemoPopulator::REF, $index + 1));
             $this->line($order, $row[0], $quantity, $row[3], $date);
             $order = PurchaseOrderFacade::computePurchaseOrder($order->refresh());
 
             // The newest two stay requests for quotation.
-            if ($index >= 6) {
+            if ($index >= $requests) {
                 continue;
             }
 
@@ -74,12 +75,12 @@ class DemoPurchases
             }
         }
 
-        return '8 purchase orders (6 received and billed, 4 bills paid, 2 requests for quotation).';
+        return count($plan).' purchase orders ('.$requests.' received and billed, '.min(4, $requests).' bills paid, '.(count($plan) - $requests).' requests for quotation).';
     }
 
-    protected function order(int $supplier, \Illuminate\Support\Carbon $date, string $origin): Order
+    protected function order(int $supplier, Carbon $date, string $origin): Order
     {
-        $partner = $this->demo->contact(DemoData::SUPPLIERS[$supplier][0]) ?? throw new \RuntimeException('Run the contacts section first.');
+        $partner = $this->demo->contact($this->demo->profile()->suppliers()[$supplier][0]) ?? throw new \RuntimeException('Run the contacts section first.');
 
         return Order::query()->create([
             'company_id'  => $this->demo->company()->id,
@@ -92,7 +93,7 @@ class DemoPurchases
         ]);
     }
 
-    protected function line(Order $order, string $productName, float $quantity, float $price, \Illuminate\Support\Carbon $date): OrderLine
+    protected function line(Order $order, string $productName, float $quantity, float $price, Carbon $date): OrderLine
     {
         $product = $this->demo->product($productName) ?? throw new \RuntimeException('Run the products section first.');
 
@@ -112,7 +113,7 @@ class DemoPurchases
             'planned_at'      => $date->copy()->addDays(3),
             // As the API and the form set it: received goods count from the
             // receipt, so the bill is for what came in.
-            'qty_received_method' => \Systems365\Purchase\Enums\QtyReceivedMethod::STOCK_MOVE,
+            'qty_received_method' => QtyReceivedMethod::STOCK_MOVE,
         ]);
     }
 
@@ -132,11 +133,7 @@ class DemoPurchases
             throw new \RuntimeException('No expense account or cash journal: run the accounting section first.');
         }
 
-        $costs = [
-            ['Office rent', 4500], ['Electricity (ECG)', 1850], ['Internet and phone', 650],
-            ['Fuel for generator', 900], ['Cleaning services', 400], ['Office rent', 4500],
-            ['Electricity (ECG)', 2100], ['Staff lunch', 350], ['Office rent', 4500], ['Water bill (GWCL)', 300],
-        ];
+        $costs = $this->demo->profile()->expenses();
 
         foreach ($costs as $index => [$label, $amount]) {
             $recorder->create([
