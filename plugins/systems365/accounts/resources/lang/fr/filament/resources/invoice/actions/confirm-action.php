@@ -18,6 +18,8 @@ return [
         'dont-apply' => 'Ne pas appliquer',
     ],
 
+    'duplicate-reference' => 'La facture :names de ce fournisseur porte déjà la référence « :reference ». Il peut s’agir de la même facture saisie deux fois. Confirmer quand même ?',
+
     'notification' => [
         'error' => [
             'title' => 'Erreur de confirmation',

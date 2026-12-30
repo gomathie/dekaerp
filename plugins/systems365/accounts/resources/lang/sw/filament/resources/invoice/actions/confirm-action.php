@@ -18,6 +18,8 @@ return [
         'dont-apply' => 'Usitumie',
     ],
 
+    'duplicate-reference' => 'Bili :names ya msambazaji huyu tayari ina rejea “:reference”. Huenda ni ankara ile ile imeingizwa mara mbili. Thibitisha hata hivyo?',
+
     'notification' => [
         'error' => [
             'title' => 'Hitilafu ya uthibitisho',

@@ -41,6 +41,48 @@ class Product extends BaseProduct
         parent::__construct($attributes);
     }
 
+    /**
+     * A new variant takes its parent's sales and purchase taxes and invoicing
+     * policy. UF-047 (upstream #1928): Generate variants (in Products, which
+     * cannot name Accounts) copied price and unit but no taxes, and tax lookup
+     * reads only the variant's own, so every variant was sold without VAT.
+     * Only fills what the variant does not have yet; the parent is read past
+     * the scopes by key, and only taxes of the variant's own company or shared
+     * ones are copied.
+     */
+    public static function inheritParentTaxes(BaseProduct $variant): void
+    {
+        if (! $variant->parent_id) {
+            return;
+        }
+
+        $parent = static::withoutGlobalScopes()->find($variant->parent_id);
+        $child = static::withoutGlobalScopes()->find($variant->id);
+
+        if (! $parent || ! $child) {
+            return;
+        }
+
+        $companyTaxes = fn ($relation) => $relation->withoutGlobalScopes()
+            ->where(fn ($query) => $query->whereNull('accounts_taxes.company_id')
+                ->when($child->company_id, fn ($q) => $q->orWhere('accounts_taxes.company_id', $child->company_id)))
+            ->pluck('accounts_taxes.id')
+            ->all();
+
+        foreach (['productTaxes', 'supplierTaxes'] as $relation) {
+            if ($child->{$relation}()->withoutGlobalScopes()->exists()) {
+                continue;
+            }
+
+            $child->{$relation}()->syncWithoutDetaching($companyTaxes($parent->{$relation}()));
+        }
+
+        if (! $child->invoice_policy && $parent->invoice_policy) {
+            static::withoutGlobalScopes()->whereKey($child->id)
+                ->update(['invoice_policy' => $parent->getRawOriginal('invoice_policy')]);
+        }
+    }
+
     protected array $logAttributes = [
         'type',
         'name',

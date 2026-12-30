@@ -25,12 +25,20 @@ class ComputeSaleOrderFromMoveListener
             $this->copyInvoiceLinksToReversal($event->move);
         }
 
+        // A credit note is not attached to the order (that would take it out
+        // of DirectInvoices and change the sales figures); its lines are
+        // linked to the order lines instead. UF-047 (upstream #1924): so its
+        // confirm, cancel or reset found no order, and a credit note lowered
+        // before Confirm left the order at "invoiced 0", offering to invoice
+        // again. The orders of the invoice it reverses are recomputed too.
+        $moveIds = array_values(array_filter([$event->move->id, $event->move->reversed_entry_id]));
+
         // Read past the scopes, by this invoice's own key: run for a user who
         // sees only their own records, the scoped read found no order and the
         // order kept its old invoice status (2026-11-26).
         Order::withoutGlobalScopes()
             ->whereNull('deleted_at')
-            ->whereHas('accountMoves', fn ($query) => $query->withoutGlobalScopes()->whereKey($event->move->id))
+            ->whereHas('accountMoves', fn ($query) => $query->withoutGlobalScopes()->whereKey($moveIds))
             ->get()
             ->each(fn (Order $order) => SaleOrderFacade::computeSaleOrder($order));
     }

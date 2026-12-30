@@ -15,6 +15,7 @@ use Systems365\Account\Models\Move;
 use Systems365\Account\Services\QuickPayment;
 use Systems365\Account\Services\SaleCurrencyQuestion;
 use Systems365\Account\Support\DocumentEditAccess;
+use Systems365\Account\Support\DuplicateBillReference;
 use Throwable;
 
 class ConfirmAction extends Action
@@ -102,6 +103,8 @@ class ConfirmAction extends Action
     protected function confirmDescription(Move $record): ?string
     {
         $parts = array_values(array_filter([
+            // UF-047 (#1893): warn, still allow (owner 2026-12-29).
+            DuplicateBillReference::warning($record),
             QuickPayment::unusedCreditQuestion($record),
             app(SaleCurrencyQuestion::class)->postingSummary($record),
         ]));

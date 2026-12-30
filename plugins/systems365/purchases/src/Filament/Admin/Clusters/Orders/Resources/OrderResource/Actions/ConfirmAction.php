@@ -86,7 +86,7 @@ class ConfirmAction extends Action
                     return false;
                 }
 
-                if (PurchaseOrder::canUserApprove($user)) {
+                if (PurchaseOrder::canUserApprove($user, (int) $record->company_id)) {
                     return true;
                 }
 

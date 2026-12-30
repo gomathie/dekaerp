@@ -45,7 +45,7 @@ function orderWaiting(array $overrides = []): PurchaseOrder
 }
 
 /** The app's sign-in: a real token and nobody on the web guard. */
-function approverToken(array $permissions = ['update_purchase_purchase::order'], PermissionType $visibility = PermissionType::GLOBAL, array $abilities = ['read', 'write']): string
+function approverToken(array $permissions = ['update_purchase_purchase::order', 'approve_purchase_purchase::order'], PermissionType $visibility = PermissionType::GLOBAL, array $abilities = ['read', 'write']): string
 {
     $user = CompanyHelper::actingAsCompanyUser(test()->company, $permissions);
     $user->forceFill(['resource_permission' => $visibility])->saveQuietly();
@@ -121,8 +121,11 @@ it('decides nothing for someone who may not approve', function (array $permissio
 
     expect(PurchaseOrder::withoutGlobalScopes()->find($order->id)->state)->toBe(OrderState::TO_APPROVE);
 })->with([
-    'no edit permission'     => [['view_any_purchase_purchase::order'], PermissionType::GLOBAL],
-    'sees only own records'  => [['update_purchase_purchase::order'], PermissionType::INDIVIDUAL],
+    'no edit permission'     => [['view_any_purchase_purchase::order', 'approve_purchase_purchase::order'], PermissionType::GLOBAL],
+    // Inverted on purpose (UF-047, upstream #1909, owner 2026-12-29): approval
+    // is its own permission. It used to be "sees only own records", because
+    // Global or Group visibility alone made anyone an approver.
+    'no approve permission'  => [['update_purchase_purchase::order'], PermissionType::GLOBAL],
 ]);
 
 it('answers 404 for another company\'s order and refuses a read-only token', function (): void {

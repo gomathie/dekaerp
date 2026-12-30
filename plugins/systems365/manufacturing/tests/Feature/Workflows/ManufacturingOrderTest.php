@@ -282,3 +282,23 @@ it('records the producing lot on a lot-tracked finished product', function () {
         ->and((float) InventoryHelper::onHand($tracked, $this->stock))->toBe(5.0)
         ->and(InventoryHelper::quantOf($tracked, $this->stock, $lot->id))->not->toBeNull();
 });
+
+it('checks a new serial number of a finished product without a database error', function () {
+    // UF-047 (upstream #1868): the check read a `quantity` column that move
+    // lines do not have, so every serial-tracked order failed on Done.
+    $tracked = ManufacturingHelper::product(['tracking' => ProductTracking::SERIAL]);
+
+    $bom = ManufacturingHelper::bom($tracked, [[$this->componentA, 1]]);
+
+    InventoryHelper::stockUp($this->componentA, $this->stock, 1);
+
+    $order = ManufacturingHelper::order($this->warehouse, $tracked, $bom, 1);
+
+    $lot = InventoryHelper::lot($tracked, 'SN-NEW-1');
+    $order->update(['producing_lot_id' => $lot->id]);
+
+    ManufacturingHelper::confirm($order);
+
+    expect(fn () => $order->refresh()->checkSnUniqueness())->not->toThrow(Throwable::class)
+        ->and($order->isFinishedSnAlreadyProduced(\Systems365\Manufacturing\Models\Lot::query()->findOrFail($lot->id)))->toBeFalse();
+});

@@ -14,8 +14,8 @@ use Systems365\Purchase\Events\OrderUnlocked;
 use Systems365\Purchase\Mail\VendorPurchaseOrderMail;
 use Systems365\Purchase\Models\Order;
 use Systems365\Purchase\Settings\OrderSettings;
+use Systems365\Purchase\Support\OrderApprovalAccess;
 use Systems365\Purchase\Support\PurchasesAccess;
-use Systems365\Security\Enums\PermissionType;
 use Systems365\Support\Services\CompanyMailer;
 
 class OrderWorkflow
@@ -100,7 +100,7 @@ class OrderWorkflow
         $needsApproval = $settings->enable_order_approval
             && $record->total_amount >= $settings->order_validation_amount;
 
-        if (! $needsApproval || $this->canApprove(Auth::user())) {
+        if (! $needsApproval || $this->canApprove(Auth::user(), (int) $record->company_id)) {
             return $this->approve($record, $settings);
         }
 
@@ -145,10 +145,13 @@ class OrderWorkflow
         return $record;
     }
 
-    public function canApprove($user): bool
+    /**
+     * UF-047 (#1909): its own permission in the order's company, never the
+     * record-visibility setting (OrderApprovalAccess).
+     */
+    public function canApprove($user, ?int $companyId): bool
     {
-        return (bool) $user
-            && in_array($user->resource_permission, [PermissionType::GLOBAL, PermissionType::GROUP]);
+        return app(OrderApprovalAccess::class)->allows($user, $companyId);
     }
 
     public function cancel(Order $record): Order

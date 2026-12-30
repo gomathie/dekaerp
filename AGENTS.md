@@ -1580,6 +1580,31 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Upstream batch 2, money (UF-047, 2026-12-30; owner decisions 2026-12-29;
+  `docs/change-log.md`):
+  - A repeated vendor bill reference (same company, vendor and type,
+    ignoring case) **warns and still allows**, like negative stock: only
+    `Account\Support\DuplicateBillReference`, shown in Confirm's dialog.
+    Never turn it into a refusal without asking the owner. Test: accounts
+    `Workflows/DuplicateBillReferenceTest`.
+  - Approving a purchase order over the limit is its own permission,
+    `approve_purchase_purchase::order`, decided only by
+    `Purchase\Support\OrderApprovalAccess` in the order's company
+    (membership first). Do not go back to the record-visibility setting
+    (global by default, so everyone approved). Purchase Manager template and
+    Company Admin baseline hold it. Tests: purchases
+    `Workflows/OrderApprovalPermissionTest`, `API/V1/OrderApprovalTest`.
+  - Sales order lines: `product_qty` is the line's own unit, `product_uom_qty`
+    the product's stock unit (the reverse of Odoo). Invoicing quantities and
+    statuses use `product_qty`; the invoice line takes `qty_to_invoice` and
+    links with `syncWithoutDetaching()`, never `sync()`. A credit note is not
+    attached to the order; confirming it recomputes the reversed invoice's
+    orders. Purchase bill lines keep their sign (no `abs()`). Tests: sales
+    `OrderInvoicingTest`, purchases `OrderBillingTest`.
+  - A draft customer invoice is booked on its invoice date
+    (`Move::computeSaleAccountingDate()`); posted documents and vendor bills
+    keep theirs. Test: accounts `InvoiceSequenceTest`.
+
 • Shared means no company at all, 2026-12-29 (UF-046a, upstream #1894/#1883;
   `docs/change-log.md`): `CompaniesScope`, `owned_by_company()` and the
   payment-term fallback in `MoveLine::computeAccountId()` count "has no

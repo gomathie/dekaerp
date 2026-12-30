@@ -31,6 +31,7 @@ use Systems365\Account\Models\PartnerCompanyProperty;
 use Systems365\Account\Models\Payment;
 use Systems365\Account\Models\PaymentMethodLine;
 use Systems365\Account\Models\PaymentTerm;
+use Systems365\Account\Models\Product as AccountProduct;
 use Systems365\Account\Models\ProductCompanyAccount;
 use Systems365\Account\Models\Tax;
 use Systems365\Account\Observers\CompanyObserver;
@@ -231,6 +232,8 @@ class AccountServiceProvider extends PackageServiceProvider
 
         $this->contributeProductSchema();
 
+        $this->inheritVariantTaxes();
+
         $this->contributePartnerSchema();
 
         $this->registerObservers();
@@ -256,6 +259,29 @@ class AccountServiceProvider extends PackageServiceProvider
         AppCapabilities::flag('payments', fn (User $user, int $companyId): bool => $invoices($user, $companyId)
             && QuickPayment::mayRecordPayment()
             && $user->can('update_account_invoice'));
+    }
+
+    /**
+     * UF-047 (upstream #1928): a variant made by Products' Generate variants
+     * takes its parent's taxes here, because Products must not name Accounts.
+     * Guarded per application (not a static flag), so a rebuilt test
+     * application attaches it again.
+     */
+    protected function inheritVariantTaxes(): void
+    {
+        if (! Package::isPluginInstalled(static::$name) || $this->app->bound('accounts.variant-taxes.listening')) {
+            return;
+        }
+
+        $this->app->instance('accounts.variant-taxes.listening', true);
+
+        Event::listen('eloquent.created: *', function (string $event, array $payload): void {
+            $model = $payload[0] ?? null;
+
+            if ($model instanceof Product && $model->parent_id) {
+                AccountProduct::inheritParentTaxes($model);
+            }
+        });
     }
 
     protected function flushCompanyPropertiesOnSave(): void

@@ -23,6 +23,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- Bills: confirming a vendor bill whose reference is already on another bill of the same vendor now warns and names that bill, so the same invoice is not paid twice. You can still confirm it.
+- Purchase order approval: orders over the approval limit now wait for someone with the new "approve purchase orders" right (the new Purchase Manager role and Company Admins hold it). Before, almost every buyer approved their own orders.
+- Sales orders invoiced in two parts now count both invoices, so the order no longer offers to invoice the first part again. A partial credit note now updates the order once it is confirmed.
+- Sales order lines sold in another unit (for example Dozens) are now invoiced in that unit at the right amount, and the order shows Fully invoiced.
+- Purchase orders: goods returned after they were billed now appear as a credit line on the next bill instead of being charged again.
+- Customer invoices are now booked on their invoice date, in that month's reports and with that year's number, not on the day they were typed.
+- Product variants made with Generate variants now get the main product's sales and purchase taxes.
+- Manufacturing orders for serial-numbered products can be completed again.
 - [Security] Accounts and exchange rates of another company are no longer shown or usable in your company, and people who may only view contacts, purchase orders or time off can no longer give portal access, confirm, cancel or bill an order, or approve leave.
 
 # CHANGELOG — v1.25.26 — 2026-12-28
