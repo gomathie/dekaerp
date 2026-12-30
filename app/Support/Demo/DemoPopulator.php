@@ -25,7 +25,11 @@ use Systems365\Account\Services\AccountingSetupService;
 use Systems365\Account\Services\CreditNoteFromInvoice;
 use Systems365\Account\Services\ExpenseRecorder;
 use Systems365\Account\Services\PaymentWaysProvisioner;
+use Systems365\Inventory\Enums\ProductTracking;
+use Systems365\Inventory\Models\Lot;
 use Systems365\Inventory\Models\Product;
+use Systems365\Inventory\Models\ProductQuantity;
+use Systems365\Inventory\Models\Warehouse;
 use Systems365\Inventory\Services\CompanyWarehouseProvisioner;
 use Systems365\Inventory\Services\ProductStock;
 use Systems365\Partner\Enums\AccountType as PartnerAccountType;
@@ -73,9 +77,10 @@ class DemoPopulator
      * @var list<string>
      */
     public const SECTIONS = [
-        'grants', 'user', 'accounting', 'contacts', 'products', 'sales',
-        'purchases', 'factory', 'fleet', 'logistics', 'hr', 'procedures',
-        'bank', 'recurring', 'bookings', 'timeoff', 'letters',
+        'grants', 'user', 'accounting', 'contacts', 'products', 'pricelists',
+        'sales', 'purchases', 'imports', 'retail', 'stock', 'factory', 'fleet',
+        'logistics', 'hr', 'procedures', 'bank', 'recurring', 'bookings',
+        'timeoff', 'letters', 'messages',
     ];
 
     protected Company $company;
@@ -504,12 +509,22 @@ class DemoPopulator
         $units = UOM::query()->where('name', 'Units')->firstOrFail();
         $created = 0;
 
-        foreach ($this->profile()->products() as [$name, $category, $price, $cost, $stock, $isService]) {
+        foreach ($this->profile()->products() as $row) {
+            [$name, $category, $price, $cost, $stock, $isService] = $row;
+            $barcode = $row[6] ?? null;
+            $bySerial = ($row[7] ?? null) === 'serial';
+
             if ($this->product($name)) {
                 continue;
             }
 
-            $categoryId = $this->category($category, $root?->id);
+            // "Phones / Smartphones": each part a sub-category of the one
+            // before, under the company's root.
+            $categoryId = $root?->id;
+
+            foreach (array_map('trim', explode('/', $category)) as $part) {
+                $categoryId = $this->category($part, $categoryId);
+            }
 
             $product = Product::query()->create([
                 'type'            => $isService ? ProductType::SERVICE : ProductType::GOODS,
@@ -523,9 +538,15 @@ class DemoPopulator
                 'uom_po_id'       => $units->id,
                 'category_id'     => $categoryId,
                 'company_id'      => $this->cid(),
+                // Only what the row names, so a profile without them (water)
+                // makes exactly the products it made before profiles.
+                ...($barcode ? ['barcode' => $barcode] : []),
+                ...($bySerial ? ['tracking' => ProductTracking::SERIAL] : []),
             ]);
 
-            if (! $isService && $stock > 0) {
+            if ($bySerial && $stock > 0) {
+                $this->serialStock($product, (int) $stock);
+            } elseif (! $isService && $stock > 0) {
                 app(ProductStock::class)->setOnHand($product, $stock);
             }
 
@@ -533,6 +554,39 @@ class DemoPopulator
         }
 
         return $created === 0 ? 'skipped: products already there.' : "{$created} product(s) created with opening stock.";
+    }
+
+    /**
+     * Opening stock of a serial-tracked product: one serial number per unit,
+     * each on its own stock row, booked as an adjustment by the row's hooks
+     * like setOnHand() (which keeps one row per product and cannot hold
+     * serials).
+     */
+    protected function serialStock(Product $product, int $units): void
+    {
+        $warehouse = Warehouse::withoutGlobalScopes()->where('company_id', $this->cid())->orderBy('id')->first();
+
+        if (! $warehouse?->lot_stock_location_id) {
+            return;
+        }
+
+        for ($unit = 1; $unit <= $units; $unit++) {
+            $lot = Lot::query()->create([
+                'name'       => sprintf('SN%s%04d', substr((string) $product->barcode, -6) ?: $product->id, $unit),
+                'product_id' => $product->id,
+                'uom_id'     => $product->uom_id,
+                'company_id' => $this->cid(),
+            ]);
+
+            ProductQuantity::query()->create([
+                'product_id'              => $product->id,
+                'company_id'              => $this->cid(),
+                'location_id'             => $warehouse->lot_stock_location_id,
+                'lot_id'                  => $lot->id,
+                'quantity'                => 1,
+                'inventory_diff_quantity' => 1,
+            ]);
+        }
     }
 
     public function product(string $name): ?Product
@@ -554,6 +608,31 @@ class DemoPopulator
     }
 
     // ----------------------------------------------------------------- sales
+
+    protected function pricelists(): string
+    {
+        return app(DemoPriceLists::class)->run($this);
+    }
+
+    protected function imports(): string
+    {
+        return app(DemoImports::class)->run($this);
+    }
+
+    protected function retail(): string
+    {
+        return app(DemoRetail::class)->run($this);
+    }
+
+    protected function stock(): string
+    {
+        return app(DemoStock::class)->run($this);
+    }
+
+    protected function messages(): string
+    {
+        return app(DemoMessages::class)->run($this);
+    }
 
     protected function sales(): string
     {

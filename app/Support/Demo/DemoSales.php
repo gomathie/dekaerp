@@ -8,6 +8,7 @@ use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Services\PaymentWaysProvisioner;
 use Systems365\Inventory\Enums\OperationState;
 use Systems365\Inventory\Facades\Inventory;
+use Systems365\Inventory\Models\Move;
 use Systems365\Inventory\Models\Operation;
 use Systems365\Partner\Models\Partner;
 use Systems365\Sale\Enums\AdvancedPayment;
@@ -26,6 +27,14 @@ use Systems365\Sale\Services\QuotationOutcomeMarker;
 class DemoSales
 {
     protected DemoPopulator $demo;
+
+    /** For other sections that reuse order(), line() and deliver(). */
+    public function using(DemoPopulator $demo): static
+    {
+        $this->demo = $demo;
+
+        return $this;
+    }
 
     public function run(DemoPopulator $demo): string
     {
@@ -110,7 +119,7 @@ class DemoSales
             ?? throw new \RuntimeException('Run the contacts section first.');
     }
 
-    protected function order(Partner $customer, Carbon $date, string $reference, OrderState $state, ?Carbon $validUntil = null): Order
+    public function order(Partner $customer, Carbon $date, string $reference, OrderState $state, ?Carbon $validUntil = null): Order
     {
         return Order::query()->create([
             'company_id'          => $this->demo->company()->id,
@@ -126,7 +135,7 @@ class DemoSales
         ]);
     }
 
-    protected function line(Order $order, string $productName, float $quantity, float $price): OrderLine
+    public function line(Order $order, string $productName, float $quantity, float $price): OrderLine
     {
         $product = $this->demo->product($productName) ?? throw new \RuntimeException('Run the products section first.');
 
@@ -149,7 +158,7 @@ class DemoSales
     }
 
     /** Validates the order's ready deliveries, as the Validate button does. */
-    protected function deliver(Order $order): void
+    public function deliver(Order $order): void
     {
         for ($leg = 0; $leg < 4; $leg++) {
             $ready = Operation::withoutGlobalScopes()
@@ -168,7 +177,7 @@ class DemoSales
 
             // Nothing on hand for what is left (a backorder): it stays
             // open, as it would for a real customer, instead of failing.
-            if (! \Systems365\Inventory\Models\Move::withoutGlobalScopes()->where('operation_id', $ready->id)->where('quantity', '>', 0)->exists()) {
+            if (! Move::withoutGlobalScopes()->where('operation_id', $ready->id)->where('quantity', '>', 0)->exists()) {
                 return;
             }
 

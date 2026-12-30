@@ -55,6 +55,7 @@ abstract class AbstractDemoProfile implements DemoProfile
     {
         return match ($key) {
             'water' => new WaterProfile,
+            'tech'  => new TechProfile,
             default => throw new \InvalidArgumentException("Unknown demo profile \"{$key}\"."),
         };
     }
