@@ -25,6 +25,9 @@ class LockAndUnlockAction extends Action
             ->action(function (Order $record): void {
                 SaleOrder::lockAndUnlock($record);
             })
-            ->visible(fn () => $this->getRecord()->state === OrderState::SALE);
+            // UF-048c (upstream #1889): changing the order needs the right to edit it,
+            // the same rule as Confirm; a hidden action also refuses a crafted call.
+            ->visible(fn ($livewire) => $this->getRecord()->state === OrderState::SALE
+                && ConfirmAction::mayConfirm($this->getRecord(), $livewire));
     }
 }

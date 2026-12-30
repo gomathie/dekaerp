@@ -25,6 +25,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -503,7 +504,8 @@ class ChatterPanel extends Component implements HasActions, HasForms, HasInfolis
     {
         $message = $this->record->activities()->find($messageId);
 
-        if (! $message) {
+        // UF-048b: only the assignee, the scheduler or an editor of the record.
+        if (! $message || ! $message->mayChangeActivity(Auth::user(), $this->record)) {
             return;
         }
 
@@ -531,7 +533,8 @@ class ChatterPanel extends Component implements HasActions, HasForms, HasInfolis
                 $activityId = $arguments['id'] ?? null;
                 $record = $this->record->activities()->find($activityId);
 
-                if (! $record) {
+                // UF-048b: only the assignee, the scheduler or an editor of the record.
+                if (! $record || ! $record->mayChangeActivity(Auth::user(), $this->record)) {
                     return;
                 }
 
@@ -632,7 +635,8 @@ class ChatterPanel extends Component implements HasActions, HasForms, HasInfolis
 
                 $record = $this->record->activities()->find($activityId);
 
-                if (! $record) {
+                // UF-048b: only the assignee, the scheduler or an editor of the record.
+                if (! $record || ! $record->mayChangeActivity(Auth::user(), $this->record)) {
                     return;
                 }
 
@@ -651,7 +655,14 @@ class ChatterPanel extends Component implements HasActions, HasForms, HasInfolis
         return Action::make('deleteMessage')
             ->requiresConfirmation()
             ->action(function (array $arguments) {
-                $this->record->removeMessage($arguments['id']);
+                $message = $this->record->messages()->find($arguments['id'] ?? null);
+
+                // UF-048b: only the author's own note; never history rows.
+                if (! $message || ! $message->mayBeDeletedBy(Auth::user())) {
+                    return;
+                }
+
+                $this->record->removeMessage($message->getKey());
                 $this->refreshMessages();
             });
     }
@@ -664,7 +675,14 @@ class ChatterPanel extends Component implements HasActions, HasForms, HasInfolis
             ->color('danger')
             ->requiresConfirmation()
             ->action(function (array $arguments) {
-                $this->record->removeMessage($arguments['id'], 'activities');
+                $activity = $this->record->activities()->find($arguments['id'] ?? null);
+
+                // UF-048b: cancelling deletes the activity, so the same rule as editing it.
+                if (! $activity || ! $activity->mayChangeActivity(Auth::user(), $this->record)) {
+                    return;
+                }
+
+                $this->record->removeMessage($activity->getKey(), 'activities');
                 $this->refreshMessages();
             });
     }

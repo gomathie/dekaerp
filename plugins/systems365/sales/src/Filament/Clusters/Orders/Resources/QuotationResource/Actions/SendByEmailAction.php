@@ -78,7 +78,10 @@ class SendByEmailAction extends Action
             )
             ->modalIcon('heroicon-s-envelope')
             ->modalHeading(__('sales::filament/clusters/orders/resources/quotation/actions/send-by-email.modal.heading'))
-            ->hidden(fn (Order $record) => in_array($record->state, [OrderState::SALE, OrderState::CANCEL]))
+            // UF-048c (upstream #1889): changing the order needs the right to edit it,
+            // the same rule as Confirm; a hidden action also refuses a crafted call.
+            ->hidden(fn (Order $record, $livewire) => in_array($record->state, [OrderState::SALE, OrderState::CANCEL])
+                || ! ConfirmAction::mayConfirm($record, $livewire))
             ->action(function (Order $record, array $data, Component $livewire) {
                 $result = SaleOrder::sendQuotationOrOrderByEmail($record, $data);
 

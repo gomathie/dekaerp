@@ -407,9 +407,11 @@ trait HasTableViews
             ->color('danger')
             ->requiresConfirmation()
             ->action(function (array $arguments) {
-                TableViewModel::find($arguments['view_key'])->delete();
+                $view = TableViewModel::ownedByCurrentUser($arguments['view_key'] ?? null);
 
-                TableViewFavoriteModel::where('view_key', $arguments['view_key'])
+                $view->delete();
+
+                TableViewFavoriteModel::where('view_key', $view->getKey())
                     ->where('filterable_type', (string) static::class)
                     ->delete();
 
@@ -428,7 +430,7 @@ trait HasTableViews
             ->color('danger')
             ->requiresConfirmation()
             ->action(function (array $arguments) {
-                TableViewModel::find($arguments['view_key'])->update([
+                TableViewModel::ownedByCurrentUser($arguments['view_key'] ?? null)->update([
                     'filters' => [
                         'tableFilters'        => $this->tableFilters,
                         'tableGrouping'       => $this->tableGrouping,

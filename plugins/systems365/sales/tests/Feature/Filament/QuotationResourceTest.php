@@ -12,6 +12,7 @@ use Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Actions
 use Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Actions\CancelQuotationAction;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Actions\ConfirmAction;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Actions\LockAndUnlockAction;
+use Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Actions\SendByEmailAction;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Pages\CreateQuotation;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Pages\EditQuotation;
 use Systems365\Sale\Filament\Clusters\Orders\Resources\QuotationResource\Pages\ListQuotations;
@@ -195,6 +196,27 @@ it('hides confirm from a user who may not edit the quotation', function () {
         ->call('mountAction', ConfirmAction::getDefaultName());
 
     expect($quotation->refresh()->state)->toBe(OrderState::DRAFT);
+});
+
+it('hides cancel, email and lock from a user who may only view the quotation', function () {
+    $user = FilamentHelper::actingAs(['view_any_sale_quotation', 'view_sale_quotation']);
+
+    $draft = quotationRecord($user->id);
+
+    Livewire::test(ViewQuotation::class, ['record' => $draft->id])
+        ->assertOk()
+        ->assertActionHidden(CancelQuotationAction::class)
+        ->assertActionHidden(SendByEmailAction::class)
+        ->call('mountAction', CancelQuotationAction::getDefaultName());
+
+    expect($draft->refresh()->state)->toBe(OrderState::DRAFT);
+
+    $confirmed = quotationRecord($user->id, OrderState::SALE);
+
+    Livewire::test(ViewQuotation::class, ['record' => $confirmed->id])
+        ->assertOk()
+        ->assertActionHidden(LockAndUnlockAction::class)
+        ->assertActionHidden(CancelQuotationAction::class);
 });
 
 it('hides the confirm action and offers lock once the quotation is confirmed', function () {
