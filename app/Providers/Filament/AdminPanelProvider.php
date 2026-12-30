@@ -53,7 +53,10 @@ class AdminPanelProvider extends PanelProvider
             // party, and nothing renders offline.
             ->defaultAvatarProvider(DefaultAvatarProvider::class)
             ->passwordReset()
-            ->emailVerification()
+            // No ->emailVerification() (UF-048g, upstream #2006): the user model does
+            // not implement MustVerifyEmail, so its prompt page always answered 500
+            // and nothing ever asked for verification. Turning it on needs the
+            // model change and an owner decision, not just this line.
             ->profile()
             ->colors([
                 'primary' => Color::Amber,

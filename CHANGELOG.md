@@ -23,6 +23,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- Saved list views: only the person who saved a view can change, replace or delete it.
+- Activity feed: only the person an activity is assigned to, the person who scheduled it or someone who may edit the record can mark it done, change or cancel it. Only the author can delete their own note, and the change history can no longer be deleted.
+- Quotations and sales orders: people who may only view them no longer see Cancel, Send by email, Lock or Create invoice.
+- Tasks: people who may only view tasks can no longer change a task's state or star it from the list.
+- Applicants: people who may only view applicants no longer see Create employee, Refuse or the state switch. Refusing with Notify on now asks for the email address first.
+- Opening the email verification address no longer shows an error page.
 - Bills: confirming a vendor bill whose reference is already on another bill of the same vendor now warns and names that bill, so the same invoice is not paid twice. You can still confirm it.
 - Purchase order approval: orders over the approval limit now wait for someone with the new "approve purchase orders" right (the new Purchase Manager role and Company Admins hold it). Before, almost every buyer approved their own orders.
 - Sales orders invoiced in two parts now count both invoices, so the order no longer offers to invoice the first part again. A partial credit note now updates the order once it is confirmed.

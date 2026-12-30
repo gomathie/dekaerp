@@ -1661,6 +1661,30 @@ our code, fixed on branch `fix/uf-047-batch2` with the owner decisions of
 | UF-047h | #1928 | Generated variants got no sales or purchase taxes, so they were sold without VAT | P1 money | **Fixed (unreleased)**: Accounts listens to a variant's `created` and copies the parent's taxes (own company or shared only) and invoicing policy when the variant has none (`Account\Models\Product::inheritParentTaxes()`); Products still never names Accounts. Existing variants are not repaired. Test: accounts `Workflows/VariantTaxesTest` |
 | UF-047i | #1868 | `Order::checkSnUniqueness()` read a `quantity` column move lines do not have, and compared a line with itself | P2 | **Fixed (unreleased)**: `qty`, and the closure no longer shadows the line. Test: manufacturing `ManufacturingOrderTest` "checks a new serial number ..." |
 
+### UF-048 - batch 3 (2026-12-30)
+
+View-only action and chatter fixes from the UF-045 open list, on branch
+`fix/uf-048-batch3`. Details: `docs/change-log.md`, 2026-12-30 (UF-048).
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-048a | #1946 | Saved-view Edit, Replace and Delete took any view id from the request: another user's private view could be read, renamed, made public or deleted | P2 security | **Fixed (unreleased)**: `TableView::ownedByCurrentUser()` (404 when not yours) in every write action. Test: table-views `SavedViewOwnershipTest` |
+| UF-048b | #1916 | Chatter Mark as done, Edit and Cancel activity, and (crafted) Delete message had no permission check | P2 security | **Fixed (unreleased)**: `Message::mayChangeActivity()` (assignee, scheduler or editor of the record) and `mayBeDeletedBy()` (author's own note, never a history row). Test: chatter `ChatterChangeRightsTest` |
+| UF-048c | #1889 | Quotation/order Cancel, Send by email, Lock, Back to quotation and Create invoice were hidden by state only (Confirm was already guarded) | P1 security (same company) | **Fixed (unreleased)**: each also asks `ConfirmAction::mayConfirm()` (resource `canEdit`). Test: sales `QuotationResourceTest` "hides cancel, email and lock ..." |
+| UF-048d | #1899 | Task list state icon and priority star saved the task for a view-only user | P2 security | **Fixed (unreleased)**: `->authorize('update')` and an update check in the star. Test: projects `TaskListChangeRightsTest` |
+| UF-048e | #1881 | Applicant Create employee, Refuse, Restore and state were offered to a view-only recruiter; Create employee made an employee | P2 security | **Fixed (unreleased)**: `->authorize('update')`; creating an employee also needs `create` on Employee. Test: recruitments `ApplicantActionRightsTest` (asks the two policy questions; the button wiring is reviewed, not executed, because the recruitment factories cannot build an applicant) |
+| UF-048f | #1945 | Refuse with Notify on and no email saved the refusal, then the mail failed silently | P3 | **Fixed (unreleased)**: Email To required (and an address) while Notify is on. Not separately tested (form rule) |
+| UF-048g | #2006 | `/admin/email-verification/prompt` answered 500: the user model is not `MustVerifyEmail` | P3 | **Fixed (unreleased)**: `->emailVerification()` removed from the admin panel; turning verification on is an owner decision. Test: support `Http/EmailVerificationPromptTest` |
+| - | #1948 | Chatter attachments on the public disk | - | **Not applicable in production**: the public disk is `tenant-s3`; files are served only by `/secure-storage` (`auth` + company membership). Residual, owner decision: any member of the company can open a file by link, not only those who may view the record |
+| - | #1929 | POS refunds by a view-only user | - | **Not applicable**: POS is not installed |
+| - | PR #2001 | Umbrella PR for the view-only actions | - | Covered by UF-046b/d/e and UF-048b..e for the plugins we ship |
+
+Checked and **not built in this batch** (apply here, need a larger change or an
+owner decision; see the batch 3 handoff in `docs/change-log.md`): #1935/#1867/PR
+#1994, #1926, #1913, #1908/PR #1987, #1874, #1869, #1958, #1906, #1904, #1898,
+#1903, Time Off #1918-#1922 and #1949-#1952, Projects #1900-#1902, #1940, #1941,
+Recruitment #1944, #1912, and UF-045e/f/g.
+
 ## Already Present Locally
 
 The following upstream runtime work does not need to be reimplemented:

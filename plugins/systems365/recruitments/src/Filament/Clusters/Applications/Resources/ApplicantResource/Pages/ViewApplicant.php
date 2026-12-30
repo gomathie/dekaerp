@@ -13,6 +13,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Systems365\Chatter\Filament\Actions\ChatterAction;
 use Systems365\Employee\Filament\Resources\EmployeeResource;
+use Systems365\Employee\Models\Employee;
 use Systems365\Recruitment\Enums\ApplicationStatus;
 use Systems365\Recruitment\Enums\RecruitmentState;
 use Systems365\Recruitment\Filament\Clusters\Applications\Resources\ApplicantResource;
@@ -32,6 +33,8 @@ class ViewApplicant extends ViewRecord
     {
         return [
             Action::make('state')
+                // UF-048e (upstream #1881): changes the applicant, so its update right.
+                ->authorize('update')
                 ->hiddenLabel()
                 ->icon(function ($record) {
                     if ($record->state == RecruitmentState::DONE->value) {
@@ -85,6 +88,11 @@ class ViewApplicant extends ViewRecord
                     $livewire->dispatch('$refresh');
                 }),
             Action::make('gotoEmployee')
+                // UF-048e (upstream #1881): this can create an employee record, so it
+                // needs the applicant's update right and the right to create employees;
+                // a view-only recruiter created employees from the view page.
+                ->authorize(fn (Applicant $record): bool => (bool) auth()->user()?->can('update', $record)
+                    && (bool) auth()->user()?->can('create', Employee::class))
                 ->tooltip(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.goto-employee'))
                 ->visible(fn ($record) => $record->application_status->value == ApplicationStatus::HIRED->value || $record->candidate->employee_id)
                 ->icon('heroicon-s-arrow-top-right-on-square')
@@ -98,6 +106,11 @@ class ViewApplicant extends ViewRecord
                 ->resource(static::$resource)
                 ->activityPlans($this->getRecord()->activityPlans()),
             Action::make('createEmployee')
+                // UF-048e (upstream #1881): this can create an employee record, so it
+                // needs the applicant's update right and the right to create employees;
+                // a view-only recruiter created employees from the view page.
+                ->authorize(fn (Applicant $record): bool => (bool) auth()->user()?->can('update', $record)
+                    && (bool) auth()->user()?->can('create', Employee::class))
                 ->label(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.create-employee'))
                 ->hidden(fn ($record) => $record->application_status->value == ApplicationStatus::HIRED->value || $record->candidate->employee_id)
                 ->action(function (Applicant $record) {
@@ -113,6 +126,8 @@ class ViewApplicant extends ViewRecord
                         ->body(__('recruitments::filament/clusters/applications/resources/applicant/pages/view-applicant.header-actions.delete.notification.body'))
                 ),
             Action::make('Refuse')
+                // UF-048e (upstream #1881): changes the applicant, so its update right.
+                ->authorize('update')
                 ->modalIcon('heroicon-s-bug-ant')
                 ->hidden(fn ($record) => $record->refuse_reason_id || $record->application_status->value === ApplicationStatus::ARCHIVED->value)
                 ->modalHeading(__('recruitments::filament/clusters/applications/resources/applicant/pages/view-applicant.header-actions.refuse.title'))
@@ -131,6 +146,10 @@ class ViewApplicant extends ViewRecord
                             ->label(__('recruitments::filament/clusters/applications/resources/applicant/pages/view-applicant.header-actions.refuse.form.fields.notify')),
                         TextInput::make('email')
                             ->visible(fn (Get $get) => $get('notify') && $get('refuse_reason_id'))
+                            // UF-048f (upstream #1945): with Notify on and no address the
+                            // refusal was saved and then the mail failed with no message.
+                            ->required(fn (Get $get): bool => (bool) $get('notify') && (bool) $get('refuse_reason_id'))
+                            ->email()
                             ->default($record->candidate->email_from)
                             ->label(__('recruitments::filament/clusters/applications/resources/applicant/pages/view-applicant.header-actions.refuse.form.fields.email-to')),
                     ]);
@@ -161,6 +180,8 @@ class ViewApplicant extends ViewRecord
                         ->send();
                 }),
             Action::make('Restore')
+                // UF-048e (upstream #1881): changes the applicant, so its update right.
+                ->authorize('update')
                 ->hidden(fn ($record) => ! $record->refuse_reason_id)
                 ->modalHeading(__('recruitments::filament/clusters/applications/resources/applicant/pages/view-applicant.header-actions.reopen.title'))
                 ->requiresConfirmation()

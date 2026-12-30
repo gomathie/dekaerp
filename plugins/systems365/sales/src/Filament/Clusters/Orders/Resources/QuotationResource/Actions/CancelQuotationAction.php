@@ -115,6 +115,9 @@ class CancelQuotationAction extends Action
                     ]);
                 }
             )
-            ->hidden(fn ($record) => ! in_array($record->state, [OrderState::DRAFT, OrderState::SENT, OrderState::SALE]));
+            // UF-048c (upstream #1889): changing the order needs the right to edit it,
+            // the same rule as Confirm; a hidden action also refuses a crafted call.
+            ->hidden(fn ($record, $livewire) => ! in_array($record->state, [OrderState::DRAFT, OrderState::SENT, OrderState::SALE])
+                || ! ConfirmAction::mayConfirm($record, $livewire));
     }
 }

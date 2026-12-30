@@ -21,7 +21,10 @@ class BackToQuotationAction extends Action
         $this
             ->label(__('sales::filament/clusters/orders/resources/quotation/actions/back-to-quotation.title'))
             ->color('gray')
-            ->hidden(fn ($record) => $record->state != OrderState::CANCEL)
+            // UF-048c (upstream #1889): changing the order needs the right to edit it,
+            // the same rule as Confirm; a hidden action also refuses a crafted call.
+            ->hidden(fn ($record, $livewire) => $record->state != OrderState::CANCEL
+                || ! ConfirmAction::mayConfirm($record, $livewire))
             ->action(function ($record, $livewire) {
                 SaleOrder::backToQuotation($record);
 
