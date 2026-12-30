@@ -54,7 +54,10 @@ class DemoBookings
             $vehicles[] = $vehicle;
         }
 
-        $drivers = Driver::withoutGlobalScopes()->where('company_id', $companyId)->where('is_active', true)->whereNull('deleted_at')->orderBy('id')->get()->values();
+        // Nana Agyeman drives the logistics trip for the next two days, so the
+        // service refuses him here ("already driving for part of this time").
+        $drivers = Driver::withoutGlobalScopes()->where('company_id', $companyId)->where('is_active', true)->whereNull('deleted_at')
+            ->where('name', '!=', 'Nana Agyeman')->orderBy('id')->get()->values();
         $service = app(VehicleBookingService::class);
         $user = $demo->user();
         $soon = now()->addMinutes(30)->startOfMinute();
@@ -65,9 +68,9 @@ class DemoBookings
         // ("GR 2451-21 is on a trip for part of this time").
         $plans = [
             [3, $soon, 4, BookingPurpose::CLIENT_VISIT, 'deliver samples to Accra Fresh Mart', 'Osu, Accra', 0, 'returned'],
-            [1, $soon, 5, BookingPurpose::CLIENT_VISIT, 'collect empty crates in Tema', 'Tema Community 1', 2, 'damaged'],
-            [2, $soon, 6, BookingPurpose::BANK, 'cash deposit and supplier payment', 'Ridge, Accra', 3, 'picked_up'],
-            [3, now()->addDays(3)->setTime(8, 0), 6, BookingPurpose::CLIENT_VISIT, 'sales visit to Cape Coast', 'Cape Coast', 1, 'approved'],
+            [1, $soon, 5, BookingPurpose::CLIENT_VISIT, 'collect empty crates in Tema', 'Tema Community 1', 1, 'damaged'],
+            [2, $soon, 6, BookingPurpose::BANK, 'cash deposit and supplier payment', 'Ridge, Accra', 2, 'picked_up'],
+            [3, now()->addDays(3)->setTime(8, 0), 6, BookingPurpose::CLIENT_VISIT, 'sales visit to Cape Coast', 'Cape Coast', 0, 'approved'],
             [4, now()->addDays(4)->setTime(10, 0), 3, BookingPurpose::AIRPORT, 'pick up the auditors', 'Kotoka Airport', null, 'requested'],
         ];
 

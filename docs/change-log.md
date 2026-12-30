@@ -1,5 +1,15 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-29 (unreleased): demo:populate - bank, recurring, bookings, time off, letters
+
+- **Why:** owner asked for five more demo sections on company #10 (NORTHSTAR GROUP LTD) so the public demo shows more modules.
+- **How:** new sections `bank`, `recurring`, `bookings`, `timeoff`, `letters` in `App\Support\Demo\DemoPopulator`, each a class (`DemoBank`, `DemoRecurring`, `DemoBookings`, `DemoTimeOff`, `DemoLetters`). Every write goes through the module's own service: `BankReconciliation::importUpload()` / `matchPayment()` (three payments matched, three lines left open, opening + in - out = closing), `RecurringInvoiceService::generateNow()` (two past months), `VehicleBookingService` (request, approve, checkOut, checkIn; one returned with damage), the time-off form helper `TimeOffHelper::mutateTimeOffData()` (overlap and allocation checks kept), `LetterWriter::create()` and `LetterheadWriter::save()`. Each section is skipped with a message when its module is missing, and skipped when its marker record already exists, so a second run adds nothing.
+- **Guards that shaped the data:** the booking service refuses a start in the past and opens pick-up 60 minutes before the start, so the picked-up and returned bookings start 30 minutes from now and are picked up and returned at once (why comment in `DemoBookings`). Every leave type needs an allocation (`requires_allocation` is a string), so allocations are created first.
+- **Benefit:** the demo shows reconciliation, recurring invoices, bookings, leave and letters with real records.
+- **Trade-off / risk:** demo only; touches no module code. Bookings are dated around the run time, not spread over past weeks. The test set-up now lifts PHP's time limit (`set_time_limit(0)` in `tests/Feature/Demo/Helpers.php`): the first run stopped at 300 s with no assertion.
+- **Verification actually run:** `tests/Feature/Demo/DemoMoreSectionsTest.php` on `aureuserp_testing_demo5`: 1 passed (20 assertions), 9538 s (plugin installs dominate). `DemoPopulateTest` was not re-run (only its set-up moved to `Helpers.php`).
+- **Rollback:** revert the commit; no migration.
+
 ## 2026-12-29 (unreleased): restore an archived procedure
 
 - **Why:** owner, 2026-12-28. Since v1.25.24 deleting a published procedure archives it, and nothing could bring it back.

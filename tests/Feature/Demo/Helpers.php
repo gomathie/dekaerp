@@ -29,6 +29,11 @@ require_once __DIR__.'/../../../plugins/systems365/support/tests/Helpers/Filamen
  */
 function demoSetUp(array $extraPlugins = []): void
 {
+    // Installing every module through its real install command (full
+    // shield:generate each) plus a whole populate run passed the image's
+    // 300-second limit, which stops the run with no failing assertion.
+    set_time_limit(0);
+
     foreach ([...$extraPlugins, 'accounts', 'invoices', 'sales', 'purchases', 'inventories', 'water-factory', 'employees', 'attendances', 'time-off', 'projects', 'timesheets', 'maintenance', 'recruitments', 'procedures'] as $plugin) {
         TestBootstrapHelper::ensurePluginInstalled($plugin);
     }
