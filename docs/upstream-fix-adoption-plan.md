@@ -1684,6 +1684,15 @@ owner decision; see the batch 3 handoff in `docs/change-log.md`): #1935/#1867/PR
 #1994, #1926, #1913, #1908/PR #1987, #1874, #1869, #1958, #1906, #1904, #1898,
 #1903, Time Off #1918-#1922 and #1949-#1952, Projects #1900-#1902, #1940, #1941,
 Recruitment #1944, #1912, and UF-045e/f/g.
+Owner decisions, 2026-12-31:
+- #1948: yes. Serve chatter attachments only to people who may view their
+  record (a route that asks the record's view policy). To build.
+- #1926: yes. After a return of goods already invoiced, prompt for a credit
+  note. To build.
+- #1958: no. Drafts keep their current numbering (modern-number rules stand).
+- #1935/#1867/PR #1994: no. A posted payment keeps its status; bank matching
+  stays a separate step.
+- Time Off #1918-#1922, #1949-#1952: wait for upstream fixes, then port them.
 
 ## Already Present Locally
 
