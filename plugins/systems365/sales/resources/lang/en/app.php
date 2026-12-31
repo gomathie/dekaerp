@@ -25,4 +25,10 @@ return [
         'payment-communication' => 'Payment Communication',
         'account-details'       => 'on this account details:',
     ],
+
+    'return-credit-note' => [
+        'title'  => 'Returned goods were already invoiced',
+        'body'   => 'Invoice :invoice includes goods from this return. Make a credit note?',
+        'action' => 'Open invoice to credit',
+    ],
 ];

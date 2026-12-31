@@ -25,6 +25,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- [Security] Files attached in the activity feed now open only for people who may view the record they belong to, and always download instead of opening in the browser.
+- Returns: when goods that were already invoiced come back from a customer, DEKA now offers to open the invoice so you can make a credit note. Nothing is credited until you do.
 - Saved list views: only the person who saved a view can change, replace or delete it.
 - Activity feed: only the person an activity is assigned to, the person who scheduled it or someone who may edit the record can mark it done, change or cancel it. Only the author can delete their own note, and the change history can no longer be deleted.
 - Quotations and sales orders: people who may only view them no longer see Cancel, Send by email, Lock or Create invoice.

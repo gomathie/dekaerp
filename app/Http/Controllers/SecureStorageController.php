@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Systems365\Support\Services\CompanyContext;
+use Systems365\Support\Support\CompanyStorage;
 
 /**
  * Serves objects from the tenant bucket behind authorization.
@@ -56,6 +57,14 @@ class SecureStorageController extends Controller
         if (! in_array($companyId, app(CompanyContext::class)->allowedIds(), true)) {
             // 404 rather than 403: whether an object exists under another
             // company is itself information this user should not have.
+            abort(404);
+        }
+
+        // Why (UF-049a, upstream #1948): a chatter attachment's key is its
+        // uploaded file name, so any member of the company could open it here
+        // without the right to view its record. Such files are served only by
+        // their module's own route, which asks the record's view policy.
+        if (CompanyStorage::isServedOnlyThroughOwnRoute((string) preg_replace('#^.*?companies/\d+/#', '', $path, 1))) {
             abort(404);
         }
 

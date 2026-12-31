@@ -25,4 +25,10 @@ return [
         'payment-communication' => 'Comunicación de pago',
         'account-details'       => 'en los detalles de esta cuenta:',
     ],
+
+    'return-credit-note' => [
+        'title'  => 'Los productos devueltos ya estaban facturados',
+        'body'   => 'La factura :invoice incluye productos de esta devolución. ¿Crear una nota de crédito?',
+        'action' => 'Abrir la factura para acreditar',
+    ],
 ];

@@ -1580,6 +1580,25 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Chatter attachments and returns, 2026-12-31 (UF-049, owner decisions
+  2026-12-31; `docs/change-log.md`):
+  - A chatter attachment is served only by route `chatter.attachment`
+    (outside `/admin`, `web` + `auth:web`), judged by
+    `Chatter\Models\Attachment::mayBeDownloadedBy()`: its record read past
+    the scopes, the file's and record's company in
+    `CompanyContext::allowedIds()`, the record's policy `view()` asked
+    directly (no policy = no). One 404 for every refusal, always a download
+    (nosniff, sandbox CSP). `/secure-storage` refuses stored chatter
+    attachments through `CompanyStorage::serveOnlyThroughOwnRoute()`; do not
+    link `Storage::disk('public')->url()` for one again or drop the
+    registration. Files were not moved. Test: chatter `AttachmentAccessTest`.
+  - A validated customer return of invoiced goods only **prompts** for a
+    credit note (`Sale\Listeners\PromptCreditNoteAfterReturn`, on
+    Inventory's `OperationDone`), to someone who may change that invoice in
+    its company; the button opens the invoice's own credit dialog. Never
+    credit automatically, and never let Inventory name Accounts. Test: sales
+    `Workflows/ReturnCreditNotePromptTest`.
+
 • Demo profiles, 2026-12-30 (plan 06; `docs/change-log.md`): what a demo
   company is filled with comes only from a `App\Support\Demo\Profiles\DemoProfile`;
   sections read the profile and never name one, and a section's own settings
