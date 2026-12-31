@@ -23,4 +23,10 @@ return [
         'user'                     => 'Meneja wa mradi',
         'creator'                  => 'Aliyeunda',
     ],
+
+    'default-task-stages' => [
+        'to-do'       => 'Za kufanya',
+        'in-progress' => 'Zinaendelea',
+        'done'        => 'Zimekamilika',
+    ],
 ];

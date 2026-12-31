@@ -25,6 +25,9 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- Task hours add up correctly: moving a timesheet to another task takes its hours off the old one, hours on sub-tasks at every level count on the top task, and changing a task's allocated hours updates its remaining hours and progress at once.
+- A new project starts with the task stages To do, In progress and Done, so tasks can be added straight away.
+- Create employee on an applicant is offered once the applicant is in the hired stage, and it marks the applicant as hired.
 - [Security] Files attached in the activity feed now open only for people who may view the record they belong to, and always download instead of opening in the browser.
 - Returns: when goods that were already invoiced come back from a customer, DEKA now offers to open the invoice so you can make a credit note. Nothing is credited until you do.
 - Sales: cancelling an order now also cancels its draft invoices, so a cancelled order can no longer be billed by confirming one later. Posted invoices are left as they are; credit them if needed.

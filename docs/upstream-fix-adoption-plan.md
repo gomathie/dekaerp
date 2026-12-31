@@ -1713,10 +1713,21 @@ The UF-048 "not built" list, on branch `fix/uf-050-batch4`. Details:
 | - | #1906 | API purchase order with no operation type crashed on confirm | - | **Already fixed here** 2026-12-19: `ReceiptPlanner::receiptTypeId()` (protected decision "Receipt type of a purchase order"), test `ReceiptTypeFallbackTest` |
 | - | #1874 | Paying a foreign invoice from a company-currency journal recorded the foreign figure; `Reconciler::conversionRate()` reads a non-existent `$currency->rate` (still present here) | P1 money | **Not built, recommend next**: port as its own change with reconciliation tests (touches `Reconciler`, `PayAction`, protected currency-rate decisions) |
 | - | #1904 | Individual-visibility buyer loses Confirm after Send by email | P3 | **Not built**: `individual` is not the default (global since 2026-09-28); recommend checking with `OrderEditAccess` when the owner raises it |
-| - | #1898 | New project has no task stages | P3 | **Not built, owner decision**: recommend default stages (To do, In progress, Done) per company on project create |
-| - | #1900, #1902, #1941 | Task hours: moved timesheet leaves hours on old task; allocated-hours change not recomputed; grand-child hours not rolled up | P3 | **Not built, recommend one package**: one recompute (`Task::recomputeHours()`, scope-free reads, walk up all ancestors) called from timesheet saved/deleted (old and new task) and task saving |
-| - | #1912 | Create employee does not mark the applicant hired | P3 | **Not built, owner decision**: recommend marking hired (`date_closed`, hired stage) on Create employee and offering it only from the hired stage |
+| - | #1898 | New project has no task stages | P3 | *Superseded 2026-12-31:* built as UF-052b below |
+| - | #1900, #1902, #1941 | Task hours: moved timesheet leaves hours on old task; allocated-hours change not recomputed; grand-child hours not rolled up | P3 | *Superseded 2026-12-31:* built as UF-052a below |
+| - | #1912 | Create employee does not mark the applicant hired | P3 | *Superseded 2026-12-31:* built as UF-052c below |
 | - | UF-045e/f/g | Variant query, archived variants in pickers, Filament 5.12.7 | P3 | **Not built**: monthly-release items as planned (Filament upgrade needs the three view re-diffs) |
+
+### UF-052 - projects and recruitment (2026-12-31)
+
+Owner decisions 2026-12-31, branch `fix/uf-052-projects-recruitment`.
+Details: `docs/change-log.md`, 2026-12-31 (UF-052).
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-052a | #1900, #1902, #1941 | Task hours: a moved timesheet left its hours on the old task; allocated-hours changes did not recompute remaining/progress/overtime; third-level sub-task hours never reached the top task | P3 | **Fixed (unreleased)**: one rule, `Task::derivedHours()` (task saving) and `Task::recomputeHours()` (timesheet saved/deleted, old and new task; task created/re-parented/deleted), scope-free reads by key, every ancestor walked. Project remaining hours read the result. Test: projects `Uf052ProjectFixesTest` |
+| UF-052b | #1898 | A new project had no task stages, so no task could be created | P3 | **Fixed (unreleased)**: `Project` created hook adds To do, In progress, Done in the project's company (translated). Existing projects unchanged. Test: `Uf052ProjectFixesTest` |
+| UF-052c | #1912 | Create employee did not mark the applicant hired and was offered on applicants in progress | P3 | **Fixed (unreleased)**: `Applicant::createEmployee()` refuses outside the hired stage and calls `setAsHired()` in the same transaction; the action shows only from the hired stage (UF-048e authorize kept). Test: recruitments `ApplicantHireTest` |
 
 ## Already Present Locally
 
