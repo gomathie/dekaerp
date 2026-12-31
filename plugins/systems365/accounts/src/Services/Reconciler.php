@@ -475,6 +475,12 @@ class Reconciler
         if ($needsCounterpart) {
             $rate = $this->conversionRate($counterpartCurrency, $line);
 
+            // No rate: leave the counterpart out, so the match falls back to
+            // the company currency instead of a silent 1:1 (UF-051).
+            if ($rate === null) {
+                return $residuals;
+            }
+
             $inCounterpart = $counterpartCurrency->round($remaining * $rate);
 
             if (! $counterpartCurrency->isZero($inCounterpart)) {
@@ -485,15 +491,35 @@ class Reconciler
         return $residuals;
     }
 
-    protected function conversionRate($currency, MoveLine $line): float
+    /**
+     * Company currency to $currency for this line (UF-051, upstream #1874).
+     * The line's own stored rate wins when it carries one. Otherwise the
+     * rate on the line's date for the line's own company, through
+     * Currency::getConversionRate() (company rows first, shared after;
+     * never the session's company). It used to read `$currency->rate`, a
+     * column that does not exist, so it was always 1.0 and a company-currency
+     * payment matched a foreign invoice 1:1. Null when no rate exists: the
+     * caller then matches in the company currency, never at 1:1.
+     */
+    protected function conversionRate($currency, MoveLine $line): ?float
     {
-        $usesForeignCurrency = $line->currency_id != $line->company->currency->id
-            && ! $line->company->currency->isZero($line->balance)
+        $company = $line->company;
+
+        $usesForeignCurrency = $line->currency_id != $company->currency->id
+            && ! $company->currency->isZero($line->balance)
             && ! $line->currency->isZero($line->amount_currency);
 
-        return $usesForeignCurrency
-            ? abs($line->amount_currency / $line->balance)
-            : ($currency->rate ?? 1.0);
+        if ($usesForeignCurrency) {
+            return abs($line->amount_currency / $line->balance);
+        }
+
+        $date = ($line->date ?? now())->format('Y-m-d');
+
+        if (! $company->currency->canConvertTo($currency, $company, $date)) {
+            return null;
+        }
+
+        return (float) $company->currency->getConversionRate($company->currency, $currency, $company, $date);
     }
 
     protected function finalizeFullyMatched(Collection $lines): array

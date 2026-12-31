@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-31 (unreleased): UF-051 reconciling a company-currency payment with a foreign invoice
+
+- **Why:** upstream AureusERP #1874 (issue text not read: `gh` was not signed in; ported from the code). `Reconciler::conversionRate()` fell back to `$currency->rate`, a column `currencies` does not have, so it was always 1.0. That branch runs exactly when a company-currency line (a payment from a company-currency journal) meets a foreign-currency line: the payment was converted 1:1 and took the wrong amount off the invoice's foreign residual.
+- **How:** `plugins/systems365/accounts/src/Services/Reconciler.php`. A foreign line keeps its own stored rate (unchanged). Otherwise the rate is `Currency::getConversionRate()` from the company currency, for the line's own company on the line's date (company rows first, shared after, 12 decimals, never the session's company), after `canConvertTo()`. No rate returns null and the counterpart residual is left out, so the match falls back to the company currency, never 1:1. Rate choice: the rate of the payment line's own date, not the invoice's stored rate, because the payment's foreign value is what it was worth when received (Odoo's rule); the gap with the invoice rate is booked by the existing `ExchangeDifferenceRecorder`. `PayAction` reads no rate (checked).
+- **Benefit:** a part payment in the company currency reduces a foreign invoice by its real foreign value.
+- **Trade-off / risk:** past reconciliations are not recomputed. A company with no rate for the currency now matches in the company currency only (previously 1:1).
+- **Verification actually run:** Sail, database `aureuserp_testing_uf51` (dropped). Run 1: accounts `ReconcileForeignRateTest` + `CurrencyTest` + `CurrencyRatePrecisionTest`: 14 passed, 2 failed (my test built the payment as a factory journal entry with a random residual; nothing reconciled). Run 2: same 2 failed. Run 3: test rewritten to pay through `PaymentRegister` in the company currency: `ReconcileForeignRateTest` 3 passed (5 assertions). Not run: the new test against the old code. Pint on both PHP files.
+- **Rollback:** revert the commit. No migration, no data change.
+
 ## 2026-12-31 (unreleased): UF-049 chatter attachments by record, credit note prompt after a return
 
 - **Why:** owner decisions 2026-12-31 on the UF-048 open items. UF-049a (upstream #1948): a chatter attachment was linked by its disk address, served by `/secure-storage` to any member of the company; the key is the uploaded file name (`preserveFilenames()`), so it could be guessed, and the right to view the record was never asked. UF-049b (upstream #1926): after goods already invoiced came back on a customer return, nothing pointed the clerk at the credit note.
