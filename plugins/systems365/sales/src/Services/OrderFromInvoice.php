@@ -173,7 +173,9 @@ class OrderFromInvoice
         // revoked. Cancelling the invoice must never fail because of that, so
         // the order is then left as it is.
         if ($order && $order->state !== OrderState::CANCEL && SalesAccess::enabledForCompany((int) $order->company_id)) {
-            app(OrderWorkflow::class)->cancel($order);
+            // false: the invoice that made this order was just reset to
+            // draft; cancelling the order must not cancel it as well.
+            app(OrderWorkflow::class)->cancel($order, [], cancelDraftInvoices: false);
         }
     }
 

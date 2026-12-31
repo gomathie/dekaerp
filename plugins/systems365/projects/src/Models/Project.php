@@ -150,7 +150,12 @@ class Project extends Model implements Sortable
 
     public function getRemainingHoursAttribute(): float
     {
-        return $this->allocated_hours - $this->tasks->sum('remaining_hours');
+        // UF-050g (upstream #1901): allocated minus the time logged. It used to
+        // subtract the tasks' remaining hours, so an over-budget project could
+        // show more hours left than it was given. `effective_hours` is each
+        // task's own logged time (sub-tasks are tasks of the project too), so
+        // nothing is counted twice.
+        return (float) $this->allocated_hours - (float) $this->tasks->sum('effective_hours');
     }
 
     public function milestones(): HasMany

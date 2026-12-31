@@ -25,6 +25,11 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- Sales: cancelling an order now also cancels its draft invoices, so a cancelled order can no longer be billed by confirming one later. Posted invoices are left as they are; credit them if needed.
+- Purchases: changing the quantity on an order line no longer replaces a price agreed with the vendor, and a line already billed keeps its price. Vendor quantity price breaks still apply.
+- Projects: a task's Timesheets tab opens again for people with the timesheet rights. A milestone completed from its form now gets its completion date. A project's remaining hours are its allocated hours minus the time logged.
+- Recruitment: interviewers chosen on an applicant are saved and told, and the list offers only people of your company.
+- Invoices: an invoice no longer fails to open when the customer has an open credit from a journal entry.
 - Saved list views: only the person who saved a view can change, replace or delete it.
 - Activity feed: only the person an activity is assigned to, the person who scheduled it or someone who may edit the record can mark it done, change or cancel it. Only the author can delete their own note, and the change history can no longer be deleted.
 - Quotations and sales orders: people who may only view them no longer see Cancel, Send by email, Lock or Create invoice.

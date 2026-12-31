@@ -28,6 +28,7 @@ use Systems365\Recruitment\Models\Candidate;
 use Systems365\Recruitment\Models\JobPosition;
 use Systems365\Recruitment\Models\Stage as RecruitmentStage;
 use Systems365\Security\Filament\Resources\UserResource;
+use Systems365\Support\Filament\CompanyMembers;
 
 class ApplicantForm
 {
@@ -242,7 +243,10 @@ class ApplicantForm
                                             ->reactive()
                                             ->searchable(),
                                         Select::make('recruitments_applicant_interviewers')
-                                            ->relationship('interviewer', 'name')
+                                            // UF-050d: User is not company-scoped; a bare relationship
+                                            // listed every client's staff (protected decision: pickers of
+                                            // people read CompanyMembers).
+                                            ->relationship('interviewer', 'name', fn ($query) => CompanyMembers::scope($query))
                                             ->label(__('recruitments::filament/clusters/applications/resources/applicant.form.sections.general-information.fields.interviewer'))
                                             ->preload()
                                             ->multiple()

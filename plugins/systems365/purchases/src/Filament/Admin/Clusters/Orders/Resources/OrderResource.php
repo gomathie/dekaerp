@@ -524,7 +524,7 @@ class OrderResource extends Resource
 
         $set('product_packaging_qty', $packaging['packaging_qty'] ?? null);
 
-        if (! $get('from_requisition')) {
+        if (! $get('from_requisition') && static::repricesOnQuantityChange($get)) {
             $priceUnit = static::calculateUnitPrice($get);
 
             $set('price_unit', round($priceUnit, 2));
@@ -533,6 +533,38 @@ class OrderResource extends Resource
         self::calculateLineTotals($set, $get);
 
         self::checkBlanketOrderQtyLimit($get);
+    }
+
+    /**
+     * UF-050b (upstream #1908, PR #1987): a quantity change used to replace
+     * the unit price with the vendor price list or the product cost, silently
+     * dropping the price agreed with the vendor, even on a line already
+     * billed (the rest was then billed at another price). A billed line is
+     * never repriced; with no vendor price list entry for the new quantity, a
+     * price that differs from the cost fallback was typed by hand and is kept.
+     * Vendor quantity breaks still apply.
+     */
+    private static function repricesOnQuantityChange(Get $get): bool
+    {
+        if ((float) ($get('qty_invoiced') ?? 0) > 0) {
+            return false;
+        }
+
+        $product = Product::find($get('product_id'));
+
+        $vendorPrices = $product->sellers->sortByDesc('sort');
+
+        if ($get('../../partner_id')) {
+            $vendorPrices = $vendorPrices->where('partner_id', $get('../../partner_id'));
+        }
+
+        if ($vendorPrices->where('min_qty', '<=', $get('product_qty') ?? 1)->first()) {
+            return true;
+        }
+
+        $currentPrice = (float) ($get('price_unit') ?? 0);
+
+        return $currentPrice == 0.0 || abs($currentPrice - round(static::calculateUnitPrice($get), 2)) < 0.005;
     }
 
     private static function afterUOMUpdated(Set $set, Get $get): void

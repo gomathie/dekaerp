@@ -187,7 +187,13 @@ class InvoiceSummary extends Component implements HasActions, HasSchemas
             MoveType::IN_INVOICE  => BillResource::getUrl('view', ['record' => $record['move_id']]),
             MoveType::OUT_REFUND  => CreditNoteResource::getUrl('view', ['record' => $record['move_id']]),
             MoveType::IN_REFUND   => RefundResource::getUrl('view', ['record' => $record['move_id']]),
-            MoveType::ENTRY       => PaymentResource::getUrl('view', ['record' => $record['account_payment_id']]),
+            // UF-050f (upstream #1869): a credit from a manual journal entry
+            // has no payment, and building a payment link with no id threw,
+            // so the whole invoice page failed. It is listed without a link.
+            MoveType::ENTRY => filled($record['account_payment_id'] ?? null)
+                ? PaymentResource::getUrl('view', ['record' => $record['account_payment_id']])
+                : null,
+            default => null,
         };
     }
 
