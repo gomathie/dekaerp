@@ -41,6 +41,26 @@ class FileAction extends Action
                     ->previewable(true)
                     ->deletable()
                     ->imagePreviewHeight('100')
+                    // UF-049a: a stored attachment is shown and opened only
+                    // through route chatter.attachment (/secure-storage
+                    // refuses it); a path that is not this record's file
+                    // gets no link.
+                    ->getUploadedFileUsing(function (string $file, ?Model $record): ?array {
+                        $attachment = $record && method_exists($record, 'attachments')
+                            ? $record->attachments()->where('file_path', $file)->first()
+                            : null;
+
+                        if (! $attachment) {
+                            return null;
+                        }
+
+                        return [
+                            'name' => $attachment->original_file_name ?: basename($file),
+                            'size' => (int) $attachment->file_size,
+                            'type' => $attachment->mime_type,
+                            'url'  => $attachment->url,
+                        ];
+                    })
                     ->deleteUploadedFileUsing(function ($file, ?Model $record) {
                         if (! $record) {
                             return;

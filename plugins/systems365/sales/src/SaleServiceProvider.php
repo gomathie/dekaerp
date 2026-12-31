@@ -37,6 +37,7 @@ use Systems365\Sale\Filament\Pages\SalesDashboard;
 use Systems365\Sale\Filament\Widgets\SaleHeadlineWidget;
 use Systems365\Sale\Listeners\ComputeSaleOrderFromMoveListener;
 use Systems365\Sale\Listeners\ComputeSaleOrderListener;
+use Systems365\Sale\Listeners\PromptCreditNoteAfterReturn;
 use Systems365\Sale\Listeners\QueueBooksSyncListener;
 use Systems365\Sale\Listeners\RecomputeOrdersOfDeletedInvoiceListener;
 use Systems365\Sale\Listeners\SendSMSNotificationListener;
@@ -168,6 +169,10 @@ class SaleServiceProvider extends PackageServiceProvider
 
         // Done and cancelled both change an order's delivery status (plan 10).
         Event::listen([OperationDone::class, OperationCanceled::class], ComputeSaleOrderListener::class);
+
+        // UF-049b: a validated customer return of invoiced goods offers a
+        // credit note (prompt only; the invoice's own dialog makes it).
+        Event::listen(OperationDone::class, PromptCreditNoteAfterReturn::class);
 
         Event::listen(MovePaid::class, SendSMSNotificationListener::class);
 
