@@ -63,7 +63,7 @@ class DemoPeople
                     'job_title'     => $title,
                     'department_id' => $this->department($departmentName)->id,
                     'work_email'    => Str::slug($name, '.').'@'.$this->demo->profile()->emailDomain(),
-                    'mobile_phone'  => sprintf('+233 24 600 %04d', 100 + $index),
+                    'mobile_phone'  => sprintf($demo->profile()->extras()['employee_phone_format'] ?? '+233 24 600 %04d', 100 + $index),
                     'company_id'    => $companyId,
                 ]);
                 $created++;
@@ -73,10 +73,14 @@ class DemoPeople
         }
 
         $this->savepoint('attendance', fn () => $this->attendance());
-        $this->savepoint('time off', fn () => $this->timeOff());
-        $this->savepoint('projects', fn () => $this->project());
-        $this->savepoint('maintenance', fn () => $this->maintenance());
-        $this->savepoint('recruitment', fn () => $this->recruitment());
+        // The historical HR examples describe a water factory. Other
+        // profiles opt out and supply their own sections instead.
+        if ($demo->profile()->extras()['legacy_people_examples'] ?? true) {
+            $this->savepoint('time off', fn () => $this->timeOff());
+            $this->savepoint('projects', fn () => $this->project());
+            $this->savepoint('maintenance', fn () => $this->maintenance());
+            $this->savepoint('recruitment', fn () => $this->recruitment());
+        }
 
         return trim("{$created} employee(s). ".implode(' ', $this->notes));
     }

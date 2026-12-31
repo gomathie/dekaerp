@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-30 (unreleased, incomplete): service demo groundwork
+
+- **Why:** MERU needs Kenyan profile data and must not inherit the water factory's HR examples.
+- **How:** `ServiceProfile` supplies fictitious contacts, products, employees, expenses, procedures, projects, retainers and letter content. Shared sections accept profile options while retaining their water defaults. New sections create project stages and timesheets, issue sales invoices from the recorded hours, prepare draft reminder letters and copy the company's own sale tax distribution for the configured rate. Before writing, the populator checks the company name, country, currency, account type and existing login; the name check prevents populating a different Kenyan company by mistake. The profile is registered in this worktree.
+- **Benefit:** The profile has Kenyan sample data and uses M-Pesa for a sample payment. Draft reminder letters and expected-payment follow-ups do not send messages to the fictitious contacts.
+- **Trade-off / risk:** This is incomplete and must not be released as the MERU demo. Invoice lines carry a visible timesheet number, but there is no native timesheet-to-invoice relation or billed status. Reminder letters are drafts and send no email. The new workflows need database verification.
+- **Verification actually run:** The initial focused test failed: 1 failed, 4 assertions (contact-count expectation). After correction, the service and existing water shared-section tests passed twice on local `aureuserp_testing_meru`: 5 tests / 97 assertions, then 5 tests / 98 assertions including the Hours unit. Later tax-conflict, receipt-cleanup and water missing-customer fixes and their new tests remain unverified. Pint passed on the changed PHP files, including the final receipt-cleanup change. The test database and temporary volume were removed.
+- **Rollback:** revert the service-profile commit. No schema migration was added; populated demo records and receipt files would need separate company-scoped cleanup.
+
 ## 2026-12-30 (unreleased): UF-047 batch 2, nine upstream money fixes
 
 - **Why:** AureusERP issues #1893, #1909, #1888, #1925, #1905, #1924, #1890, #1928 and #1868 were each reproduced in our code (register UF-047a..i). Owner decisions: a duplicate bill reference warns and still posts; over-limit purchase approval is its own permission.

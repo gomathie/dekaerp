@@ -4,6 +4,18 @@ Status: planned, decisions taken (owner, 2026-12-29: "plan a tech and retail sho
 logistic or service company"). Builds on `demo:populate` (company #10,
 NORTHSTAR GROUP LTD, a water and distribution business).
 
+P4/P5 worktree handoff: incomplete and unverified. The service profile is
+registered, and contains projects, time entries, invoices, expense receipts,
+retainers, letters and draft reminder follow-ups. Invoice lines identify their
+source timesheet by number because the project module has no native billing
+link or billed-status workflow. The focused isolation/idempotency test passed
+before the latest changes; those changes need verification. Do not run this
+as a finished demo or mark P4/P5 done.
+
+Continuation: a snapshot passed 5 tests / 98 assertions, including the Hours
+unit. Later receipt-cleanup and tax-conflict changes and the new water and
+receipt regression tests remain unverified. The test database was dropped.
+
 ## Why separate companies, not NORTHSTAR branches
 
 Only DEKA staff may switch companies (`CompanyContext::canSwitchCompanies()`,

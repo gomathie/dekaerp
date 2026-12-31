@@ -73,9 +73,9 @@ class DemoPopulator
      * @var list<string>
      */
     public const SECTIONS = [
-        'grants', 'user', 'accounting', 'contacts', 'products', 'sales',
+        'grants', 'user', 'accounting', 'taxes', 'contacts', 'products', 'sales',
         'purchases', 'factory', 'fleet', 'logistics', 'hr', 'procedures',
-        'bank', 'recurring', 'bookings', 'timeoff', 'letters',
+        'projects', 'projectbilling', 'bank', 'recurring', 'bookings', 'timeoff', 'letters', 'followups',
     ];
 
     protected Company $company;
@@ -97,6 +97,16 @@ class DemoPopulator
         $this->profile = $profile ?? new WaterProfile;
         $this->user = null;
         $this->report = [];
+
+        // Refuse mismatched demo companies before any section can write:
+        // otherwise country-specific sample amounts and taxes would be wrong.
+        $requirements = $this->profile->extras()['company_requirements'] ?? [];
+        if (($requirements['account_type'] ?? $company->account_type) !== $company->account_type
+            || (isset($requirements['name']) && mb_strtolower(trim((string) $company->name)) !== mb_strtolower($requirements['name']))
+            || (isset($requirements['country']) && $company->country?->code !== $requirements['country'])
+            || (isset($requirements['currency']) && $company->currency?->name !== $requirements['currency'])) {
+            return ['all' => ['status' => 'failed', 'message' => 'This demo profile requires its named commercial company with the configured country and currency; nothing was written.']];
+        }
 
         // AdminPanelProvider caps every boot at 300 seconds, console included.
         // A full demo (six months of sales, deliveries, bills, shifts) runs
@@ -132,6 +142,12 @@ class DemoPopulator
 
             if (! $this->user) {
                 $this->report[$section] = ['status' => 'skipped', 'message' => 'No demo user yet: run the "user" section first.'];
+
+                continue;
+            }
+
+            if (($this->profile->extras()['exclusive_admin_login'] ?? false) && ! $this->isExclusiveDemoAdmin($this->user)) {
+                $this->report[$section] = ['status' => 'failed', 'message' => 'The demo login must be an active Company Admin of this company only, with no platform roles or direct permissions.'];
 
                 continue;
             }
@@ -259,6 +275,10 @@ class DemoPopulator
                 throw new \RuntimeException('The login '.$this->demoEmail().' belongs to another company. Choose another --profile.');
             }
 
+            if (($this->profile->extras()['exclusive_admin_login'] ?? false) && ! $this->isExclusiveDemoAdmin($existing)) {
+                throw new \RuntimeException('The demo login must be an active Company Admin of this company only, with no platform roles or direct permissions.');
+            }
+
             $this->user = $existing;
 
             return 'skipped: the demo user already exists.';
@@ -295,12 +315,32 @@ class DemoPopulator
         return 'created '.$this->demoEmail().' (set its password from Users and logins).';
     }
 
+    protected function isExclusiveDemoAdmin(User $user): bool
+    {
+        // An existing public login may have been granted another membership
+        // or platform role since creation; never use it to populate a demo.
+        return $user->is_active && ! $user->trashed()
+            && (int) $user->default_company_id === $this->cid()
+            && $user->allowedCompanies()->count() === 1
+            && $user->allowedCompanies()->where('companies.id', $this->cid())->exists()
+            && ! $user->roles()->exists()
+            && ! $user->permissions()->exists()
+            && $user->isCompanyAdmin($this->cid());
+    }
+
     // ------------------------------------------------------------ accounting
 
     protected function accounting(): string
     {
         app(AccountingSetupService::class)->setUp($this->company);
         app(PaymentWaysProvisioner::class)->provision($this->company);
+
+        $paymentWay = $this->profile->extras()['payment_way'] ?? null;
+        if ($paymentWay && ! $this->journal(JournalType::BANK, $paymentWay['code'])) {
+            if (! app(PaymentWaysProvisioner::class)->addWay($this->company, $paymentWay['name'], $paymentWay['code'])) {
+                throw new \RuntimeException('The profile payment way requires a bank journal.');
+            }
+        }
 
         if (Move::withoutGlobalScopes()->where('company_id', $this->cid())->where('reference', self::REF.'OPENING')->exists()) {
             return 'skipped: opening balances already posted.';
@@ -342,7 +382,7 @@ class DemoPopulator
 
         AccountFacade::confirmMove($move->refresh());
 
-        return 'chart, payment ways and GHS '.number_format($total).' opening balance posted.';
+        return 'chart, payment ways and '.($this->company->currency?->name ?? '').' '.number_format($total).' opening balance posted.';
     }
 
     protected function entryLine(Move $move, int $accountId, float $debit, float $credit, string $label): MoveLine
@@ -510,6 +550,8 @@ class DemoPopulator
             }
 
             $categoryId = $this->category($category, $root?->id);
+            $unitName = $this->profile()->extras()['product_units'][$name] ?? 'Units';
+            $unit = $unitName === 'Units' ? $units : UOM::query()->where('name', $unitName)->firstOrFail();
 
             $product = Product::query()->create([
                 'type'            => $isService ? ProductType::SERVICE : ProductType::GOODS,
@@ -519,11 +561,15 @@ class DemoPopulator
                 'is_storable'     => ! $isService,
                 'enable_sales'    => true,
                 'enable_purchase' => true,
-                'uom_id'          => $units->id,
-                'uom_po_id'       => $units->id,
+                'uom_id'          => $unit->id,
+                'uom_po_id'       => $unit->id,
                 'category_id'     => $categoryId,
                 'company_id'      => $this->cid(),
             ]);
+
+            if (in_array($name, $this->profile()->extras()['invoice_on_order'] ?? [], true)) {
+                $product->forceFill(['invoice_policy' => 'order'])->save();
+            }
 
             if (! $isService && $stock > 0) {
                 app(ProductStock::class)->setOnHand($product, $stock);
@@ -613,6 +659,26 @@ class DemoPopulator
     protected function letters(): string
     {
         return app(DemoLetters::class)->run($this);
+    }
+
+    protected function projects(): string
+    {
+        return app(DemoProjects::class)->run($this);
+    }
+
+    protected function taxes(): string
+    {
+        return app(DemoTaxes::class)->run($this);
+    }
+
+    protected function projectbilling(): string
+    {
+        return app(DemoProjectBilling::class)->run($this);
+    }
+
+    protected function followups(): string
+    {
+        return app(DemoInvoiceFollowUps::class)->run($this);
     }
 
     public function profile(): DemoProfile

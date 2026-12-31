@@ -25,6 +25,16 @@ beforeEach(function (): void {
 /** The sections the five new ones build on, then the five. */
 const DEMO_MORE_SECTIONS = ['user', 'accounting', 'contacts', 'products', 'sales', 'fleet', 'hr', 'bank', 'recurring', 'bookings', 'timeoff', 'letters'];
 
+it('skips the water recurring section when its customer has not been created', function (): void {
+    $company = demoCompany();
+    $report = app(DemoPopulator::class)->run($company, null, ['user', 'accounting', 'recurring']);
+
+    expect($report['recurring'])->toBe([
+        'status'  => 'skipped',
+        'message' => 'run the "accounting" and "contacts" sections first.',
+    ]);
+});
+
 /** @return array<string, int> */
 function demoMoreCounts(int $companyId): array
 {

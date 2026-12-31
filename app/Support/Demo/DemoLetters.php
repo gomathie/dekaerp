@@ -28,6 +28,10 @@ class DemoLetters
         $user = $demo->user();
         $policy = app(LetterPolicy::class);
 
+        if (isset($demo->profile()->extras()['letters'])) {
+            return $this->profileLetters($demo, $demo->profile()->extras()['letters']);
+        }
+
         if (! $policy->createIn($user, $companyId, LetterType::LETTER) || ! $policy->createIn($user, $companyId, LetterType::AGREEMENT)) {
             return 'skipped: the demo user may not write letters and agreements in this company.';
         }
@@ -67,5 +71,52 @@ class DemoLetters
         ], false, $companyId, $user);
 
         return 'offer letter and supplier agreement written on the company letterhead.';
+    }
+
+    /** @param array{letterhead: array<string, string>, items: list<array<string, mixed>>} $content */
+    protected function profileLetters(DemoPopulator $demo, array $content): string
+    {
+        $companyId = (int) $demo->company()->id;
+        $user = $demo->user();
+        $policy = app(LetterPolicy::class);
+
+        foreach ($content['items'] as $item) {
+            $type = LetterType::from($item['type']);
+
+            if (! $policy->createIn($user, $companyId, $type)) {
+                return 'skipped: the demo user may not write the configured letters.';
+            }
+        }
+
+        if (! Letterhead::query()->where('company_id', $companyId)->exists()) {
+            app(LetterheadWriter::class)->save($companyId, $content['letterhead'], $user);
+        }
+
+        $created = 0;
+
+        foreach ($content['items'] as $item) {
+            if (Letter::withoutGlobalScopes()->where('company_id', $companyId)->where('subject', $item['subject'])->exists()) {
+                continue;
+            }
+
+            $customerName = $demo->profile()->customers()[$item['customer']][0] ?? null;
+            $customer = $customerName ? $demo->contact($customerName) : null;
+
+            if (! $customer) {
+                throw new \RuntimeException('A letter recipient is missing: run the contacts section first.');
+            }
+
+            app(LetterWriter::class)->create([
+                'type'              => $item['type'],
+                'subject'           => $item['subject'],
+                'recipient_name'    => $customer->name,
+                'recipient_address' => $item['address'],
+                'letter_date'       => now()->subDays($item['days_ago'])->toDateString(),
+                'body'              => $item['body'],
+            ], false, $companyId, $user);
+            $created++;
+        }
+
+        return $created === 0 ? 'skipped: demo letters already there.' : "{$created} letter(s) written on the company letterhead.";
     }
 }

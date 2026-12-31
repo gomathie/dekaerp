@@ -8,6 +8,7 @@ use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Services\PaymentWaysProvisioner;
 use Systems365\Inventory\Enums\OperationState;
 use Systems365\Inventory\Facades\Inventory;
+use Systems365\Inventory\Models\Move;
 use Systems365\Inventory\Models\Operation;
 use Systems365\Partner\Models\Partner;
 use Systems365\Sale\Enums\AdvancedPayment;
@@ -26,6 +27,20 @@ use Systems365\Sale\Services\QuotationOutcomeMarker;
 class DemoSales
 {
     protected DemoPopulator $demo;
+
+    public function demoOrder(DemoPopulator $demo, Partner $customer, Carbon $date, string $reference): Order
+    {
+        $this->demo = $demo;
+
+        return $this->order($customer, $date, $reference, OrderState::DRAFT);
+    }
+
+    public function demoLine(DemoPopulator $demo, Order $order, string $productName, float $quantity, float $price): OrderLine
+    {
+        $this->demo = $demo;
+
+        return $this->line($order, $productName, $quantity, $price);
+    }
 
     public function run(DemoPopulator $demo): string
     {
@@ -168,7 +183,7 @@ class DemoSales
 
             // Nothing on hand for what is left (a backorder): it stays
             // open, as it would for a real customer, instead of failing.
-            if (! \Systems365\Inventory\Models\Move::withoutGlobalScopes()->where('operation_id', $ready->id)->where('quantity', '>', 0)->exists()) {
+            if (! Move::withoutGlobalScopes()->where('operation_id', $ready->id)->where('quantity', '>', 0)->exists()) {
                 return;
             }
 

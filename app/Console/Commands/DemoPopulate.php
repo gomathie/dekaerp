@@ -21,7 +21,7 @@ class DemoPopulate extends Command
         {--company=10 : The company to fill}
         {--grant-as= : Email of an active Super Admin; needed only to grant every installed module to the company}
         {--only= : Comma-separated sections to run (default: all)}
-        {--profile=water : The kind of demo business (water, tech)}';
+        {--profile=water : The kind of demo business (water, tech, service)}';
 
     protected $description = 'Fill a demo company with sample data through the application services (idempotent).';
 

@@ -53,12 +53,13 @@ class DemoTimeOff
         }
 
         // [employee, type, days from today (moved to a Monday), working days, state, description]
+        $descriptions = $demo->profile()->extras()['leave_descriptions'] ?? ['family visit to Takoradi', 'end of year rest', 'flu, doctor\'s note attached', 'busy loading week', 'clinic appointment'];
         $plans = [
-            [0, $annual, 40, 3, State::VALIDATE_TWO, 'family visit to Takoradi'],
-            [1, $annual, 50, 5, State::CONFIRM, 'end of year rest'],
-            [2, $sick, -20, 2, State::VALIDATE_TWO, 'flu, doctor\'s note attached'],
-            [3, $annual, 60, 2, State::REFUSE, 'busy loading week'],
-            [4 % $employees->count(), $sick, -35, 1, State::CONFIRM, 'clinic appointment'],
+            [0, $annual, 40, 3, State::VALIDATE_TWO, $descriptions[0]],
+            [1, $annual, 50, 5, State::CONFIRM, $descriptions[1]],
+            [2, $sick, -20, 2, State::VALIDATE_TWO, $descriptions[2]],
+            [3, $annual, 60, 2, State::REFUSE, $descriptions[3]],
+            [4 % $employees->count(), $sick, -35, 1, State::CONFIRM, $descriptions[4]],
         ];
 
         $helper = new class
@@ -76,6 +77,12 @@ class DemoTimeOff
             $employee = $employees[$index];
             $from = Carbon::today()->addDays($offset)->startOfWeek();
             $to = $from->copy()->addDays($days - 1);
+
+            // Future requests can cross New Year, so the request needs an
+            // allocation for its actual year instead of only today's year.
+            if (($demo->profile()->extras()['allocate_request_year'] ?? false) && $from->year !== $year) {
+                $this->allocate($companyId, $employee, $type, $type->name.' '.$from->year, $type->id === $annual->id ? 21 : 10, $from->year);
+            }
 
             $data = $helper->mutateTimeOffData([
                 'employee_id'       => $employee->id,
@@ -120,7 +127,7 @@ class DemoTimeOff
     /**
      * An approved allocation, as the allocation screen's Approve does.
      */
-    protected function allocate(int $companyId, Employee $employee, LeaveType $type, string $name, int $days): void
+    protected function allocate(int $companyId, Employee $employee, LeaveType $type, string $name, int $days, ?int $year = null): void
     {
         $exists = LeaveAllocation::withoutGlobalScopes()->where('employee_id', $employee->id)->where('holiday_status_id', $type->id)->where('name', $name)->exists();
 
@@ -136,8 +143,8 @@ class DemoTimeOff
             'company_id'          => $companyId,
             'department_id'       => $employee->department_id,
             'allocation_type'     => 'regular',
-            'date_from'           => now()->startOfYear()->toDateString(),
-            'date_to'             => now()->endOfYear()->toDateString(),
+            'date_from'           => Carbon::create($year ?? now()->year)->startOfYear()->toDateString(),
+            'date_to'             => Carbon::create($year ?? now()->year)->endOfYear()->toDateString(),
             'number_of_days'      => $days,
         ]);
 
