@@ -54,9 +54,10 @@ abstract class AbstractDemoProfile implements DemoProfile
     public static function for(string $key): DemoProfile
     {
         return match ($key) {
-            'water' => new WaterProfile,
-            'tech'  => new TechProfile,
-            default => throw new \InvalidArgumentException("Unknown demo profile \"{$key}\"."),
+            'water'   => new WaterProfile,
+            'tech'    => new TechProfile,
+            'service' => new ServiceProfile,
+            default   => throw new \InvalidArgumentException("Unknown demo profile \"{$key}\"."),
         };
     }
 }

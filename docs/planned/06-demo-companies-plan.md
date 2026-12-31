@@ -20,6 +20,21 @@ Stock valuation to perpetual; run `--only=imports` again; set the
 `demo.volta@` login's password from Users and logins. Builds on `demo:populate` (company #10,
 NORTHSTAR GROUP LTD, a water and distribution business).
 
+P4/P5 worktree handoff: incomplete and unverified. The service profile is
+registered, and contains projects, time entries, invoices, expense receipts,
+retainers, letters and draft reminder follow-ups. Invoice lines identify their
+source timesheet by number because the project module has no native billing
+link or billed-status workflow. The focused isolation/idempotency test passed
+before the latest changes; those changes need verification. Do not run this
+as a finished demo or mark P4/P5 done.
+
+Continuation: a snapshot passed 5 tests / 98 assertions, including the Hours
+unit. Later receipt-cleanup and tax-conflict changes and the new water and
+receipt regression tests remain unverified. The merge with the newer tech
+profile also needs tests. The test database was dropped; before release,
+recreate a local isolated test database and run the service, tech and water
+demo test files by path. Owner production setup remains pending.
+
 ## Why separate companies, not NORTHSTAR branches
 
 Only DEKA staff may switch companies (`CompanyContext::canSwitchCompanies()`,

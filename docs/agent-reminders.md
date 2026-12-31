@@ -1,5 +1,19 @@
 # Agent Reminders
 
+## 2026-12-31, MERU service demo handoff
+
+Plan 06 P4/P5 code is unreleased and needs verification before deployment.
+Service and water demo tests passed 5 tests / 98 assertions on the local
+`aureuserp_testing_meru` database, then receipt-cleanup, tax-conflict and
+water missing-customer fixes and tests were added without another run. The
+database and temporary test volume were removed. Details, counts, risks and
+rollback are in `docs/change-log.md` and `docs/planned/06-demo-companies-plan.md`.
+Invoices identify source timesheets in line text; there is no native billing
+link or billed status. Reminder letters are unsent. The owner creates the
+commercial MERU company with KE and KES, grants its modules, uploads the logo,
+runs `demo:populate --company=<id> --profile=service`, and sets the demo
+password only after verification and release. No production action was taken.
+
 ## 2026-12-15, water factory and price lists resume note
 
 Branch `feature/water-factory`, worktree

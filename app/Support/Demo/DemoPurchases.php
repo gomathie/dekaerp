@@ -2,7 +2,10 @@
 
 namespace App\Support\Demo;
 
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Systems365\Account\Enums\JournalType;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Expense;
@@ -12,6 +15,7 @@ use Systems365\Purchase\Facades\PurchaseOrder as PurchaseOrderFacade;
 use Systems365\Purchase\Models\Order;
 use Systems365\Purchase\Models\OrderLine;
 use Systems365\Purchase\Services\GoodsReceiver;
+use Systems365\Support\Support\CompanyStorage;
 
 /**
  * Buying history: requests for quotation, confirmed orders received
@@ -135,15 +139,54 @@ class DemoPurchases
 
         $costs = $this->demo->profile()->expenses();
 
-        foreach ($costs as $index => [$label, $amount]) {
-            $recorder->create([
-                'date'               => now()->subDays(165 - $index * 16)->toDateString(),
-                'amount'             => $amount,
-                'expense_account_id' => $account->id,
-                'journal_id'         => $cash->id,
-                'reference'          => sprintf('%sE%02d', DemoPopulator::REF, $index + 1),
-                'note'               => $label,
-            ], $companyId);
+        $receipts = [];
+
+        try {
+            foreach ($costs as $index => [$label, $amount]) {
+                $receipt = null;
+
+                if ($this->demo->profile()->extras()['expense_receipts'] ?? false) {
+                    $path = tempnam(sys_get_temp_dir(), 'demo-receipt-');
+
+                    if ($path === false) {
+                        throw new \RuntimeException('Could not prepare the demo receipt.');
+                    }
+
+                    try {
+                        $html = '<h1>Sample receipt</h1><p>'.e($label).'</p><p>'.e($this->demo->company()->currency?->name).' '.e(number_format($amount, 2)).'</p><p>Fictitious demo document</p>';
+                        if (file_put_contents($path, Pdf::loadHTML($html)->output()) === false) {
+                            throw new \RuntimeException('Could not prepare the demo receipt.');
+                        }
+                        $receipt = $recorder->storeReceipt(new UploadedFile($path, 'sample-receipt.pdf', 'application/pdf', null, true), $companyId);
+                        $receipts[] = $receipt;
+                    } finally {
+                        @unlink($path);
+                    }
+                }
+
+                $recorder->create([
+                    'date'               => now()->subDays(165 - $index * 16)->toDateString(),
+                    'amount'             => $amount,
+                    'expense_account_id' => $account->id,
+                    'journal_id'         => $cash->id,
+                    'reference'          => sprintf('%sE%02d', DemoPopulator::REF, $index + 1),
+                    'note'               => $label,
+                    'receipt_path'       => $receipt,
+                    'receipt_name'       => $receipt ? 'sample-receipt.pdf' : null,
+                ], $companyId);
+            }
+        } catch (\Throwable $exception) {
+            // Files are outside the section's database transaction; remove
+            // only files created by this run when a later expense fails.
+            if ($receipts !== []) {
+                $deleted = CompanyStorage::run($companyId, fn () => Storage::disk('public')->delete($receipts));
+
+                if (! $deleted) {
+                    throw new \RuntimeException('Could not remove demo receipts after an expense failed.', 0, $exception);
+                }
+            }
+
+            throw $exception;
         }
 
         return count($costs).' expenses recorded.';

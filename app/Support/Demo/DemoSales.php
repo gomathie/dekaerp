@@ -36,6 +36,20 @@ class DemoSales
         return $this;
     }
 
+    public function demoOrder(DemoPopulator $demo, Partner $customer, Carbon $date, string $reference): Order
+    {
+        $this->demo = $demo;
+
+        return $this->order($customer, $date, $reference, OrderState::DRAFT);
+    }
+
+    public function demoLine(DemoPopulator $demo, Order $order, string $productName, float $quantity, float $price): OrderLine
+    {
+        $this->demo = $demo;
+
+        return $this->line($order, $productName, $quantity, $price);
+    }
+
     public function run(DemoPopulator $demo): string
     {
         $this->demo = $demo;
