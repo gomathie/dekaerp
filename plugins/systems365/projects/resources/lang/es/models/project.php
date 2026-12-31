@@ -23,4 +23,10 @@ return [
         'user'                     => 'Responsable de proyecto',
         'creator'                  => 'Creador',
     ],
+
+    'default-task-stages' => [
+        'to-do'       => 'Por hacer',
+        'in-progress' => 'En curso',
+        'done'        => 'Hecho',
+    ],
 ];

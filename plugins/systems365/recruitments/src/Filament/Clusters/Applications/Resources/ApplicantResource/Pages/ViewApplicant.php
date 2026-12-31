@@ -94,13 +94,13 @@ class ViewApplicant extends ViewRecord
                 ->authorize(fn (Applicant $record): bool => (bool) auth()->user()?->can('update', $record)
                     && (bool) auth()->user()?->can('create', Employee::class))
                 ->tooltip(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.goto-employee'))
-                ->visible(fn ($record) => $record->application_status->value == ApplicationStatus::HIRED->value || $record->candidate->employee_id)
+                // UF-052c (#1912): only opens the candidate's employee; making one
+                // goes through Create employee, which marks the applicant hired.
+                ->visible(fn ($record) => (bool) $record->candidate?->employee_id)
                 ->icon('heroicon-s-arrow-top-right-on-square')
                 ->iconButton()
                 ->action(function (Applicant $record) {
-                    $employee = $record->createEmployee();
-
-                    return redirect(EmployeeResource::getUrl('view', ['record' => $employee]));
+                    return redirect(EmployeeResource::getUrl('view', ['record' => $record->candidate->employee_id]));
                 }),
             ChatterAction::make()
                 ->resource(static::$resource)
@@ -112,9 +112,15 @@ class ViewApplicant extends ViewRecord
                 ->authorize(fn (Applicant $record): bool => (bool) auth()->user()?->can('update', $record)
                     && (bool) auth()->user()?->can('create', Employee::class))
                 ->label(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.create-employee'))
-                ->hidden(fn ($record) => $record->application_status->value == ApplicationStatus::HIRED->value || $record->candidate->employee_id)
+                // UF-052c (upstream #1912): offered only from the hired stage;
+                // createEmployee() refuses anywhere else and marks the applicant hired.
+                ->visible(fn (Applicant $record) => $record->isInHiredStage() && ! $record->candidate?->employee_id)
                 ->action(function (Applicant $record) {
                     $employee = $record->createEmployee();
+
+                    if (! $employee) {
+                        return null;
+                    }
 
                     return redirect(EmployeeResource::getUrl('edit', ['record' => $employee]));
                 }),

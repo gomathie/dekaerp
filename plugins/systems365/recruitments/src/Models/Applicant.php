@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Systems365\Chatter\Traits\HasChatter;
 use Systems365\Chatter\Traits\HasLogActivity;
 use Systems365\Employee\Models\Department;
@@ -209,16 +210,45 @@ class Applicant extends Model
         }
     }
 
+    /**
+     * UF-052c (upstream #1912): whether the applicant sits in a stage marked
+     * as the hired stage. Read by key, not through the relation, so a stage
+     * relation that was not loaded or was changed in memory cannot decide it.
+     */
+    public function isInHiredStage(): bool
+    {
+        return $this->stage_id !== null
+            && (bool) Stage::query()->whereKey($this->stage_id)->value('hired_stage');
+    }
+
+    /**
+     * UF-052c (upstream #1912): Create employee is offered only from the hired
+     * stage and marks the applicant hired (`date_closed`) in the same
+     * transaction. Upstream offered it on applicants still in progress and left
+     * them Ongoing, so an employee existed for an applicant never counted as
+     * hired. Refused (null) outside the hired stage, whoever calls it.
+     */
     public function createEmployee(): ?Employee
     {
-        if (! $this->candidate?->partner_id) {
+        if (! $this->candidate?->partner_id || ! $this->isInHiredStage()) {
             return null;
         }
 
-        if ($this->candidate->employee_id) {
-            return $this->candidate->employee;
-        }
+        return DB::transaction(function (): Employee {
+            $employee = $this->candidate->employee_id
+                ? $this->candidate->employee
+                : $this->createEmployeeForCandidate();
 
+            if (! $this->date_closed) {
+                $this->setAsHired();
+            }
+
+            return $employee;
+        });
+    }
+
+    protected function createEmployeeForCandidate(): Employee
+    {
         $employee = Employee::create([
             'name'          => $this->candidate->name,
             'user_id'       => $this->candidate->user_id,
