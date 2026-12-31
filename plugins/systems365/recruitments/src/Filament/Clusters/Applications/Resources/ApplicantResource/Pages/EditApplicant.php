@@ -26,6 +26,7 @@ use Systems365\Recruitment\Mail\InterviewerAssignedMail;
 use Systems365\Recruitment\Models\Applicant;
 use Systems365\Recruitment\Models\RefuseReason;
 use Systems365\Security\Models\User;
+use Systems365\Support\Filament\CompanyMembers;
 use Systems365\Support\Services\EmailService;
 use Systems365\Support\Traits\HasRecordNavigationTabs;
 
@@ -221,6 +222,39 @@ class EditApplicant extends EditRecord
                         ->send();
                 }),
         ];
+    }
+
+    /**
+     * UF-050d (upstream #1944): the Interviewers field saves no relationship
+     * of its own (`saveRelationshipsUsing` is empty) and nothing filled
+     * `$interviewerChanges`, so chosen interviewers were never stored or told.
+     * Only members of the companies being worked in are kept: an id from
+     * the request is a pointer, and User is not company-scoped.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $data = parent::mutateFormDataBeforeSave($data);
+
+        // A relationship field may be left out of the dehydrated data, so the
+        // form's own state is read when it is.
+        $field = 'recruitments_applicant_interviewers';
+        $state = array_key_exists($field, $data) ? $data : (array) ($this->data ?? []);
+
+        if (array_key_exists($field, $state)) {
+            $requested = array_map('intval', array_filter((array) ($state[$field] ?? []), 'is_numeric'));
+
+            $this->interviewerChanges = [
+                'old' => $this->record->interviewer()->pluck('users.id')->map(fn ($id) => (int) $id)->all(),
+                'new' => CompanyMembers::scope(User::query())->whereIn('users.id', $requested)->pluck('users.id')->map(fn ($id) => (int) $id)->all(),
+            ];
+
+            unset($data[$field]);
+        }
+
+        return $data;
     }
 
     protected function afterSave(): void

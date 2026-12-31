@@ -1696,6 +1696,28 @@ Owner decisions, 2026-12-31:
   stays a separate step.
 - Time Off #1918-#1922, #1949-#1952: wait for upstream fixes, then port them.
 
+### UF-050 - batch 4 (2026-12-31)
+
+The UF-048 "not built" list, on branch `fix/uf-050-batch4`. Details:
+`docs/change-log.md`, 2026-12-31 (UF-050).
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-050a | #1913 | Cancelling a sales order left its draft invoice postable | P1 money | **Fixed (unreleased)**: `OrderWorkflow::cancel()` cancels the order's draft invoices (posted ones untouched); the reset-to-draft path keeps its own invoice. Test: sales `Workflows/CancelledOrderInvoiceTest` |
+| UF-050b | #1908, PR #1987 | A purchase line's quantity change replaced the agreed price, also on billed lines | P1 money | **Fixed (unreleased)**: `OrderResource::repricesOnQuantityChange()`. Test: purchases `Workflows/OrderQuantityUnitPriceTest` |
+| UF-050c | #1903 | Projects `TimesheetPolicy` asked `*_project_timesheet` (never generated): task Timesheets tab 403 for all | P2 | **Fixed (unreleased)**: generated `*_timesheet_timesheet`. Test: projects `Uf050ProjectFixesTest` (asserts the names exist after install) |
+| UF-050d | #1944 | Applicant interviewers never saved; picker listed every company's users | P2 (tenant leak of names) | **Fixed (unreleased)**: captured in `EditApplicant::mutateFormDataBeforeSave()`, company members only; picker `CompanyMembers::scope()`. Reviewed, not executed (recruitment factories cannot build an applicant, see UF-048e) |
+| UF-050e | #1940 | Milestone completed from its dialog had no `completed_at` | P3 | **Fixed (unreleased)**: `Milestone` saving hook. Test: `Uf050ProjectFixesTest` |
+| UF-050f | #1869 | A journal-entry credit in the invoice totals box made the page 500 | P2 | **Fixed (unreleased)**: no link when there is no payment. Test: accounts `Filament/InvoiceSummaryEntryCreditTest` |
+| UF-050g | #1901 | Project remaining hours = allocated minus tasks' remaining hours | P3 | **Fixed (unreleased)**: allocated minus tasks' `effective_hours`. Test: `Uf050ProjectFixesTest` |
+| - | #1906 | API purchase order with no operation type crashed on confirm | - | **Already fixed here** 2026-12-19: `ReceiptPlanner::receiptTypeId()` (protected decision "Receipt type of a purchase order"), test `ReceiptTypeFallbackTest` |
+| - | #1874 | Paying a foreign invoice from a company-currency journal recorded the foreign figure; `Reconciler::conversionRate()` reads a non-existent `$currency->rate` (still present here) | P1 money | **Not built, recommend next**: port as its own change with reconciliation tests (touches `Reconciler`, `PayAction`, protected currency-rate decisions) |
+| - | #1904 | Individual-visibility buyer loses Confirm after Send by email | P3 | **Not built**: `individual` is not the default (global since 2026-09-28); recommend checking with `OrderEditAccess` when the owner raises it |
+| - | #1898 | New project has no task stages | P3 | **Not built, owner decision**: recommend default stages (To do, In progress, Done) per company on project create |
+| - | #1900, #1902, #1941 | Task hours: moved timesheet leaves hours on old task; allocated-hours change not recomputed; grand-child hours not rolled up | P3 | **Not built, recommend one package**: one recompute (`Task::recomputeHours()`, scope-free reads, walk up all ancestors) called from timesheet saved/deleted (old and new task) and task saving |
+| - | #1912 | Create employee does not mark the applicant hired | P3 | **Not built, owner decision**: recommend marking hired (`date_closed`, hired stage) on Create employee and offering it only from the hired stage |
+| - | UF-045e/f/g | Variant query, archived variants in pickers, Filament 5.12.7 | P3 | **Not built**: monthly-release items as planned (Filament upgrade needs the three view re-diffs) |
+
 ## Already Present Locally
 
 The following upstream runtime work does not need to be reimplemented:
