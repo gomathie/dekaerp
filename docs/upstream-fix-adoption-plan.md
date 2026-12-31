@@ -1711,7 +1711,13 @@ The UF-048 "not built" list, on branch `fix/uf-050-batch4`. Details:
 | UF-050f | #1869 | A journal-entry credit in the invoice totals box made the page 500 | P2 | **Fixed (unreleased)**: no link when there is no payment. Test: accounts `Filament/InvoiceSummaryEntryCreditTest` |
 | UF-050g | #1901 | Project remaining hours = allocated minus tasks' remaining hours | P3 | **Fixed (unreleased)**: allocated minus tasks' `effective_hours`. Test: `Uf050ProjectFixesTest` |
 | - | #1906 | API purchase order with no operation type crashed on confirm | - | **Already fixed here** 2026-12-19: `ReceiptPlanner::receiptTypeId()` (protected decision "Receipt type of a purchase order"), test `ReceiptTypeFallbackTest` |
-| - | #1874 | Paying a foreign invoice from a company-currency journal recorded the foreign figure; `Reconciler::conversionRate()` reads a non-existent `$currency->rate` (still present here) | P1 money | **Not built, recommend next**: port as its own change with reconciliation tests (touches `Reconciler`, `PayAction`, protected currency-rate decisions) |
+| - | #1874 | Paying a foreign invoice from a company-currency journal recorded the foreign figure; `Reconciler::conversionRate()` reads a non-existent `$currency->rate` (still present here) | P1 money | **Not built, recommend next**: port as its own change with reconciliation tests (touches `Reconciler`, `PayAction`, protected currency-rate decisions). *Superseded 2026-12-31: built as UF-051 below* |
+
+### UF-051 - reconcile rate (2026-12-31)
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-051 | #1874 | Matching a company-currency payment against a foreign invoice converted it 1:1 (`Reconciler::conversionRate()` read `$currency->rate`, which does not exist) | P1 money | **Fixed (unreleased, branch `fix/uf-051-reconcile-rate`)**: the line's own stored rate if foreign, else `Currency::getConversionRate()` for the line's own company on the line's date; no rate means no counterpart residual, so the match stays in the company currency (never 1:1). `PayAction` reads no rate (checked). Test: accounts `Workflows/ReconcileForeignRateTest` |
 | - | #1904 | Individual-visibility buyer loses Confirm after Send by email | P3 | **Not built**: `individual` is not the default (global since 2026-09-28); recommend checking with `OrderEditAccess` when the owner raises it |
 | - | #1898 | New project has no task stages | P3 | **Not built, owner decision**: recommend default stages (To do, In progress, Done) per company on project create |
 | - | #1900, #1902, #1941 | Task hours: moved timesheet leaves hours on old task; allocated-hours change not recomputed; grand-child hours not rolled up | P3 | **Not built, recommend one package**: one recompute (`Task::recomputeHours()`, scope-free reads, walk up all ancestors) called from timesheet saved/deleted (old and new task) and task saving |

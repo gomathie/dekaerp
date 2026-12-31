@@ -25,6 +25,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- Payments: a payment in your own currency matched to an invoice in another currency now takes off the right amount, at your company's exchange rate for the payment date, instead of counting one for one.
 - [Security] Files attached in the activity feed now open only for people who may view the record they belong to, and always download instead of opening in the browser.
 - Returns: when goods that were already invoiced come back from a customer, DEKA now offers to open the invoice so you can make a credit note. Nothing is credited until you do.
 - Sales: cancelling an order now also cancels its draft invoices, so a cancelled order can no longer be billed by confirming one later. Posted invoices are left as they are; credit them if needed.

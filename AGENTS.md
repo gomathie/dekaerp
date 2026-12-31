@@ -1667,6 +1667,13 @@ log named):
   `ExchangeRateSync`) read past the scopes for that company. Do not remove the
   trait or auto-assign the session's company. Tests: support
   `API/V1/CurrencyRateCompanyTest`, accounts `Workflows/CurrencyRatePrecisionTest`.
+• Reconciling across currencies, 2026-12-31 (UF-051, upstream #1874):
+  `Reconciler::conversionRate()` uses a foreign line's own stored rate, else
+  `Currency::getConversionRate()` for the line's own company on the line's
+  date (checked with `canConvertTo()` first). No rate returns null and the
+  match stays in the company currency. Do not go back to `$currency->rate`
+  (no such column: every company-currency payment matched 1:1) or fall back
+  to 1.0. Test: accounts `Workflows/ReconcileForeignRateTest`.
 
 • Letters, 2026-12-23 (user decision 2026-12-22; `docs/change-log.md`):
   letters and templates (`support_letters`) are written only by
