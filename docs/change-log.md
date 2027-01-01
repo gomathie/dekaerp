@@ -1,5 +1,33 @@
 # Change Log (Agent-Assisted Work)
 
+## 2026-12-31 (unreleased): nativephp/mobile removed, barcode screen is a plain web page
+
+- **Why:** owner decision 2026-12-31: DEKA's phone app is the separate Expo
+  app, so `nativephp/mobile` was dead weight (11 packages including
+  workerman and react/*). The barcode plugin was its only user.
+- **How:** barcode layout no longer prints `Native\Mobile\Edge\Edge::all()`
+  or the native header/sidebar; the four screens always show their web
+  header. Removed `Systems365\Barcode\Support\NativeApp`, the native header
+  and sidebar views, `nativephp.json`, the plugin's `nativephp-plugin` type,
+  the `native_icon` navigation key and the `NATIVEPHP_*` lines in
+  `.env.example`. Barcode routes drop nativephp-remote's
+  `PersistNativeShell` and `RenderHostedNativeUi`: the second calls
+  `Native\Mobile\Edge\Edge` on every request and would fatal without the
+  package. `aureuserp/nativephp-remote` stays (its composer.json does not
+  require nativephp/mobile); only `<x-nativephp-remote::bridge-scripts />`
+  still uses it. `composer remove nativephp/mobile --no-scripts`: 11
+  removals, 0 updates.
+- **Benefit:** fewer dependencies and no native-shell code paths on a web page.
+- **Trade-off / risk:** a NativePHP shell build of the barcode screen no
+  longer works (none is shipped). nativephp-remote's `nativephp:patch-remote`
+  command now only warns that nativephp/mobile is missing.
+- **Verification actually run:** database `aureuserp_testing_nph`:
+  inventories `Workflows/BarcodeScreenTest` (new, 3 passed, 6 assertions)
+  and `Workflows/TransferPermissionTest` (4 passed; includes the barcode
+  Operation screen). `composer audit --locked`: 19 advisories in 10 packages,
+  the same list as develop before the change (none from this removal).
+- **Rollback:** revert the commit and `composer install`.
+
 ## 2026-12-31 (unreleased): UF-051 reconciling a company-currency payment with a foreign invoice
 
 - **Why:** upstream AureusERP #1874 (issue text not read: `gh` was not signed in; ported from the code). `Reconciler::conversionRate()` fell back to `$currency->rate`, a column `currencies` does not have, so it was always 1.0. That branch runs exactly when a company-currency line (a payment from a company-currency journal) meets a foreign-currency line: the payment was converted 1:1 and took the wrong amount off the invoice's foreign residual.

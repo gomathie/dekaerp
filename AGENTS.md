@@ -3009,7 +3009,10 @@ log named):
   name a test class from a folder starting with a digit). Never write
   `Webkul\` for our own classes again. The only exception is
   `Webkul\NativephpRemote`, the namespace of the `aureuserp/nativephp-remote`
-  package in vendor: renaming its imports broke the barcode screen. Stored
+  package in vendor: renaming its imports broke the barcode screen.
+  *Narrowed 2026-12-31 (owner: no nativephp/mobile):* `nativephp/mobile` and
+  the barcode `NativeApp` class are removed; only the layout's
+  `<x-nativephp-remote::bridge-scripts />` still uses that package. Stored
   class names were rewritten by support migration
   `2026_12_06_000001_rename_webkul_class_names`; any new column that stores
   a class name must be added to it only through a new migration.

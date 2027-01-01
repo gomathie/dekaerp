@@ -2,7 +2,7 @@
     "name": "365systems/barcode",
     "description": "Barcode operations app for inventory and manufacturing",
     "version": "1.8.0",
-    "type": "nativephp-plugin",
+    "type": "library",
     "authors": [
         {
             "name": "Jitendra Singh",
@@ -10,9 +10,6 @@
         }
     ],
     "extra": {
-        "nativephp": {
-            "manifest": "nativephp.json"
-        },
         "laravel": {
             "providers": [
                 "Systems365\\Barcode\\BarcodeServiceProvider"

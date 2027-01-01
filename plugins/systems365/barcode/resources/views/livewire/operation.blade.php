@@ -8,7 +8,6 @@
 <main @class([
     'min-h-screen bg-gray-50 p-2',
 ]) x-data="barcodeScanner('barcode', 'scan')">
-    @unless (\Systems365\Barcode\Support\NativeApp::usesNativeNavigation())
         @include('barcode::components.header.web', [
             'title' => $operation->name,
             'subtitle' => $operation->partner?->name ?? $operation->origin,
@@ -19,7 +18,6 @@
             'showCancel' => $editingMoveLine ? true : null,
             'showBarcode' => $editingMoveLine ? null : true,
         ])
-    @endunless
 
     @if ($editingMoveLine)
         @php
