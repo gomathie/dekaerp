@@ -50,4 +50,10 @@ return [
     'notes'             => 'Notes',
     'terms'             => 'Terms & conditions',
     'page'              => 'Page',
+
+    'sample' => [
+        'customer' => 'Sample customer',
+        'line'     => 'Bottled water (box of 12)',
+        'service'  => 'Delivery',
+    ],
 ];

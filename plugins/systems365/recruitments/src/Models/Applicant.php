@@ -83,6 +83,27 @@ class Applicant extends Model
 
     public array $interviewerChanges = [];
 
+    /**
+     * UF-053e (upstream #1704): the model used HasLogActivity with no field
+     * list, so edits left no history. Only these fields are recorded.
+     *
+     * @return array<string, string>
+     */
+    public function getLogAttributeLabels(): array
+    {
+        return [
+            'stage.name'            => __('recruitments::models/applicant.log-attributes.stage'),
+            'recruiter.name'        => __('recruitments::models/applicant.log-attributes.recruiter'),
+            'job.name'              => __('recruitments::models/applicant.log-attributes.job'),
+            'salary_proposed_extra' => __('recruitments::models/applicant.log-attributes.salary_proposed_extra'),
+            'salary_expected_extra' => __('recruitments::models/applicant.log-attributes.salary_expected_extra'),
+            'salary_proposed'       => __('recruitments::models/applicant.log-attributes.salary_proposed'),
+            'salary_expected'       => __('recruitments::models/applicant.log-attributes.salary_expected'),
+            'department.name'       => __('recruitments::models/applicant.log-attributes.department'),
+            'refuseReason.name'     => __('recruitments::models/applicant.log-attributes.refuse_reason'),
+        ];
+    }
+
     public function getModelTitle(): string
     {
         return __('recruitments::models/applicant.title');

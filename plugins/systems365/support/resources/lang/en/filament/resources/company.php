@@ -69,16 +69,17 @@ return [
             'branding' => [
                 'title'  => 'Branding',
                 'fields' => [
-                    'company-logo' => 'Company Logo',
-                    'color'        => 'Color',
+                    'company-logo'      => 'Company Logo',
+                    'color'             => 'Color',
                     'print-hidden'      => 'Hide on printed documents',
                     'print-hidden-help' => 'Filled details print on invoices, quotations and orders unless ticked here.',
+                    'print-preview'     => 'How your documents will look',
                     'print-details'     => [
-                        'logo' => 'Logo',
+                        'logo'    => 'Logo',
                         'address' => 'Address',
-                        'tax_id' => 'Tax ID',
-                        'phone' => 'Phone',
-                        'email' => 'Email',
+                        'tax_id'  => 'Tax ID',
+                        'phone'   => 'Phone',
+                        'email'   => 'Email',
                         'website' => 'Website',
                     ],
                 ],

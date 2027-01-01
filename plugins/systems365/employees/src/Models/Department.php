@@ -38,6 +38,19 @@ class Department extends Model
         'color',
     ];
 
+    /**
+     * UF-053e (upstream #1704): the model used HasLogActivity with no field
+     * list, so edits left no history. Only these fields are recorded.
+     *
+     * @return array<string, string>
+     */
+    public function getLogAttributeLabels(): array
+    {
+        return [
+            'manager.name' => __('employees::models/department.log-attributes.manager'),
+        ];
+    }
+
     public function getModelTitle(): string
     {
         return __('employees::models/department.title');

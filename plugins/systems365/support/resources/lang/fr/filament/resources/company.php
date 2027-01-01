@@ -69,16 +69,17 @@ return [
             'branding' => [
                 'title'  => 'Image de marque',
                 'fields' => [
-                    'company-logo' => 'Logo de la société',
-                    'color'        => 'Couleur',
+                    'company-logo'      => 'Logo de la société',
+                    'color'             => 'Couleur',
                     'print-hidden'      => 'Masquer sur les documents imprimés',
                     'print-hidden-help' => 'Les informations renseignées s\'impriment sur les factures, devis et commandes, sauf si elles sont cochées ici.',
+                    'print-preview'     => 'Aperçu de vos documents',
                     'print-details'     => [
-                        'logo' => 'Logo',
+                        'logo'    => 'Logo',
                         'address' => 'Adresse',
-                        'tax_id' => 'Numéro fiscal',
-                        'phone' => 'Téléphone',
-                        'email' => 'E-mail',
+                        'tax_id'  => 'Numéro fiscal',
+                        'phone'   => 'Téléphone',
+                        'email'   => 'E-mail',
                         'website' => 'Site web',
                     ],
                 ],

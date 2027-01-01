@@ -69,16 +69,17 @@ return [
             'branding' => [
                 'title'  => 'Personalización de marca',
                 'fields' => [
-                    'company-logo' => 'Logotipo de la empresa',
-                    'color'        => 'Color',
+                    'company-logo'      => 'Logotipo de la empresa',
+                    'color'             => 'Color',
                     'print-hidden'      => 'Ocultar en documentos impresos',
                     'print-hidden-help' => 'Los datos completados se imprimen en facturas, presupuestos y pedidos, salvo que se marquen aquí.',
+                    'print-preview'     => 'Así se verán sus documentos',
                     'print-details'     => [
-                        'logo' => 'Logotipo',
+                        'logo'    => 'Logotipo',
                         'address' => 'Dirección',
-                        'tax_id' => 'NIF',
-                        'phone' => 'Teléfono',
-                        'email' => 'Correo',
+                        'tax_id'  => 'NIF',
+                        'phone'   => 'Teléfono',
+                        'email'   => 'Correo',
                         'website' => 'Sitio web',
                     ],
                 ],

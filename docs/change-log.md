@@ -1,5 +1,40 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-01 (unreleased): document preview on the company page (UF-053g)
+
+- **Why:** upstream #1792/#1783 ("see the look before saving"). Decided
+  2027-01-01 to take the idea only: we already have one shared print layout,
+  per-company logos, branding colour and print choices.
+- **How:** `PrintedDocument::sample()` builds a sample invoice with the
+  form's unsaved colour and detail choices over the saved company, through
+  the same `company()` and `accent()` rules that printing uses (unknown
+  detail names dropped, non-hex colours refused); the branding section shows
+  it in a collapsed "How your documents will look" panel, a sandboxed frame
+  with escaped srcdoc (as the letter preview). The colour and details
+  fields are live.
+- **Benefit:** owners see their invoice look before saving.
+- **Trade-off / risk:** the preview renders the layout on each change of
+  those two fields (debounced); the saved company is never changed by it.
+- **Verification actually run:** support `Workflows/PrintedCompanyDetailsTest` (new preview and colour-refusal cases) with security `SaaSAdministration/CompanyCurrenciesFormTest` (renders the company edit page with the preview): 48 passed, 155 assertions (database `aureuserp_testing_uf053g`).
+- **Rollback:** revert the commit.
+
+## 2027-01-01 (unreleased): edit history on contacts, employees, applicants, departments (UF-053e)
+
+- **Why:** upstream #1704. These four models used `HasLogActivity` with no
+  field list, so an edit left no history; only create and delete did.
+- **How:** `getLogAttributeLabels()` on each (upstream's fields: names,
+  contact details and address; employee department, job, calendar, school,
+  departure; applicant stage, recruiter, job, salaries, refusal; department
+  manager), labels in seven languages (partners gets its first
+  `models/partner.php`). Upstream's follower changes in the same PR were not
+  taken.
+- **Benefit:** the record's history and the company Activity log show who
+  changed these fields.
+- **Trade-off / risk:** more history rows; applicant salaries now appear in
+  the applicant's history, visible to whoever can view the applicant.
+- **Verification actually run:** employees `ActivityHistoryFieldsTest`: 2 passed, 4 assertions (contact city, employee school, department manager each recorded under their label; database `aureuserp_testing_uf053e`).
+- **Rollback:** revert the commit.
+
 ## 2027-01-01 (unreleased): the creator follows a new employee (UF-053f)
 
 - **Why:** upstream #1977. A new employee had no followers. Root cause here:

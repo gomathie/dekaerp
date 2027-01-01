@@ -12,6 +12,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Features
 
+- Company page: a preview shows how your invoices will look as you change the branding colour and the details to print.
+- Contacts, employees, applicants and departments now keep a history of changes to their main fields.
 - A second demo company can be filled: a phone, laptop and accessories shop (VOLTA TECH HUB LTD) with serial numbers, barcodes, retail and wholesale price lists, imports with duty and freight in the stock cost, walk-in sales, repairs, a stock count and a transfer to the shop.
 - A Nairobi advisory demo is being prepared with client projects, invoiced hours, retainers, employee records and engagement letters. Verification is still in progress.
 - The public demo company now also shows a bank statement to reconcile, a monthly maintenance contract with its invoices, vehicle bookings, leave requests and letters on the company letterhead.

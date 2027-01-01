@@ -69,16 +69,17 @@ return [
             'branding' => [
                 'title'  => 'Marca',
                 'fields' => [
-                    'company-logo' => 'Logotipo da empresa',
-                    'color'        => 'Cor',
+                    'company-logo'      => 'Logotipo da empresa',
+                    'color'             => 'Cor',
                     'print-hidden'      => 'Ocultar nos documentos impressos',
                     'print-hidden-help' => 'Os dados preenchidos saem nas faturas, orçamentos e pedidos, a menos que marcados aqui.',
+                    'print-preview'     => 'Como seus documentos ficarão',
                     'print-details'     => [
-                        'logo' => 'Logotipo',
+                        'logo'    => 'Logotipo',
                         'address' => 'Endereço',
-                        'tax_id' => 'CNPJ/NIF',
-                        'phone' => 'Telefone',
-                        'email' => 'E-mail',
+                        'tax_id'  => 'CNPJ/NIF',
+                        'phone'   => 'Telefone',
+                        'email'   => 'E-mail',
                         'website' => 'Site',
                     ],
                 ],
