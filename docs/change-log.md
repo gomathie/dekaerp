@@ -21,6 +21,14 @@
   `aureuserp_testing_adv`.
 - **Rollback:** revert the commit (composer.lock only) and run composer install.
 
+## 2027-01-01 (unreleased): faster variant generation and no archived variants in pickers (UF-045e, UF-045f)
+
+- **Why:** upstream AureusERP #1857 (UF-045e): `Product::generateVariants()` read each existing variant's combination once per candidate, n(n+1)/2 queries (100 variants: 5,050). Upstream #1702, part (UF-045f): the Add quantity and packaging product pickers offered archived (soft-deleted) products and variants, because both relations are `withTrashed()` for old rows. The header-button move of #1702 was not ported (cosmetic, conflicts with our layout).
+- **How:** `plugins/systems365/products/src/Models/Product.php`: one query loads the combinations of the template's existing variants into an index keyed by the sorted attribute-value ids; candidates are matched in memory. Variants still come from the template's own `variants()` relation, so company scoping and `InheritsParentCompany` are unchanged. `inventories/.../QuantityResource/Schemas/QuantityForm.php`: the product picker adds `withoutTrashed()`. `products/.../PackagingResource/Schemas/PackagingForm.php`: archived products are left out, except the one an existing packaging already names (still shown "(Deleted)" and disabled).
+- **Benefit:** regenerating variants costs one combination read instead of one per candidate and variant; nobody books stock or packaging on an archived variant by mistake.
+- **Trade-off / risk:** other per-variant writes (update, combination resync) remain per candidate, as before. Other pickers that list archived products are unchanged.
+- **Verification actually run:** Sail image (worktree mounted, main `vendor` read-only), database `aureuserp_testing_uf045` (dropped). products `Workflows/VariantGenerationQueryTest` (new) and `Workflows/ProductVariantNameTest` passed; inventories `Filament/QuantityResourceTest` 13 existing cases passed; the two picker tests (products `Filament/PackagingProductPickerTest`, the new `QuantityResourceTest` case) 2 passed, 6 assertions, after rewriting them to read the select's options (the first version asserted page HTML, where options are not rendered). Not run: the new tests against the old code.
+- **Rollback:** revert the commit; no migration, no data change.
 ## 2026-12-31 (unreleased): mobile app server work, gate drivers by buyer and phone alerts (FCM)
 
 - **Why:** the mobile app agent needed three server pieces: the gate driver list filtered by the buyer picked, the same list for sellers (it opened for the load right only), and real push alerts (`/me` `push` was always false; the device registry sent nothing).
