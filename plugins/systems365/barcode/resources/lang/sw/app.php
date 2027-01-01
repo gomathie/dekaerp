@@ -124,6 +124,7 @@ return [
         'completed'                => 'Kitendo kimekamilika.',
         'unsupported'              => 'Kitendo cha msimbopau hakitumiki.',
         'not-allowed'              => 'Huna ruhusa ya kubadilisha uhamisho huu.',
+        'nothing-counted'          => 'Hesabu angalau bidhaa moja kabla ya kuthibitisha. Ili kusafirisha bila kuhesabu, thibitisha uhamisho kwenye paneli.',
         'no-moves'                 => 'Shughuli hii haina mienendo.',
         'no-return-quantities'     => 'Hakuna idadi za kurejesha.',
     ],

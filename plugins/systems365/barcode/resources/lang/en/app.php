@@ -124,6 +124,7 @@ return [
         'completed'                => 'Action completed.',
         'unsupported'              => 'Unsupported barcode action.',
         'not-allowed'              => 'You do not have permission to change this transfer.',
+        'nothing-counted'          => 'Count at least one item before validating. To ship without counting, validate the transfer in the panel.',
         'no-moves'                 => 'This operation has no moves.',
         'no-return-quantities'     => 'There are no quantities to return.',
     ],

@@ -1,5 +1,25 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-01 (unreleased): barcode counts what is scanned (UF-053a/b)
+
+- **Why:** upstream #1779 and #1780, confirmed in our code. On the barcode
+  screen one scan set the line to its whole expected quantity, so a short
+  delivery looked complete after the first box; and Validate with nothing
+  counted shipped everything reserved, so goods left unchecked.
+- **How:** `Barcode\Livewire\Operation::scan()` adds one unit per scan, a
+  packaging barcode its packaging quantity (the scan result now carries
+  `qty`), capped at the line. `executeAction()` refuses Validate while no
+  line has a counted quantity above zero (`barcode::app.actions.nothing-counted`,
+  all seven languages). The "+N" button and typed quantities are unchanged.
+- **Benefit:** receivers and pickers count real units; nothing ships that
+  nobody counted from the barcode screen.
+- **Trade-off / risk:** a transfer nobody wants to count must be validated on
+  its panel page; the message says so.
+- **Verification actually run:** 8 passed, 22 assertions. See the UF-053 entry in
+  `docs/upstream-fix-adoption-plan.md` (inventories `Workflows/BarcodeCountingTest`,
+  `Workflows/TransferPermissionTest`, database `aureuserp_testing_uf053`).
+- **Rollback:** revert the commit; no data change.
+
 ## 2027-01-01 (unreleased): remaining package advisories cleared
 
 - **Why:** `composer audit --locked` listed 19 advisories in 10 packages

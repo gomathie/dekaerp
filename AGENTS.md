@@ -1580,6 +1580,15 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Barcode counting, 2027-01-01 (UF-053a/b, upstream #1779, #1780;
+  `docs/change-log.md`): on the barcode screen a scan counts one unit, or a
+  packaging's quantity, never the whole line; Validate is refused while
+  nothing is counted (`Barcode\Livewire\Operation::executeAction()`,
+  `hasCountedAnything()`). Do not go back to filling the line on scan or
+  validating uncounted transfers from this screen; the panel page stays the
+  way to validate without counting. Test: inventories
+  `Workflows/BarcodeCountingTest`.
+
 • Chatter attachments and returns, 2026-12-31 (UF-049, owner decisions
   2026-12-31; `docs/change-log.md`):
   - A chatter attachment is served only by route `chatter.attachment`

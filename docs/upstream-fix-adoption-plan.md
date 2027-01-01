@@ -1735,6 +1735,26 @@ Details: `docs/change-log.md`, 2026-12-31 (UF-052).
 | UF-052b | #1898 | A new project had no task stages, so no task could be created | P3 | **Fixed (unreleased)**: `Project` created hook adds To do, In progress, Done in the project's company (translated). Existing projects unchanged. Test: `Uf052ProjectFixesTest` |
 | UF-052c | #1912 | Create employee did not mark the applicant hired and was offered on applicants in progress | P3 | **Fixed (unreleased)**: `Applicant::createEmployee()` refuses outside the hired stage and calls `setAsHired()` in the same transaction; the action shows only from the hired stage (UF-048e authorize kept). Test: recruitments `ApplicantHireTest` |
 
+### UF-053 - upstream to 2026-12-31 (reviewed 2027-01-01)
+
+Upstream `master` at `4d8e8d997` (about 20 PRs merged 2026-12-30/31 since
+`7625e8c49`). Owner decision 2027-01-01: "we will do all". Already here:
+#1985 (UF-052a), #1986 (UF-045), #1879 (UF-045g), Livewire 4.4.14,
+#1865/#1864/#1873/#1794 (earlier findings).
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-053a | #1780 (#1837) | Barcode: Validate with nothing counted shipped the whole reserved quantity | P1 | **Fixed (unreleased)**: `Barcode\Livewire\Operation::executeAction()` refuses Validate until something is counted (`nothing-counted`, 7 languages); the panel page still validates uncounted transfers. Test: inventories `Workflows/BarcodeCountingTest` |
+| UF-053b | #1779 (#1839) | Barcode: one scan set the line to its whole expected quantity | P1 | **Fixed (unreleased)**: a scan counts one unit, a packaging scan its packaging quantity, capped at the line; the "+N" button still fills a line. Same test |
+| UF-053c | #1990 | Refusing an applicant without an email: refusal saved, email send fails, the logging raises a `TypeError` | P2 | To do |
+| UF-053d | #1721 (#1748) | Account picker on journal lines cannot search by account code | P3 | To do (nice to have) |
+| UF-053e | #1704 | Activity history and readable field labels on applicants, employees, contacts, departments | P3 | To do; check against our `HasLogActivity` delete snapshots |
+| UF-053f | #1977 (#1978) | The creator of an employee is not added as a follower | P3 | To do |
+| UF-053g | #1792, #1783 (#1841) | Central document and print layout settings with a live preview | P3 | To do as ideas only: we already have per-company letterhead, logos and `print_hidden`; do not port the code over `support::pdfs.document` |
+| UF-053h | #1959, #1960, #1962, #1995, #1996 | Point of sale: cashier on the order, session payments net of change, refund credits the invoice | - | Recorded in `docs/planned/11-pos-extraction-plan.md` |
+| UF-053i | `75995090f` | CRM convert and kanban actions scoped to their record; formula escaping in exports | - | Recorded in `docs/planned/10-crm-plan.md` (other developer) |
+| UF-053j | `7036d856f` | laravel/framework 13.50.0 | - | Next dependency round |
+
 ## Already Present Locally
 
 The following upstream runtime work does not need to be reimplemented:
@@ -1957,6 +1977,7 @@ They must not claim tests or production checks that were not executed.
 | 2026-12-11 | upstream `master` at `69300d43f` (18 PRs merged 2026-12-11) | develop `b8554fd7e` | Merged PRs since `37f02b974` read and checked in code: UF-043 (three P1 stock/sales bugs, a P2 tenant gap in the products API, and smaller items). | No cadence |
 | 2026-12-17 | upstream `master` at `e80dcb70c` (#1719 merged; open issues and PRs to #1866) | develop `fa7a9c793` | UF-044: four P1 security or money gaps on the view pages and in reversing, a P1 tax-included bug, three P1/P2 stock bugs, smaller items; #1788 needs the owner | No cadence |
 | 2026-12-29 | upstream `master` at `7625e8c49` (v1.8.1; issues and PRs to #2006) | develop `a817b7415` | UF-045: a P0 (invitation id not locked), Plugins page install/uninstall, password-reset host, Bank permission names, all fixed the same day; three improvements for the monthly release; about 25 open issues still to check in code | No cadence |
+| 2027-01-01 | upstream `master` at `4d8e8d997` (PRs merged 2026-12-30/31) | develop `c3ddb197f` | UF-053: two P1 barcode bugs fixed the same day (Validate with nothing counted, one scan = whole line); recruitment refusal, account code search, activity labels, employee follower and print layout ideas to do; POS and CRM items passed to their plans. | No cadence |
 
 ## Completion Criteria for This Plan
 

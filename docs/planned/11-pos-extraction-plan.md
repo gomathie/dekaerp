@@ -305,6 +305,21 @@ fixture files and re-record them under a full SupportFeature run.
 
 ---
 
+### Upstream fixes to carry (UF-053h, 2027-01-01)
+
+Upstream fixed these in the POS after 2026-12-28; the extraction must start
+from a POS tree that has them (upstream `4d8e8d997` or later), or port each:
+
+- #1962: record and print the cashier who takes the order.
+- #1960: count session payments net of the change given.
+- #1959: issue #1959 (POS session fix).
+- #1995: refunding an invoiced order credits the invoice.
+- #1996: further POS fixes (`fix/pos-issues`).
+
+A refund crediting an invoice must go through our credit-note rules
+(`CreditNoteFromInvoice`, accounts' period lock), not upstream's own path.
+Owner, 2027-01-01: "we will do all".
+
 ## Step 12 — DEKA ERP-specific tests
 
 Add tests that DEKA ERP needs beyond upstream's:

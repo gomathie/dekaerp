@@ -28,6 +28,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- Barcode screen: each scan now counts one item (or a whole box when you scan its packaging), and Validate waits until something has been counted, so nothing ships unchecked.
 - Generating product variants is much faster for products with many sizes and colours.
 - Archived products and variants are no longer offered when you add a stock quantity or create a packaging.
 - Files added to a record's messages and notes now save correctly on cloud storage, with their real size and type.

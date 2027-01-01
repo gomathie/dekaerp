@@ -124,6 +124,7 @@ return [
         'completed'                => 'Ação concluída.',
         'unsupported'              => 'Ação de código de barras não suportada.',
         'not-allowed'              => 'Você não tem permissão para alterar esta transferência.',
+        'nothing-counted'          => 'Conte pelo menos um item antes de validar. Para enviar sem contar, valide a transferência no painel.',
         'no-moves'                 => 'Esta operação não possui movimentações.',
         'no-return-quantities'     => 'Não há quantidades para devolver.',
     ],

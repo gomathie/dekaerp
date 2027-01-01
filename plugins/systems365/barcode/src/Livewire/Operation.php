@@ -91,8 +91,20 @@ class Operation extends Component
             $moveLineId = (int) $this->scanResult['moveLine']['id'];
             $demandQuantity = (float) ($this->scanResult['moveLine']['demand'] ?? 0);
 
+            // UF-053 (upstream #1779): one scan set the line to its whole
+            // expected quantity, so a short delivery looked complete after
+            // the first box. Each scan now counts what it names: one unit,
+            // or a packaging's own quantity. The "+N" button still fills a
+            // line at once on purpose.
+            $scanned = ($this->scanResult['type'] ?? null) === 'packaging'
+                ? max(1.0, (float) ($this->scanResult['record']['qty'] ?? 1))
+                : 1.0;
+
             $this->selectedMoveLineId = $moveLineId;
-            $this->countedMoveLineQuantities[$moveLineId] = $demandQuantity;
+            $this->countedMoveLineQuantities[$moveLineId] = min(
+                $demandQuantity,
+                (float) ($this->countedMoveLineQuantities[$moveLineId] ?? 0) + $scanned
+            );
             $this->countedMoveLineIds[$moveLineId] = true;
             $this->dispatch('barcode-move-line-located', moveLineId: $moveLineId, scannedAt: now()->getTimestampMs());
         }
@@ -234,6 +246,17 @@ class Operation extends Component
         // can still be sent by hand, so it is asked again here.
         if (! $this->operation->mayBeProcessedBy(auth()->user())) {
             $this->notice = __('barcode::app.actions.not-allowed');
+            $this->dispatchNativeFeedback($this->notice, false, 'long');
+
+            return;
+        }
+
+        // UF-053 (upstream #1780): with nothing counted, Validate shipped the
+        // whole reserved quantity, so goods left that nobody checked. The
+        // screen exists to count; a transfer nobody counted is validated on
+        // its own page in the panel, not here.
+        if (in_array($action, ['validate', 'done'], true) && ! $this->hasCountedAnything()) {
+            $this->notice = __('barcode::app.actions.nothing-counted');
             $this->dispatchNativeFeedback($this->notice, false, 'long');
 
             return;
@@ -445,6 +468,17 @@ class Operation extends Component
         });
     }
 
+    private function hasCountedAnything(): bool
+    {
+        foreach ($this->countedMoveLineQuantities as $quantity) {
+            if ((float) $quantity > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function syncCountedMoveLineQuantitiesForValidation(InventoryOperation $operation): void
     {
         foreach ($operation->moveLines as $moveLine) {
@@ -623,6 +657,7 @@ class Operation extends Component
                 'id'      => $packaging->id,
                 'name'    => $packaging->name,
                 'barcode' => $packaging->barcode,
+                'qty'     => (float) $packaging->qty,
             ]);
         }
 

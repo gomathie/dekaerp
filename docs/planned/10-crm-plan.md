@@ -115,6 +115,16 @@ null`); keep it so (never Filament's 5-second default). Upstream uses
 ("reveal", `VisitorTracked` → `CreateLeadFromVisitor`) and partner levels
 stay out (section 3).
 
+## 6b. Upstream fixes to carry (UF-053i, 2027-01-01)
+
+Upstream `75995090f` (2026-12-30): CRM convert and kanban actions were not
+scoped to their record, and exported values were not escaped against
+spreadsheet formulas. Whoever ports CRM takes both: every convert and kanban
+action re-reads its record through the company scope and the record policy,
+and exports neutralise formula triggers through our one list,
+`Support\Services\SpreadsheetImport::FORMULA_TRIGGERS`. Owner, 2027-01-01:
+"we will do all".
+
 ## 7. Decisions needed (user)
 
 | ID | Question | Answer (user, 2026-11-11: recommendations accepted) |
