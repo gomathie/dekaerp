@@ -28,6 +28,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- Files added to a record's messages and notes now save correctly on cloud storage, with their real size and type.
 - Security: an update to the screen framework closes a critical flaw in paged lists.
 - Security: two more library updates close known flaws in email address checks and in sorting lists by related records.
 - Payments: a payment in your own currency matched to an invoice in another currency now takes off the right amount, at your company's exchange rate for the payment date, instead of counting one for one.

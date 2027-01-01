@@ -1592,6 +1592,10 @@ log named):
     attachments through `CompanyStorage::serveOnlyThroughOwnRoute()`; do not
     link `Storage::disk('public')->url()` for one again or drop the
     registration. Files were not moved. Test: chatter `AttachmentAccessTest`.
+    *Widened 2027-01-01:* `HasChatter::addAttachments()` reads size and type
+    only through the public disk under `CompanyStorage::run()` (type from the
+    bytes); never `storage_path()`/`filesize()`: tenant-s3 has no local
+    file. Test: chatter `AttachmentStorageTest`.
   - A validated customer return of invoiced goods only **prompts** for a
     credit note (`Sale\Listeners\PromptCreditNoteAfterReturn`, on
     Inventory's `OperationDone`), to someone who may change that invoice in
