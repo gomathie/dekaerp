@@ -1,5 +1,4 @@
 <main class="min-h-screen bg-gray-50 p-2" x-data="barcodeScanner('search', 'scan')">
-    @unless (\Systems365\Barcode\Support\NativeApp::usesNativeNavigation())
         @include('barcode::components.header.web', [
             'title' => __('barcode::app.adjustments.title'),
             'breadcrumbs' => [
@@ -10,7 +9,6 @@
             'showCancel' => $editingQuantity ? true : null,
             'cancelAction' => 'discardQuantityEdit',
         ])
-    @endunless
 
     @if ($editingQuantity)
         @php

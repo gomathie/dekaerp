@@ -16,6 +16,33 @@
 - **Trade-off / risk:** one extra disk read (8 KB) and one size call per file. Existing rows saved with wrong metadata are not repaired.
 - **Verification actually run:** Sail, database `aureuserp_testing_chat` (dropped). chatter `AttachmentStorageTest` (new, 2) + `AttachmentAccessTest` (5): 7 passed, 20 assertions, first run. The new test fakes the public disk outside `storage/app/public` and asserts no local file exists there; a PDF saved under a `.png` name stores `application/pdf`. Not run: the new test against the old code. Pint on both PHP files.
 - **Rollback:** revert the commit. No migration, no data change.
+## 2026-12-31 (unreleased): nativephp/mobile removed, barcode screen is a plain web page
+
+- **Why:** owner decision 2026-12-31: DEKA's phone app is the separate Expo
+  app, so `nativephp/mobile` was dead weight (11 packages including
+  workerman and react/*). The barcode plugin was its only user.
+- **How:** barcode layout no longer prints `Native\Mobile\Edge\Edge::all()`
+  or the native header/sidebar; the four screens always show their web
+  header. Removed `Systems365\Barcode\Support\NativeApp`, the native header
+  and sidebar views, `nativephp.json`, the plugin's `nativephp-plugin` type,
+  the `native_icon` navigation key and the `NATIVEPHP_*` lines in
+  `.env.example`. Barcode routes drop nativephp-remote's
+  `PersistNativeShell` and `RenderHostedNativeUi`: the second calls
+  `Native\Mobile\Edge\Edge` on every request and would fatal without the
+  package. `aureuserp/nativephp-remote` stays (its composer.json does not
+  require nativephp/mobile); only `<x-nativephp-remote::bridge-scripts />`
+  still uses it. `composer remove nativephp/mobile --no-scripts`: 11
+  removals, 0 updates.
+- **Benefit:** fewer dependencies and no native-shell code paths on a web page.
+- **Trade-off / risk:** a NativePHP shell build of the barcode screen no
+  longer works (none is shipped). nativephp-remote's `nativephp:patch-remote`
+  command now only warns that nativephp/mobile is missing.
+- **Verification actually run:** database `aureuserp_testing_nph`:
+  inventories `Workflows/BarcodeScreenTest` (new, 3 passed, 6 assertions)
+  and `Workflows/TransferPermissionTest` (4 passed; includes the barcode
+  Operation screen). `composer audit --locked`: 19 advisories in 10 packages,
+  the same list as develop before the change (none from this removal).
+- **Rollback:** revert the commit and `composer install`.
 
 ## 2026-12-31 (unreleased): UF-051 reconciling a company-currency payment with a foreign invoice
 

@@ -1,13 +1,11 @@
 <div>
     <main class="min-h-screen p-2">
-        @unless (\Systems365\Barcode\Support\NativeApp::usesNativeNavigation())
             @include('barcode::components.header.web', [
                 'title' => __('barcode::app.dashboard.operations'),
                 'breadcrumbs' => [
                     ['label' => __('barcode::app.title')],
                 ],
             ])
-        @endunless
 
         <section class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2">
             @forelse ($operationTypes as $operationType)
