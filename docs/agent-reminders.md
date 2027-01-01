@@ -937,7 +937,7 @@ page in a real panel. Worth fixing the PHP/vendor mismatch (or using the
 
 **Requested:** Investigate a `500 Internal Server Error` on
 `POST /livewire-70e0a63d/update` when printing/print-previewing an invoice
-(`https://cloud.dekaerp.com/admin/invoices/customers/invoices/1`). Also
+(`https://cloud.dekacentral.com/admin/invoices/customers/invoices/1`). Also
 create this reminders log and a change log.
 
 **Open questions:**

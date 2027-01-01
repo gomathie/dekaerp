@@ -317,7 +317,7 @@ Project conventions:
 Follow sibling files. Standing instructions are in `docs/agent-reminders.md`. The user commits manually.
 
 Deployment environment:
-Laravel Cloud (`https://cloud.dekaerp.com`), deploying from the `production` branch. Sentry for errors and logs. Tenant S3 storage (`FILESYSTEM_PUBLIC_DRIVER=tenant-s3`).
+Laravel Cloud (`https://cloud.dekacentral.com`; the old `cloud.dekaerp.com` still serves until it is retired, user 2026-12-31), deploying from the `production` branch. Sentry for errors and logs. Tenant S3 storage (`FILESYSTEM_PUBLIC_DRIVER=tenant-s3`).
 
 Database:
 Supabase Postgres (production). Local and tests: the Sail `pgsql` service, test DB `aureuserp_testing`. Never point tests at a managed database.

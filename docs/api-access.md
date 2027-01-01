@@ -28,7 +28,7 @@ granted by creating a user, not by creating a token.
    message; five attempts a minute per name and address.
 
 ```bash
-curl -X POST https://cloud.dekaerp.com/admin/api/v1/login \
+curl -X POST https://cloud.dekacentral.com/admin/api/v1/login \
   -H "Accept: application/json" \
   -H "Content-Type: application/json" \
   -d '{
@@ -40,7 +40,7 @@ curl -X POST https://cloud.dekaerp.com/admin/api/v1/login \
 ```
 
 ```bash
-curl https://cloud.dekaerp.com/admin/api/v1/sales/orders \
+curl https://cloud.dekacentral.com/admin/api/v1/sales/orders \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <token>"
 ```

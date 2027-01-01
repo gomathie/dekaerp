@@ -137,7 +137,8 @@ it('confirms a draft quotation into a sale order through the action', function (
 });
 
 it('creates an invoice from a confirmed sale order through the action', function () {
-    $user = FilamentHelper::actingAs(['view_any_sale_order', 'view_sale_order']);
+    // UF-048c: creating the invoice needs the right to edit the order.
+    $user = FilamentHelper::actingAs(['view_any_sale_order', 'view_sale_order', 'update_sale_order']);
 
     $order = saleOrderRecord($user->id);
 
@@ -175,8 +176,9 @@ it('lists the invoice status column of a sale order', function () {
         ->assertTableColumnExists('invoice_status');
 });
 
-it('offers the lock action on a confirmed sale order', function () {
-    $user = FilamentHelper::actingAs(['view_any_sale_order', 'view_sale_order']);
+it('offers the lock action on a confirmed sale order to someone who may edit it', function () {
+    // UF-048c: Lock needs the right to edit the order, the same rule as Confirm.
+    $user = FilamentHelper::actingAs(['view_any_sale_order', 'view_sale_order', 'update_sale_order']);
 
     $order = saleOrderRecord($user->id);
 
@@ -184,6 +186,16 @@ it('offers the lock action on a confirmed sale order', function () {
         ->assertOk()
         ->assertActionVisible(LockAndUnlockAction::class)
         ->assertActionHidden(ConfirmAction::class);
+});
+
+it('hides the lock action from a view-only user', function () {
+    $user = FilamentHelper::actingAs(['view_any_sale_order', 'view_sale_order']);
+
+    $order = saleOrderRecord($user->id);
+
+    Livewire::test(ViewOrder::class, ['record' => $order->id])
+        ->assertOk()
+        ->assertActionHidden(LockAndUnlockAction::class);
 });
 
 it('lists a sale order to a user of the owning company', function () {

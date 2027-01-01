@@ -27,6 +27,7 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 ### Fixes
 
 - Security: an update to the screen framework closes a critical flaw in paged lists.
+- Security: two more library updates close known flaws in email address checks and in sorting lists by related records.
 - Payments: a payment in your own currency matched to an invoice in another currency now takes off the right amount, at your company's exchange rate for the payment date, instead of counting one for one.
 - Task hours add up correctly: moving a timesheet to another task takes its hours off the old one, hours on sub-tasks at every level count on the top task, and changing a task's allocated hours updates its remaining hours and progress at once.
 - A new project starts with the task stages To do, In progress and Done, so tasks can be added straight away.

@@ -3,7 +3,7 @@
 > **Not how DEKA ERP is deployed (note added 2026-11-24).** This folder is
 > upstream's single-container image: it clones `aureuserp/aureuserp`, not this
 > fork, and bundles MySQL. DEKA ERP production runs on **Laravel Cloud**
-> (`https://cloud.dekaerp.com`, deployed from the `production` branch) with
+> (`https://cloud.dekacentral.com`, deployed from the `production` branch) with
 > **Supabase PostgreSQL** and tenant S3 storage; see `README.md`,
 > `docs/supabase-database.md` and `docs/handover-actions.md`. Local
 > development uses Sail with PostgreSQL (`docker-compose.yml`,

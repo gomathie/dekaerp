@@ -88,11 +88,11 @@ From your own machine:
 curl https://<your-host>/__proxy-check/<secret>
 
 reponse :
-PS C:\WINDOWS\system32> curl.exe -sS "https://cloud.dekaerp.com/__proxy-check/46900fb2557524b1104039985510740ded5d14b9be33c7be75c53474a8cc679d"
+PS C:\WINDOWS\system32> curl.exe -sS "https://cloud.dekacentral.com/__proxy-check/46900fb2557524b1104039985510740ded5d14b9be33c7be75c53474a8cc679d"
 {"remote_addr":"2a05:d014:145b:561c:1fa3::42","x_forwarded_for":"154.161.102.55","laravel_ip":"154.161.102.55"}
 PS C:\WINDOWS\system32>
 
-PS C:\WINDOWS\system32> curl.exe -sS -H "X-Forwarded-For: 1.2.3.4" "https://cloud.dekaerp.com/__proxy-check/46900fb2557524b1104039985510740ded5d14b9be33c7be75c53474a8cc679d"
+PS C:\WINDOWS\system32> curl.exe -sS -H "X-Forwarded-For: 1.2.3.4" "https://cloud.dekacentral.com/__proxy-check/46900fb2557524b1104039985510740ded5d14b9be33c7be75c53474a8cc679d"
 {"remote_addr":"2a05:d014:145b:561c:1fa3::42","x_forwarded_for":"154.161.102.55","laravel_ip":"154.161.102.55"}
 PS C:\WINDOWS\system32>
 
@@ -657,7 +657,7 @@ database password.
 
 **Date:** 20 October 2026  
 **Application:** DekaERP  
-**Production URL:** https://cloud.dekaerp.com  
+**Production URL:** https://cloud.dekacentral.com  
 **Infrastructure:** Laravel Cloud, Supabase PostgreSQL  
 **DNS Provider:** Cloudflare  
 **Module:** Logistics — Proof of Delivery (POD)  
@@ -690,7 +690,7 @@ The production application's DNS configuration was verified as follows:
 
 | Property | Verified value |
 |---|---|
-| Hostname | cloud.dekaerp.com |
+| Hostname | cloud.dekacentral.com |
 | DNS target | to.laravel.cloud |
 | Resolved IPv4 addresses | 103.133.1.1, 103.133.1.2 |
 | HTTP response | 302 Found |
@@ -803,7 +803,7 @@ The following cleanup actions were completed:
 Command:
 
 ```powershell
-curl.exe -sS -o NUL -w "%{http_code}`n" "https://cloud.dekaerp.com/__proxy-check/test"
+curl.exe -sS -o NUL -w "%{http_code}`n" "https://cloud.dekacentral.com/__proxy-check/test"
 ```
 
 Actual result:
@@ -827,7 +827,7 @@ Historical access-log entries still contain the diagnostic secret, but the route
 The existing Logistics module generates Proof of Delivery links using:
 
 ```text
-https://cloud.dekaerp.com/logistics/pod/<64-character-token>
+https://cloud.dekacentral.com/logistics/pod/<64-character-token>
 ```
 
 The token acts as a temporary bearer credential granting access to the associated delivery confirmation workflow.
