@@ -1,5 +1,14 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-01 (unreleased): chatter attachments read size and type through the disk (UF-049 review)
+
+- **Why:** review of UF-049. `HasChatter::addAttachments()` read the file's type and size with `mime_content_type()`/`filesize()` on `storage_path('app/public/...')`. Production stores the public disk on `tenant-s3` (`ObjectStoreDisk`), where that local file does not exist: saving a message or note with a file raised a warning (an error in the app) or stored an empty type and size 0.
+- **How:** `plugins/systems365/chatter/src/Traits/HasChatter.php`, new `storedAttachmentDetails()`. Size through `Storage::disk('public')->size()`; type from the first 8 KB of the file's bytes (`readStream()` + `finfo::buffer()`), never its name. Both run under `CompanyStorage::run()` for the company the attachment is stamped with (`company_id` passed in, else `current_company_id()`, the same company `BelongsToCompany` stamps and `Attachment::downloadResponse()` reads under). A missing file saves as `application/octet-stream`, size 0. The download route, `mayBeDownloadedBy()`, `/secure-storage` refusal and file locations are unchanged.
+- **Benefit:** attaching a file on production saves with its real type and size; the download's image/octet-stream choice gets a real type.
+- **Trade-off / risk:** one extra disk read (8 KB) and one size call per file. Existing rows saved with wrong metadata are not repaired.
+- **Verification actually run:** Sail, database `aureuserp_testing_chat` (dropped). chatter `AttachmentStorageTest` (new, 2) + `AttachmentAccessTest` (5): 7 passed, 20 assertions, first run. The new test fakes the public disk outside `storage/app/public` and asserts no local file exists there; a PDF saved under a `.png` name stores `application/pdf`. Not run: the new test against the old code. Pint on both PHP files.
+- **Rollback:** revert the commit. No migration, no data change.
+
 ## 2026-12-31 (unreleased): UF-051 reconciling a company-currency payment with a foreign invoice
 
 - **Why:** upstream AureusERP #1874 (issue text not read: `gh` was not signed in; ported from the code). `Reconciler::conversionRate()` fell back to `$currency->rate`, a column `currencies` does not have, so it was always 1.0. That branch runs exactly when a company-currency line (a payment from a company-currency journal) meets a foreign-currency line: the payment was converted 1:1 and took the wrong amount off the invoice's foreign residual.
