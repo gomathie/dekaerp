@@ -24,14 +24,16 @@
   field list, so an edit left no history; only create and delete did.
 - **How:** `getLogAttributeLabels()` on each (upstream's fields: names,
   contact details and address; employee department, job, calendar, school,
-  departure; applicant stage, recruiter, job, salaries, refusal; department
+  departure; applicant stage, recruiter, job, refusal; department
   manager), labels in seven languages (partners gets its first
   `models/partner.php`). Upstream's follower changes in the same PR were not
   taken.
 - **Benefit:** the record's history and the company Activity log show who
   changed these fields.
-- **Trade-off / risk:** more history rows; applicant salaries now appear in
-  the applicant's history, visible to whoever can view the applicant.
+- **Trade-off / risk:** more history rows. Applicant salaries are left out
+  on purpose (owner, 2027-01-01): the history is shown to everyone who can
+  view the applicant. Test: recruitments `ApplicantRefuseTest` "leaves
+  salary changes out of the applicant history".
 - **Verification actually run:** employees `ActivityHistoryFieldsTest`: 2 passed, 4 assertions (contact city, employee school, department manager each recorded under their label; database `aureuserp_testing_uf053e`).
 - **Rollback:** revert the commit.
 

@@ -10,12 +10,14 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.26.0 — 2027-01-01
+
 ### Features
 
 - Company page: a preview shows how your invoices will look as you change the branding colour and the details to print.
 - Contacts, employees, applicants and departments now keep a history of changes to their main fields.
 - A second demo company can be filled: a phone, laptop and accessories shop (VOLTA TECH HUB LTD) with serial numbers, barcodes, retail and wholesale price lists, imports with duty and freight in the stock cost, walk-in sales, repairs, a stock count and a transfer to the shop.
-- A Nairobi advisory demo is being prepared with client projects, invoiced hours, retainers, employee records and engagement letters. Verification is still in progress.
+- A third demo company can be filled: a Nairobi advisory firm with client projects, invoiced hours, retainers, employee records and engagement letters.
 - The public demo company now also shows a bank statement to reconcile, a monthly maintenance contract with its invoices, vehicle bookings, leave requests and letters on the company letterhead.
 - An archived procedure can be restored: open it from Archived in the Library and choose Restore. Readers see it again as it was.
 - The mobile app's Home can show the water factory, the gate and trips next to yesterday, and yesterday's sales and cash, to people who may see them on the web.

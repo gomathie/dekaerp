@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
+use Systems365\Chatter\Models\Message;
 use Systems365\Partner\Models\Partner;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Package;
@@ -96,4 +97,21 @@ it('keeps the refusal and warns when the email cannot be sent', function () {
 
     expect($applicant->refresh()->refuse_reason_id)->toBe($reason->id)
         ->and(EmailLog::query()->where('recipient_email', 'kofi@example.com')->value('status'))->toBe('failed');
+});
+
+/**
+ * UF-053e, owner 2027-01-01: applicant salaries stay out of the change
+ * history, which everyone who can view the applicant sees.
+ */
+it('leaves salary changes out of the applicant history', function () {
+    uf053Editor();
+    $applicant = Applicant::query()->find(uf053Applicant('kofi@example.com')->id);
+
+    $applicant->update(['salary_expected' => 5000, 'salary_proposed' => 4500]);
+
+    expect(Message::withoutGlobalScopes()
+        ->where('messageable_type', $applicant->getMorphClass())
+        ->where('messageable_id', $applicant->getKey())
+        ->where('event', 'updated')
+        ->exists())->toBeFalse();
 });

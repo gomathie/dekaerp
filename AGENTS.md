@@ -1580,6 +1580,34 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Upstream security batch, 2026-12-29 (UF-045a-d; `docs/upstream-fix-adoption-plan.md`):
+  - `AcceptInvitation::$invitation` is `#[Locked]`: a signed link's holder
+    switched the id to another pending invitation and took that account.
+    Never unlock an id `create()` reads back. Test: security
+    `CompanyAdministratorInvitationTest`.
+  - Plugins page Install and Uninstall are Super Admin only
+    (`PluginResource::mayInstallOrUninstall()`, on `authorize()` and again
+    inside the action): uninstall drops a module's tables for every company.
+  - Password-reset links take the configured `APP_URL`, never the request
+    host (`URL::formatHostUsing` in `AppServiceProvider`); an invalid
+    `APP_URL` refuses to send. Test: security `PasswordResetLinkTest`.
+  - Support `BankPolicy` asks the generated `<affix>_support_bank` names;
+    do not go back to the misspellings its tests once pinned.
+• `companies.print_hidden` is `jsonb`, 2026-12-29: a `json` column has no
+  equality operator in PostgreSQL, so `select distinct companies.*` failed
+  and the invitation sign-up page answered 500. Never make it `json` again.
+  Test: support `Workflows/PrintedCompanyDetailsTest`.
+• View-only users change nothing, 2026-12-30 (UF-048a-e): saved views are
+  written only through `TableView::ownedByCurrentUser()` (404 otherwise);
+  chatter activities through `Message::mayChangeActivity()` and deletes
+  through `mayBeDeletedBy()`; quotation Cancel, Send, Lock, Back to quotation
+  and Create invoice also ask `ConfirmAction::mayConfirm()`; the task state
+  icon and star and applicant Create employee, Refuse, Restore and state
+  carry `->authorize('update')`. Do not go back to hiding by state only.
+  Tests: table-views `SavedViewOwnershipTest`, chatter
+  `ChatterChangeRightsTest`, sales `QuotationResourceTest`, projects
+  `TaskListChangeRightsTest`, recruitments `ApplicantActionRightsTest`.
+
 • Barcode counting, 2027-01-01 (UF-053a/b, upstream #1779, #1780;
   `docs/change-log.md`): on the barcode screen a scan counts one unit, or a
   packaging's quantity, never the whole line; Validate is refused while

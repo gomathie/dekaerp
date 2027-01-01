@@ -85,7 +85,9 @@ class Applicant extends Model
 
     /**
      * UF-053e (upstream #1704): the model used HasLogActivity with no field
-     * list, so edits left no history. Only these fields are recorded.
+     * list, so edits left no history. Only these fields are recorded. Salaries
+     * are left out on purpose (owner, 2027-01-01): the history is shown to
+     * everyone who can view the applicant.
      *
      * @return array<string, string>
      */
@@ -95,10 +97,6 @@ class Applicant extends Model
             'stage.name'            => __('recruitments::models/applicant.log-attributes.stage'),
             'recruiter.name'        => __('recruitments::models/applicant.log-attributes.recruiter'),
             'job.name'              => __('recruitments::models/applicant.log-attributes.job'),
-            'salary_proposed_extra' => __('recruitments::models/applicant.log-attributes.salary_proposed_extra'),
-            'salary_expected_extra' => __('recruitments::models/applicant.log-attributes.salary_expected_extra'),
-            'salary_proposed'       => __('recruitments::models/applicant.log-attributes.salary_proposed'),
-            'salary_expected'       => __('recruitments::models/applicant.log-attributes.salary_expected'),
             'department.name'       => __('recruitments::models/applicant.log-attributes.department'),
             'refuseReason.name'     => __('recruitments::models/applicant.log-attributes.refuse_reason'),
         ];
