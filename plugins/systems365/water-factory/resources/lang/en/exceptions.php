@@ -3,7 +3,7 @@
 return [
     'not-enabled'                   => 'The water factory workspace is not switched on for company #:company.',
     'needs-plugin'                  => 'Switch :plugin on for this company before the water factory workspace.',
-    'needs-logistics'               => 'Switch Logistics on for this company before the water factory workspace.',
+    'needs-logistics'               => 'Switch Logistics on for this company to deliver with your own trucks.',
     'other-company'                 => 'This company is not one you can change.',
     'not-allowed'                   => 'You cannot do this.',
     'lot-prefix'                    => 'Give a lot prefix of up to 20 letters.',

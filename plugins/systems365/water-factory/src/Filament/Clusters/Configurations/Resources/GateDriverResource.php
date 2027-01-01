@@ -19,6 +19,7 @@ use Systems365\Partner\Models\Partner;
 use Systems365\WaterFactory\Filament\Clusters\Configurations;
 use Systems365\WaterFactory\Filament\Clusters\Configurations\Resources\GateDriverResource\Pages\ManageGateDrivers;
 use Systems365\WaterFactory\Models\GateDriver;
+use Systems365\WaterFactory\Support\TruckDeliveries;
 
 /** Drivers who buy and load at the gate (plan 13 D-GF-15). */
 class GateDriverResource extends Resource
@@ -63,7 +64,9 @@ class GateDriverResource extends Resource
                 ->label(__(static::$lang.'.fleet-driver'))
                 ->helperText(__(static::$lang.'.fleet-driver-help'))
                 ->options(fn (): array => Driver::query()->orderBy('name')->pluck('name', 'id')->all())
-                ->searchable(),
+                ->searchable()
+                // Fleet is optional for the factory: no Fleet, no field.
+                ->visible(fn (): bool => TruckDeliveries::fleetAvailableFor((int) current_company_id())),
         ]);
     }
 

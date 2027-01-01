@@ -3,7 +3,7 @@
 return [
     'not-enabled'                   => 'L\'espace usine d\'eau n\'est pas activé pour la société #:company.',
     'needs-plugin'                  => 'Activez :plugin pour cette société avant l\'espace usine d\'eau.',
-    'needs-logistics'               => 'Activez la logistique pour cette société avant l\'espace usine d\'eau.',
+    'needs-logistics'               => 'Activez la logistique pour cette société pour livrer avec vos propres camions.',
     'other-company'                 => 'Vous ne pouvez pas modifier cette société.',
     'not-allowed'                   => 'Vous ne pouvez pas faire cela.',
     'lot-prefix'                    => 'Indiquez un préfixe de lot de 20 caractères au plus.',

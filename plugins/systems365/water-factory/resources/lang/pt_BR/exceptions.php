@@ -3,7 +3,7 @@
 return [
     'not-enabled'                   => 'O espaço da fábrica de água não está ligado para a empresa #:company.',
     'needs-plugin'                  => 'Ligue :plugin para esta empresa antes do espaço da fábrica de água.',
-    'needs-logistics'               => 'Ligue a Logística para esta empresa antes do espaço da fábrica de água.',
+    'needs-logistics'               => 'Ligue a Logística para esta empresa para entregar com os seus próprios caminhões.',
     'other-company'                 => 'Você não pode alterar esta empresa.',
     'not-allowed'                   => 'Você não pode fazer isto.',
     'lot-prefix'                    => 'Informe um prefixo de lote com até 20 caracteres.',

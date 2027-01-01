@@ -110,8 +110,6 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
             ->hasDependencies([
                 'manufacturing',
                 'inventories',
-                'logistics',
-                'fleet',
                 'sales',
                 'accounts',
             ])
@@ -199,15 +197,15 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         // current type is read from the factory switch itself.
         BusinessTypes::register(
             'sachet_water',
-            fn (): string             => __('water-factory::filament/clusters/configurations/pages/manage-settings.business-type'),
+            fn (): string => __('water-factory::filament/clusters/configurations/pages/manage-settings.business-type'),
             fn (int $companyId): bool => PluginEntitlement::enabledForCompany(WaterFactoryAccess::PLUGIN, $companyId),
             fn (int $companyId): bool => WaterFactoryAccess::enabledFor($companyId),
-            fn (Company $company)     => app(CompanyProvisioner::class)->enableForBusinessType($company),
+            fn (Company $company) => app(CompanyProvisioner::class)->enableForBusinessType($company),
         );
 
         DashboardCardRegistry::card(
             'water-factory',
-            fn (): bool  => OverviewCard::visible(),
+            fn (): bool => OverviewCard::visible(),
             fn (): array => OverviewCard::data(),
             sort: 15,
         );

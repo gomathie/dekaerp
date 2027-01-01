@@ -3,7 +3,7 @@
 return [
     'not-enabled'                   => 'El espacio de fábrica de agua no está activado para la empresa #:company.',
     'needs-plugin'                  => 'Active :plugin para esta empresa antes del espacio de fábrica de agua.',
-    'needs-logistics'               => 'Active Logística para esta empresa antes del espacio de fábrica de agua.',
+    'needs-logistics'               => 'Active Logística para esta empresa para entregar con sus propios camiones.',
     'other-company'                 => 'No puede modificar esta empresa.',
     'not-allowed'                   => 'No puede hacer esto.',
     'lot-prefix'                    => 'Indique un prefijo de lote de hasta 20 caracteres.',

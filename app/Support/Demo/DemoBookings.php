@@ -84,7 +84,7 @@ class DemoBookings
             ]);
 
             if ($outcome !== 'requested' && $booking->state === BookingState::REQUESTED) {
-                $booking = $service->approve($booking, $user, null, null, $driverIndex !== null ? $drivers->get($driverIndex)?->id : null);
+                $booking = $service->approve($booking, $demo->approverFor($booking), null, null, $driverIndex !== null ? $drivers->get($driverIndex)?->id : null);
             }
 
             if (in_array($outcome, ['returned', 'damaged', 'picked_up'], true)) {
