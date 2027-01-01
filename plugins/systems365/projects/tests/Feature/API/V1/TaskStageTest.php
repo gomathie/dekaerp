@@ -50,9 +50,11 @@ it('lists task stages for authorized users', function () {
 
     TaskStage::factory()->count(2)->create();
 
+    // UF-052b: each factory project now brings its three default stages too,
+    // so the list holds 2 + 2 x 3 rows.
     $this->getJson(taskStageRoute('index'))
         ->assertOk()
-        ->assertJsonCount(2, 'data');
+        ->assertJsonCount(8, 'data');
 });
 
 it('creates a task stage with valid payload', function () {

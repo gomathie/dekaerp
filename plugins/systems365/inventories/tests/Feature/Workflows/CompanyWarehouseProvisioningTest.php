@@ -93,6 +93,27 @@ it('gives the warehouse when the company grants change to include inventory', fu
     expect(headOfficeWarehouses($company->id))->toHaveCount(1);
 });
 
+/**
+ * 2026-12-29: the "Companies" action on the Plugins page grants one module
+ * to many companies through syncForPlugin(). It must reach the same grants
+ * event as the company page, or a company given Inventory there gets no
+ * warehouse and no Receipts or Deliveries.
+ */
+it('gives the warehouse when inventory is granted from the plugins page', function () {
+    $company = companyWithoutWarehouse('Granted From Plugins Ltd');
+    $inventory = Systems365\PluginManager\Models\Plugin::query()->where('name', 'inventories')->firstOrFail();
+
+    DB::table('company_plugin')->where('company_id', $company->id)->where('plugin_id', $inventory->id)->delete();
+    PluginAccess::flush();
+
+    $others = DB::table('company_plugin')->where('plugin_id', $inventory->id)->pluck('company_id')->all();
+
+    app(PluginEntitlementService::class)->syncForPlugin($inventory, [...$others, $company->id], auth()->user());
+    PluginAccess::flush();
+
+    expect(headOfficeWarehouses($company->id))->toHaveCount(1);
+});
+
 it('backfills companies with inventory and skips one that refuses the write', function () {
     $readOnly = companyWithoutWarehouse('Read-only Stock Ltd');
     $writable = companyWithoutWarehouse('Writable Stock Ltd');

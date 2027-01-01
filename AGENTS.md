@@ -311,13 +311,13 @@ Current architecture:
 Plugin architecture: `plugins/systems365/<plugin>/`, each a `PackageServiceProvider` plus a Filament `Plugin` class, registered in `bootstrap/providers.php` and autoloaded via `wikimedia/composer-merge-plugin`. Multi-company scoping through `BelongsToCompany` → `CompanyScope` + `CompanyContext`. See "DEKA ERP — PROJECT MEMORY" at the end of this file.
 
 Current task:
-Logistics plugin (branch `feature/logistics`). The plan and status board live in `docs/completed/logistics-plan.md`.
+*Updated 2026-12-29:* no single feature branch. Work lands on `develop` and ships as hotfixes; the queue is `docs/planned/README.md`. Current items: the company #10 public demo (`demo:populate`), Letters under Procedures with a live letterhead preview, the Plugins page grant event, mobile dashboard parity, restoring an archived procedure. *Was:* Logistics plugin (branch `feature/logistics`), finished; its record is `docs/completed/logistics-plan.md`.
 
 Project conventions:
 Follow sibling files. Standing instructions are in `docs/agent-reminders.md`. The user commits manually.
 
 Deployment environment:
-Laravel Cloud (`https://cloud.dekaerp.com`), deploying from the `production` branch. Sentry for errors and logs. Tenant S3 storage (`FILESYSTEM_PUBLIC_DRIVER=tenant-s3`).
+Laravel Cloud (`https://cloud.dekacentral.com`; the old `cloud.dekaerp.com` still serves until it is retired, user 2026-12-31), deploying from the `production` branch. Sentry for errors and logs. Tenant S3 storage (`FILESYSTEM_PUBLIC_DRIVER=tenant-s3`).
 
 Database:
 Supabase Postgres (production). Local and tests: the Sail `pgsql` service, test DB `aureuserp_testing`. Never point tests at a managed database.
@@ -1083,6 +1083,37 @@ SAAS-05 plugin entitlement rollout, 2026-11-04:
 • Host PHP is too old. Run tests, artisan and composer in the Sail image:
     docker compose up -d pgsql
     docker compose run --rm --no-deps laravel.test php artisan test --testsuite=SUITE_NAME
+• **Run only the tests relevant to the change, and stop when they pass (user
+  rule, 2026-12-29).** Pass the changed and new test files by path (plus the
+  pinned tests the change touches), not whole suites:
+    docker compose run --rm --no-deps -e DB_DATABASE=<yours> laravel.test php artisan test --compact <file> <file>
+  Once they pass, the run is done: do not start a full suite or other suites
+  "to be safe". A failure gets fixed and only the failing files re-run. A
+  whole suite runs only when the user asks, or when a structure-snapshot
+  fixture must be regenerated (it needs the full suite). Never kill a run
+  with `timeout`: that leaves the container running; wait for it to exit.
+• **Find code cheaply: grep when you know the context, the graph when you
+  don't (user rule, 2026-12-29: "so you don't burn credits reading the entire
+  codebase"; "use grep as stated if you know the context").** In this order:
+  1. Already read in this conversation, or named in this file or the task
+     (a class, method, file, decision): go straight to it. Do not search
+     again.
+  2. You know a name, string, route, permission or translation key: plain
+     search (Grep / `grep -nF`), then read only the matching lines with a
+     line range.
+  3. You do not know the area, or the question is about links ("what uses
+     X", "how does A reach B", "what breaks if I change C"): ask the graph
+     first, then read only the files it names:
+       python -m graphify query "<question>"   (also: path "A" "B", explain "X")
+  4. Broad sweeps across many folders: one Explore subagent, which returns
+     the answer, not the file dumps.
+  Never read whole plugins, folders or long files "for context"; read the
+  part you need (offset and limit). Re-read a file only when it may have
+  changed (another agent, your own edit you need to check). `graphify-out/`
+  is git ignored and local; git hooks (`graphify hook install`) refresh the
+  code part after every commit, merge and checkout with no AI, while
+  documents refresh only by a deliberate `/graphify . --update`, which costs
+  credits: ask first. No graph on the machine (CI, cloud agents): skip step 3.
 • Translation source structure is checked line by line. Use quoted numeric keys
   (`'4' =>`) in both English and locale arrays: PHP casts them back to integers,
   while bare numeric keys make translated values look like structure changes.
@@ -1549,6 +1580,160 @@ QuickPaymentSchema is shared with customer invoices; its inbound behavior stays.
 Protected decisions (each has a why comment and a test; details in the plan or
 log named):
 
+• Upstream security batch, 2026-12-29 (UF-045a-d; `docs/upstream-fix-adoption-plan.md`):
+  - `AcceptInvitation::$invitation` is `#[Locked]`: a signed link's holder
+    switched the id to another pending invitation and took that account.
+    Never unlock an id `create()` reads back. Test: security
+    `CompanyAdministratorInvitationTest`.
+  - Plugins page Install and Uninstall are Super Admin only
+    (`PluginResource::mayInstallOrUninstall()`, on `authorize()` and again
+    inside the action): uninstall drops a module's tables for every company.
+  - Password-reset links take the configured `APP_URL`, never the request
+    host (`URL::formatHostUsing` in `AppServiceProvider`); an invalid
+    `APP_URL` refuses to send. Test: security `PasswordResetLinkTest`.
+  - Support `BankPolicy` asks the generated `<affix>_support_bank` names;
+    do not go back to the misspellings its tests once pinned.
+• `companies.print_hidden` is `jsonb`, 2026-12-29: a `json` column has no
+  equality operator in PostgreSQL, so `select distinct companies.*` failed
+  and the invitation sign-up page answered 500. Never make it `json` again.
+  Test: support `Workflows/PrintedCompanyDetailsTest`.
+• View-only users change nothing, 2026-12-30 (UF-048a-e): saved views are
+  written only through `TableView::ownedByCurrentUser()` (404 otherwise);
+  chatter activities through `Message::mayChangeActivity()` and deletes
+  through `mayBeDeletedBy()`; quotation Cancel, Send, Lock, Back to quotation
+  and Create invoice also ask `ConfirmAction::mayConfirm()`; the task state
+  icon and star and applicant Create employee, Refuse, Restore and state
+  carry `->authorize('update')`. Do not go back to hiding by state only.
+  Tests: table-views `SavedViewOwnershipTest`, chatter
+  `ChatterChangeRightsTest`, sales `QuotationResourceTest`, projects
+  `TaskListChangeRightsTest`, recruitments `ApplicantActionRightsTest`.
+
+• Barcode counting, 2027-01-01 (UF-053a/b, upstream #1779, #1780;
+  `docs/change-log.md`): on the barcode screen a scan counts one unit, or a
+  packaging's quantity, never the whole line; Validate is refused while
+  nothing is counted (`Barcode\Livewire\Operation::executeAction()`,
+  `hasCountedAnything()`). Do not go back to filling the line on scan or
+  validating uncounted transfers from this screen; the panel page stays the
+  way to validate without counting. Test: inventories
+  `Workflows/BarcodeCountingTest`.
+
+• Chatter attachments and returns, 2026-12-31 (UF-049, owner decisions
+  2026-12-31; `docs/change-log.md`):
+  - A chatter attachment is served only by route `chatter.attachment`
+    (outside `/admin`, `web` + `auth:web`), judged by
+    `Chatter\Models\Attachment::mayBeDownloadedBy()`: its record read past
+    the scopes, the file's and record's company in
+    `CompanyContext::allowedIds()`, the record's policy `view()` asked
+    directly (no policy = no). One 404 for every refusal, always a download
+    (nosniff, sandbox CSP). `/secure-storage` refuses stored chatter
+    attachments through `CompanyStorage::serveOnlyThroughOwnRoute()`; do not
+    link `Storage::disk('public')->url()` for one again or drop the
+    registration. Files were not moved. Test: chatter `AttachmentAccessTest`.
+    *Widened 2027-01-01:* `HasChatter::addAttachments()` reads size and type
+    only through the public disk under `CompanyStorage::run()` (type from the
+    bytes); never `storage_path()`/`filesize()`: tenant-s3 has no local
+    file. Test: chatter `AttachmentStorageTest`.
+  - A validated customer return of invoiced goods only **prompts** for a
+    credit note (`Sale\Listeners\PromptCreditNoteAfterReturn`, on
+    Inventory's `OperationDone`), to someone who may change that invoice in
+    its company; the button opens the invoice's own credit dialog. Never
+    credit automatically, and never let Inventory name Accounts. Test: sales
+    `Workflows/ReturnCreditNotePromptTest`.
+
+• Demo profiles, 2026-12-30 (plan 06; `docs/change-log.md`): what a demo
+  company is filled with comes only from a `App\Support\Demo\Profiles\DemoProfile`;
+  sections read the profile and never name one, and a section's own settings
+  live in `extras()`. Add a contract method only with a default in
+  `AbstractDemoProfile`. Each profile has its own login, and a login that is a
+  member of another company is refused, never added (one login, one company).
+  Imports never switch a company to perpetual valuation (Super Admin, on the
+  screen), and the demo never sends or marks sent a customer message. Water
+  stays the default so company #10 is unchanged. Tests: `tests/Feature/Demo/DemoTechProfileTest.php`,
+  `DemoPopulateTest`.
+
+• Upstream batch 4 (UF-050, 2026-12-31; `docs/change-log.md`):
+  - Cancelling a sales order cancels its **draft** invoices
+    (`OrderWorkflow::cancelDraftInvoices()`, read past the scopes by
+    `sales_order_invoices` and the order's company); posted invoices are
+    never touched. `OrderFromInvoice::handleUndone()` passes
+    `cancelDraftInvoices: false`: there the order is cancelled because its
+    own source invoice was reset to draft, which must stay a draft. Do not
+    drop the flag or cancel posted invoices. Test: sales
+    `Workflows/CancelledOrderInvoiceTest`.
+  - A purchase line's quantity change reprices only through
+    `OrderResource::repricesOnQuantityChange()`: never a billed line, and a
+    hand-typed price is kept when no vendor price list entry fits. Test:
+    purchases `Workflows/OrderQuantityUnitPriceTest`.
+  - Projects' `TimesheetPolicy` asks the Timesheets plugin's generated
+    `<affix>_timesheet_timesheet`; `*_project_timesheet` is generated by no
+    resource. Test: projects `Uf050ProjectFixesTest`.
+
+• Projects and recruitment (UF-052, 2026-12-31; owner decisions;
+  `docs/change-log.md`):
+  - Task hours have one rule: `Task::derivedHours()` (remaining, overtime,
+    progress from allocated + own + sub-task hours, run on every task save)
+    and `Task::recomputeHours()` (re-sums timesheets past the scopes by the
+    task's key and walks every ancestor). Timesheet saved/deleted recomputes
+    the new **and** the old task; a created, re-parented or deleted task
+    recomputes its parents. Do not sum timesheets anywhere else, and do not go
+    back to "this task and its direct parent". Project remaining hours read
+    the tasks' `effective_hours` (UF-050g).
+  - A new project gets To do, In progress, Done in its own company (Project
+    created hook); existing projects are never given stages.
+  - Applicant "Create employee" only from a hired stage
+    (`Applicant::isInHiredStage()`); `createEmployee()` refuses elsewhere and
+    marks the applicant hired in the same transaction. UF-048e's authorize
+    stays. Tests: projects `Uf052ProjectFixesTest`, recruitments
+    `ApplicantHireTest`.
+
+• Upstream batch 2, money (UF-047, 2026-12-30; owner decisions 2026-12-29;
+  `docs/change-log.md`):
+  - A repeated vendor bill reference (same company, vendor and type,
+    ignoring case) **warns and still allows**, like negative stock: only
+    `Account\Support\DuplicateBillReference`, shown in Confirm's dialog.
+    Never turn it into a refusal without asking the owner. Test: accounts
+    `Workflows/DuplicateBillReferenceTest`.
+  - Approving a purchase order over the limit is its own permission,
+    `approve_purchase_purchase::order`, decided only by
+    `Purchase\Support\OrderApprovalAccess` in the order's company
+    (membership first). Do not go back to the record-visibility setting
+    (global by default, so everyone approved). Purchase Manager template and
+    Company Admin baseline hold it. Tests: purchases
+    `Workflows/OrderApprovalPermissionTest`, `API/V1/OrderApprovalTest`.
+  - Sales order lines: `product_qty` is the line's own unit, `product_uom_qty`
+    the product's stock unit (the reverse of Odoo). Invoicing quantities and
+    statuses use `product_qty`; the invoice line takes `qty_to_invoice` and
+    links with `syncWithoutDetaching()`, never `sync()`. A credit note is not
+    attached to the order; confirming it recomputes the reversed invoice's
+    orders. Purchase bill lines keep their sign (no `abs()`). Tests: sales
+    `OrderInvoicingTest`, purchases `OrderBillingTest`.
+  - A draft customer invoice is booked on its invoice date
+    (`Move::computeSaleAccountingDate()`); posted documents and vendor bills
+    keep theirs. Test: accounts `InvoiceSequenceTest`.
+
+• Shared means no company at all, 2026-12-29 (UF-046a, upstream #1894/#1883;
+  `docs/change-log.md`): `CompaniesScope`, `owned_by_company()` and the
+  payment-term fallback in `MoveLine::computeAccountId()` count "has no
+  company" past `AllowedCompanyScope`. Do not go back to a bare
+  `orWhereDoesntHave('companies')`: the subquery is narrowed to the user's
+  memberships, so another client's account looked shared. A move line refuses
+  an account owned only by other companies (`assertAccountOwnedByCompany()`).
+  Test: accounts `Tenancy/AccountCompanyIsolationTest`.
+• Currency rates belong to a company, 2026-12-29 (UF-046c, upstream #1875):
+  `CurrencyRate` uses `BelongsToCompany` with `autoAssignsCompany()` false
+  (a rate saved without a company stays shared). Readers given a company
+  (`Currency::resolveRate()`, `canConvertTo()`, `SaleCurrencyQuestion`,
+  `ExchangeRateSync`) read past the scopes for that company. Do not remove the
+  trait or auto-assign the session's company. Tests: support
+  `API/V1/CurrencyRateCompanyTest`, accounts `Workflows/CurrencyRatePrecisionTest`.
+• Reconciling across currencies, 2026-12-31 (UF-051, upstream #1874):
+  `Reconciler::conversionRate()` uses a foreign line's own stored rate, else
+  `Currency::getConversionRate()` for the line's own company on the line's
+  date (checked with `canConvertTo()` first). No rate returns null and the
+  match stays in the company currency. Do not go back to `$currency->rate`
+  (no such column: every company-currency payment matched 1:1) or fall back
+  to 1.0. Test: accounts `Workflows/ReconcileForeignRateTest`.
+
 • Letters, 2026-12-23 (user decision 2026-12-22; `docs/change-log.md`):
   letters and templates (`support_letters`) are written only by
   `Support\Services\LetterWriter`, which asks `LetterPolicy` again in the
@@ -1580,6 +1765,21 @@ log named):
   the fallback settings store. Only letters print it: invoices keep
   `PrintedDocument::company()`. Do not merge the two right sets, unpack an
   upload, or let the letterhead reach other documents.
+  *Widened 2026-12-26 (owner: "I want it as part of procedures. each
+  company get theirs"; letterhead while editing):* when Procedures is
+  installed, `LetterResource` sits in the Procedures cluster, placed only by
+  `ProcedurePlugin::register()` through `LetterResource::placeIn()` (support
+  never names Procedures; global install, never per company). Old
+  `/admin/settings/letters/...` links answer 301 (procedures `routes/web.php`).
+  Without Procedures letters stay in Settings. The Library's Letters and
+  Legal and agreements spaces (matched by `DefaultSpaces::LETTERS` /
+  `AGREEMENTS`) list letters only through `LetterResource::getEloquentQuery()`.
+  The create/edit form shows a live preview above the editor:
+  `LetterForm::previewFor()` renders `LetterDocument::preview()` with the
+  letter's own company (current company on create) in a sandboxed iframe,
+  srcdoc escaped. Do not read letters a second way or preview on the
+  session's company. Tests: support `Workflows/LettersTest` "previews a
+  letter being typed ...", procedures `LettersInProceduresTest`.
 
 • Permissions are always looked up for the web guard, 2026-12-20
   (`docs/change-log.md`): `User::getDefaultGuardName()` returns "web". A token
@@ -1679,6 +1879,19 @@ log named):
   - `attention` and `dashboard/today` only read what the Overview registers
     (item `key`, section `today`). Do not compute a figure there, do not send
     an admin URL, and do not rename a key: the app maps it to a screen.
+    *Widened 2026-12-29:* `dashboard/overview` reads only
+    `OverviewBoard::boardFor()` (the web board's own reader) and
+    `OverviewCashFlowChart::moneyOver()`; never a figure of its own. Test:
+    invoices `API/V1/OverviewApiTest`.
+    *Widened 2026-12-30 (owner's Home):* `dashboard/today`'s `yesterday` is
+    today's registered closures over yesterday; `factory`, `gate` and
+    `trips` come only through support's `HomeBlockRegistry` (member or staff
+    of the company), registered by Water factory (`OwnerHome`, from
+    `ClosingReports::day()`) and Logistics (its dashboard tiles' statics),
+    each behind its web page or widget rule. Do not compute a block in the
+    controller or send one with zeros when hidden. Tests: invoices
+    `API/V1/OwnerHomeTest`, water-factory `API/V1/OwnerHomeBlocksTest`,
+    logistics `API/V1/OwnerHomeTripsTest`.
   - Approvals are registered in `ApprovalInbox` by the module that owns the
     rule, and only where the web has an approval. Invoices expenses have
     none; do not invent one. Not allowed on that item answers 404.
@@ -1758,6 +1971,13 @@ log named):
   deleted with its files. Published: archived, never deleted (D-SOP-14; the
   versions trigger refuses it). Do not make the versions foreign key cascade
   or delete files before the commit. Test: procedures `DeletingTest`.
+  *Widened 2026-12-29 (owner: "restore archived procedure"):* an archived
+  procedure comes back only through `ProcedureRemover::restore()`, for the
+  same right in its own company, row locked, only from archived, only with a
+  version; it returns as published and shows its newest version again.
+  Nothing is re-published and no version is written. The Library lists
+  archived ones only to that right (`Library::archivedItems()`). Test:
+  procedures `DeletingTest` "restores an archived procedure ...".
 
 • Default Procedures spaces, 2026-12-24 (user; `docs/change-log.md`): a
   company with Procedures gets Company rules, Legal and agreements, Letters
@@ -2352,6 +2572,26 @@ log named):
     "approves a booking with a driver ...", `FleetResourceTest` "adds a
     driver with only a name and phone".
 
+• Phone alerts and gate drivers by buyer, 2026-12-31 (app agent;
+  `docs/change-log.md`): push goes only through
+  `Security\Services\PushNotifications` (FCM HTTP v1 in `Push\FcmSender`,
+  key only from `FCM_SERVICE_ACCOUNT_JSON`, fixed Google hosts). `data` is
+  exactly `{type, id}`, type one of approval, trip, payment, booking; never
+  an amount in the text. Queued after commit, one try; the job re-checks
+  active membership of the record's company, deletes a device on 404 or
+  UNREGISTERED, and reports ids and the exception class only (never the
+  address, token or text). Each module hooks its own event and names who
+  (approvers via `toApprovers()`/ApprovalInbox, flag holders via
+  `toFlag()`/`AppCapabilities::allows()`); security never names a module.
+  `/me` `push` is only FCM configured plus a device of that person in that
+  company. A failed alert never stops the business action. Gate drivers:
+  `filter[customer_id]` only through `GateDrivers::search()`, another
+  company's customer answers no rows; the list opens for sell or load
+  through `inFactory()`. Tests: security `API/V1/PushNotificationTest`,
+  logistics `API/V1/TripPushTest`, accounts `Workflows/PaymentPushTest`,
+  fleet `VehicleBookingTest` "alerts the reviewer ...", water-factory
+  `API/V1/GateApiTest` "lists a buyer's drivers ...".
+
 • Driver phone API, 2026-12-23 (user; `docs/change-log.md`): who is a driver
   is only `Logistics\Support\DriverAccess` (own employee record is an active
   Fleet driver of that company, membership first); the API, its writes and
@@ -2830,7 +3070,10 @@ log named):
   name a test class from a folder starting with a digit). Never write
   `Webkul\` for our own classes again. The only exception is
   `Webkul\NativephpRemote`, the namespace of the `aureuserp/nativephp-remote`
-  package in vendor: renaming its imports broke the barcode screen. Stored
+  package in vendor: renaming its imports broke the barcode screen.
+  *Narrowed 2026-12-31 (owner: no nativephp/mobile):* `nativephp/mobile` and
+  the barcode `NativeApp` class are removed; only the layout's
+  `<x-nativephp-remote::bridge-scripts />` still uses that package. Stored
   class names were rewritten by support migration
   `2026_12_06_000001_rename_webkul_class_names`; any new column that stores
   a class name must be added to it only through a new migration.
@@ -4853,6 +5096,17 @@ log named):
 
 DONE RECENTLY (newest first; details in docs/change-log.md)
 
+• 2026-11-26 to 2026-12-28 — v1.17.2 to v1.25.26, mostly hotfixes for
+  TRACE365, HiTrace and Blue Water: Fleet as its own module with bookings,
+  GPS platforms and papers; Logistics phase 2 (notices, tracking, returns,
+  routes, rate cards); Deka AI; Zoho Books sync; modern document numbers;
+  price lists; perpetual stock valuation, FIFO and landed costs; water
+  factory (plans 11 and 13, gate flow, phone API); Procedures (plan 12);
+  mobile app API batches 1-2 and the driver phone API; Letters; company
+  logos, print choices and company search (v1.25.25); frequent jobs on one
+  30-minute interval so Laravel Cloud can sleep (v1.25.26). Company #10
+  renamed NORTHSTAR GROUP LTD and made the public demo (2026-12-26).
+
 • 2026-11-25 — v1.17.0 (everything collected, shipped early on the user's
   word) and hotfix v1.17.1: multi-currency plan complete (sale currency
   question on invoices and quotations, posting summary, "Post at the latest
@@ -5006,7 +5260,7 @@ REFERENCES
   `CompanyUserIsolationTest`; the plan is in `docs/completed/`.
 • docs/completed/ — finished plans (index in its README.md, 2026-11-12):
   Attendance, module dashboards, Company Admin, SaaS administration (merged:
-  its remainder is CR-10 in docs/planned/01-comprehensive-review-plan.md),
+  its remainder is CR-10 in docs/planned/04-comprehensive-review-plan.md),
   agent review 2026-11-11, Harness² assessment.
 • docs/completed/logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
   packages, handoff log.

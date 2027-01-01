@@ -7,9 +7,6 @@
         'dark' => filament()->hasDarkMode() && filament()->hasDarkModeForced(),
     ])
 >
-    @php
-        $nativeBridgeEnabled = \Systems365\Barcode\Support\NativeApp::usesNativeNavigation();
-    @endphp
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -54,23 +51,7 @@
         @livewireStyles
     </head>
     <body class="fi-body fi-panel-admin bg-gray-50 text-gray-950" x-data="{ sidebarOpen: false }">
-        @if ($nativeBridgeEnabled)
-            @include('barcode::components.sidebar.native')
-
-            @if (filled(\Systems365\Barcode\Support\NativeApp::headerTitle()))
-                @include('barcode::components.header.native', [
-                    'title' => \Systems365\Barcode\Support\NativeApp::headerTitle(),
-                    'subtitle' => \Systems365\Barcode\Support\NativeApp::headerSubtitle(),
-                    'showBarcode' => \Systems365\Barcode\Support\NativeApp::shouldShowScanAction(),
-                    'barcodeUrl' => \Systems365\Barcode\Support\NativeApp::scanActionUrl(),
-                ])
-            @endif
-
-            <script id="barcode-native-ui" type="application/json">@json(\Native\Mobile\Edge\Edge::all())</script>
-        @endif
-
         <div class="min-h-screen">
-            @unless ($nativeBridgeEnabled)
                 <div
                     class="fixed inset-0 z-39 bg-slate-900/45"
                     x-show="sidebarOpen"
@@ -93,7 +74,6 @@
                 >
                     @include('barcode::components.sidebar.web')
                 </aside>
-            @endunless
 
             <div class="min-w-0 flex-1">
                 {{ $slot }}

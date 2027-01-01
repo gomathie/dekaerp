@@ -138,6 +138,11 @@ class AccountPartnerSchema
                             ])->columns(2),
                     ]),
 
+                // Accounts go through owned_by_company(), the one rule: shared
+                // means no company at all. A hand-written copy here treated
+                // another client's receivable as shared, offered and defaulted
+                // it, and the MoveLine guard then refused every invoice for the
+                // contact (upstream #1894, UF-046a).
                 Fieldset::make(__('accounts::filament/resources/partner.form.tabs.invoicing.fieldsets.accounting-entries.title'))
                     ->schema([
                         Select::make('property_account_receivable_id')
@@ -148,12 +153,12 @@ class AccountPartnerSchema
                                 modifyQueryUsing: fn (Builder $query, ?Model $record) => $query
                                     ->where('account_type', AccountType::ASSET_RECEIVABLE)
                                     ->where('deprecated', false)
-                                    ->where(fn ($q) => $q->whereHas('companies', fn ($c) => $c->where('companies.id', $record?->company_id ?? current_company_id()))->orWhereDoesntHave('companies'))
+                                    ->where(owned_by_company($record?->company_id ?? current_company_id()))
                             )
                             ->required()
                             ->searchable()
                             ->preload()
-                            ->default(Account::where('account_type', AccountType::ASSET_RECEIVABLE)->where('deprecated', false)->where(fn ($q) => $q->whereHas('companies', fn ($c) => $c->where('companies.id', current_company_id()))->orWhereDoesntHave('companies'))->first()?->id),
+                            ->default(Account::where('account_type', AccountType::ASSET_RECEIVABLE)->where('deprecated', false)->where(owned_by_company(current_company_id()))->first()?->id),
                         Select::make('property_account_payable_id')
                             ->label(__('accounts::filament/resources/partner.form.tabs.invoicing.fieldsets.accounting-entries.fields.account-payable'))
                             ->relationship(
@@ -162,12 +167,12 @@ class AccountPartnerSchema
                                 modifyQueryUsing: fn (Builder $query, ?Model $record) => $query
                                     ->where('account_type', AccountType::LIABILITY_PAYABLE)
                                     ->where('deprecated', false)
-                                    ->where(fn ($q) => $q->whereHas('companies', fn ($c) => $c->where('companies.id', $record?->company_id ?? current_company_id()))->orWhereDoesntHave('companies'))
+                                    ->where(owned_by_company($record?->company_id ?? current_company_id()))
                             )
                             ->required()
                             ->searchable()
                             ->preload()
-                            ->default(Account::where('account_type', AccountType::LIABILITY_PAYABLE)->where('deprecated', false)->where(fn ($q) => $q->whereHas('companies', fn ($c) => $c->where('companies.id', current_company_id()))->orWhereDoesntHave('companies'))->first()?->id),
+                            ->default(Account::where('account_type', AccountType::LIABILITY_PAYABLE)->where('deprecated', false)->where(owned_by_company(current_company_id()))->first()?->id),
                     ]),
 
                 Fieldset::make(__('accounts::filament/resources/partner.form.tabs.invoicing.fieldsets.automation.title'))

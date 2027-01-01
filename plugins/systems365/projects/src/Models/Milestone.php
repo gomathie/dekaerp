@@ -49,6 +49,20 @@ class Milestone extends Model
         static::creating(function ($milestone) {
             $milestone->creator_id ??= Auth::id();
         });
+
+        // UF-050e (upstream #1940): only the list switch set completed_at, so
+        // a milestone completed from its create/edit dialog had no date. The
+        // model keeps the two in step for every path; a date already given
+        // (the API accepts one) is kept.
+        static::saving(function (self $milestone) {
+            if ($milestone->is_completed && ! $milestone->completed_at) {
+                $milestone->completed_at = now();
+            }
+
+            if (! $milestone->is_completed) {
+                $milestone->completed_at = null;
+            }
+        });
     }
 
     protected static function newFactory(): MilestoneFactory

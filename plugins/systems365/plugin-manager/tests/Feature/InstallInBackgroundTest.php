@@ -4,6 +4,7 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use Systems365\PluginManager\Console\Commands\InstallInBackground;
+use Systems365\PluginManager\Filament\Resources\PluginResource;
 use Systems365\PluginManager\Filament\Resources\PluginResource\Pages\ListPlugins;
 use Systems365\PluginManager\Models\Plugin;
 use Systems365\PluginManager\Services\PluginInstallRunner;
@@ -164,9 +165,8 @@ it('refuses to start an install the server has no memory for', function (): void
         ->and($runner(PluginInstallRunner::MEMORY_MB - 1)->hasEnoughMemory())->toBeFalse();
 
     FilamentHelper::bootAdminPanel();
-    $admin = User::factory()->create();
-    SecurityHelper::grantPermissions($admin, ['view_any_plugin_manager_plugin', 'update_plugin_manager_plugin']);
-    $this->actingAs($admin->fresh());
+    // Installing is the Super Admin's alone (UF-045b).
+    $this->actingAs(User::query()->where('email', 'admin@example.com')->firstOrFail());
     $plugin = backgroundTestPlugin();
 
     foreach ([100 => [], 4000 => [$plugin->name]] as $free => $started) {
@@ -179,3 +179,40 @@ it('refuses to start an install the server has no memory for', function (): void
         expect($fake->started)->toBe($started);
     }
 })->skip(PHP_OS_FAMILY === 'Windows', 'Windows installs inside the request.');
+
+it('refuses install and uninstall to anyone but a Super Admin, even holding the plugins page', function (): void {
+    FilamentHelper::bootAdminPanel();
+    $admin = User::factory()->create();
+    SecurityHelper::grantPermissions($admin, ['view_any_plugin_manager_plugin', 'update_plugin_manager_plugin', 'delete_plugin_manager_plugin']);
+    $this->actingAs($admin->fresh());
+
+    app()->instance(PluginInstallRunner::class, $fake = new class extends PluginInstallRunner
+    {
+        public array $started = [];
+
+        public function startInBackground(string $plugin, ?int $userId): void
+        {
+            $this->started[] = $plugin;
+        }
+    });
+
+    $plugin = backgroundTestPlugin();
+    $installed = Plugin::query()->create([
+        'name'         => 'zz-installed-demo',
+        'author'       => 'Test',
+        'is_installed' => true,
+        'is_active'    => true,
+    ]);
+
+    Livewire::test(ListPlugins::class)
+        ->set('activeTab', 'not_installed')
+        ->assertActionHidden(TestAction::make('install')->table($plugin));
+
+    Livewire::test(ListPlugins::class)
+        ->set('activeTab', 'installed')
+        ->assertActionHidden(TestAction::make('uninstall')->table($installed));
+
+    expect($fake->started)->toBe([])
+        ->and(PluginResource::mayInstallOrUninstall())->toBeFalse()
+        ->and($installed->refresh()->is_installed)->toBeTrue();
+});

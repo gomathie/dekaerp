@@ -2,6 +2,7 @@
 
 namespace Systems365\Support\Filament\Resources;
 
+use Filament\Clusters\Cluster;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -36,6 +37,9 @@ class LetterResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'subject';
 
+    /** @var class-string|null Set only by placeIn(). */
+    protected static ?string $placedIn = null;
+
     public static function getModelLabel(): string
     {
         return __('support::letters.model-label');
@@ -51,9 +55,39 @@ class LetterResource extends Resource
         return __('support::letters.navigation');
     }
 
-    public static function getNavigationGroup(): string|\UnitEnum
+    public static function getNavigationGroup(): string|\UnitEnum|null
     {
+        if (static::$placedIn !== null) {
+            return null;
+        }
+
         return __('support::filament/clusters/settings/pages/settings.groups.company-and-users');
+    }
+
+    /**
+     * Letters live under Procedures when that module is installed (owner,
+     * 2026-12-26: "I want it as part of procedures"). Support must not name
+     * Procedures, so the Procedures plugin places the resource from its own
+     * register(), before the panel builds routes. Installation is global, so
+     * this is never a per-company decision (routes are cached once). Without
+     * Procedures the letters stay in Settings, so no company loses them.
+     * Who may open them is unchanged: LetterPolicy through getEloquentQuery().
+     *
+     * @param  class-string<Cluster>  $cluster
+     */
+    public static function placeIn(string $cluster): void
+    {
+        static::$placedIn = $cluster;
+    }
+
+    public static function getCluster(): ?string
+    {
+        return static::$placedIn ?? Settings::class;
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return static::$placedIn !== null ? 2 : static::$navigationSort;
     }
 
     /**

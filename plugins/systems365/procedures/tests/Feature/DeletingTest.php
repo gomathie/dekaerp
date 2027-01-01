@@ -7,6 +7,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Systems365\Procedure\Enums\Difficulty;
 use Systems365\Procedure\Enums\ProcedureState;
+use Systems365\Procedure\Filament\Clusters\Procedures\Pages\Library;
 use Systems365\Procedure\Filament\Clusters\Procedures\Pages\ReadProcedure;
 use Systems365\Procedure\Models\Folder;
 use Systems365\Procedure\Models\Procedure;
@@ -151,4 +152,80 @@ it('shows Delete only to someone with the delete right, and deletes from the rea
         ->assertRedirect();
 
     expect(Procedure::withoutGlobalScopes()->whereKey($procedure->id)->exists())->toBeFalse();
+});
+
+/**
+ * Restore (owner, 2026-12-28): an archived procedure comes back as
+ * published, its newest version shown again, nothing re-published. Only the
+ * people who may archive may restore, in the procedure's own company.
+ */
+it('restores an archived procedure to readers with its version unchanged', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $admin = ProcedureHelper::actingAsMember($company, deletingAdminPermissions());
+
+    $procedure = deletingProcedure($folder, $admin);
+    app(Publisher::class)->publish($procedure, $admin);
+    app(ProcedureRemover::class)->remove($procedure->fresh(), $admin);
+
+    Livewire::withQueryParams(['procedure' => $procedure->id])
+        ->test(ReadProcedure::class)
+        ->assertActionHidden('remove')
+        ->assertActionVisible('restoreArchived')
+        ->callAction('restoreArchived')
+        ->assertRedirect();
+
+    expect(Procedure::withoutGlobalScopes()->find($procedure->id)->state)->toBe(ProcedureState::PUBLISHED)
+        ->and(Version::withoutGlobalScopes()->where('procedure_id', $procedure->id)->count())->toBe(1);
+
+    ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION]);
+
+    Livewire::withQueryParams(['procedure' => $procedure->id])
+        ->test(ReadProcedure::class)
+        ->assertOk();
+});
+
+it('refuses a restore without the delete right, from another company, or of a procedure not archived', function (): void {
+    $company = ProcedureHelper::company();
+    $other = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $admin = ProcedureHelper::actingAsMember($company, deletingAdminPermissions());
+
+    $procedure = deletingProcedure($folder, $admin);
+    app(Publisher::class)->publish($procedure, $admin);
+
+    expect(fn () => app(ProcedureRemover::class)->restore($procedure->fresh(), $admin))
+        ->toThrow(ValidationException::class, __('procedures::procedures.remover.not-archived'));
+
+    app(ProcedureRemover::class)->remove($procedure->fresh(), $admin);
+
+    $editor = ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+
+    expect(fn () => app(ProcedureRemover::class)->restore($procedure->fresh(), $editor))
+        ->toThrow(AuthorizationException::class, __('procedures::procedures.remover.not-allowed-restore'));
+
+    $outsider = ProcedureHelper::actingAsMember($other, deletingAdminPermissions());
+
+    expect(fn () => app(ProcedureRemover::class)->restore($procedure->fresh(), $outsider))
+        ->toThrow(ValidationException::class);
+
+    expect(Procedure::withoutGlobalScopes()->find($procedure->id)->state)->toBe(ProcedureState::ARCHIVED);
+});
+
+it('lists archived procedures in the library only for someone who may restore them', function (): void {
+    $company = ProcedureHelper::company();
+    $folder = ProcedureHelper::folder($company);
+    $admin = ProcedureHelper::actingAsMember($company, deletingAdminPermissions());
+
+    $procedure = deletingProcedure($folder, $admin);
+    app(Publisher::class)->publish($procedure, $admin);
+    app(ProcedureRemover::class)->remove($procedure->fresh(), $admin);
+
+    $library = Livewire::test(Library::class);
+    expect($library->instance()->archivedItems())->toHaveCount(1)
+        ->and($library->instance()->archivedItems()[0]['title'])->toBe('Install a tracker');
+
+    ProcedureHelper::actingAsMember($company, [ProceduresAccess::READ_PERMISSION, ProceduresAccess::EDIT_PERMISSION]);
+
+    expect(Livewire::test(Library::class)->instance()->archivedItems())->toBe([]);
 });

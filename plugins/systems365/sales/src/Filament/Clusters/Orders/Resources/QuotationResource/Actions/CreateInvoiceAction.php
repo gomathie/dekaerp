@@ -69,7 +69,10 @@ class CreateInvoiceAction extends Action
                             ->prefix(fn ($record) => $record->currency->symbol),
                     ]),
             ])
-            ->hidden(fn ($record) => $record->invoice_status != InvoiceStatus::TO_INVOICE)
+            // UF-048c (upstream #1889): changing the order needs the right to edit it,
+            // the same rule as Confirm; a hidden action also refuses a crafted call.
+            ->hidden(fn ($record, $livewire) => $record->invoice_status != InvoiceStatus::TO_INVOICE
+                || ! ConfirmAction::mayConfirm($record, $livewire))
             ->action(function (Order $record, $data, Component $livewire) {
                 if ($record->qty_to_invoice == 0) {
                     Notification::make()

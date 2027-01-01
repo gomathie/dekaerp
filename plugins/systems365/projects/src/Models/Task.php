@@ -173,6 +173,76 @@ class Task extends Model implements Sortable
         return $this->hasMany(Timesheet::class);
     }
 
+    /**
+     * UF-052a (upstream #1900, #1902, #1941): the one task-hours rule.
+     *
+     * Hours spent = the task's own timesheets (`effective_hours`) plus every
+     * sub-task's total at any depth (`subtask_effective_hours`, the sum of the
+     * children's `total_hours_spent`). Remaining, overtime and progress follow
+     * from that and the allocated hours. Upstream recomputed only the line's
+     * task and its direct parent, only on timesheet events: a moved line left
+     * its hours on the old task, a third-level sub-task never reached the top
+     * task, and changing allocated hours left remaining/progress stale.
+     *
+     * @return array{total_hours_spent: float, overtime: float, remaining_hours: float, progress: float}
+     */
+    public static function derivedHours(float $allocated, float $effective, float $subtasks): array
+    {
+        $spent = $effective + $subtasks;
+
+        return [
+            'total_hours_spent' => $spent,
+            'overtime'          => $spent > $allocated ? $spent - $allocated : 0.0,
+            'remaining_hours'   => $allocated - $spent,
+            'progress'          => $allocated ? ($spent / $allocated) * 100 : 0.0,
+        ];
+    }
+
+    /**
+     * Re-sum a task's hours from its timesheets and sub-tasks, then every
+     * ancestor up to the top task.
+     *
+     * Reads past the global scopes, filtered by the task's own key: this runs
+     * from model hooks under whoever saved the timesheet, and a scoped read
+     * (company or ownership) silently summed nothing for anyone who does not
+     * own the task. Writes are query updates on rows found by key, so no task
+     * hook re-enters; they follow the guarded timesheet or task save that
+     * triggered them.
+     */
+    public static function recomputeHours(?int $taskId): void
+    {
+        $visited = [];
+
+        while ($taskId !== null && ! isset($visited[$taskId])) {
+            $visited[$taskId] = true;
+
+            $row = static::withoutGlobalScopes()
+                ->whereKey($taskId)
+                ->first(['id', 'parent_id', 'allocated_hours']);
+
+            if (! $row) {
+                return;
+            }
+
+            $effective = (float) Timesheet::withoutGlobalScopes()
+                ->where('task_id', $taskId)
+                ->sum('unit_amount');
+
+            $subtasks = (float) static::withoutGlobalScopes()
+                ->where('parent_id', $taskId)
+                ->whereNull('deleted_at')
+                ->sum('total_hours_spent');
+
+            static::withoutGlobalScopes()->whereKey($taskId)->update([
+                'effective_hours'         => $effective,
+                'subtask_effective_hours' => $subtasks,
+                ...static::derivedHours((float) $row->allocated_hours, $effective, $subtasks),
+            ]);
+
+            $taskId = $row->parent_id;
+        }
+    }
+
     public function ownershipSources(): array
     {
         return [
@@ -197,6 +267,35 @@ class Task extends Model implements Sortable
             // back to the *actor's* active company instead of the project's -
             // filing it under the wrong company.
             $task->company_id = Project::withoutGlobalScopes()->find($task->project_id)?->company_id ?? current_company_id();
+        });
+
+        // UF-052a (#1902): remaining hours, overtime and progress follow the
+        // allocated hours on every save, not only on the next timesheet. Uses
+        // the stored hours, so a save never re-sums timesheets here.
+        static::saving(function (Task $task) {
+            $task->forceFill(static::derivedHours(
+                (float) $task->allocated_hours,
+                (float) $task->effective_hours,
+                (float) $task->subtask_effective_hours,
+            ));
+        });
+
+        // UF-052a (#1941): a task moved under another parent, or a new
+        // sub-task, changes every ancestor's hours; the old parent's too.
+        static::saved(function (Task $task) {
+            if (! $task->wasRecentlyCreated && ! $task->wasChanged('parent_id')) {
+                return;
+            }
+
+            static::recomputeHours($task->parent_id);
+
+            if ($task->wasChanged('parent_id') && ($old = $task->getOriginal('parent_id'))) {
+                static::recomputeHours((int) $old);
+            }
+        });
+
+        static::deleted(function (Task $task) {
+            static::recomputeHours($task->parent_id);
         });
 
         static::updated(function ($task) {

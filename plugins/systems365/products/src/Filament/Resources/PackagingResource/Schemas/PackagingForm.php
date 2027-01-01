@@ -30,6 +30,11 @@ class PackagingForm
                         'name',
                         modifyQueryUsing: fn (Builder $query, Get $get) => $query
                             ->withTrashed()
+                            // UF-045f (upstream #1702): archived products are not offered;
+                            // only the one an existing packaging already names stays, shown "(Deleted)".
+                            ->where(fn (Builder $query) => $query
+                                ->whereNull('products_products.deleted_at')
+                                ->orWhere('products_products.id', $get('product_id')))
                             ->where('type', 'goods')
                             ->where(owned_by_company($get('company_id')))
                             ->orderBy('id'),

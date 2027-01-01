@@ -67,12 +67,23 @@ class Biller
 
     public function createBillLine($accountMove, $orderLine): void
     {
+        // UF-047 (upstream #1905): each line keeps its own sign against the
+        // document. The bill or refund is chosen by the order's total, so on
+        // a bill a line with goods returned after billing (to invoice < 0)
+        // must be a negative line, a credit. abs() charged the returned goods
+        // again, and the next Create bill refunded twice the return.
+        $quantity = (float) $orderLine->qty_to_invoice;
+
+        if ($accountMove->move_type === AccountEnums\MoveType::IN_REFUND) {
+            $quantity = -$quantity;
+        }
+
         $accountMoveLine = $accountMove->lines()->create([
             'state'                  => $accountMove->state,
             'name'                   => $orderLine->name,
             'date'                   => $accountMove->date,
             'parent_state'           => $accountMove->state,
-            'quantity'               => abs($orderLine->qty_to_invoice),
+            'quantity'               => $quantity,
             'price_unit'             => $orderLine->price_unit,
             'discount'               => $orderLine->discount,
             'company_id'             => $accountMove->company_id,

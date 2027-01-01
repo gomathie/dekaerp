@@ -1,6 +1,5 @@
 <div>
     <main class="min-h-screen p-2" x-data="barcodeScanner('search', 'openOperation')">
-        @unless (\Systems365\Barcode\Support\NativeApp::usesNativeNavigation())
             @include('barcode::components.header.web', [
                 'title' => $operationType->name,
                 'breadcrumbs' => [
@@ -9,7 +8,6 @@
                 ],
                 'showBarcode' => true,
             ])
-        @endunless
 
         <div id="barcode-reader" class="fixed inset-x-2 top-2 z-40 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg" x-show="active" x-cloak></div>
 

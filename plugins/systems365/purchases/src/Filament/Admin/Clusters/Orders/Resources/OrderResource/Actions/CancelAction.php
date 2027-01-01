@@ -9,6 +9,7 @@ use Systems365\Account\Enums\MoveState;
 use Systems365\Purchase\Enums\OrderState;
 use Systems365\Purchase\Facades\PurchaseOrder;
 use Systems365\Purchase\Models\Order;
+use Systems365\Purchase\Support\OrderEditAccess;
 
 class CancelAction extends Action
 {
@@ -25,7 +26,13 @@ class CancelAction extends Action
             ->label(__('purchases::filament/admin/clusters/orders/resources/order/actions/cancel.label'))
             ->color('gray')
             ->requiresConfirmation()
+            // Edit rights on the order, not only its state: a view-only user
+            // could confirm, cancel or bill it (upstream #1887, UF-046d).
+            ->authorize(fn (): bool => OrderEditAccess::mayChange($this->getRecord()))
             ->action(function (Order $record, Component $livewire): void {
+                // Repeated here: a crafted Livewire call reaches the closure.
+                abort_unless(OrderEditAccess::mayChange($record), 403);
+
                 if ($record->lines->contains(fn ($move) => $move->qty_received > 0)) {
                     Notification::make()
                         ->title(__('purchases::filament/admin/clusters/orders/resources/order/actions/cancel.action.notification.warning.receipts.title'))

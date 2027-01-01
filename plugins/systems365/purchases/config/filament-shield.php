@@ -29,7 +29,9 @@ return [
     'resources' => [
         'manage' => [
             QuotationResource::class            => [...$basic, ...$delete],
-            PurchaseOrderResource::class        => [...$basic, ...$delete],
+            // 'approve' (UF-047, upstream #1909): approving an order over the
+            // approval limit is its own permission, approve_purchase_purchase::order.
+            PurchaseOrderResource::class        => [...$basic, ...$delete, 'approve'],
             PurchaseAgreementResource::class    => [...$basic, ...$delete, ...$restore, ...$forceDelete],
             VendorResource::class               => [...$basic, ...$delete, ...$restore, ...$forceDelete],
             VendorPriceResource::class          => [...$basic, ...$delete, ...$reorder],

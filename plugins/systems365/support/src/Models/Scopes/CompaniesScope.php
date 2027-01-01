@@ -33,7 +33,13 @@ class CompaniesScope implements Scope
 
         $builder->where(function (Builder $query) use ($ids, $relation) {
             $query->whereHas($relation, fn (Builder $related) => $related->whereIn('companies.id', $ids))
-                ->orWhereDoesntHave($relation);
+                // A record is shared only when it has no company at all. The
+                // companies subquery is itself narrowed to the user's own
+                // memberships (AllowedCompanyScope), so without lifting it an
+                // account linked only to another client's company looked
+                // unlinked and was offered to everyone (upstream #1894/#1883,
+                // UF-046a).
+                ->orWhereDoesntHave($relation, fn (Builder $related) => $related->withoutGlobalScope(AllowedCompanyScope::class));
         });
     }
 }

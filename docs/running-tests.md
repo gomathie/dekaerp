@@ -10,12 +10,18 @@ before Laravel boots. Tests run in the project's own Sail container instead.
 # 1. Start the test database (Sail's init script creates aureuserp_testing)
 docker compose up -d pgsql
 
-# 2. Run a suite - --no-deps because only pgsql is needed
-docker compose run --rm --no-deps laravel.test php artisan test --testsuite=AccountFeature
+# 2. Run the test files relevant to your change - the normal case
+docker compose run --rm --no-deps laravel.test php artisan test --compact path/to/Test.php path/to/OtherTest.php
 
-# 3. Or a single file
-docker compose run --rm --no-deps laravel.test php artisan test path/to/Test.php
+# 3. A whole suite - only when the user asks, or to regenerate a snapshot fixture
+docker compose run --rm --no-deps laravel.test php artisan test --testsuite=AccountFeature
 ```
+
+Rule (user, 2026-12-29): run only the tests relevant to the change (the
+changed and new test files, plus pinned tests the change touches). When they
+pass, testing is finished: no full suite and no other suites "to be safe". A
+failure is fixed and only the failing files run again. Let each run exit by
+itself; killing the client with `timeout` leaves the container running.
 
 `phpunit.xml` pins the connection to the `pgsql` service and database
 `aureuserp_testing`, and blanks `DB_URL`/`DATABASE_URL` so `migrate:fresh`

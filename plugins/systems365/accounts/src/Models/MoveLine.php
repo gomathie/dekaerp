@@ -20,8 +20,10 @@ use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Enums\TypeTaxUse;
 use Systems365\Account\Services\PeriodLock;
 use Systems365\Security\Models\User;
+use Systems365\Support\Exceptions\CrossCompanyException;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
+use Systems365\Support\Models\Scopes\AllowedCompanyScope;
 use Systems365\Support\Models\Scopes\CompaniesScope;
 use Systems365\Support\Models\Scopes\CompanyScope;
 use Systems365\Support\Models\UOM;
@@ -285,6 +287,8 @@ class MoveLine extends Model implements Sortable
 
             $line->computeAccountId();
 
+            $line->assertAccountOwnedByCompany();
+
             $line->computeDisplayType();
 
             $line->computeName();
@@ -323,6 +327,36 @@ class MoveLine extends Model implements Sortable
      * An already-loaded relation is left alone, so an eager-loaded or explicitly
      * set move is not silently replaced.
      */
+    /**
+     * Refuse an account that belongs only to other companies.
+     *
+     * Why (upstream #1894/#1883, UF-046a): pickers and the payment-term
+     * fallback offered another client's accounts as "shared", and a crafted
+     * request can send any id. A line booked on another company's account
+     * puts one tenant's money in another's ledger. Shared accounts (no
+     * company) stay allowed. Read past every scope: the rule is about the
+     * line's company, not about what the actor may see.
+     */
+    protected function assertAccountOwnedByCompany(): void
+    {
+        if (! $this->account_id || ! $this->company_id || ! $this->isDirty(['account_id', 'company_id'])) {
+            return;
+        }
+
+        $companyId = (int) $this->company_id;
+
+        $owned = Account::withoutGlobalScopes()
+            ->whereKey($this->account_id)
+            ->where(fn ($query) => $query
+                ->whereHas('companies', fn ($companies) => $companies->withoutGlobalScopes()->where('companies.id', $companyId))
+                ->orWhereDoesntHave('companies', fn ($companies) => $companies->withoutGlobalScopes()))
+            ->exists();
+
+        if (! $owned) {
+            throw CrossCompanyException::forRecords(['account #'.$this->account_id]);
+        }
+    }
+
     protected function loadParentMoveWithoutScopes(): void
     {
         if ($this->relationLoaded('move') && $this->getRelation('move') !== null) {
@@ -495,7 +529,9 @@ class MoveLine extends Model implements Sortable
                         ->where('deprecated', false)
                         ->where(function ($query) {
                             $query->whereHas('companies', fn ($companyQuery) => $companyQuery->where('companies.id', $this->move->company_id))
-                                ->orWhereDoesntHave('companies');
+                                // Shared = no company at all, counted past the
+                                // membership scope (upstream #1894, UF-046a).
+                                ->orWhereDoesntHave('companies', fn ($companyQuery) => $companyQuery->withoutGlobalScope(AllowedCompanyScope::class));
                         })
                         ->first();
 

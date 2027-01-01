@@ -31,6 +31,7 @@ use Systems365\Maintenance\Models\MaintenanceRequest;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Security\Models\User;
+use Systems365\Security\Services\PushNotifications;
 use Systems365\Security\Services\TenantRoleResolver;
 use Systems365\Support\Services\CompanyMailer;
 use Systems365\Support\Services\CompanySms;
@@ -1219,6 +1220,28 @@ class VehicleBookingService
 
         $this->email($user, $booking, $title, $body);
         $this->sms($user, $booking, $body);
+
+        // Phone alert (2026-12-31): a request waiting is an approval for its
+        // reviewer; a decision is the requester's booking. Same words as the
+        // notice, which this person already receives. Only these three: the
+        // app maps the type to a screen.
+        $pushType = match ($event) {
+            'requested'           => 'approval',
+            'approved', 'refused' => 'booking',
+            default               => null,
+        };
+
+        if ($pushType !== null) {
+            app(PushNotifications::class)->send(
+                (int) $booking->company_id,
+                [$user],
+                $pushType,
+                (int) $booking->getKey(),
+                'fleet::bookings.notices.'.$event.'.title',
+                'fleet::bookings.notices.'.$event.'.body',
+                $this->noticeValues($booking, $vehicle),
+            );
+        }
     }
 
     /**

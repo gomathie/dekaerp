@@ -6,6 +6,7 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Systems365\Procedure\Enums\Difficulty;
 use Systems365\Procedure\Enums\NoteState;
@@ -19,12 +20,16 @@ use Systems365\Procedure\Models\Procedure;
 use Systems365\Procedure\Models\Space;
 use Systems365\Procedure\Models\Track;
 use Systems365\Procedure\Models\Version;
+use Systems365\Procedure\Services\DefaultSpaces;
 use Systems365\Procedure\Services\ProcedureChecks;
 use Systems365\Procedure\Services\ProcedureFiles;
 use Systems365\Procedure\Services\ProcedureSearch;
 use Systems365\Procedure\Services\Training;
 use Systems365\Procedure\Support\ProceduresAccess;
 use Systems365\Security\Models\User;
+use Systems365\Support\Enums\LetterType;
+use Systems365\Support\Filament\Resources\LetterResource;
+use Systems365\Support\Models\Letter;
 
 /**
  * The library (plan 12 Task 5, mockup screen 1): spaces and folders on the
@@ -211,6 +216,14 @@ class Library extends Page
 
                 $folders[(int) $folder->id] = $total;
                 $spaces[(int) $folder->space_id] = ($spaces[(int) $folder->space_id] ?? 0) + ($own[(int) $folder->id] ?? 0);
+            }
+
+            // The Letters and Legal spaces also count the company's letters
+            // (owner, 2026-12-26), read by the same rule as their list.
+            foreach ($this->spaces() as $item) {
+                if ($this->letterKind($item) !== null) {
+                    $spaces[(int) $item->id] = ($spaces[(int) $item->id] ?? 0) + $this->letterCount($item);
+                }
             }
 
             return ['folders' => $folders, 'spaces' => $spaces, 'all' => array_sum($own)];
@@ -521,6 +534,103 @@ class Library extends Page
         ];
     }
 
+    /**
+     * Which letters a default space shows beside its procedures (owner,
+     * 2026-12-26: the Letters space looked empty while the company had
+     * letters). 'letters' for the Letters space, 'agreements' for Legal and
+     * agreements, null for any other. Spaces carry no key, so they are
+     * matched on DefaultSpaces' own names (any case), the names that service
+     * gives them.
+     *
+     * @return 'letters'|'agreements'|null
+     */
+    public function letterKind(?Space $space): ?string
+    {
+        $name = mb_strtolower(trim((string) $space?->name));
+
+        return match ($name) {
+            mb_strtolower(DefaultSpaces::LETTERS)     => 'letters',
+            mb_strtolower(DefaultSpaces::AGREEMENTS)  => 'agreements',
+            default                                   => null,
+        };
+    }
+
+    /**
+     * The company's letters of that space's kind. Read only through
+     * LetterResource::getEloquentQuery(), the letters list's own rule (the
+     * current company, and only the kinds this person may list: an
+     * agreement never reaches someone with letter rights only). Templates
+     * stay on the letters page.
+     */
+    protected function letterQuery(Space $space): ?Builder
+    {
+        $kind = $this->letterKind($space);
+
+        if ($kind === null || ! LetterResource::canViewAny()) {
+            return null;
+        }
+
+        return LetterResource::getEloquentQuery()
+            ->where('is_template', false)
+            ->when(
+                $kind === 'agreements',
+                fn (Builder $query) => $query->whereIn('type', LetterType::agreementValues()),
+                fn (Builder $query) => $query->whereNotIn('type', LetterType::agreementValues()),
+            );
+    }
+
+    protected function letterCount(Space $space): int
+    {
+        return $this->letterQuery($space)?->count() ?? 0;
+    }
+
+    /**
+     * The letters listed under the chosen Letters or Legal space, newest
+     * first, each opening the letter. Shown on the space itself, not inside
+     * a folder or a search (letters have no folders).
+     *
+     * @return list<array{id: int, url: string, title: string, meta: string}>
+     */
+    public function letters(): array
+    {
+        return once(function (): array {
+            $space = $this->currentSpace();
+
+            if (! $space || $this->currentFolder() || trim($this->q) !== '' || $this->tag !== null) {
+                return [];
+            }
+
+            $query = $this->letterQuery($space);
+
+            if ($query === null) {
+                return [];
+            }
+
+            return $query
+                ->orderByDesc('letter_date')
+                ->orderByDesc('id')
+                ->limit(self::SHOWN)
+                ->get()
+                ->map(fn (Letter $letter): array => [
+                    'id'    => (int) $letter->getKey(),
+                    'url'   => LetterResource::getUrl('view', ['record' => $letter->getKey()]),
+                    'title' => (string) $letter->subject,
+                    'meta'  => implode(' · ', array_filter([
+                        (string) $letter->number,
+                        $letter->type?->label(),
+                        (string) $letter->recipient_name,
+                        $letter->letter_date?->translatedFormat('j M Y'),
+                    ])),
+                ])
+                ->all();
+        });
+    }
+
+    public function lettersUrl(): ?string
+    {
+        return LetterResource::canViewAny() ? LetterResource::getUrl('index') : null;
+    }
+
     public function newProcedureUrl(): ?string
     {
         if (! ProceduresAccess::mayCreate(auth()->user(), $this->companyId())) {
@@ -675,6 +785,40 @@ class Library extends Page
                     'name'   => (string) $track->name,
                     'people' => $people[(int) $track->getKey()] ?? 0,
                     'url'    => TrackResource::getUrl('edit', ['record' => $track->getKey()]),
+                ])
+                ->all();
+        });
+    }
+
+    /**
+     * "Archived" (owner, 2026-12-28: restore archived procedures): archived
+     * procedures never show on the shelf, so the people who may archive and
+     * restore (delete_procedure_procedure in the current company) get them
+     * listed here, newest first, titled from their newest version.
+     *
+     * @return list<array{title: string, url: string}>
+     */
+    public function archivedItems(): array
+    {
+        return once(function (): array {
+            $companyId = (int) $this->companyId();
+
+            if (! ProceduresAccess::mayDelete(auth()->user(), $companyId)) {
+                return [];
+            }
+
+            return Procedure::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->where('state', ProcedureState::ARCHIVED->value)
+                ->orderByDesc('updated_at')
+                ->limit(20)
+                ->get(['id', 'title'])
+                ->map(fn (Procedure $procedure): array => [
+                    'title' => (string) (Version::withoutGlobalScopes()
+                        ->where('procedure_id', $procedure->id)
+                        ->orderByDesc('number')
+                        ->value(DB::raw("snapshot->>'title'")) ?? $procedure->title),
+                    'url'   => ReadProcedure::getUrl(['procedure' => $procedure->id]),
                 ])
                 ->all();
         });

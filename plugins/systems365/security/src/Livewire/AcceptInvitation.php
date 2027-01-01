@@ -11,6 +11,7 @@ use Filament\Pages\SimplePage;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Attributes\Locked;
 use Systems365\Project\Filament\Pages\Dashboard;
 use Systems365\Security\Models\Invitation;
 use Systems365\Security\Services\UserInvitationService;
@@ -22,6 +23,14 @@ class AcceptInvitation extends SimplePage
 
     protected string $view = 'security::livewire.accept-invitation';
 
+    /**
+     * Locked (upstream #1979, UF-045a): the signed link is checked only when
+     * the page opens, and create() reads the invitation again by this id. An
+     * unlocked id let anyone holding one valid link switch it to another
+     * pending invitation and accept it, taking that person's account in their
+     * company. A tampered update now answers 400 (bootstrap/app.php).
+     */
+    #[Locked]
     public int $invitation;
 
     private Invitation $invitationModel;

@@ -46,6 +46,52 @@ class PrintedDocument
     }
 
     /**
+     * A sample invoice for the company page's live preview (UF-053g, the idea
+     * of upstream #1792: see the look before saving). The colour and detail
+     * choices come from the unsaved form; everything else is the saved
+     * company, so the preview shows exactly what company() and accent()
+     * will print. Only known detail names are kept from the form.
+     *
+     * @param  array{color?: ?string, print_hidden?: ?array, name?: ?string}  $values
+     * @return array<string, mixed>
+     */
+    public static function sample(?Company $company, array $values): array
+    {
+        $preview = $company ? clone $company : new Company;
+
+        $preview->forceFill([
+            'name'         => filled($values['name'] ?? null) ? (string) $values['name'] : $preview->name,
+            'color'        => $values['color'] ?? null,
+            'print_hidden' => array_values(array_intersect((array) ($values['print_hidden'] ?? []), self::HIDEABLE_DETAILS)),
+        ]);
+
+        $currency = $company?->currency?->name;
+        $money = fn (float $amount): string => money($amount, $currency);
+
+        return [
+            'title'         => __('support::documents.titles.invoice'),
+            'number'        => 'INV-'.now()->format('y').'0001',
+            'accent'        => static::accent($preview),
+            'company'       => static::company($preview),
+            'party_label'   => __('support::documents.bill-to'),
+            'party'         => ['name' => __('support::documents.sample.customer'), 'lines' => [], 'tax_id' => null],
+            'headline'      => ['label' => __('support::documents.total'), 'value' => $money(1150)],
+            'meta'          => [
+                [__('support::documents.date'), now()->translatedFormat('d M Y')],
+                [__('support::documents.due-date'), now()->addDays(30)->translatedFormat('d M Y')],
+            ],
+            'show_discount' => false,
+            'lines'         => [
+                ['name' => __('support::documents.sample.line'), 'description' => null, 'quantity' => '10', 'unit' => null, 'rate' => $money(100), 'discount' => '', 'amount' => $money(1000)],
+                ['name' => __('support::documents.sample.service'), 'description' => null, 'quantity' => '1', 'unit' => null, 'rate' => $money(150), 'discount' => '', 'amount' => $money(150)],
+            ],
+            'totals'        => [['label' => __('support::documents.total'), 'value' => $money(1150), 'class' => 'total']],
+            'notes'         => null,
+            'terms'         => null,
+        ];
+    }
+
+    /**
      * The company's branding colour for the table header, when it is a plain
      * hex colour: it is printed into a style rule, so anything else is
      * refused rather than escaped. A light colour falls back to the default

@@ -16,6 +16,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Systems365\Chatter\Filament\Actions\ChatterAction;
 use Systems365\Employee\Filament\Resources\EmployeeResource;
+use Systems365\Employee\Models\Employee;
 use Systems365\Recruitment\Enums\ApplicationStatus;
 use Systems365\Recruitment\Enums\RecruitmentState;
 use Systems365\Recruitment\Filament\Clusters\Applications\Resources\ApplicantResource;
@@ -25,8 +26,10 @@ use Systems365\Recruitment\Mail\InterviewerAssignedMail;
 use Systems365\Recruitment\Models\Applicant;
 use Systems365\Recruitment\Models\RefuseReason;
 use Systems365\Security\Models\User;
+use Systems365\Support\Filament\CompanyMembers;
 use Systems365\Support\Services\EmailService;
 use Systems365\Support\Traits\HasRecordNavigationTabs;
+use Throwable;
 
 class EditApplicant extends EditRecord
 {
@@ -50,6 +53,8 @@ class EditApplicant extends EditRecord
     {
         return [
             Action::make('state')
+                // UF-048e (upstream #1881): changes the applicant, so its update right.
+                ->authorize('update')
                 ->hiddenLabel()
                 ->icon(function ($record) {
                     if ($record->state == RecruitmentState::DONE->value) {
@@ -98,23 +103,39 @@ class EditApplicant extends EditRecord
                         ->send();
                 }),
             Action::make('gotoEmployee')
+                // UF-048e (upstream #1881): this can create an employee record, so it
+                // needs the applicant's update right and the right to create employees;
+                // a view-only recruiter created employees from the view page.
+                ->authorize(fn (Applicant $record): bool => (bool) auth()->user()?->can('update', $record)
+                    && (bool) auth()->user()?->can('create', Employee::class))
                 ->tooltip(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.goto-employee'))
-                ->visible(fn ($record) => $record->application_status->value == ApplicationStatus::HIRED->value || $record->candidate->employee_id)
+                // UF-052c (#1912): only opens the candidate's employee; making one
+                // goes through Create employee, which marks the applicant hired.
+                ->visible(fn ($record) => (bool) $record->candidate?->employee_id)
                 ->icon('heroicon-s-arrow-top-right-on-square')
                 ->iconButton()
                 ->action(function (Applicant $record) {
-                    $employee = $record->createEmployee();
-
-                    return redirect(EmployeeResource::getUrl('view', ['record' => $employee]));
+                    return redirect(EmployeeResource::getUrl('view', ['record' => $record->candidate->employee_id]));
                 }),
             ChatterAction::make()
                 ->resource(static::$resource)
                 ->activityPlans($this->getRecord()->activityPlans()),
             Action::make('createEmployee')
+                // UF-048e (upstream #1881): this can create an employee record, so it
+                // needs the applicant's update right and the right to create employees;
+                // a view-only recruiter created employees from the view page.
+                ->authorize(fn (Applicant $record): bool => (bool) auth()->user()?->can('update', $record)
+                    && (bool) auth()->user()?->can('create', Employee::class))
                 ->label(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.create-employee'))
-                ->hidden(fn ($record) => $record->application_status->value == ApplicationStatus::HIRED->value || $record->candidate->employee_id)
+                // UF-052c (upstream #1912): offered only from the hired stage;
+                // createEmployee() refuses anywhere else and marks the applicant hired.
+                ->visible(fn (Applicant $record) => $record->isInHiredStage() && ! $record->candidate?->employee_id)
                 ->action(function (Applicant $record) {
                     $employee = $record->createEmployee();
+
+                    if (! $employee) {
+                        return null;
+                    }
 
                     return redirect(EmployeeResource::getUrl('edit', ['record' => $employee]));
                 }),
@@ -140,6 +161,8 @@ class EditApplicant extends EditRecord
                         ->body(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.header-actions.restore.notification.body'))
                 ),
             Action::make('refuse')
+                // UF-048e (upstream #1881): changes the applicant, so its update right.
+                ->authorize('update')
                 ->modalIcon('heroicon-s-bug-ant')
                 ->hidden(fn ($record) => $record->refuse_reason_id || $record->application_status->value === ApplicationStatus::ARCHIVED->value)
                 ->modalHeading(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.header-actions.refuse.title'))
@@ -153,11 +176,20 @@ class EditApplicant extends EditRecord
                         Toggle::make('notify')
                             ->inline()
                             ->live()
-                            ->default(true)
+                            // UF-053c (upstream #1990): Notify started on for a candidate
+                            // with no email, so the refusal could not be sent.
+                            ->default(fn (): bool => filled($record->candidate?->email_from))
+                            ->helperText(fn (): ?string => blank($record->candidate?->email_from)
+                                ? __('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.header-actions.refuse.no-email')
+                                : null)
                             ->visible(fn (Get $get) => $get('refuse_reason_id'))
                             ->label(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.header-actions.refuse.form.fields.notify')),
                         TextInput::make('email')
                             ->visible(fn (Get $get) => $get('notify') && $get('refuse_reason_id'))
+                            // UF-048f (upstream #1945): with Notify on and no address the
+                            // refusal was saved and then the mail failed with no message.
+                            ->required(fn (Get $get): bool => (bool) $get('notify') && (bool) $get('refuse_reason_id'))
+                            ->email()
                             ->default($record->candidate->email_from)
                             ->label(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.header-actions.refuse.form.fields.email-to')),
                     ]);
@@ -174,11 +206,26 @@ class EditApplicant extends EditRecord
                     if (isset($data['notify']) && $data['notify']) {
                         $data = $this->prepareApplicantRefuseNotificationPayload($data);
 
-                        app(EmailService::class)->send(
-                            mailClass: ApplicantRefuseMail::class,
-                            view: "recruitments::mails.{$refuseReason?->template}",
-                            payload: $data
-                        );
+                        // UF-053c (upstream #1990): the refusal is already saved, so a
+                        // failed send must not surface as an error page. The mail goes
+                        // through the applicant's company (D16), and the failure is kept
+                        // in the email log by EmailService.
+                        try {
+                            app(EmailService::class)->send(
+                                mailClass: ApplicantRefuseMail::class,
+                                view: "recruitments::mails.{$refuseReason?->template}",
+                                payload: $data,
+                                companyId: $record->company_id,
+                            );
+                        } catch (Throwable) {
+                            Notification::make()
+                                ->warning()
+                                ->title(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.header-actions.refuse.email-failed.title'))
+                                ->body(__('recruitments::filament/clusters/applications/resources/applicant/pages/edit-applicant.header-actions.refuse.email-failed.body'))
+                                ->send();
+
+                            return null;
+                        }
                     }
 
                     Notification::make()
@@ -202,6 +249,39 @@ class EditApplicant extends EditRecord
                         ->send();
                 }),
         ];
+    }
+
+    /**
+     * UF-050d (upstream #1944): the Interviewers field saves no relationship
+     * of its own (`saveRelationshipsUsing` is empty) and nothing filled
+     * `$interviewerChanges`, so chosen interviewers were never stored or told.
+     * Only members of the companies being worked in are kept: an id from
+     * the request is a pointer, and User is not company-scoped.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $data = parent::mutateFormDataBeforeSave($data);
+
+        // A relationship field may be left out of the dehydrated data, so the
+        // form's own state is read when it is.
+        $field = 'recruitments_applicant_interviewers';
+        $state = array_key_exists($field, $data) ? $data : (array) ($this->data ?? []);
+
+        if (array_key_exists($field, $state)) {
+            $requested = array_map('intval', array_filter((array) ($state[$field] ?? []), 'is_numeric'));
+
+            $this->interviewerChanges = [
+                'old' => $this->record->interviewer()->pluck('users.id')->map(fn ($id) => (int) $id)->all(),
+                'new' => CompanyMembers::scope(User::query())->whereIn('users.id', $requested)->pluck('users.id')->map(fn ($id) => (int) $id)->all(),
+            ];
+
+            unset($data[$field]);
+        }
+
+        return $data;
     }
 
     protected function afterSave(): void

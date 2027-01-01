@@ -8,6 +8,68 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
   "### Improvements", "### Fixes". Start a security fix with "[Security]".
 -->
 
+## Unreleased
+
+# CHANGELOG — v1.26.0 — 2027-01-01
+
+### Features
+
+- Company page: a preview shows how your invoices will look as you change the branding colour and the details to print.
+- Contacts, employees, applicants and departments now keep a history of changes to their main fields.
+- A second demo company can be filled: a phone, laptop and accessories shop (VOLTA TECH HUB LTD) with serial numbers, barcodes, retail and wholesale price lists, imports with duty and freight in the stock cost, walk-in sales, repairs, a stock count and a transfer to the shop.
+- A third demo company can be filled: a Nairobi advisory firm with client projects, invoiced hours, retainers, employee records and engagement letters.
+- The public demo company now also shows a bank statement to reconcile, a monthly maintenance contract with its invoices, vehicle bookings, leave requests and letters on the company letterhead.
+- An archived procedure can be restored: open it from Archived in the Library and choose Restore. Readers see it again as it was.
+- The mobile app's Home can show the water factory, the gate and trips next to yesterday, and yesterday's sales and cash, to people who may see them on the web.
+- The mobile app can now alert your phone: an approval waiting for you, a trip given to you as a driver, a customer invoice paid, and your vehicle booking approved or refused. Tapping the alert opens the record.
+- At the gate, picking a customer in the mobile app now lists that customer's drivers, most recent first. Sellers can search drivers too, not only loaders.
+
+### Improvements
+
+- Letters are now part of Procedures. Each company sees only its own letters, and the Letters and Legal and agreements spaces list them. Old Settings links still work.
+- While you write or edit a letter, a preview on your company letterhead shows above the editor.
+- The mobile app can show the same Overview as the web: the same tabs, figure cards, items that need attention, money in and out and six-month charts.
+
+### Fixes
+
+- Whoever creates an employee now follows the employee record and is told about later messages and changes.
+- Journal entries: the account list on each line shows account codes, and you can find an account by typing its code.
+- Refusing an applicant who has no email address no longer shows an error page: the refusal is saved, Notify starts off, and you are told when the email could not be sent.
+- Barcode screen: each scan now counts one item (or a whole box when you scan its packaging), and Validate waits until something has been counted, so nothing ships unchecked.
+- Generating product variants is much faster for products with many sizes and colours.
+- Archived products and variants are no longer offered when you add a stock quantity or create a packaging.
+- Files added to a record's messages and notes now save correctly on cloud storage, with their real size and type.
+- Security: an update to the screen framework closes a critical flaw in paged lists.
+- Security: two more library updates close known flaws in email address checks and in sorting lists by related records.
+- The screen framework is updated to its latest small release, with its own fixes.
+- Security: the remaining library updates close known flaws in spreadsheet imports, printed documents, dates, formatted text and file storage.
+- Payments: a payment in your own currency matched to an invoice in another currency now takes off the right amount, at your company's exchange rate for the payment date, instead of counting one for one.
+- Task hours add up correctly: moving a timesheet to another task takes its hours off the old one, hours on sub-tasks at every level count on the top task, and changing a task's allocated hours updates its remaining hours and progress at once.
+- A new project starts with the task stages To do, In progress and Done, so tasks can be added straight away.
+- Create employee on an applicant is offered once the applicant is in the hired stage, and it marks the applicant as hired.
+- [Security] Files attached in the activity feed now open only for people who may view the record they belong to, and always download instead of opening in the browser.
+- Returns: when goods that were already invoiced come back from a customer, DEKA now offers to open the invoice so you can make a credit note. Nothing is credited until you do.
+- Sales: cancelling an order now also cancels its draft invoices, so a cancelled order can no longer be billed by confirming one later. Posted invoices are left as they are; credit them if needed.
+- Purchases: changing the quantity on an order line no longer replaces a price agreed with the vendor, and a line already billed keeps its price. Vendor quantity price breaks still apply.
+- Projects: a task's Timesheets tab opens again for people with the timesheet rights. A milestone completed from its form now gets its completion date. A project's remaining hours are its allocated hours minus the time logged.
+- Recruitment: interviewers chosen on an applicant are saved and told, and the list offers only people of your company.
+- Invoices: an invoice no longer fails to open when the customer has an open credit from a journal entry.
+- Saved list views: only the person who saved a view can change, replace or delete it.
+- Activity feed: only the person an activity is assigned to, the person who scheduled it or someone who may edit the record can mark it done, change or cancel it. Only the author can delete their own note, and the change history can no longer be deleted.
+- Quotations and sales orders: people who may only view them no longer see Cancel, Send by email, Lock or Create invoice.
+- Tasks: people who may only view tasks can no longer change a task's state or star it from the list.
+- Applicants: people who may only view applicants no longer see Create employee, Refuse or the state switch. Refusing with Notify on now asks for the email address first.
+- Opening the email verification address no longer shows an error page.
+- Bills: confirming a vendor bill whose reference is already on another bill of the same vendor now warns and names that bill, so the same invoice is not paid twice. You can still confirm it.
+- Purchase order approval: orders over the approval limit now wait for someone with the new "approve purchase orders" right (the new Purchase Manager role and Company Admins hold it). Before, almost every buyer approved their own orders.
+- Sales orders invoiced in two parts now count both invoices, so the order no longer offers to invoice the first part again. A partial credit note now updates the order once it is confirmed.
+- Sales order lines sold in another unit (for example Dozens) are now invoiced in that unit at the right amount, and the order shows Fully invoiced.
+- Purchase orders: goods returned after they were billed now appear as a credit line on the next bill instead of being charged again.
+- Customer invoices are now booked on their invoice date, in that month's reports and with that year's number, not on the day they were typed.
+- Product variants made with Generate variants now get the main product's sales and purchase taxes.
+- Manufacturing orders for serial-numbered products can be completed again.
+- [Security] Accounts and exchange rates of another company are no longer shown or usable in your company, and people who may only view contacts, purchase orders or time off can no longer give portal access, confirm, cancel or bill an order, or approve leave.
+
 # CHANGELOG — v1.25.26 — 2026-12-28
 
 ### Improvements

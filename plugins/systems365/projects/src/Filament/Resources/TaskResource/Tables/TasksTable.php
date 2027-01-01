@@ -55,6 +55,12 @@ class TasksTable
                     ->icon(fn (Task $record): string => $record->priority ? 'heroicon-s-star' : 'heroicon-o-star')
                     ->color(fn (Task $record): string => $record->priority ? 'warning' : 'gray')
                     ->action(function (Task $record): void {
+                        // UF-048d (upstream #1899): the star saves the task, so it needs
+                        // the right to edit it; a view-only user could change any task.
+                        if (! auth()->user()?->can('update', $record)) {
+                            return;
+                        }
+
                         $record->update([
                             'priority' => ! $record->priority,
                         ]);
@@ -68,6 +74,10 @@ class TasksTable
                     ->tooltip(fn (TaskState $state): string => $state->getLabel())
                     ->action(
                         Action::make('updateState')
+                            // UF-048d (upstream #1899): changing the state edits the task.
+                            // Hidden and refused without the task's update right; the edit
+                            // page already answered 403 to a view-only user.
+                            ->authorize('update')
                             ->modalHeading(__('projects::filament/resources/task.table.actions.update-state.modal-heading'))
                             ->schema(fn (Task $record): array => [
                                 ToggleButtons::make('state')

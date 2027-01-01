@@ -16,6 +16,8 @@ use Systems365\Account\Casts\CompanyProperty;
 use Systems365\Account\Console\Commands\CheckTaxDistributionLines;
 use Systems365\Account\Console\Commands\SendInvoiceReminders;
 use Systems365\Account\Enums\AccountType;
+use Systems365\Account\Enums\MoveType;
+use Systems365\Account\Events\MovePaid;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Facades\Tax as TaxFacade;
 use Systems365\Account\Filament\Resources\PartnerResource\Schemas\AccountPartnerSchema;
@@ -31,6 +33,7 @@ use Systems365\Account\Models\PartnerCompanyProperty;
 use Systems365\Account\Models\Payment;
 use Systems365\Account\Models\PaymentMethodLine;
 use Systems365\Account\Models\PaymentTerm;
+use Systems365\Account\Models\Product as AccountProduct;
 use Systems365\Account\Models\ProductCompanyAccount;
 use Systems365\Account\Models\Tax;
 use Systems365\Account\Observers\CompanyObserver;
@@ -48,6 +51,7 @@ use Systems365\Product\Filament\Resources\ProductResource\Support\ProductSchemaR
 use Systems365\Product\Models\Category;
 use Systems365\Product\Models\Product;
 use Systems365\Security\Models\User;
+use Systems365\Security\Services\PushNotifications;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
 use Systems365\Support\Services\AppCapabilities;
@@ -231,11 +235,52 @@ class AccountServiceProvider extends PackageServiceProvider
 
         $this->contributeProductSchema();
 
+        $this->inheritVariantTaxes();
+
         $this->contributePartnerSchema();
 
         $this->registerObservers();
 
         $this->registerAppCapabilities();
+
+        $this->registerPaymentPush();
+    }
+
+    /**
+     * Phone alert when a customer invoice is paid (2026-12-31), to the
+     * people for whom the app shows invoices in that company (the
+     * `accounting` flag: module on and invoice viewAny). The invoice number
+     * only, never the amount or the customer. `id` is the invoice's id: the
+     * event carries the invoice, and the app opens it.
+     *
+     * Once per application (container marker): packageBooted() can run
+     * again, and a second listener would buzz every phone twice.
+     */
+    protected function registerPaymentPush(): void
+    {
+        if ($this->app->bound('accounts.payment-push')) {
+            return;
+        }
+
+        $this->app->instance('accounts.payment-push', true);
+
+        Event::listen(MovePaid::class, function (MovePaid $event): void {
+            $move = $event->move;
+
+            if ($move->move_type !== MoveType::OUT_INVOICE || ! $move->company_id) {
+                return;
+            }
+
+            app(PushNotifications::class)->toFlag(
+                (int) $move->company_id,
+                'accounting',
+                'payment',
+                (int) $move->getKey(),
+                'accounts::push.payment-received.title',
+                'accounts::push.payment-received.body',
+                ['invoice' => (string) $move->name],
+            );
+        });
     }
 
     /**
@@ -256,6 +301,29 @@ class AccountServiceProvider extends PackageServiceProvider
         AppCapabilities::flag('payments', fn (User $user, int $companyId): bool => $invoices($user, $companyId)
             && QuickPayment::mayRecordPayment()
             && $user->can('update_account_invoice'));
+    }
+
+    /**
+     * UF-047 (upstream #1928): a variant made by Products' Generate variants
+     * takes its parent's taxes here, because Products must not name Accounts.
+     * Guarded per application (not a static flag), so a rebuilt test
+     * application attaches it again.
+     */
+    protected function inheritVariantTaxes(): void
+    {
+        if (! Package::isPluginInstalled(static::$name) || $this->app->bound('accounts.variant-taxes.listening')) {
+            return;
+        }
+
+        $this->app->instance('accounts.variant-taxes.listening', true);
+
+        Event::listen('eloquent.created: *', function (string $event, array $payload): void {
+            $model = $payload[0] ?? null;
+
+            if ($model instanceof Product && $model->parent_id) {
+                AccountProduct::inheritParentTaxes($model);
+            }
+        });
     }
 
     protected function flushCompanyPropertiesOnSave(): void

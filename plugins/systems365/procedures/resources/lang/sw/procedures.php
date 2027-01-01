@@ -39,6 +39,8 @@ return [
     ],
 
     'remover' => [
+        'not-allowed-restore' => 'Huwezi kurejesha taratibu katika kampuni hii.',
+        'not-archived' => 'Utaratibu uliohifadhiwa pekee unaweza kurejeshwa.',
         'not-allowed' => 'Huruhusiwi kufuta taratibu katika kampuni hii.',
     ],
 
@@ -65,6 +67,12 @@ return [
     ],
 
     'library' => [
+        'archived' => 'Zilizohifadhiwa',
+        'letters' => [
+            'heading'  => 'Barua na nyaraka',
+            'open-all' => 'Fungua barua',
+            'empty'    => 'Bado hakuna barua.',
+        ],
         'navigation'         => 'Maktaba',
         'title'              => 'Taratibu',
         'steps'              => '{1} hatua :count|[2,*] hatua :count',
@@ -102,6 +110,10 @@ return [
     ],
 
     'read' => [
+        'restore-archived' => 'Rejesha',
+        'restore-archived-heading' => 'Rejesha utaratibu huu?',
+        'restore-archived-description' => 'Wasomaji wanaona toleo lake jipya zaidi tena na unarudi kwenye maktaba. Hakuna kinachochapishwa upya.',
+        'restored-archived' => 'Utaratibu umerejeshwa.',
         'back'                => 'Rudi kwenye maktaba',
         'delete' => 'Futa',
         'delete-heading' => 'Futa utaratibu huu?',

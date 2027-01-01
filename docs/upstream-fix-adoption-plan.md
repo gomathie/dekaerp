@@ -1589,6 +1589,172 @@ waiting for the owner's go-ahead.
 | #1732, #1739 | Documents of a deleted contact lose its name, preview fails | **Fixed 2026-12-19**. No warning was added on delete: nothing is lost any more |
 | #1731 | Employee save fails on the distance unit | Already fixed (UF-003) |
 
+### UF-045 - Upstream review 2026-12-29 (master to `7625e8c49`, v1.8.1; issues and PRs to #2006)
+
+Upstream `master` at `7625e8c49` (106 commits since `e80dcb70c`, v1.8.1
+released 2026-12-29). Merged PRs read and checked in code by a read-only
+reviewer; a-d confirmed in DEKA's code by hand. Owner (2026-12-29): fix a-d
+and ship them with the demo hotfix; e-g go to the next monthly release.
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-045a | #1979 | `AcceptInvitation::$invitation` was a public Livewire property without `#[Locked]`, and `create()` reads the invitation again by it. Anyone holding one valid signed link could switch the id to another pending invitation (ids are sequential) and accept it, taking that person's account in their company | **P0 security** | **Fixed 2026-12-29** (unreleased): `#[Locked]`; a tampered update answers 400. Test: security `CompanyAdministratorInvitationTest` "refuses to switch an open invitation page to another pending invitation" |
+| UF-045b | #1981, #1880 | Plugins page Install and Uninstall checked only the module's state, so any role holding the Plugins page could install, or uninstall and drop a module's tables for every company, also by a crafted Livewire call | P2 security | **Fixed 2026-12-29** (unreleased): Super Admin only, `PluginResource::mayInstallOrUninstall()` on `authorize()` and again inside the action and `uninstallPlugin()`. Test: plugin-manager `InstallInBackgroundTest` "refuses install and uninstall to anyone but a Super Admin ..." |
+| UF-045c | #1980 | Password-reset links were built from the request's host, so a forged Host or X-Forwarded-Host header could mail a valid reset token to another site | P1 hardening | **Fixed 2026-12-29** (unreleased): `URL::formatHostUsing` in `AppServiceProvider` gives only `filament.*.auth.password-reset.reset` the configured `APP_URL`; an invalid `APP_URL` refuses to send. Test: security `PasswordResetLinkTest` |
+| UF-045d | #1947, PR #1986 | Support `BankPolicy` asked for misspelled permissions (`view_any_supporbank`, `view_support_acbank` and six more), so the Bank API refused people holding the real `<affix>_support_bank` rights; its API tests pinned the misspellings | P2 | **Fixed 2026-12-29** (unreleased): the generated names; `BankTest` inverted. Contacts and partners `BankPolicy` were already right |
+| UF-045e | #1857 | Generating variants queried existing combinations once per candidate (100 variants: 5,050 queries) | P3 performance | **Fixed 2027-01-01 (unreleased)**: one-query combination index in `Product::generateVariants()`. Test: products `Workflows/VariantGenerationQueryTest` "reads existing variant combinations once when regenerating 24 variants, and adds no duplicates" |
+| UF-045f | #1702 (part) | Archived variants are offered in product pickers (Add quantity, packaging) | P3 | **Fixed 2027-01-01 (unreleased)**: hiding only (Add quantity, packaging); the header-button move not ported. Tests: inventories `Filament/QuantityResourceTest` "offers active products but not archived variants in the Add quantity product picker", products `Filament/PackagingProductPickerTest` "offers active products but not archived variants in the packaging product picker" |
+| UF-045g | #1879 | Filament 5.12.7 | P3 | **Fixed 2027-01-01** (unreleased): filament/* 5.12.5 to 5.12.7 (12 packages, nothing else); sidebar group, sidebar and topbar views unchanged upstream between the tags, the table repeater markup in `Repeater.php` changed only by refactors; public Filament assets republished (app.css, file-upload.js, select.js x2). Tests: manufacturing BillOfMaterialComponentPickerTest, support SequencePolicyTest and SidebarScrollbarTest, invoices OverviewTest, 43 passed |
+| - | #1700 | Nested branches in the company switcher | - | **Later**: only staff switch companies; consider with CR-12 DEKA Admin |
+| - | #1860, #1712 | Plugin availability resolver; POS session picker | - | **Not applicable**: our per-company grants already decide availability; POS not installed |
+
+Open upstream issues read by title only, **not yet checked in our code**
+(next session): P1 tenant or security #1894 (accounts of other companies
+visible), #1883, #1875, #1948 (chatter attachments without sign-in), #1916,
+#1946, #1885, #1889/#1887/#1899/#1882/#1881/#1929 and PR #2001 (view-only
+record actions), #2006; P1 money #1890, #1893, #1935/#1867/PR #1994, #1925
+(Dozens invoiced 12 times), #1924/#1888/#1926, #1913, #1928, #1905,
+#1908/PR #1987, #1874, #1869, #1958, #1906 (likely covered by
+`ReceiptPlanner`); P2 #1909, #1904, #1898, #1903, #1868, Time Off
+#1918-#1922 and #1949-#1952, Projects #1900-#1902, #1940, #1941,
+Recruitment #1944, #1945, #1912. Already fixed here: #1892, #1891, #1873,
+#1923, #1968, #1917, #1967, #1953 (tokens expire), #1934 (API rate limit).
+
+Owner decisions (2026-12-29) on the open list above, to build with batch 2
+(money): #1893 a duplicate vendor bill reference (same company, same vendor,
+same reference, ignoring case) **warns and still allows**, like negative
+stock; never a refusal. #1909 purchase order approval over the limit gets
+**its own permission** ("approve purchase orders", held by the Purchase
+Manager template and Company Admin, checked in the order's company); it no
+longer follows the visibility setting, which is `global` by default and made
+approval a no-op. Batch 1 (security: #1894/#1883, #1885, #1875, #1887,
+#1882) started the same day as UF-046.
+
+### UF-046 - batch 1 security fixes (read-only review 2026-12-29)
+
+Upstream issues confirmed in our code by a read-only review on 2026-12-29 and
+fixed on branch `fix/uf-046-batch1`. Details: `docs/change-log.md`, 2026-12-29.
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-046a | #1894, #1883 | `CompaniesScope` and `owned_by_company()` kept a record "with no company" through `orWhereDoesntHave('companies')`, but that subquery is narrowed by `AllowedCompanyScope` to the user's memberships, so an account linked only to another company looked shared and was offered in journal-entry pickers, `Account::resolveForCompany()` and the payment-term fallback in `MoveLine::computeAccountId()` | P1 tenant leak | **Fixed 2026-12-29 (unreleased)**: the "no company" test lifts `AllowedCompanyScope` in all three places, and a `MoveLine` saving guard refuses an account not owned by the line's company (`CrossCompanyException`). Test: accounts `Tenancy/AccountCompanyIsolationTest` Follow-up 2026-12-30: the contact form's receivable/payable lists and defaults and bank reconciliation's account list had their own copy of the old check; they now call `owned_by_company()` (accounts `AccountCompanyIsolationTest`, `CompanyDependentAccountsTest`, accounting `BankReconciliationTest`: 45 passed). 38 production lines on company 1's receivable moved to their own company's (`docs/change-log.md`, 2026-12-30). |
+| UF-046b | #1885 | Website portal actions (grant, change password, send reset, revoke) on a contact were gated by the module only | P1 security (same company) | **Fixed 2026-12-29 (unreleased)**: `->authorize('update')` (the contact's policy) and the same check inside each action. Test: partners `Filament/PortalAccessPermissionTest` (Website has no test suite) |
+| UF-046c | #1875 | `CurrencyRate` had no company scope; the rates API listed, showed, changed and deleted any company's rate for anyone who could see the currency | P1 tenant leak | **Fixed 2026-12-29 (unreleased)**: `BelongsToCompany` with `autoAssignsCompany()` false (shared rates stay shared); the API answers 404 for another company's rate; `Currency::resolveRate()`, `canConvertTo()`, `SaleCurrencyQuestion` and `ExchangeRateSync` read past the scopes for the company they are given. Tests: support `API/V1/CurrencyRateCompanyTest`; accounts `Workflows/CurrencyRatePrecisionTest` |
+| UF-046d | #1887 | Purchase order actions (Confirm, Cancel, Draft, Lock, Unlock, Send, Create bill) checked only the state | P1 security (same company) | **Fixed 2026-12-29 (unreleased)**: one rule, `Purchase\Support\OrderEditAccess::mayChange()` (the record's `update` policy), on each action's `authorize()` and again inside. The approval rule (`canApprove`) is unchanged. Test: purchases `Filament/PurchaseOrderActionPermissionTest` |
+| UF-046e | #1882 | Time off Approve/Refuse (list), and allocation Approve/Refuse (list and edit page) were hidden by state only | P1 security (same company) | **Fixed 2026-12-29 (unreleased)**: `->authorize('update')` and the inner check on each; Delete on the time off list asks `delete` explicitly. Test: time-off `TimeOffApprovalPermissionTest` |
+
+### UF-047 - batch 2 money fixes (2026-12-30)
+
+Upstream issues from the UF-045 open list, each read upstream and checked in
+our code, fixed on branch `fix/uf-047-batch2` with the owner decisions of
+2026-12-29. Details: `docs/change-log.md`, 2026-12-30.
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-047a | #1893 | No check on a repeated vendor Bill Reference: the same vendor invoice could be posted and paid twice | P1 money | **Fixed (unreleased), owner: warn and still allow**: `Account\Support\DuplicateBillReference` (same company, same vendor, same type, reference ignoring case and spaces, not cancelled, read past the scopes); Confirm's dialog names the other bills and still posts. Test: accounts `Workflows/DuplicateBillReferenceTest` |
+| UF-047b | #1909 | `OrderWorkflow::canApprove()` read the user's record visibility; `global` is the default since 2026-09-28, so every buyer approved over the limit | P1 money / control | **Fixed (unreleased), owner: own permission**: `approve_purchase_purchase::order` (Shield affix `approve` on `PurchaseOrderResource`), one rule `Purchase\Support\OrderApprovalAccess` (shared `ChecksCompanyPermission`, order's company, membership first), used by Confirm, the workflow, the app approvals and `/me`. New **Purchase Manager** template holds it (extra), Company Admin baseline holds it; security migration `2026_12_30_000001` gives an existing Purchase Manager role it once. Tests: purchases `Workflows/OrderApprovalPermissionTest`, `API/V1/OrderApprovalTest` (dataset inverted) |
+| UF-047c | #1888 | `Invoicer::createInvoiceLine()` `sync()`ed the order line's invoice link, dropping the earlier invoice | P1 money | **Fixed (unreleased)**: `syncWithoutDetaching()`; the line quantity is `qty_to_invoice` under both policies. Test: sales `OrderInvoicingTest` "keeps the first invoice counted ..." |
+| UF-047d | #1925 | Ordered-quantities invoice used `product_uom_qty` (the stock unit: 24 Units) on a per-Dozen line; statuses compared line-unit quantities with it | P1 money | **Fixed (unreleased)**: in this fork `product_qty` is the line's own unit and `product_uom_qty` the product's (inverse of Odoo); every invoicing quantity and status in sales `OrderCalculator` now uses `product_qty`. Test: sales `OrderInvoicingTest` "invoices a line sold in another unit ..." |
+| UF-047e | #1905 | `Biller::createBillLine()` put `abs(qty_to_invoice)` on every line, so returned goods were billed again | P1 money | **Fixed (unreleased)**: each line keeps its sign against the document (negative line on a bill, positive on a refund). Test: purchases `OrderBillingTest` "credits goods returned after billing ..." |
+| UF-047f | #1924 | A credit note is not attached to its order (only its lines are linked), so confirming a lowered credit note recomputed no order | P1 money | **Fixed (unreleased)**: `ComputeSaleOrderFromMoveListener` also recomputes the orders of the reversed invoice. The credit note stays unattached on purpose (attaching it would take it out of `DirectInvoices`). Test: sales `OrderInvoicingTest` "counts a partial credit note ..." |
+| UF-047g | #1890 | A customer invoice's accounting date (`date`) was the day it was typed; its number took that day's year | P1 money | **Fixed (unreleased)**: `Move::computeSaleAccountingDate()`: a draft sale document is booked on its invoice date (create and save); posted documents and vendor bills untouched; a back-date into a locked month is still refused by `PeriodLock`. Tests: accounts `InvoiceSequenceTest` "books a back-dated customer invoice ...", "keeps the accounting date a vendor bill was given" |
+| UF-047h | #1928 | Generated variants got no sales or purchase taxes, so they were sold without VAT | P1 money | **Fixed (unreleased)**: Accounts listens to a variant's `created` and copies the parent's taxes (own company or shared only) and invoicing policy when the variant has none (`Account\Models\Product::inheritParentTaxes()`); Products still never names Accounts. Existing variants are not repaired. Test: accounts `Workflows/VariantTaxesTest` |
+| UF-047i | #1868 | `Order::checkSnUniqueness()` read a `quantity` column move lines do not have, and compared a line with itself | P2 | **Fixed (unreleased)**: `qty`, and the closure no longer shadows the line. Test: manufacturing `ManufacturingOrderTest` "checks a new serial number ..." |
+
+### UF-048 - batch 3 (2026-12-30)
+
+View-only action and chatter fixes from the UF-045 open list, on branch
+`fix/uf-048-batch3`. Details: `docs/change-log.md`, 2026-12-30 (UF-048).
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-048a | #1946 | Saved-view Edit, Replace and Delete took any view id from the request: another user's private view could be read, renamed, made public or deleted | P2 security | **Fixed (unreleased)**: `TableView::ownedByCurrentUser()` (404 when not yours) in every write action. Test: table-views `SavedViewOwnershipTest` |
+| UF-048b | #1916 | Chatter Mark as done, Edit and Cancel activity, and (crafted) Delete message had no permission check | P2 security | **Fixed (unreleased)**: `Message::mayChangeActivity()` (assignee, scheduler or editor of the record) and `mayBeDeletedBy()` (author's own note, never a history row). Test: chatter `ChatterChangeRightsTest` |
+| UF-048c | #1889 | Quotation/order Cancel, Send by email, Lock, Back to quotation and Create invoice were hidden by state only (Confirm was already guarded) | P1 security (same company) | **Fixed (unreleased)**: each also asks `ConfirmAction::mayConfirm()` (resource `canEdit`). Test: sales `QuotationResourceTest` "hides cancel, email and lock ..." |
+| UF-048d | #1899 | Task list state icon and priority star saved the task for a view-only user | P2 security | **Fixed (unreleased)**: `->authorize('update')` and an update check in the star. Test: projects `TaskListChangeRightsTest` |
+| UF-048e | #1881 | Applicant Create employee, Refuse, Restore and state were offered to a view-only recruiter; Create employee made an employee | P2 security | **Fixed (unreleased)**: `->authorize('update')`; creating an employee also needs `create` on Employee. Test: recruitments `ApplicantActionRightsTest` (asks the two policy questions; the button wiring is reviewed, not executed, because the recruitment factories cannot build an applicant) |
+| UF-048f | #1945 | Refuse with Notify on and no email saved the refusal, then the mail failed silently | P3 | **Fixed (unreleased)**: Email To required (and an address) while Notify is on. Not separately tested (form rule) |
+| UF-048g | #2006 | `/admin/email-verification/prompt` answered 500: the user model is not `MustVerifyEmail` | P3 | **Fixed (unreleased)**: `->emailVerification()` removed from the admin panel; turning verification on is an owner decision. Test: support `Http/EmailVerificationPromptTest` |
+| - | #1948 | Chatter attachments on the public disk | - | **Not applicable in production**: the public disk is `tenant-s3`; files are served only by `/secure-storage` (`auth` + company membership). Residual, owner decision: any member of the company can open a file by link, not only those who may view the record. *Superseded 2026-12-31: built as UF-049a below* |
+| UF-049a | #1948 | Any member of the company could open a chatter attachment by its (guessable) link without the right to view its record | P2 security (same company) | **Fixed (unreleased, branch `fix/uf-049-attachments-returns`)**: route `chatter.attachment`, `Attachment::mayBeDownloadedBy()` (record read past the scopes, company in `allowedIds()`, record policy `view()` asked directly), one 404, always a download with nosniff and a sandbox CSP; `/secure-storage` refuses stored chatter attachments (`CompanyStorage::serveOnlyThroughOwnRoute()`). No file moved. Test: chatter `AttachmentAccessTest` |
+| UF-049b | #1926 | A return of goods already invoiced gave no hint that a credit note is due | P3 | **Fixed (unreleased, same branch)**: prompt only, `Sale\Listeners\PromptCreditNoteAfterReturn` on `OperationDone`, for someone who may change the invoice; the button opens the invoice's own credit dialog (`CreditNoteFromInvoice::issue()`). Test: sales `Workflows/ReturnCreditNotePromptTest` |
+| - | #1929 | POS refunds by a view-only user | - | **Not applicable**: POS is not installed |
+| - | PR #2001 | Umbrella PR for the view-only actions | - | Covered by UF-046b/d/e and UF-048b..e for the plugins we ship |
+
+Checked and **not built in this batch** (apply here, need a larger change or an
+owner decision; see the batch 3 handoff in `docs/change-log.md`): #1935/#1867/PR
+#1994, #1926, #1913, #1908/PR #1987, #1874, #1869, #1958, #1906, #1904, #1898,
+#1903, Time Off #1918-#1922 and #1949-#1952, Projects #1900-#1902, #1940, #1941,
+Recruitment #1944, #1912, and UF-045e/f/g.
+Owner decisions, 2026-12-31:
+- #1948: yes. Serve chatter attachments only to people who may view their
+  record (a route that asks the record's view policy). To build.
+- #1926: yes. After a return of goods already invoiced, prompt for a credit
+  note. To build.
+- #1958: no. Drafts keep their current numbering (modern-number rules stand).
+- #1935/#1867/PR #1994: no. A posted payment keeps its status; bank matching
+  stays a separate step.
+- Time Off #1918-#1922, #1949-#1952: wait for upstream fixes, then port them.
+
+### UF-050 - batch 4 (2026-12-31)
+
+The UF-048 "not built" list, on branch `fix/uf-050-batch4`. Details:
+`docs/change-log.md`, 2026-12-31 (UF-050).
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-050a | #1913 | Cancelling a sales order left its draft invoice postable | P1 money | **Fixed (unreleased)**: `OrderWorkflow::cancel()` cancels the order's draft invoices (posted ones untouched); the reset-to-draft path keeps its own invoice. Test: sales `Workflows/CancelledOrderInvoiceTest` |
+| UF-050b | #1908, PR #1987 | A purchase line's quantity change replaced the agreed price, also on billed lines | P1 money | **Fixed (unreleased)**: `OrderResource::repricesOnQuantityChange()`. Test: purchases `Workflows/OrderQuantityUnitPriceTest` |
+| UF-050c | #1903 | Projects `TimesheetPolicy` asked `*_project_timesheet` (never generated): task Timesheets tab 403 for all | P2 | **Fixed (unreleased)**: generated `*_timesheet_timesheet`. Test: projects `Uf050ProjectFixesTest` (asserts the names exist after install) |
+| UF-050d | #1944 | Applicant interviewers never saved; picker listed every company's users | P2 (tenant leak of names) | **Fixed (unreleased)**: captured in `EditApplicant::mutateFormDataBeforeSave()`, company members only; picker `CompanyMembers::scope()`. Reviewed, not executed (recruitment factories cannot build an applicant, see UF-048e) |
+| UF-050e | #1940 | Milestone completed from its dialog had no `completed_at` | P3 | **Fixed (unreleased)**: `Milestone` saving hook. Test: `Uf050ProjectFixesTest` |
+| UF-050f | #1869 | A journal-entry credit in the invoice totals box made the page 500 | P2 | **Fixed (unreleased)**: no link when there is no payment. Test: accounts `Filament/InvoiceSummaryEntryCreditTest` |
+| UF-050g | #1901 | Project remaining hours = allocated minus tasks' remaining hours | P3 | **Fixed (unreleased)**: allocated minus tasks' `effective_hours`. Test: `Uf050ProjectFixesTest` |
+| - | #1906 | API purchase order with no operation type crashed on confirm | - | **Already fixed here** 2026-12-19: `ReceiptPlanner::receiptTypeId()` (protected decision "Receipt type of a purchase order"), test `ReceiptTypeFallbackTest` |
+| - | #1874 | Paying a foreign invoice from a company-currency journal recorded the foreign figure; `Reconciler::conversionRate()` reads a non-existent `$currency->rate` (still present here) | P1 money | **Not built, recommend next**: port as its own change with reconciliation tests (touches `Reconciler`, `PayAction`, protected currency-rate decisions). *Superseded 2026-12-31: built as UF-051 below* |
+
+### UF-051 - reconcile rate (2026-12-31)
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-051 | #1874 | Matching a company-currency payment against a foreign invoice converted it 1:1 (`Reconciler::conversionRate()` read `$currency->rate`, which does not exist) | P1 money | **Fixed (unreleased, branch `fix/uf-051-reconcile-rate`)**: the line's own stored rate if foreign, else `Currency::getConversionRate()` for the line's own company on the line's date; no rate means no counterpart residual, so the match stays in the company currency (never 1:1). `PayAction` reads no rate (checked). Test: accounts `Workflows/ReconcileForeignRateTest` |
+| - | #1904 | Individual-visibility buyer loses Confirm after Send by email | P3 | **Not built**: `individual` is not the default (global since 2026-09-28); recommend checking with `OrderEditAccess` when the owner raises it |
+| - | #1898 | New project has no task stages | P3 | *Superseded 2026-12-31:* built as UF-052b below |
+| - | #1900, #1902, #1941 | Task hours: moved timesheet leaves hours on old task; allocated-hours change not recomputed; grand-child hours not rolled up | P3 | *Superseded 2026-12-31:* built as UF-052a below |
+| - | #1912 | Create employee does not mark the applicant hired | P3 | *Superseded 2026-12-31:* built as UF-052c below |
+| - | UF-045e/f/g | Variant query, archived variants in pickers, Filament 5.12.7 | P3 | **Not built**: monthly-release items as planned (Filament upgrade needs the three view re-diffs) |
+
+### UF-052 - projects and recruitment (2026-12-31)
+
+Owner decisions 2026-12-31, branch `fix/uf-052-projects-recruitment`.
+Details: `docs/change-log.md`, 2026-12-31 (UF-052).
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-052a | #1900, #1902, #1941 | Task hours: a moved timesheet left its hours on the old task; allocated-hours changes did not recompute remaining/progress/overtime; third-level sub-task hours never reached the top task | P3 | **Fixed (unreleased)**: one rule, `Task::derivedHours()` (task saving) and `Task::recomputeHours()` (timesheet saved/deleted, old and new task; task created/re-parented/deleted), scope-free reads by key, every ancestor walked. Project remaining hours read the result. Test: projects `Uf052ProjectFixesTest` |
+| UF-052b | #1898 | A new project had no task stages, so no task could be created | P3 | **Fixed (unreleased)**: `Project` created hook adds To do, In progress, Done in the project's company (translated). Existing projects unchanged. Test: `Uf052ProjectFixesTest` |
+| UF-052c | #1912 | Create employee did not mark the applicant hired and was offered on applicants in progress | P3 | **Fixed (unreleased)**: `Applicant::createEmployee()` refuses outside the hired stage and calls `setAsHired()` in the same transaction; the action shows only from the hired stage (UF-048e authorize kept). Test: recruitments `ApplicantHireTest` |
+
+### UF-053 - upstream to 2026-12-31 (reviewed 2027-01-01)
+
+Upstream `master` at `4d8e8d997` (about 20 PRs merged 2026-12-30/31 since
+`7625e8c49`). Owner decision 2027-01-01: "we will do all". Already here:
+#1985 (UF-052a), #1986 (UF-045), #1879 (UF-045g), Livewire 4.4.14,
+#1865/#1864/#1873/#1794 (earlier findings).
+
+| ID | Upstream | Finding here | Severity | Local state |
+|---|---|---|---|---|
+| UF-053a | #1780 (#1837) | Barcode: Validate with nothing counted shipped the whole reserved quantity | P1 | **Fixed (unreleased)**: `Barcode\Livewire\Operation::executeAction()` refuses Validate until something is counted (`nothing-counted`, 7 languages); the panel page still validates uncounted transfers. Test: inventories `Workflows/BarcodeCountingTest` |
+| UF-053b | #1779 (#1839) | Barcode: one scan set the line to its whole expected quantity | P1 | **Fixed (unreleased)**: a scan counts one unit, a packaging scan its packaging quantity, capped at the line; the "+N" button still fills a line. Same test |
+| UF-053c | #1990 | Refusing an applicant without an email: refusal saved, email send fails, the logging raises a `TypeError` | P2 | **Fixed (unreleased)**: Notify starts off (with a hint) for a candidate with no email; the send goes through the applicant's company and a failure keeps the refusal and warns "email not sent" (View and Edit pages); `EmailService::logEmail()` accepts missing values, so the real mail error is no longer replaced by a `TypeError`. Test: recruitments `ApplicantRefuseTest` |
+| UF-053d | #1721 (#1748) | Account picker on journal lines cannot search by account code | P3 | **Fixed (unreleased)**: journal entry lines label and search accounts by code and name (`JournalEntryResource`), the same as invoice lines' `lineAccountField()`. Test: accounting `Filament/JournalLineAccountCodeTest` |
+| UF-053e | #1704 | Activity history and readable field labels on applicants, employees, contacts, departments | P3 | **Fixed (unreleased)**: `getLogAttributeLabels()` on Applicant, Employee, Partner and Department (the trait was there with no field list, so edits left no history); labels in seven languages; applicant salaries left out (owner, 2027-01-01: the history is visible to everyone who can view the applicant). Upstream's follower changes in the same PR (`getChatterResponsibleColumn()` on Employee and Partner) were **not** taken: they would change our follower rules. Test: employees `ActivityHistoryFieldsTest` |
+| UF-053f | #1977 (#1978) | The creator of an employee is not added as a follower | P3 | **Fixed (unreleased)**: root cause was `Employee` filling `creator_id` in `saved`, after `HasChatter`'s `created` hook, and never storing it; now filled in `creating`, so the creator is stored and follows the employee like a contact. Test: employees `EmployeeCreatorFollowerTest` |
+| UF-053g | #1792, #1783 (#1841) | Central document and print layout settings with a live preview | P3 | **Built as an idea (unreleased)**: a live "How your documents will look" preview in the company branding section: a sample invoice through the real `support::pdfs.document` with the unsaved colour and detail choices over the saved company (`PrintedDocument::sample()`), sandboxed frame, escaped srcdoc. Upstream's seven templates, paper sizes and per-layout uploads were not ported (they would replace our one layout). Test: support `Workflows/PrintedCompanyDetailsTest` |
+| UF-053h | #1959, #1960, #1962, #1995, #1996 | Point of sale: cashier on the order, session payments net of change, refund credits the invoice | - | Recorded in `docs/planned/11-pos-extraction-plan.md` |
+| UF-053i | `75995090f` | CRM convert and kanban actions scoped to their record; formula escaping in exports | - | Recorded in `docs/planned/10-crm-plan.md` (other developer) |
+| UF-053j | `7036d856f` | laravel/framework 13.50.0 | - | Next dependency round |
+
 ## Already Present Locally
 
 The following upstream runtime work does not need to be reimplemented:
@@ -1810,6 +1976,8 @@ They must not claim tests or production checks that were not executed.
 | 2026-12-05 | upstream `master` at `37f02b974` (#1658, #1660, #1667, #1655, #1654 merged since `d1d5cbf43`); about 60 new issues and 30 open fix PRs read by title through the public GitHub API | develop `05ff7dcbb` | Four apply and are checked in code: UF-037 numbering restarts on a back-dated entry (P0 before 2027-01-01), UF-038 paid payments deletable (P1), UF-039 posted journal entries deletable (P1), UF-040 validate without edit right, panel and barcode (P1 security). UF-041 lists the rest, still to check. #1660 not applicable (no Octane). | No cadence |
 | 2026-12-11 | upstream `master` at `69300d43f` (18 PRs merged 2026-12-11) | develop `b8554fd7e` | Merged PRs since `37f02b974` read and checked in code: UF-043 (three P1 stock/sales bugs, a P2 tenant gap in the products API, and smaller items). | No cadence |
 | 2026-12-17 | upstream `master` at `e80dcb70c` (#1719 merged; open issues and PRs to #1866) | develop `fa7a9c793` | UF-044: four P1 security or money gaps on the view pages and in reversing, a P1 tax-included bug, three P1/P2 stock bugs, smaller items; #1788 needs the owner | No cadence |
+| 2026-12-29 | upstream `master` at `7625e8c49` (v1.8.1; issues and PRs to #2006) | develop `a817b7415` | UF-045: a P0 (invitation id not locked), Plugins page install/uninstall, password-reset host, Bank permission names, all fixed the same day; three improvements for the monthly release; about 25 open issues still to check in code | No cadence |
+| 2027-01-01 | upstream `master` at `4d8e8d997` (PRs merged 2026-12-30/31) | develop `c3ddb197f` | UF-053: two P1 barcode bugs fixed the same day (Validate with nothing counted, one scan = whole line); recruitment refusal, account code search, activity labels, employee follower and print layout ideas to do; POS and CRM items passed to their plans. | No cadence |
 
 ## Completion Criteria for This Plan
 

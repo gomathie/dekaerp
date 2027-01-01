@@ -14,8 +14,9 @@ use Systems365\Purchase\Events\OrderUnlocked;
 use Systems365\Purchase\Mail\VendorPurchaseOrderMail;
 use Systems365\Purchase\Models\Order;
 use Systems365\Purchase\Settings\OrderSettings;
+use Systems365\Purchase\Support\OrderApprovalAccess;
 use Systems365\Purchase\Support\PurchasesAccess;
-use Systems365\Security\Enums\PermissionType;
+use Systems365\Security\Services\PushNotifications;
 use Systems365\Support\Services\CompanyMailer;
 
 class OrderWorkflow
@@ -100,11 +101,24 @@ class OrderWorkflow
         $needsApproval = $settings->enable_order_approval
             && $record->total_amount >= $settings->order_validation_amount;
 
-        if (! $needsApproval || $this->canApprove(Auth::user())) {
+        if (! $needsApproval || $this->canApprove(Auth::user(), (int) $record->company_id)) {
             return $this->approve($record, $settings);
         }
 
         $record->update(['state' => PurchaseEnums\OrderState::TO_APPROVE]);
+
+        // Phone alert (2026-12-31) to those who may approve it in the app's
+        // inbox (OrderApprovalAccess through ApprovalInbox), never the clerk
+        // who confirmed. The order number only: approvers see it there.
+        app(PushNotifications::class)->toApprovers(
+            (int) $record->company_id,
+            'purchase_order',
+            (int) $record->getKey(),
+            'purchases::push.order-waiting.title',
+            'purchases::push.order-waiting.body',
+            ['order' => (string) $record->name],
+            exceptUserId: Auth::id(),
+        );
 
         return $this->calculator->recompute($record);
     }
@@ -145,10 +159,13 @@ class OrderWorkflow
         return $record;
     }
 
-    public function canApprove($user): bool
+    /**
+     * UF-047 (#1909): its own permission in the order's company, never the
+     * record-visibility setting (OrderApprovalAccess).
+     */
+    public function canApprove($user, ?int $companyId): bool
     {
-        return (bool) $user
-            && in_array($user->resource_permission, [PermissionType::GLOBAL, PermissionType::GROUP]);
+        return app(OrderApprovalAccess::class)->allows($user, $companyId);
     }
 
     public function cancel(Order $record): Order

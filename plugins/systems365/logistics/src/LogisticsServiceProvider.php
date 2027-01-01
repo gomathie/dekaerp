@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Systems365\Chatter\Services\ChatterCleanupService;
+use Systems365\Employee\Models\Employee;
 use Systems365\Fleet\Events\VehicleCostRecorded;
 use Systems365\Fleet\Models\Driver;
 use Systems365\Fleet\Models\Vehicle;
@@ -23,6 +24,8 @@ use Systems365\Logistics\Filament\CompanyIntegrationRows;
 use Systems365\Logistics\Filament\IntegrationContributions;
 use Systems365\Logistics\Filament\Pages\Dashboard as LogisticsDashboard;
 use Systems365\Logistics\Filament\PartnerContributions;
+use Systems365\Logistics\Filament\Widgets\FleetStatsWidget;
+use Systems365\Logistics\Filament\Widgets\ShipmentStatsWidget;
 use Systems365\Logistics\Listeners\BookVehicleCostAsExpense;
 use Systems365\Logistics\Listeners\CreateShipmentFromOrder;
 use Systems365\Logistics\Listeners\RecordDeliveryOnOperation;
@@ -41,7 +44,9 @@ use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Sale\Events\OrderConfirmed;
 use Systems365\Security\Models\User;
+use Systems365\Security\Services\PushNotifications;
 use Systems365\Support\Filament\Contributions\DashboardCardRegistry;
+use Systems365\Support\Filament\Contributions\HomeBlockRegistry;
 use Systems365\Support\Services\AppCapabilities;
 use Systems365\Support\Services\ApprovalInbox;
 use Systems365\Support\Services\SequenceService;
@@ -145,6 +150,55 @@ class LogisticsServiceProvider extends PackageServiceProvider
             ->icon('logistics');
     }
 
+    /**
+     * Phone alert to a driver when a trip becomes theirs (2026-12-31): the
+     * trip reaches Assigned, or its driver changes while it is assigned or
+     * dispatched. Only the person DriverAccess says is that driver profile
+     * in the trip's company (membership and Logistics switch included); a
+     * driver with no login gets nothing here.
+     *
+     * Once per application (container marker): packageBooted() can run
+     * again, and a second hook would send twice.
+     */
+    protected function registerTripPush(): void
+    {
+        if ($this->app->bound('logistics.trip-push')) {
+            return;
+        }
+
+        $this->app->instance('logistics.trip-push', true);
+
+        Trip::saved(function (Trip $trip): void {
+            $becameAssigned = $trip->wasChanged('state') && $trip->state === TripState::ASSIGNED;
+            $driverChanged = $trip->wasChanged('driver_id') && in_array($trip->state, [TripState::ASSIGNED, TripState::DISPATCHED], true);
+
+            if (! $trip->driver_id || ! ($becameAssigned || $driverChanged)) {
+                return;
+            }
+
+            $companyId = (int) $trip->company_id;
+            $userId = Employee::withoutGlobalScopes()
+                ->whereKey(Driver::withoutGlobalScopes()->whereKey($trip->driver_id)->value('employee_id'))
+                ->where('company_id', $companyId)
+                ->value('user_id');
+            $user = $userId ? User::query()->find($userId) : null;
+
+            if ((int) DriverAccess::driverFor($user, $companyId)?->getKey() !== (int) $trip->driver_id) {
+                return;
+            }
+
+            app(PushNotifications::class)->send(
+                $companyId,
+                [$user],
+                'trip',
+                (int) $trip->getKey(),
+                'logistics::push.trip-assigned.title',
+                'logistics::push.trip-assigned.body',
+                ['trip' => (string) $trip->name],
+            );
+        });
+    }
+
     public function packageBooted(): void
     {
         // Fleet's models do not know about trips: Fleet is sold on its own
@@ -163,6 +217,8 @@ class LogisticsServiceProvider extends PackageServiceProvider
         // `/me` `driver`: the one rule the driver API reads by (DriverAccess),
         // so the app shows the driver screens exactly when the API answers.
         AppCapabilities::flag('driver', fn (User $user, int $companyId): bool => DriverAccess::isDriver($user, $companyId));
+
+        $this->registerTripPush();
 
         // Settings › Integrations lists this company connection (keyed: a
         // second boot replaces it).
@@ -237,6 +293,25 @@ class LogisticsServiceProvider extends PackageServiceProvider
             fn (): bool  => Filament\OverviewCard::visible(),
             fn (): array => Filament\OverviewCard::data(),
             sort: 50,
+        );
+
+        // The owner's Home in the mobile app (2026-12-30): the Logistics
+        // dashboard's own tiles, for someone who may open that dashboard and
+        // see both tiles. The widgets' queries are company scoped, and the
+        // API forces the request's company, so another company never counts.
+        HomeBlockRegistry::block(
+            'trips',
+            fn (int $companyId): bool => LogisticsAccess::enabledFor($companyId)
+                && LogisticsDashboard::canAccess()
+                && FleetStatsWidget::canView()
+                && ShipmentStatsWidget::canView(),
+            fn (int $companyId, CarbonInterface $today, CarbonInterface $yesterday): array => [
+                'on_road'      => FleetStatsWidget::onRoadTrips(),
+                'delivered'    => ['today' => ShipmentStatsWidget::deliveredOn($today), 'yesterday' => ShipmentStatsWidget::deliveredOn($yesterday)],
+                'failed'       => ['today' => ShipmentStatsWidget::failedOn($today), 'yesterday' => ShipmentStatsWidget::failedOn($yesterday)],
+                'vehicles_out' => FleetStatsWidget::vehiclesOut(),
+            ],
+            sort: 30,
         );
 
         // A Logistics tab on the Overview (user, 2026-11-14), only when

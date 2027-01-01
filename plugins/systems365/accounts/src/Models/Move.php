@@ -564,6 +564,8 @@ class Move extends Model implements Sortable
 
             $move->computeCurrencyId();
 
+            $move->computeSaleAccountingDate();
+
             $move->date ??= now();
         });
 
@@ -587,6 +589,8 @@ class Move extends Model implements Sortable
             $move->computeCommercialPartnerId();
 
             $move->computeJournalId();
+
+            $move->computeSaleAccountingDate();
 
             $move->computeInvoiceCurrencyRate();
 
@@ -681,6 +685,26 @@ class Move extends Model implements Sortable
             $defaults,
             $this->date,
         );
+    }
+
+    /**
+     * A draft customer invoice, credit note or receipt is booked on its
+     * invoice date. UF-047 (upstream #1890): the entry kept the day it was
+     * typed, so a 30 November invoice entered on 2 December fell into
+     * December's reports and VAT, and at year end took the next year's number.
+     * Posted documents never move; vendor bills keep their own editable date.
+     */
+    public function computeSaleAccountingDate(): void
+    {
+        if (! $this->isSaleDocument(true) || ! $this->invoice_date) {
+            return;
+        }
+
+        if ($this->state !== null && $this->state !== MoveState::DRAFT) {
+            return;
+        }
+
+        $this->date = $this->invoice_date;
     }
 
     public function computeCurrencyId()

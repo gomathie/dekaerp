@@ -82,4 +82,37 @@ class CompanyStorage
     {
         Storage::forgetDisk(['public', self::PRIVATE_DISK]);
     }
+
+    /**
+     * Rules naming public-disk files that a module serves only through its
+     * own route, keyed by module so a repeated boot replaces, never adds.
+     *
+     * @var array<string, callable(string): bool>
+     */
+    protected static array $ownRouteFiles = [];
+
+    /**
+     * Why (UF-049a, upstream #1948): files on the public disk are served by
+     * /secure-storage to any member of the company. A module whose files must
+     * only reach people who may view their record (chatter attachments)
+     * registers here, and /secure-storage refuses those keys. Support never
+     * names the module.
+     *
+     * @param  callable(string): bool  $isOwnFile  receives the path below the company prefix
+     */
+    public static function serveOnlyThroughOwnRoute(string $module, callable $isOwnFile): void
+    {
+        static::$ownRouteFiles[$module] = $isOwnFile;
+    }
+
+    public static function isServedOnlyThroughOwnRoute(string $relativePath): bool
+    {
+        foreach (static::$ownRouteFiles as $isOwnFile) {
+            if ($isOwnFile($relativePath)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

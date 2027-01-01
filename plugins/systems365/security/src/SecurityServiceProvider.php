@@ -21,8 +21,10 @@ use Systems365\PluginManager\PackageServiceProvider;
 use Systems365\Security\Facades\Bouncer as BouncerFacade;
 use Systems365\Security\Models\Invitation;
 use Systems365\Security\Models\User;
+use Systems365\Security\Models\UserDevice;
 use Systems365\Security\Services\CompanyAdministratorAccount;
 use Systems365\Security\Services\MultiCompanyAdminService;
+use Systems365\Security\Services\PushNotifications;
 use Systems365\Security\Services\TenantImpersonation;
 use Systems365\Security\Services\TenantRoleResolver;
 use Systems365\Support\Models\Company;
@@ -96,6 +98,8 @@ class SecurityServiceProvider extends PackageServiceProvider
                 '2026_12_14_000001_grant_sales_manager_price_list_permissions',
                 // Phones of the mobile app (2026-12-19).
                 '2026_12_19_000001_create_security_user_devices_table',
+                // Existing Purchase Manager roles approve purchase orders (UF-047, 2026-12-30).
+                '2026_12_30_000001_grant_purchase_manager_approve_permission',
             ])
             ->hasSettings([
                 '2024_11_05_042358_create_user_settings',
@@ -121,6 +125,13 @@ class SecurityServiceProvider extends PackageServiceProvider
                 && $access::enabledFor($companyId)
                 && $access::mayRead($user, $companyId);
         });
+
+        // `push` (2026-12-31): true only when the server can send (FCM is
+        // configured) and this person has a phone registered for this
+        // company. The app then stops asking for a push permission it can
+        // never use. Registration already required membership.
+        AppCapabilities::flag('push', fn (User $user, int $companyId): bool => app(PushNotifications::class)->enabled()
+            && UserDevice::query()->where('user_id', $user->getKey())->where('company_id', $companyId)->exists());
 
         // A deleted company's pending invitations stop working at once
         // (2026-12-11: a deleted test company's link still opened). On the

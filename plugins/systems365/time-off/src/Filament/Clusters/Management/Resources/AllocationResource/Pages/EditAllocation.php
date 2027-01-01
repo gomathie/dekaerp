@@ -41,7 +41,13 @@ class EditAllocation extends EditRecord
                 ->label(__('time-off::filament/clusters/management/resources/allocation/pages/edit-allocation.header-actions.approved.title'))
                 ->color('gray')
                 ->hidden(fn ($record) => $record->state !== State::CONFIRM->value)
+                // Edit rights on the record, not only its state: a view-only
+                // user could approve or refuse leave (upstream #1882, UF-046e).
+                ->authorize('update')
                 ->action(function ($record) {
+                    // Repeated here: a crafted Livewire call reaches the closure.
+                    abort_unless(auth()->user()?->can('update', $record), 403);
+
                     $record->update(['state' => State::VALIDATE_TWO->value]);
 
                     $this->refreshFormData(['state']);
@@ -56,7 +62,13 @@ class EditAllocation extends EditRecord
                 ->label(__('time-off::filament/clusters/management/resources/allocation/pages/edit-allocation.header-actions.refuse.title'))
                 ->color('gray')
                 ->hidden(fn ($record) => $record->state === State::REFUSE->value)
+                // Edit rights on the record, not only its state: a view-only
+                // user could approve or refuse leave (upstream #1882, UF-046e).
+                ->authorize('update')
                 ->action(function ($record) {
+                    // Repeated here: a crafted Livewire call reaches the closure.
+                    abort_unless(auth()->user()?->can('update', $record), 403);
+
                     $record->update(['state' => State::REFUSE->value]);
 
                     $this->refreshFormData(['state']);
@@ -71,7 +83,13 @@ class EditAllocation extends EditRecord
                 ->label(__('time-off::filament/clusters/management/resources/allocation/pages/edit-allocation.header-actions.mark-as-ready-to-confirm.title'))
                 ->color('gray')
                 ->visible(fn ($record) => $record->state === State::REFUSE->value)
+                // Edit rights on the record, not only its state: a view-only
+                // user could approve or refuse leave (upstream #1882, UF-046e).
+                ->authorize('update')
                 ->action(function ($record) {
+                    // Repeated here: a crafted Livewire call reaches the closure.
+                    abort_unless(auth()->user()?->can('update', $record), 403);
+
                     $record->update(['state' => State::CONFIRM->value]);
 
                     $this->refreshFormData(['state']);

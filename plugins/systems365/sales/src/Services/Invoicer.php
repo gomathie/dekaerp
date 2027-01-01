@@ -4,7 +4,6 @@ namespace Systems365\Sale\Services;
 
 use Illuminate\Support\Facades\Auth;
 use Systems365\Account\Enums as AccountEnums;
-use Systems365\Account\Enums\InvoicePolicy;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Models\Move as AccountMove;
 use Systems365\Sale\Enums\AdvancedPayment;
@@ -90,11 +89,11 @@ class Invoicer
 
     public function createInvoiceLine(AccountMove $accountMove, OrderLine $orderLine): void
     {
-        $policy = $orderLine->product?->invoice_policy ?? $this->invoiceSettings->invoice_policy->value;
-
-        $quantity = $policy === InvoicePolicy::ORDER->value
-            ? $orderLine->product_uom_qty
-            : $orderLine->qty_to_invoice;
+        // UF-047 (upstream #1925, #1888): what is still to invoice, in the
+        // line's own unit, under either policy. The ordered policy used
+        // product_uom_qty (the stock unit: 24 Units put on a per-Dozen line
+        // billed 24 Dozens) and ignored what earlier invoices had billed.
+        $quantity = (float) $orderLine->qty_to_invoice;
 
         $accountMoveLine = $accountMove->lines()->create([
             'name'         => $orderLine->name,
@@ -109,7 +108,10 @@ class Invoicer
             'uom_id'       => $orderLine->product_uom_id,
         ]);
 
-        $orderLine->accountMoveLines()->sync($accountMoveLine->id);
+        // UF-047 (upstream #1888): add the link, never replace it. sync()
+        // dropped the first invoice's line, so the order counted only the
+        // second invoice and offered to bill the first part again.
+        $orderLine->accountMoveLines()->syncWithoutDetaching([$accountMoveLine->id]);
 
         $accountMoveLine->taxes()->sync($orderLine->taxes->pluck('id'));
     }

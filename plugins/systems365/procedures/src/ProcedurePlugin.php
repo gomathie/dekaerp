@@ -5,6 +5,8 @@ namespace Systems365\Procedure;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
 use Systems365\PluginManager\Package;
+use Systems365\Procedure\Filament\Clusters\Procedures;
+use Systems365\Support\Filament\Resources\LetterResource;
 
 class ProcedurePlugin implements Plugin
 {
@@ -28,6 +30,12 @@ class ProcedurePlugin implements Plugin
         if (! Package::isPluginInstalled($this->getId())) {
             return;
         }
+
+        // Letters live under Procedures (owner, 2026-12-26). Placed here, not
+        // per company, because the cluster decides the cached route; access
+        // stays LetterPolicy. Old /admin/settings/letters links redirect
+        // (routes/web.php of this plugin).
+        LetterResource::placeIn(Procedures::class);
 
         $panel
             ->when($panel->getId() == 'admin', function (Panel $panel): void {

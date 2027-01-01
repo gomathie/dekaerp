@@ -35,6 +35,9 @@ class FleetStatsWidget extends BaseWidget
 
     protected static string $lang = 'logistics::filament/widgets/fleet-stats';
 
+    /** A trip that is out: dispatched or under way. */
+    public const ON_ROAD = [TripState::DISPATCHED, TripState::IN_PROGRESS];
+
     protected static function getPagePermission(): ?string
     {
         return 'widget_logistics_fleet_stats_widget';
@@ -109,10 +112,27 @@ class FleetStatsWidget extends BaseWidget
     {
         return Vehicle::query()
             ->where('is_active', true)
-            ->whereDoesntHave('trips', fn ($query) => $query->whereIn('state', [
-                TripState::DISPATCHED,
-                TripState::IN_PROGRESS,
-            ]))
+            ->whereDoesntHave('trips', fn ($query) => $query->whereIn('state', static::ON_ROAD))
+            ->count();
+    }
+
+    /**
+     * Trips on the road: the "Active trips" tile's own count, public so the
+     * mobile app's owner Home (2026-12-30) reads this rule, not a copy.
+     */
+    public static function onRoadTrips(): int
+    {
+        return Trip::query()->whereIn('state', static::ON_ROAD)->count();
+    }
+
+    /**
+     * Vehicles out on a trip: the other side of availableVehicles()' trip
+     * condition, so "out" and "available" can never overlap.
+     */
+    public static function vehiclesOut(): int
+    {
+        return Vehicle::query()
+            ->whereHas('trips', fn ($query) => $query->whereIn('state', static::ON_ROAD))
             ->count();
     }
 

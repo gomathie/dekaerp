@@ -8,6 +8,7 @@ use Systems365\Security\Settings\CurrencySettings;
 use Systems365\Support\Database\Dialects\DatabaseDialect;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
+use Systems365\Support\Models\Scopes\AllowedCompanyScope;
 use Systems365\Support\Services\CompanyContext;
 use Systems365\Support\SettingsRegistry;
 use Systems365\Support\SupportServiceProvider;
@@ -350,7 +351,9 @@ if (! function_exists('owned_by_company')) {
 
                 return $query
                     ->whereHas($relation, fn ($related) => $related->where('companies.id', $companyId))
-                    ->orWhereDoesntHave($relation);
+                    // Shared means no company at all, counted past the
+                    // membership scope (upstream #1894/#1883, UF-046a).
+                    ->orWhereDoesntHave($relation, fn ($related) => $related->withoutGlobalScope(AllowedCompanyScope::class));
             }
 
             $column = $model->getTable().'.company_id';

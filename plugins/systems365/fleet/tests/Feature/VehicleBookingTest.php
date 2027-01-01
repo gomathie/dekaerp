@@ -3,6 +3,7 @@
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Systems365\Employee\Models\Employee;
@@ -19,6 +20,7 @@ use Systems365\Fleet\Services\VehicleBookingService;
 use Systems365\Maintenance\Models\Equipment;
 use Systems365\Maintenance\Models\MaintenanceRequest;
 use Systems365\Maintenance\Models\Team;
+use Systems365\Security\Jobs\SendPushNotification;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\CompanySmsProvider;
@@ -724,4 +726,25 @@ it('changes, clears and refuses the driver of a booking by the approve rules, on
     expectBookingRefusal(fn () => $service->assignDriver($booking, $approver, $first->id), 'state', __('fleet::exceptions.booking.driver-change-closed'));
 
     expectBookingRefusal(fn () => $service->assignDriver($selfDrive, $approver, $first->id), 'driver_id', __('fleet::exceptions.booking.driver-self-drive'));
+});
+
+it('alerts the reviewer of a request and the requester of the decision on their phones', function () {
+    config(['services.fcm.service_account' => json_encode(['project_id' => 'deka-test', 'client_email' => 'push@deka-test.iam.gserviceaccount.com', 'private_key' => 'unused'])]);
+    Queue::fake([SendPushNotification::class]);
+
+    $company = FleetHelper::enable(FleetHelper::company());
+    $vehicle = Vehicle::factory()->create(['company_id' => $company->id]);
+    $approver = bookingMember($company, ['approve_fleet_vehicle::booking']);
+    $requester = bookingMember($company);
+
+    $booking = bookingRequest($requester, $vehicle);
+    app(VehicleBookingService::class)->refuse($booking, $approver, 'Needed for the audit');
+
+    $pushed = fn (string $type, User $user): bool => Queue::pushed(
+        SendPushNotification::class,
+        fn ($job): bool => $job->type === $type && $job->userIds === [$user->id] && $job->recordId === (string) $booking->id && $job->companyId === $company->id,
+    )->isNotEmpty();
+
+    expect($pushed('approval', $approver))->toBeTrue()
+        ->and($pushed('booking', $requester))->toBeTrue();
 });

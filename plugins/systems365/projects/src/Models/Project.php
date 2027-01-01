@@ -150,7 +150,13 @@ class Project extends Model implements Sortable
 
     public function getRemainingHoursAttribute(): float
     {
-        return $this->allocated_hours - $this->tasks->sum('remaining_hours');
+        // UF-050g (upstream #1901): allocated minus the time logged. It used to
+        // subtract the tasks' remaining hours, so an over-budget project could
+        // show more hours left than it was given. `effective_hours` is each
+        // task's own logged time (sub-tasks are tasks of the project too), so
+        // nothing is counted twice. UF-052a: `effective_hours` is written only
+        // by `Task::recomputeHours()`; do not sum timesheets a second way here.
+        return (float) $this->allocated_hours - (float) $this->tasks->sum('effective_hours');
     }
 
     public function milestones(): HasMany
@@ -193,6 +199,21 @@ class Project extends Model implements Sortable
 
         static::creating(function ($project) {
             $project->creator_id ??= Auth::id();
+        });
+
+        // UF-052b (upstream #1898): a new project had no task stages, and the
+        // task form requires one, so no task could be created in it. Stages
+        // take the project's own company (TaskStage does not auto-assign one;
+        // a null company would make them shared with every company). Only on
+        // create: existing projects keep the stages they have.
+        static::created(function (Project $project) {
+            foreach (['to-do', 'in-progress', 'done'] as $key) {
+                TaskStage::query()->create([
+                    'name'       => __("projects::models/project.default-task-stages.{$key}"),
+                    'project_id' => $project->id,
+                    'company_id' => $project->company_id,
+                ]);
+            }
         });
     }
 }

@@ -78,6 +78,12 @@ class RoleTemplateProvisioner
             'procedure' => self::VIEW,
         ],
         'Inventory Manager' => ['inventory' => self::FULL, 'product' => self::STANDARD, 'purchase' => self::VIEW, 'procedure' => self::VIEW],
+        // UF-047 (upstream #1909, owner 2026-12-29): the role that approves
+        // purchase orders over the approval limit (its extra below).
+        'Purchase Manager' => [
+            'purchase'  => self::FULL, 'contact' => self::STANDARD, 'partner' => self::STANDARD,
+            'product'   => self::VIEW, 'invoice' => self::VIEW, 'procedure' => self::VIEW,
+        ],
         // fleet: vehicles and drivers left Logistics in F0 (2026-12-10).
         'Logistics Manager' => [
             'logistics' => self::FULL, 'fleet' => self::FULL, 'contact' => self::VIEW, 'partner' => self::VIEW,
@@ -181,6 +187,10 @@ class RoleTemplateProvisioner
             'create_product_price::list', 'update_product_price::list',
         ],
         'Inventory Manager' => ['page_assistant_ask_deka'],
+        // UF-047 (#1909): approving an order over the limit is its own
+        // permission. An existing Purchase Manager role gets it once, from
+        // security migration 2026_12_30_000001.
+        'Purchase Manager'  => ['approve_purchase_purchase::order', 'page_assistant_ask_deka'],
         'Logistics Manager' => ['page_assistant_ask_deka'],
         'Standard Employee' => ['page_assistant_ask_deka'],
         // Factory extras are the abilities VIEW does not give. Release and

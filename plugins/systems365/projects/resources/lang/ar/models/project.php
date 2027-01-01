@@ -23,4 +23,10 @@ return [
         'user'                     => 'مدير المشروع',
         'creator'                  => 'المنشئ',
     ],
+
+    'default-task-stages' => [
+        'to-do'       => 'للتنفيذ',
+        'in-progress' => 'قيد التنفيذ',
+        'done'        => 'منجز',
+    ],
 ];

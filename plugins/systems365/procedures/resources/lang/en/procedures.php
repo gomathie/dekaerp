@@ -39,6 +39,8 @@ return [
     ],
 
     'remover' => [
+        'not-allowed-restore' => 'You may not restore procedures in this company.',
+        'not-archived' => 'Only an archived procedure can be restored.',
         'not-allowed' => 'You may not delete procedures in this company.',
     ],
 
@@ -65,6 +67,12 @@ return [
     ],
 
     'library' => [
+        'archived' => 'Archived',
+        'letters' => [
+            'heading'  => 'Letters and documents',
+            'open-all' => 'Open letters',
+            'empty'    => 'No letters yet.',
+        ],
         'navigation'         => 'Library',
         'title'              => 'Procedures',
         'steps'              => '{1} :count step|[2,*] :count steps',
@@ -102,6 +110,10 @@ return [
     ],
 
     'read' => [
+        'restore-archived' => 'Restore',
+        'restore-archived-heading' => 'Restore this procedure?',
+        'restore-archived-description' => 'Readers see its newest version again and it returns to the library. Nothing is published anew.',
+        'restored-archived' => 'Procedure restored.',
         'back'                => 'Back to library',
         'delete' => 'Delete',
         'delete-heading' => 'Delete this procedure?',

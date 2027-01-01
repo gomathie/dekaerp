@@ -21,6 +21,7 @@ return [
         'whatsapp-text' => 'Barua “:subject” (ingia ili kuifungua): :url',
     ],
     'form'               => [
+        'preview' => 'Hakiki kwenye kichwa cha barua',
         'template'          => 'Anza kutoka kiolezo',
         'template-help'     => 'Hujaza aina, kichwa na maandishi. Unaweza kuvibadilisha.',
         'type'              => 'Aina',

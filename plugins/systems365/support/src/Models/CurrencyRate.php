@@ -8,10 +8,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
 use Systems365\Security\Models\User;
 use Systems365\Support\Database\Factories\CurrencyRateFactory;
+use Systems365\Support\Traits\BelongsToCompany;
 
 class CurrencyRate extends Model
 {
-    use HasFactory;
+    /**
+     * Company-scoped (upstream #1875, UF-046c): a company's own rate is its
+     * business, and the API listed, changed and deleted any company's rate
+     * for anyone who could see the currency. Shared rates (no company) stay
+     * visible to all. Readers that are given a company, such as
+     * Currency::resolveRate(), read past the scopes on purpose.
+     */
+    use BelongsToCompany, HasFactory;
 
     protected $fillable = [
         'name',
@@ -41,6 +49,15 @@ class CurrencyRate extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * A rate saved without a company stays shared, as before: stamping the
+     * session's company would turn every hand-entered rate private.
+     */
+    public static function autoAssignsCompany(): bool
+    {
+        return false;
     }
 
     public function getInverseRateAttribute()

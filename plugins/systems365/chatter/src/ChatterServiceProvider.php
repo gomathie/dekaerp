@@ -7,8 +7,10 @@ use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentAsset;
 use Livewire\Livewire;
 use Systems365\Chatter\Livewire\ChatterPanel;
+use Systems365\Chatter\Models\Attachment;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\PackageServiceProvider;
+use Systems365\Support\Support\CompanyStorage;
 
 class ChatterServiceProvider extends PackageServiceProvider
 {
@@ -22,6 +24,7 @@ class ChatterServiceProvider extends PackageServiceProvider
             ->isCore()
             ->hasViews()
             ->hasTranslations()
+            ->hasRoutes(['web'])
             ->hasMigrations([
                 '2024_12_11_101222_create_chatter_followers_table',
                 '2024_12_23_062355_create_chatter_messages_table',
@@ -37,6 +40,11 @@ class ChatterServiceProvider extends PackageServiceProvider
         $this->registerCustomCss();
 
         Livewire::component('chatter-panel', ChatterPanel::class);
+
+        // UF-049a: /secure-storage refuses stored chatter attachments; they
+        // are served only by route chatter.attachment. Keyed, so a repeated
+        // boot replaces the rule.
+        CompanyStorage::serveOnlyThroughOwnRoute('chatter', fn (string $path): bool => Attachment::isStoredAttachmentPath($path));
     }
 
     public function packageRegistered(): void

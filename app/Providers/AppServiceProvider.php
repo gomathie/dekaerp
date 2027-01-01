@@ -6,12 +6,14 @@ use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use RuntimeException;
 use Sentry\Event as SentryEvent;
 use Sentry\EventHint;
 use Sentry\SentrySdk;
@@ -45,6 +47,25 @@ class AppServiceProvider extends ServiceProvider
         if (app()->environment('production')) {
             URL::forceScheme('https');
         }
+
+        // Password-reset links take the configured APP_URL, never the request's
+        // host (upstream #1980, UF-045c). A request sent with a forged Host or
+        // X-Forwarded-Host header would otherwise mail a victim a reset link to
+        // the attacker's site, carrying a valid token. Other links keep the
+        // request's host, so cloud.dekaerp.com and any other domain keep working.
+        URL::formatHostUsing(static function (string $root, ?RoutingRoute $route): string {
+            if (! $route?->named('filament.*.auth.password-reset.reset')) {
+                return $root;
+            }
+
+            $appUrl = rtrim((string) config('app.url'), '/');
+
+            if (! in_array(parse_url($appUrl, PHP_URL_SCHEME), ['http', 'https'], true) || blank(parse_url($appUrl, PHP_URL_HOST))) {
+                throw new RuntimeException('APP_URL must be an absolute http(s) URL to generate password reset links.');
+            }
+
+            return URL::formatRoot(URL::formatScheme(), $appUrl);
+        });
 
         RateLimiter::for('login', function (Request $request) {
             // Keyed on what was typed, login or email: keyed on email alone, a

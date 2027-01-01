@@ -159,4 +159,46 @@ class Message extends Model
     {
         return $this->hasMany(Attachment::class, 'message_id');
     }
+
+    /**
+     * Whether this person may mark done, edit or cancel this activity.
+     *
+     * Why (UF-048b, upstream #1916): the chatter panel let anyone who could
+     * open a record cancel (delete) or rewrite an activity someone else
+     * scheduled. Allowed: the person it is assigned to, the person who
+     * scheduled it, or someone who may edit the record itself. Fails closed
+     * with nobody signed in.
+     */
+    public function mayChangeActivity(?User $user, Model $record): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        if ((int) $this->assigned_to === (int) $user->getKey() || $this->isAuthoredBy($user)) {
+            return true;
+        }
+
+        return $user->can('update', $record);
+    }
+
+    /**
+     * Whether this person may delete this message from the chatter.
+     *
+     * Why (UF-048b, upstream #1916): a crafted Livewire call deleted any
+     * message, other people's notes and the automatic change history
+     * included, with no soft delete. Only the author's own note or message
+     * goes; history rows (they carry an event) are never deleted here.
+     */
+    public function mayBeDeletedBy(?User $user): bool
+    {
+        return $user !== null && $this->event === null && $this->isAuthoredBy($user);
+    }
+
+    protected function isAuthoredBy(User $user): bool
+    {
+        return $this->causer_id !== null
+            && (int) $this->causer_id === (int) $user->getKey()
+            && in_array($this->causer_type, [null, $user->getMorphClass(), $user::class, User::class], true);
+    }
 }

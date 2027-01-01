@@ -69,16 +69,17 @@ return [
             'branding' => [
                 'title'  => 'Chapa',
                 'fields' => [
-                    'company-logo' => 'Nembo ya kampuni',
-                    'color'        => 'Rangi',
+                    'company-logo'      => 'Nembo ya kampuni',
+                    'color'             => 'Rangi',
                     'print-hidden'      => 'Ficha kwenye nyaraka zilizochapishwa',
                     'print-hidden-help' => 'Taarifa zilizojazwa huchapishwa kwenye ankara, nukuu na oda isipokuwa zimewekwa alama hapa.',
+                    'print-preview'     => 'Jinsi nyaraka zako zitakavyoonekana',
                     'print-details'     => [
-                        'logo' => 'Nembo',
+                        'logo'    => 'Nembo',
                         'address' => 'Anwani',
-                        'tax_id' => 'Namba ya kodi',
-                        'phone' => 'Simu',
-                        'email' => 'Barua pepe',
+                        'tax_id'  => 'Namba ya kodi',
+                        'phone'   => 'Simu',
+                        'email'   => 'Barua pepe',
                         'website' => 'Tovuti',
                     ],
                 ],

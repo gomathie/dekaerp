@@ -8,10 +8,8 @@ use Systems365\Barcode\Livewire\Auth\Login;
 use Systems365\Barcode\Livewire\Dashboard;
 use Systems365\Barcode\Livewire\Operation;
 use Systems365\Barcode\Livewire\Transfers;
-use Webkul\NativephpRemote\Http\Middleware\PersistNativeShell;
-use Webkul\NativephpRemote\Http\Middleware\RenderHostedNativeUi;
 
-Route::middleware(['web', PersistNativeShell::class, RenderHostedNativeUi::class])->group(function (): void {
+Route::middleware(['web'])->group(function (): void {
     Route::get('barcode', function () {
         if (auth()->check()) {
             return redirect()->route('barcode.dashboard');
@@ -21,7 +19,7 @@ Route::middleware(['web', PersistNativeShell::class, RenderHostedNativeUi::class
     });
 });
 
-Route::middleware(['web', PersistNativeShell::class, RenderHostedNativeUi::class, SetUpPanel::class.':admin'])->prefix('admin/barcode')->name('barcode.')->group(function (): void {
+Route::middleware(['web', SetUpPanel::class.':admin'])->prefix('admin/barcode')->name('barcode.')->group(function (): void {
     Route::get('/login', Login::class)->name('login');
 
     Route::middleware([Authenticate::class, 'plugin.entitlement:barcode'])->group(function (): void {

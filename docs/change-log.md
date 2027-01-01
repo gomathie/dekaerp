@@ -1,5 +1,351 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-01 (unreleased): document preview on the company page (UF-053g)
+
+- **Why:** upstream #1792/#1783 ("see the look before saving"). Decided
+  2027-01-01 to take the idea only: we already have one shared print layout,
+  per-company logos, branding colour and print choices.
+- **How:** `PrintedDocument::sample()` builds a sample invoice with the
+  form's unsaved colour and detail choices over the saved company, through
+  the same `company()` and `accent()` rules that printing uses (unknown
+  detail names dropped, non-hex colours refused); the branding section shows
+  it in a collapsed "How your documents will look" panel, a sandboxed frame
+  with escaped srcdoc (as the letter preview). The colour and details
+  fields are live.
+- **Benefit:** owners see their invoice look before saving.
+- **Trade-off / risk:** the preview renders the layout on each change of
+  those two fields (debounced); the saved company is never changed by it.
+- **Verification actually run:** support `Workflows/PrintedCompanyDetailsTest` (new preview and colour-refusal cases) with security `SaaSAdministration/CompanyCurrenciesFormTest` (renders the company edit page with the preview): 48 passed, 155 assertions (database `aureuserp_testing_uf053g`).
+- **Rollback:** revert the commit.
+
+## 2027-01-01 (unreleased): edit history on contacts, employees, applicants, departments (UF-053e)
+
+- **Why:** upstream #1704. These four models used `HasLogActivity` with no
+  field list, so an edit left no history; only create and delete did.
+- **How:** `getLogAttributeLabels()` on each (upstream's fields: names,
+  contact details and address; employee department, job, calendar, school,
+  departure; applicant stage, recruiter, job, refusal; department
+  manager), labels in seven languages (partners gets its first
+  `models/partner.php`). Upstream's follower changes in the same PR were not
+  taken.
+- **Benefit:** the record's history and the company Activity log show who
+  changed these fields.
+- **Trade-off / risk:** more history rows. Applicant salaries are left out
+  on purpose (owner, 2027-01-01): the history is shown to everyone who can
+  view the applicant. Test: recruitments `ApplicantRefuseTest` "leaves
+  salary changes out of the applicant history".
+- **Verification actually run:** employees `ActivityHistoryFieldsTest`: 2 passed, 4 assertions (contact city, employee school, department manager each recorded under their label; database `aureuserp_testing_uf053e`).
+- **Rollback:** revert the commit.
+
+## 2027-01-01 (unreleased): the creator follows a new employee (UF-053f)
+
+- **Why:** upstream #1977. A new employee had no followers. Root cause here:
+  `Employee::boot()` filled `creator_id` in its `saved` hook, after
+  `HasChatter`'s `created` hook had already looked for the creator, and the
+  value was set after the insert, so it was never stored either.
+- **How:** `creator_id ??= Auth::id()` moved to a `creating` hook. Chatter's
+  existing default-follower rule then adds the creator, as for contacts.
+- **Benefit:** the creator hears about later messages and changes; the
+  employee record keeps who created it.
+- **Trade-off / risk:** none; existing employees are unchanged.
+- **Verification actually run:** employees `EmployeeCreatorFollowerTest` and `EmployeeContactCompanyTest`: 2 passed, 7 assertions (database `aureuserp_testing_uf053f`).
+- **Rollback:** revert the commit.
+
+## 2027-01-01 (unreleased): journal line accounts found by code (UF-053d)
+
+- **Why:** upstream #1721. The account picker on journal entry lines showed
+  and searched names only; typing a code such as 612000 found nothing, and
+  Bank / Bank Fees / Bank Suspense looked alike.
+- **How:** `JournalEntryResource` line `account_id` uses the invoice lines'
+  label and search (`code name`, searchable on both), as
+  `HasLinesWithoutProduct::lineAccountField()` already does. The company
+  filter (`owned_by_company`) is unchanged.
+- **Benefit:** accountants pick accounts by code.
+- **Trade-off / risk:** none; display only.
+- **Verification actually run:** accounting `Filament/JournalLineAccountCodeTest`: 1 passed, 3 assertions (the field returns "612000 Bank Fees UF053" when searched for 612000; database `aureuserp_testing_uf053d`).
+- **Rollback:** revert the commit.
+
+## 2027-01-01 (unreleased): refusing an applicant without an email (UF-053c)
+
+- **Why:** upstream #1990, confirmed here. UF-048f already made Email To
+  required while Notify is on, but Notify still started on for a candidate
+  with no email, the send ignored the applicant's company (D16), and when a
+  send failed `EmailService::logEmail()` (typed `string`) raised a
+  `TypeError` inside its own catch, replacing the real error with an error
+  page after the refusal was already saved.
+- **How:** the refuse dialog on the applicant View and Edit pages starts
+  Notify off with a hint when the candidate has no email; the send passes
+  `companyId: $record->company_id` and is wrapped so a failure keeps the
+  refusal and shows "Applicant refused, email not sent" (seven languages).
+  `EmailService::logEmail()` takes nullable values and stores them empty.
+- **Benefit:** no error page after a refusal; the person knows the email
+  did not go; the real failure stays in the email log; the company's own
+  mail server is used.
+- **Trade-off / risk:** the mail exception is not reported to Sentry (its
+  text can carry the address); the email log keeps it.
+- **Verification actually run:** recruitments `ApplicantRefuseTest` 2 passed, 12 assertions; `ApplicantHireTest` passed in the same first run (database `aureuserp_testing_uf053`).
+- **Rollback:** revert the commit; no data change.
+
+## 2027-01-01 (unreleased): barcode counts what is scanned (UF-053a/b)
+
+- **Why:** upstream #1779 and #1780, confirmed in our code. On the barcode
+  screen one scan set the line to its whole expected quantity, so a short
+  delivery looked complete after the first box; and Validate with nothing
+  counted shipped everything reserved, so goods left unchecked.
+- **How:** `Barcode\Livewire\Operation::scan()` adds one unit per scan, a
+  packaging barcode its packaging quantity (the scan result now carries
+  `qty`), capped at the line. `executeAction()` refuses Validate while no
+  line has a counted quantity above zero (`barcode::app.actions.nothing-counted`,
+  all seven languages). The "+N" button and typed quantities are unchanged.
+- **Benefit:** receivers and pickers count real units; nothing ships that
+  nobody counted from the barcode screen.
+- **Trade-off / risk:** a transfer nobody wants to count must be validated on
+  its panel page; the message says so.
+- **Verification actually run:** 8 passed, 22 assertions. See the UF-053 entry in
+  `docs/upstream-fix-adoption-plan.md` (inventories `Workflows/BarcodeCountingTest`,
+  `Workflows/TransferPermissionTest`, database `aureuserp_testing_uf053`).
+- **Rollback:** revert the commit; no data change.
+
+## 2027-01-01 (unreleased): remaining package advisories cleared
+
+- **Why:** `composer audit --locked` listed 19 advisories in 10 packages
+  (highest: masterminds/html5 CPU blow-up, mtdowling/jmespath.php code
+  execution through a shared cache folder, nette/php-generator printing
+  input as code).
+- **How:** one reviewed update, dry run first: nesbot/carbon 3.17.0,
+  nette/utils 4.1.7, nette/php-generator 4.2.7, league/commonmark 2.13.2,
+  masterminds/html5 2.15.1, mtdowling/jmespath.php 2.11.0,
+  openspout/openspout 4.33.3 (runtime, patch/minor); dev only:
+  laravel/boost 2.11.2, laravel/roster 1.1.1, laravel/mcp 1.4.0 (only boost
+  uses it), laravel/pint 1.33.0, plus orchestra/sidekick (new, boost).
+- **Benefit:** `composer audit --locked` reports no advisories.
+- **Trade-off / risk:** mcp is a major jump but dev only; pint 1.33 may
+  format new code slightly differently.
+- **Verification:** partners ContactImportTest, accounts
+  PrintedDocumentTest, chatter ChatterEscapingTest, support
+  ObjectStoreDiskTest: 26 passed, 84 assertions, database
+  `aureuserp_testing_adv`.
+- **Rollback:** revert the commit (composer.lock only) and run composer install.
+
+## 2027-01-01 (unreleased): faster variant generation and no archived variants in pickers (UF-045e, UF-045f)
+
+- **Why:** upstream AureusERP #1857 (UF-045e): `Product::generateVariants()` read each existing variant's combination once per candidate, n(n+1)/2 queries (100 variants: 5,050). Upstream #1702, part (UF-045f): the Add quantity and packaging product pickers offered archived (soft-deleted) products and variants, because both relations are `withTrashed()` for old rows. The header-button move of #1702 was not ported (cosmetic, conflicts with our layout).
+- **How:** `plugins/systems365/products/src/Models/Product.php`: one query loads the combinations of the template's existing variants into an index keyed by the sorted attribute-value ids; candidates are matched in memory. Variants still come from the template's own `variants()` relation, so company scoping and `InheritsParentCompany` are unchanged. `inventories/.../QuantityResource/Schemas/QuantityForm.php`: the product picker adds `withoutTrashed()`. `products/.../PackagingResource/Schemas/PackagingForm.php`: archived products are left out, except the one an existing packaging already names (still shown "(Deleted)" and disabled).
+- **Benefit:** regenerating variants costs one combination read instead of one per candidate and variant; nobody books stock or packaging on an archived variant by mistake.
+- **Trade-off / risk:** other per-variant writes (update, combination resync) remain per candidate, as before. Other pickers that list archived products are unchanged.
+- **Verification actually run:** Sail image (worktree mounted, main `vendor` read-only), database `aureuserp_testing_uf045` (dropped). products `Workflows/VariantGenerationQueryTest` (new) and `Workflows/ProductVariantNameTest` passed; inventories `Filament/QuantityResourceTest` 13 existing cases passed; the two picker tests (products `Filament/PackagingProductPickerTest`, the new `QuantityResourceTest` case) 2 passed, 6 assertions, after rewriting them to read the select's options (the first version asserted page HTML, where options are not rendered). Not run: the new tests against the old code.
+- **Rollback:** revert the commit; no migration, no data change.
+## 2026-12-31 (unreleased): mobile app server work, gate drivers by buyer and phone alerts (FCM)
+
+- **Why:** the mobile app agent needed three server pieces: the gate driver list filtered by the buyer picked, the same list for sellers (it opened for the load right only), and real push alerts (`/me` `push` was always false; the device registry sent nothing).
+- **How:** (1) `WaterFactory\Services\GateDrivers::search()` takes an optional `customerId`; `GET /water-factory/gate/drivers` reads `filter[customer_id]`. Only that customer's drivers in the request's company, `last_seen_at` desc; the term then narrows and may be empty. A customer of another company (or deleted) answers no rows. (2) `GateController::drivers()` passes `[PERMISSION_SELL, PERMISSION_LOAD]` to the existing `inFactory()` (already `canAny`, with the factory switch and the web-session membership): no second rule. (3) Security: `Services\Push\FcmSender` (FCM HTTP v1; JWT RS256 signed with `openssl_sign` from `services.fcm.service_account` = `FCM_SERVICE_ACCOUNT_JSON`, JSON or base64; token cached encrypted; both Google hosts fixed, the JSON `token_uri` ignored; project id checked before it reaches the URL). `Services\PushNotifications::send()` (types `approval`, `trip`, `payment`, `booking`; data exactly `{type, id}`; title/body are translation keys rendered per recipient language), `toApprovers()` (ApprovalInbox::allows) and `toFlag()` (new `AppCapabilities::allows()`), queued `Jobs\SendPushNotification` dispatched `afterCommit`, one try, re-checks active membership (`SeatCapacityService::activeMembersQuery()`), deletes a device on 404 or `UNREGISTERED`, reports failures as `Push [type] to device <id> for record <id> failed (<Class>)`. Security registers `/me` `push`: FCM configured and a device of this person in this company. Modules hook their own events: Fleet `VehicleBookingService::tell()` (requested = approval to the reviewers it already picks; approved/refused = booking to the requester), Logistics `ExpenseApproval::submit()` (approval, approvers except the submitter) and a `Trip::saved` hook (trip reaches Assigned, or its driver changes while assigned/dispatched; only the user `DriverAccess` names as that driver), Purchases `OrderWorkflow::confirm()` at To approve (approval, approvers except the clerk), Accounts `MovePaid` on a customer invoice (payment, `accounting` flag holders; `id` is the invoice id). Hooks registered once per application (container marker). New `push.php` in accounts, logistics and purchases, seven locales.
+- **Benefit:** approvers, drivers and requesters learn at once on the phone; the gate seller sees the buyer's drivers.
+- **Trade-off / risk:** nothing is sent until `FCM_SERVICE_ACCOUNT_JSON` is set on Laravel Cloud and a queue worker runs. A trip created already assigned (not moved there) sends nothing. The `payment` id is the invoice's id, not a payment row (the event carries the invoice). Alert text includes the invoice, order or trip number and, for bookings, the notice the person already receives; never an amount.
+- **Verification actually run:** Sail image (worktree mounted, main `vendor` read-only), database `aureuserp_testing_appsrv` (dropped). Security `PushNotificationTest` 8 passed (17 assertions); logistics `API/V1/TripPushTest` 2 passed; accounts `Workflows/PaymentPushTest` 2 passed (2 assertions); water-factory `API/V1/GateApiTest` filtered to the driver tests 3 passed (18 assertions); fleet `VehicleBookingTest` filtered to the new push test and the refuse test 2 passed (9 assertions). Not run: the rest of `GateApiTest` and `VehicleBookingTest`, security `MeTest`; the purchase-order and Logistics expense approval pushes have no test of their own (reviewed, not executed).
+- **Rollback:** revert the commit; no migration. Unset `FCM_SERVICE_ACCOUNT_JSON` to stop sending without a deploy of code.
+## 2027-01-01 (unreleased): chatter attachments read size and type through the disk (UF-049 review)
+
+- **Why:** review of UF-049. `HasChatter::addAttachments()` read the file's type and size with `mime_content_type()`/`filesize()` on `storage_path('app/public/...')`. Production stores the public disk on `tenant-s3` (`ObjectStoreDisk`), where that local file does not exist: saving a message or note with a file raised a warning (an error in the app) or stored an empty type and size 0.
+- **How:** `plugins/systems365/chatter/src/Traits/HasChatter.php`, new `storedAttachmentDetails()`. Size through `Storage::disk('public')->size()`; type from the first 8 KB of the file's bytes (`readStream()` + `finfo::buffer()`), never its name. Both run under `CompanyStorage::run()` for the company the attachment is stamped with (`company_id` passed in, else `current_company_id()`, the same company `BelongsToCompany` stamps and `Attachment::downloadResponse()` reads under). A missing file saves as `application/octet-stream`, size 0. The download route, `mayBeDownloadedBy()`, `/secure-storage` refusal and file locations are unchanged.
+- **Benefit:** attaching a file on production saves with its real type and size; the download's image/octet-stream choice gets a real type.
+- **Trade-off / risk:** one extra disk read (8 KB) and one size call per file. Existing rows saved with wrong metadata are not repaired.
+- **Verification actually run:** Sail, database `aureuserp_testing_chat` (dropped). chatter `AttachmentStorageTest` (new, 2) + `AttachmentAccessTest` (5): 7 passed, 20 assertions, first run. The new test fakes the public disk outside `storage/app/public` and asserts no local file exists there; a PDF saved under a `.png` name stores `application/pdf`. Not run: the new test against the old code. Pint on both PHP files.
+- **Rollback:** revert the commit. No migration, no data change.
+## 2026-12-31 (unreleased): nativephp/mobile removed, barcode screen is a plain web page
+
+- **Why:** owner decision 2026-12-31: DEKA's phone app is the separate Expo
+  app, so `nativephp/mobile` was dead weight (11 packages including
+  workerman and react/*). The barcode plugin was its only user.
+- **How:** barcode layout no longer prints `Native\Mobile\Edge\Edge::all()`
+  or the native header/sidebar; the four screens always show their web
+  header. Removed `Systems365\Barcode\Support\NativeApp`, the native header
+  and sidebar views, `nativephp.json`, the plugin's `nativephp-plugin` type,
+  the `native_icon` navigation key and the `NATIVEPHP_*` lines in
+  `.env.example`. Barcode routes drop nativephp-remote's
+  `PersistNativeShell` and `RenderHostedNativeUi`: the second calls
+  `Native\Mobile\Edge\Edge` on every request and would fatal without the
+  package. `aureuserp/nativephp-remote` stays (its composer.json does not
+  require nativephp/mobile); only `<x-nativephp-remote::bridge-scripts />`
+  still uses it. `composer remove nativephp/mobile --no-scripts`: 11
+  removals, 0 updates.
+- **Benefit:** fewer dependencies and no native-shell code paths on a web page.
+- **Trade-off / risk:** a NativePHP shell build of the barcode screen no
+  longer works (none is shipped). nativephp-remote's `nativephp:patch-remote`
+  command now only warns that nativephp/mobile is missing.
+- **Verification actually run:** database `aureuserp_testing_nph`:
+  inventories `Workflows/BarcodeScreenTest` (new, 3 passed, 6 assertions)
+  and `Workflows/TransferPermissionTest` (4 passed; includes the barcode
+  Operation screen). `composer audit --locked`: 19 advisories in 10 packages,
+  the same list as develop before the change (none from this removal).
+- **Rollback:** revert the commit and `composer install`.
+
+- *Follow-up 2027-01-01 (review before push):* the removal also took out
+  `bacon/bacon-qr-code` and `dasprid/enum`, which only arrived through
+  nativephp/mobile. Filament's two-step sign-in setup draws its QR code
+  with bacon, so the setup screen would have lost its code with no error.
+  `bacon/bacon-qr-code` ^3.1 is now a direct requirement (same v3.1.1).
+  Test: security `Authorization/TwoFactorQrCodeTest`. Verification:
+  that test, BarcodeScreenTest and the two chatter attachment tests, 11
+  passed, 28 assertions, database `aureuserp_testing_merge`. Local note: an
+  install with `--no-scripts` leaves `bootstrap/cache/packages.php` naming
+  the removed provider; delete it (deploys rebuild it).
+
+## 2026-12-31 (unreleased): UF-051 reconciling a company-currency payment with a foreign invoice
+
+- **Why:** upstream AureusERP #1874 (issue text not read: `gh` was not signed in; ported from the code). `Reconciler::conversionRate()` fell back to `$currency->rate`, a column `currencies` does not have, so it was always 1.0. That branch runs exactly when a company-currency line (a payment from a company-currency journal) meets a foreign-currency line: the payment was converted 1:1 and took the wrong amount off the invoice's foreign residual.
+- **How:** `plugins/systems365/accounts/src/Services/Reconciler.php`. A foreign line keeps its own stored rate (unchanged). Otherwise the rate is `Currency::getConversionRate()` from the company currency, for the line's own company on the line's date (company rows first, shared after, 12 decimals, never the session's company), after `canConvertTo()`. No rate returns null and the counterpart residual is left out, so the match falls back to the company currency, never 1:1. Rate choice: the rate of the payment line's own date, not the invoice's stored rate, because the payment's foreign value is what it was worth when received (Odoo's rule); the gap with the invoice rate is booked by the existing `ExchangeDifferenceRecorder`. `PayAction` reads no rate (checked).
+- **Benefit:** a part payment in the company currency reduces a foreign invoice by its real foreign value.
+- **Trade-off / risk:** past reconciliations are not recomputed. A company with no rate for the currency now matches in the company currency only (previously 1:1).
+- **Verification actually run:** Sail, database `aureuserp_testing_uf51` (dropped). Run 1: accounts `ReconcileForeignRateTest` + `CurrencyTest` + `CurrencyRatePrecisionTest`: 14 passed, 2 failed (my test built the payment as a factory journal entry with a random residual; nothing reconciled). Run 2: same 2 failed. Run 3: test rewritten to pay through `PaymentRegister` in the company currency: `ReconcileForeignRateTest` 3 passed (5 assertions). Not run: the new test against the old code. Pint on both PHP files.
+- **Rollback:** revert the commit. No migration, no data change.
+
+## 2026-12-31 (unreleased): UF-052 task hours, default task stages, hiring from the applicant
+
+- **Why:** owner decisions 2026-12-31 on the UF-050 "not built" items. UF-052a (upstream #1900, #1902, #1941): a moved timesheet left its hours on the old task (counted twice); remaining hours, overtime and progress were stored and recomputed only on timesheet events, so an allocated-hours change left them wrong; only the line's task and its direct parent were recomputed, so third-level sub-task hours never reached the top task. UF-052b (#1898): a new project had no task stages and the task form requires one. UF-052c (#1912): Create employee was offered on applicants in progress and left them Ongoing.
+- **How:** UF-052a: `Project\Models\Task::derivedHours()` is the one formula (spent = own `effective_hours` + `subtask_effective_hours`); the task `saving` hook applies it from stored hours. `Task::recomputeHours($taskId)` re-sums the task's timesheets and its live children's `total_hours_spent` past the global scopes, filtered by key, writes by query update (no hook re-entry), then walks to the parent until the top (cycle guard). `Timesheet` saved/deleted calls it for the new and, when `task_id` changed, the old task; `Task` saved (created or `parent_id` changed) and deleted recompute the parents. `updateTaskTimes()` / `updateTaskTimesOld()` removed (no callers). `Project::getRemainingHoursAttribute()` unchanged (reads `effective_hours`). UF-052b: `Project` created hook makes three `TaskStage` rows with the project's `company_id`, names from `projects::models/project.default-task-stages` (seven locales). UF-052c: `Applicant::isInHiredStage()` (stage read by key); `createEmployee()` returns null outside it, else in one transaction creates (or reuses) the candidate's employee and calls `setAsHired()`. View/Edit applicant: Create employee visible only in a hired stage without an employee; the goto-employee icon only opens an existing employee (it used to create one). UF-048e `authorize()` kept on both.
+- **Benefit:** task and project hours match the timesheets at every level and after every edit; tasks can be created in a new project at once; an employee never exists for an applicant still shown as Ongoing.
+- **Trade-off / risk:** stored hours on existing tasks are not backfilled; they correct on the task's next timesheet change (remaining/progress on its next save). Each timesheet save now runs a few queries per ancestor level. Default stage names take the creating user's language. An applicant hired earlier through a non-hired stage path no longer sees Create employee until moved to a hired stage.
+- **Verification actually run:** Sail image, database `aureuserp_testing_uf52` (dropped afterwards). Run 1: projects `Uf052ProjectFixesTest` + `Uf050ProjectFixesTest` 7 passed (31 assertions). Run 2: recruitments `ApplicantHireTest` 2 failed (Stage has no `newFactory()`), `ApplicantActionRightsTest`, projects API `TaskStageTest`, `TaskTest`: 25 passed, 1 failed (`TaskStageTest` list counted 8: each factory project now brings 3 default stages; assertion updated to 8 with a UF-052b note). Run 3: `TaskStageTest` passed; `ApplicantHireTest` 2 failed (stage fixture lacked the not-null legends). Run 4: `ApplicantHireTest` 2 passed (9 assertions). Pint on changed PHP files; `php -l` on the seven projects `models/project.php` locale files. Filament actions on the applicant pages reviewed, not executed.
+- **Rollback:** revert the commit. No migration, no data change (stages already created for new projects stay).
+
+## 2026-12-31 (unreleased): UF-049 chatter attachments by record, credit note prompt after a return
+
+- **Why:** owner decisions 2026-12-31 on the UF-048 open items. UF-049a (upstream #1948): a chatter attachment was linked by its disk address, served by `/secure-storage` to any member of the company; the key is the uploaded file name (`preserveFilenames()`), so it could be guessed, and the right to view the record was never asked. UF-049b (upstream #1926): after goods already invoiced came back on a customer return, nothing pointed the clerk at the credit note.
+- **How:** UF-049a: route `chatter.attachment` (`chatter/attachments/{id}`, `web` + `auth:web`, outside `/admin`), `Chatter\Http\Controllers\AttachmentController`. The attachment is read past the scopes by id; `Attachment::mayBeDownloadedBy()` reads its record (the attachment's `messageable`) past the scopes, requires the attachment's and the record's company in `CompanyContext::allowedIds()`, and asks the record's policy `view()` directly (Gate::before skips policies; no policy means no). One 404 for every refusal. `Attachment::downloadResponse()` streams under the file's company prefix, always `Content-Disposition: attachment`, `nosniff`, `default-src 'none'; sandbox`, `no-store`; content type only png/jpeg/gif/webp, else octet-stream. `Attachment::url`, the chatter message view and the File action's upload preview (`getUploadedFileUsing`) point at the route. `/secure-storage` refuses a stored chatter attachment's key through a new support registry, `CompanyStorage::serveOnlyThroughOwnRoute()` / `isServedOnlyThroughOwnRoute()`, filled by Chatter (support never names it). No file moves: the same objects stay where they are; only the way to them changes. Rich-editor images in message bodies (`log-attachments/` without an attachment row) are unchanged. UF-049b: Sales listens to Inventory's `OperationDone` (`Sale\Listeners\PromptCreditNoteAfterReturn`): an incoming return (`return_id`) of a sales order's delivery, validated by a signed-in web user, shows a persistent notice per posted customer invoice of that order and company with a line for a returned product, only when the person may change it (`CustomerInvoiceResource::canEdit()`) and write to its company. The button opens the invoice, whose existing credit dialog (`CreditNoteFromInvoice::issue()`) does the work. Inventory and Accounts are untouched.
+- **Benefit:** a chatter file reaches only people who may view its record; a guessed or shared link is refused. Clerks are reminded to credit returned goods, without anything being credited automatically.
+- **Trade-off / risk:** the eye button on an attachment now downloads rather than opening in a tab (never inline, on purpose). Old links to `/secure-storage/.../chats-attachments/...` in notifications or bookmarks now answer 404. With the local disk driver (development) files are still reachable through `public/storage`; production uses `tenant-s3`. The prompt shows after a web validation only (API, jobs and the barcode API get none).
+- **Verification actually run:** Sail image, database `aureuserp_testing_uf49` (dropped afterwards). Run 1: chatter `AttachmentAccessTest` 5 failed (test inserted a row without the morph columns; fixed to create through the record's `attachments()`). Run 2: chatter `AttachmentAccessTest` 5 passed; sales `ReturnCreditNotePromptTest` 2 passed, 1 failed (the return kept the delivery's type in a warehouse with no return type; the listener now asks the returned delivery's type). Run 3: sales 2 passed, 1 failed (Filament `canEdit()` answers true for a class with no policy; the listener now asks with the invoice resource's own model and refuses a record with no policy). Run 4: sales `ReturnCreditNotePromptTest` 3 passed (6 assertions). Pint on changed PHP files; `php -l` on the seven sales `app.php` locale files.
+- **Rollback:** revert the commit. No migration, no data change.
+
+## 2026-12-31 (unreleased): UF-050 batch 4, sales, purchases, projects, recruitment
+
+- **Why:** AureusERP issues from the UF-048 "not built" list, each checked in our code (register UF-050a..g). #1913 a cancelled sales order kept a postable draft invoice; #1908 a purchase line's quantity change replaced the agreed price, even on billed lines; #1903 the task Timesheets tab asked for permission names no resource generates (403 for everyone); #1944 applicant interviewers were never saved (and the picker listed every client's users); #1940 a milestone completed from its dialog had no date; #1869 a journal-entry credit broke the invoice page; #1901 project remaining hours subtracted task remaining hours.
+- **How:** #1913 `OrderWorkflow::cancel()` cancels the order's draft invoices (`cancelDraftInvoices()`, read past the scopes by `sales_order_invoices` and the order's company, through `Account::cancelMove()`), in one transaction with the state change; posted invoices untouched. `OrderFromInvoice::handleUndone()` passes `cancelDraftInvoices: false` so the source invoice that was just reset stays a draft. #1908 purchase `OrderResource::repricesOnQuantityChange()` (port of PR #1987 without the DB lookup): billed lines keep their price; with no vendor price list entry for the quantity, a price differing from the cost fallback is kept. #1903 projects `TimesheetPolicy` asks `<affix>_timesheet_timesheet` (the Timesheets plugin's generated names). #1944 `EditApplicant::mutateFormDataBeforeSave()` fills `$interviewerChanges` from the form, keeping only `CompanyMembers` ids; the picker is scoped with `CompanyMembers::scope()`. #1940 `Milestone` saving hook sets or clears `completed_at` from `is_completed`. #1869 `InvoiceSummary::getResourceUrl()` gives no link for an entry without a payment, and `default => null`. #1901 `Project::getRemainingHoursAttribute()` = allocated minus the tasks' `effective_hours`.
+- **Benefit:** no billing of cancelled orders; agreed purchase prices survive quantity edits; task timesheets usable; interviewers stored and no other tenant's staff listed; correct milestone dates and project hours; no 500 on invoices with journal-entry credits.
+- **Trade-off / risk:** cancelling an order now changes its draft invoices too (intended, upstream's expected behaviour). Projects' timesheet tab now needs the Timesheets plugin's rights (without that plugin it stays closed). A quantity change on a line whose hand-typed price equals the cost fallback is still repriced (cannot be told apart). Existing milestones without a date are not repaired.
+- **Not built (see register UF-050):** #1874 currency conversion when paying a foreign invoice in company currency (money, needs its own change), #1904, #1898, #1900/#1902/#1941 (one recompute rework of task hours), #1912, UF-045e/f/g. #1906 already fixed here (`ReceiptPlanner::receiptTypeId()`, 2026-12-19).
+- **Verification actually run:** Sail image, database `aureuserp_testing_uf50` (dropped afterwards). Run 1 (projects `Uf050ProjectFixesTest`, purchases `OrderQuantityUnitPriceTest`, sales `CancelledOrderInvoiceTest`, `OrderFromInvoiceTest`, `DeletedInvoiceOrderTest`): 29 passed, 1 failed (126 assertions): the quantity-break test's supplier row lacked `currency_id` (fixture). Run 2 (purchases `OrderQuantityUnitPriceTest`, projects `Uf050ProjectFixesTest` with the remaining-hours test, accounts `InvoiceSummaryEntryCreditTest`): 7 passed, 15 assertions. Pint on changed PHP files. No locale files touched. Recruitment change reviewed, not executed.
+- **Rollback:** revert the branch commits; no migration.
+
+## 2026-12-30 (unreleased): UF-048 batch 3, view-only actions and chatter
+
+- **Why:** AureusERP issues #1946, #1916, #1889, #1899, #1881, #1945 and #2006 were each checked in our code and apply (register UF-048a..g). People who may only view a record could change it through list icons, header buttons or crafted Livewire calls; another user's private saved view could be changed or deleted; the email verification page answered 500.
+- **How:** #1946 `TableView::ownedByCurrentUser()` (404 unless the signed-in person owns it) in Edit, Replace and Delete of saved views. #1916 `Message::mayChangeActivity()` (assignee, scheduler, or `update` on the record) in Mark as done, Edit and Cancel activity; `Message::mayBeDeletedBy()` (author's own note, never a row with an `event`) in Delete message. #1889 Cancel, Send by email, Lock/Unlock, Back to quotation and Create invoice on quotations and orders also ask `ConfirmAction::mayConfirm()` (the resource's `canEdit`). #1899 the task list's state action `->authorize('update')`, the priority star checks `update`. #1881 applicant state, Refuse and Restore `->authorize('update')`; Create employee and Go to employee also need `create` on Employee. #1945 Email To is required while Notify is on. #2006 `->emailVerification()` removed from `AdminPanelProvider`.
+- **Benefit:** same-company view-only users can no longer change quotations, tasks, applicants or other people's activities and notes; private saved views stay private; no 500 on the verification URL.
+- **Trade-off / risk:** a user who could act through these buttons without edit rights loses them (intended). A change-log row can no longer be deleted from the chatter by anyone. Email verification stays off until the user model supports it (owner decision).
+- **Not applicable:** #1948 (production serves files only through `/secure-storage`, sign-in and company membership; residual decision: any company member with the link can open a file), #1929 (POS not installed). Applies but not built here: see register UF-048 "not built in this batch".
+- **Verification actually run:** Sail image, database `aureuserp_testing_uf48` (dropped afterwards). Run 1: table-views `SavedViewOwnershipTest` 3 passed (4 assertions). Run 2 (chatter, sales, projects, recruitments, support): stopped by hand during the sales file's plugin install on a loaded machine, chatter 3 tests had passed. Run 3 (support EmailVerificationPrompt, projects TaskListChangeRights, recruitments ApplicantActionRights): 2 passed, 1 failed (recruitment factories have no HasFactory; test rewritten to ask the same policy questions). Run 4 (recruitments plus sales `QuotationResourceTest` filtered to the two view-only tests): 2 passed (sales), 1 failed (same factory problem). Run 5 (recruitments, chatter): 4 passed, 14 assertions. Pint on changed PHP files. No locale files touched.
+
+## 2026-12-30 (unreleased): owner's Home on the phone, factory, gate and trips beside yesterday
+
+- **Why:** app agent, 2026-12-26 (owner: "water factory, gate, trucks and trips, approvals, each next to yesterday"). Home stays on `GET dashboard/today`; the field names are the app's, unchanged.
+- **How:** `OwnerHomeController::today()` adds `yesterday` (`OverviewRegistry::todayFigures()` over yesterday, `sales`, `cash_in`, `cash_out` only; `owed_to_you` is a balance) and the blocks of the new support registry `Support\Filament\Contributions\HomeBlockRegistry` (keyed, member or staff of the company via `CompanyContext::mayWriteTo()`, a failing block reported and left out; support names no module). Water factory registers `factory` and `gate` (`WaterFactory\Support\OwnerHome`: `ClosingReports::day()` for produced, expected floor stock, gate sales money and loaded bags; held lots, loads waiting and collections held, company filtered past the scopes; visible with the Factory reports or Closing report page permission, the factory switch, and gate sales on). Logistics registers `trips` from its dashboard tiles, made public statics: `FleetStatsWidget::onRoadTrips()`, `vehiclesOut()`, `ShipmentStatsWidget::deliveredOn()`, `failedOn()` (a `delivery_failed` timeline event that day; the Failed tile has no day), behind the Logistics dashboard and both tiles' rules. Scribe example updated; `docs/api-access.md`.
+- **Benefit:** the owner sees the factory, the gate and the trucks on one screen, from the web's own rules.
+- **Trade-off / risk:** `failed` per day is new (from the timeline); `waiting_invoice` and `money_held` are all open items, not the day's; Logistics counts follow the forced company scope, as the web widgets do.
+- **Verification actually run:** Sail image, database `aureuserp_testing_home` (dropped). Run 1 (invoices `OwnerHomeTest`, `OverviewApiTest`): 16 passed, 1 failed: the file's first test, "lists the Overview's open items", at the pre-existing `cashChartPermission()` helper (Shield had no `RevenueOverTimeWidget` entry yet on a fresh database; untouched code). Run 2 (water-factory `OwnerHomeBlocksTest`, logistics `OwnerHomeTripsTest`, invoices `OwnerHomeTest`): 16 passed, 70 assertions, 0 failed, the same first test included. Pint on every changed PHP file.
+- **Rollback:** revert the commit; no migration.
+
+## 2026-12-30 (unreleased): demo:populate profiles and the tech shop demo (plan 06 P1-P3)
+
+- **Why:** owner, 2026-12-29: a tech and retail shop demo (VOLTA TECH HUB LTD), then a service firm, each its own company, because a visitor's demo login stays in one company.
+- **How:** P1: NORTHSTAR's lists moved from `DemoData` into `App\Support\Demo\Profiles\WaterProfile` behind `DemoProfile` (lists, sections, login name, email domain, purchase plan, quotations, expenses, procedures, `extras()`), with `AbstractDemoProfile` defaults and `for()`. `demo:populate --profile=water|tech` (default water). Each profile has its own login (`demo@` water, `demo.volta@` tech); a login that is a member of another company is refused and no section runs as it there. P2: `TechProfile` and generic sections reading `extras()`: `pricelists` (`DemoPriceLists`), `imports` (`DemoImports`: USD orders at the company's own rate row, Goods received, bill paid, duty and freight as expenses added through `LandedCosts::applyExpense()`), `retail` (`DemoRetail`: walk-in orders paid through `QuickPayment::confirmAndPay()` in cash or Mobile Money, repairs with parts, a credit note), `stock` (`DemoStock`: `ProductStock::setReorderMinimum()`, one count through `ProductQuantity::applyCount()`, a second warehouse and a validated transfer), `messages` (`DemoMessages`). `products` now takes category paths, barcodes and serial tracking (one lot and stock row per unit).
+- **Decisions:** the imports section never switches the company to perpetual valuation (Super Admin decision, a production data change): it is skipped until then, and a later run adds it. The promotion SMS is a draft, not "marked sent": sending goes only through `MessageSender` and the company's own provider, and the demo numbers are invented.
+- **Benefit:** a second focused demo; a third (service) is one profile plus its sections.
+- **Trade-off / risk:** demo only, no module code or migration. Pint moved fully qualified names to imports in the touched demo files.
+- **Verification actually run:** Sail image, own databases. `tests/Feature/Demo/DemoPopulateTest.php` and `DemoMoreSectionsTest.php` (P1, NORTHSTAR output unchanged): 4 passed, 48 assertions, database `aureuserp_testing_volta`. `tests/Feature/Demo/DemoTechProfileTest.php`: 3 passed, 36 assertions (counts, another company untouched, second run adds nothing, one login per profile, unknown profile refused), database `aureuserp_testing_volta3`. Two earlier runs failed and were fixed at the cause: the opening valuation entry had no creator when the test switched to perpetual with nobody signed in (test now signs in the demo login, as the owner is on the screen), and the warehouse-to-shop transfer used the main warehouse's internal type, soft-deleted while storage locations were off (`DemoStock` restores that company's type, as `ManageWarehouses::afterSave` does). Databases dropped after the runs.
+- **Rollback:** revert the commits; nothing is stored by them.
+## 2026-12-30 (unreleased, incomplete): service demo groundwork
+
+- **Why:** MERU needs Kenyan profile data and must not inherit the water factory's HR examples.
+- **How:** `ServiceProfile` supplies fictitious contacts, products, employees, expenses, procedures, projects, retainers and letter content. Shared sections accept profile options while retaining their water defaults. New sections create project stages and timesheets, issue sales invoices from the recorded hours, prepare draft reminder letters and copy the company's own sale tax distribution for the configured rate. Before writing, the populator checks the company name, country, currency, account type and existing login; the name check prevents populating a different Kenyan company by mistake. The profile is registered on develop.
+- **Benefit:** The profile has Kenyan sample data and uses M-Pesa for a sample payment. Draft reminder letters and expected-payment follow-ups do not send messages to the fictitious contacts.
+- **Trade-off / risk:** This is incomplete and must not be released as the MERU demo. Invoice lines carry a visible timesheet number, but there is no native timesheet-to-invoice relation or billed status. Reminder letters are drafts and send no email. The latest workflows and merge with the newer tech profile need database verification.
+- **Verification actually run:** The initial focused test failed: 1 failed, 4 assertions (contact-count expectation). After correction, the service and existing water shared-section tests passed twice on local `aureuserp_testing_meru`: 5 tests / 97 assertions, then 5 tests / 98 assertions including the Hours unit. Later tax-conflict, receipt-cleanup and water missing-customer fixes and their new tests remain unverified. Pint passed on the changed PHP files, including the final receipt-cleanup change. The test database and temporary volume were removed.
+- **Rollback:** revert the service-profile commit. No schema migration was added; populated demo records and receipt files would need separate company-scoped cleanup.
+
+## 2026-12-30 (unreleased): UF-047 batch 2, nine upstream money fixes
+
+- **Why:** AureusERP issues #1893, #1909, #1888, #1925, #1905, #1924, #1890, #1928 and #1868 were each reproduced in our code (register UF-047a..i). Owner decisions: a duplicate bill reference warns and still posts; over-limit purchase approval is its own permission.
+- **How:** #1893 `Account\Support\DuplicateBillReference` (same company, vendor, reference ignoring case, not cancelled) adds a warning to Confirm. #1909 `approve_purchase_purchase::order` (Shield resource affix), asked only through `Purchase\Support\OrderApprovalAccess` (`ChecksCompanyPermission`, membership first) in the order's company; held by the new Purchase Manager template, the Company Admin baseline and existing Purchase Manager roles once (security migration `2026_12_30_000001`). #1888 `Invoicer` attaches a new invoice with `syncWithoutDetaching`. #1925 invoiced quantities use `product_qty` (line unit) in `Invoicer` and `OrderCalculator`. #1905 `Biller` keeps the sign of a returned quantity on a bill. #1924 `ComputeSaleOrderFromMoveListener` also recomputes the orders of the reversed invoice. #1890 `Move::computeSaleAccountingDate()` books a draft sale document on its invoice date. #1928 a new product variant copies its parent's sales and purchase taxes (`Account\Models\Product::inheritParentTaxes()`). #1868 manufacturing serial checks use `qty` and exclude the line itself.
+- **Benefit:** no lost invoice links, correct invoiced quantities for packs and credit notes, returns credited on bills, back-dated invoices in the right year, taxed variants, serial checks that no longer error, approval only by those meant to approve.
+- **Trade-off / risk:** buyers without the new permission no longer approve over-limit orders; existing variants are not repaired; a draft invoice already numbered keeps its number when its date moves year.
+- **Verification actually run:** Sail image, database `aureuserp_testing_uf47` (dropped). Run 1 (accounts InvoiceSequence, VariantTaxes, DuplicateBillReference, LockDate): 31 passed, 1 failed (own test expectation, fixed). Run 2 (plus manufacturing, sales, purchases, security, support files): 55 passed, 2 failed (wrong Lot class in a test; approver visibility in a test), both fixed. Run 3 (purchases approval and billing files plus ManufacturingOrderTest): 29 passed, 0 failed. Pint on changed PHP files; `php -l` on every touched locale file.
+- **Rollback:** revert the commit; the migration's down() is a no-op and the granted permission is harmless.
+
+## 2026-12-30: production data repair, receivable lines moved to their own company's account (UF-046a)
+
+- **Why:** the read-only check before shipping UF-046a found 38 posted lines in company 2 (since 2026-11-19) and company 10 (demo, 2026-12-22..26) on company 1's Account Receivable (`121000`, account id 7): invoice payment-term lines and customer payment receivable lines. Source: the fallback that treated an account linked only to another company as shared (fixed in UF-046a). No contact had the account stored.
+- **How:** owner approved ("yes fix the 38 lines"). One SQL statement on production moved `account_id` 7 to 58 (company 2's `121000`) and 512 (company 10's `121000`), with a guard that raised unless exactly 38 rows changed. Checked first: no lock dates in either company, all 18 partial reconciliations pair lines on account 7 inside one company, no triggers on the table.
+- **Benefit:** each company's ledger and Balance Sheet show these amounts on its own receivable; the UF-046a line guard will not refuse later edits of them.
+- **Trade-off / risk:** written directly, bypassing model hooks (no lock dates applied). Amounts, dates, states, residuals and reconciliations unchanged.
+- **Verification actually run:** after the update, company 2: 28 lines, debit 2,527.50 = credit 2,527.50, residual 0; company 10: 10 lines, residual -14.00 (two open credits of 1 and 13, as before). Lines on another company's account anywhere: 0.
+- **Rollback:** `UPDATE accounts_account_move_lines SET account_id = 7 WHERE id IN (4,6,8,10,12,14,18,20,22,24,25,27,43,45,47,49,51,53,55,57,59,83,85,86,88,1079,1091,1093,1130,1132,1134,1136,1138,1144,1146,1148,1150,1152);`
+
+## 2026-12-29 (unreleased): demo:populate - bank, recurring, bookings, time off, letters
+
+- **Why:** owner asked for five more demo sections on company #10 (NORTHSTAR GROUP LTD) so the public demo shows more modules.
+- **How:** new sections `bank`, `recurring`, `bookings`, `timeoff`, `letters` in `App\Support\Demo\DemoPopulator`, each a class (`DemoBank`, `DemoRecurring`, `DemoBookings`, `DemoTimeOff`, `DemoLetters`). Every write goes through the module's own service: `BankReconciliation::importUpload()` / `matchPayment()` (three payments matched, three lines left open, opening + in - out = closing), `RecurringInvoiceService::generateNow()` (two past months), `VehicleBookingService` (request, approve, checkOut, checkIn; one returned with damage), the time-off form helper `TimeOffHelper::mutateTimeOffData()` (overlap and allocation checks kept), `LetterWriter::create()` and `LetterheadWriter::save()`. Each section is skipped with a message when its module is missing, and skipped when its marker record already exists, so a second run adds nothing.
+- **Guards that shaped the data:** the booking service refuses a start in the past and opens pick-up 60 minutes before the start, so the picked-up and returned bookings start 30 minutes from now and are picked up and returned at once (why comment in `DemoBookings`). Every leave type needs an allocation (`requires_allocation` is a string), so allocations are created first.
+- **Benefit:** the demo shows reconciliation, recurring invoices, bookings, leave and letters with real records.
+- **Trade-off / risk:** demo only; touches no module code. Bookings are dated around the run time, not spread over past weeks. The test set-up now lifts PHP's time limit (`set_time_limit(0)` in `tests/Feature/Demo/Helpers.php`): the first run stopped at 300 s with no assertion.
+- **Verification actually run:** `tests/Feature/Demo/DemoMoreSectionsTest.php` on `aureuserp_testing_demo5`: 1 passed (20 assertions), 9538 s (plugin installs dominate). `DemoPopulateTest` was not re-run (only its set-up moved to `Helpers.php`).
+- **Rollback:** revert the commit; no migration.
+
+## 2026-12-29 (unreleased): UF-046 batch 1, five upstream security fixes
+
+- **Why:** a read-only review on 2026-12-29 confirmed five upstream reports in our code (UF-046a..e in `docs/upstream-fix-adoption-plan.md`): #1894/#1883 (accounts of another company offered as shared), #1885 (portal access with view rights), #1875 (currency rates of every company in the API), #1887 (purchase order buttons with view rights), #1882 (leave approval with view rights).
+- **How:**
+  - UF-046a: `CompaniesScope`, `owned_by_company()` and the payment-term fallback in `MoveLine::computeAccountId()` treat a record as shared only when it has no company at all, counted past `AllowedCompanyScope`. A `MoveLine` saving guard (`assertAccountOwnedByCompany()`) refuses an account that belongs only to other companies (`CrossCompanyException`, 422 on the API).
+  - UF-046b: the four Website portal actions carry `->authorize('update')` (the contact's policy) and repeat it inside the action.
+  - UF-046c: `CurrencyRate` uses `BelongsToCompany` with `autoAssignsCompany()` false. The API's scoped queries answer 404 for another company's rate; writing a rate into another company is refused by the trait. `Currency::resolveRate()`, `canConvertTo()`, `SaleCurrencyQuestion` and `ExchangeRateSync` read past the scopes for the company they are given.
+  - UF-046d: new `Purchase\Support\OrderEditAccess::mayChange()` (the record's `update` policy; a base `Order` is asked as `PurchaseOrder`) on Confirm, Cancel, Draft, Lock, Unlock, Send (both), Create bill, through `authorize()` and inside the action. `canApprove` unchanged.
+  - UF-046e: time off and allocation Approve/Refuse (and allocation "mark as ready") carry `->authorize('update')` and an inner check; time off Delete asks `delete` explicitly.
+- **Benefit:** a user restricted to one company no longer sees or books another company's accounts or rates; view-only users can no longer grant portal access, confirm/cancel/bill purchase orders or approve leave, by button or crafted call.
+- **Trade-off / risk:** existing move lines are not re-checked (the guard runs only when the account or company changes). A company-owned currency rate is now invisible from other companies (intended). The currency form's rates repeater shows and syncs only the current company's and shared rates. Purchases `PurchaseOrderResourceTest` "shows the create-bill action once the purchase order is done" was inverted to grant update (docblock says so).
+- **Verification:** database `aureuserp_testing_uf46` (dropped after). Run 1 (new tests plus accounts `CurrencyRatePrecisionTest`, support `API/V1/CurrencyRateTest`, purchases `PurchaseOrderResourceTest`, inventories `ProductStockFieldsTest`): 41 passed, 8 failed, all test-side (accounts test used a product line whose account is recomputed; partners test read a `password` column Website adds; time-off factories do not resolve; the inverted create-bill test). Run 2 after fixes: 24 passed, 3 failed (same two test-side causes). Run 3: accounts `Tenancy/AccountCompanyIsolationTest` and time-off `TimeOffApprovalPermissionTest`, 3 passed (12 assertions). Every listed file green in its last run.
+- **Rollback:** revert the branch's commit; no migration.
+
+## 2026-12-29 (unreleased): restore an archived procedure
+
+- **Why:** owner, 2026-12-28. Since v1.25.24 deleting a published procedure archives it, and nothing could bring it back.
+- **How:** `ProcedureRemover::restore()` repeats the delete rule (`delete_procedure_procedure` in the procedure's own company, membership first, module on, read-only guard), locks the row, refuses anything not archived or without a version, and sets the state to published. The read page shows Restore on an archived procedure to that right; the Library lists archived procedures (newest version's title) to that right only.
+- **Benefit:** an archived procedure returns to readers unchanged, with its versions, reads and training confirmations intact.
+- **Trade-off / risk:** none on data; no version is written, so a restore never changes what readers saw before.
+- **Verification:** procedures `DeletingTest` and `ScreensTest` on `aureuserp_testing_restore` (see the run in the handoff); `php -l` on all 7 locale files.
+- **Rollback:** revert the commit; archived rows stay archived.
+
+## 2026-12-26 (unreleased): letters in Procedures, letterhead while editing
+
+- **Why:** owner, 2026-12-26: "I want it as part of procedures. each company get theirs. when editing a letter, the letter head should show while editing so we see how it looks like."
+- **How:** `LetterResource::placeIn()` lets the Procedures plugin move the letters list into its cluster from `ProcedurePlugin::register()` (installed check only; support never names Procedures). Old `/admin/settings/letters/...` addresses redirect 301 in procedures `routes/web.php`. The Library's Letters and Legal and agreements spaces list the company's letters or agreements+legal through `LetterResource::getEloquentQuery()` (LetterPolicy, current company, kinds the person may list), and their chips count them. The letter form shows a live preview at the top: `LetterForm::previewFor()` renders `LetterDocument::preview()` (unsaved letter, same layout and escaping as the PDF) for the letter's own company in a sandboxed iframe.
+- **Benefit:** letters sit beside the company's procedures, each company sees only its own, and the writer sees the letterhead while typing.
+- **Trade-off / risk:** without Procedures installed letters stay in Settings. Each pause in typing re-renders the preview (debounced 600 ms).
+- **Verification:** database `aureuserp_testing_letters`: procedures `LettersInProceduresTest` 5 passed (19 assertions), support `Workflows/LettersTest` 21 passed (140), procedures `ScreensTest` 20 passed (164).
+- **Rollback:** remove the `placeIn()` call and the redirect; move the preview section back or delete it.
+
+## 2026-12-29, unreleased: the web Overview board for the mobile app
+
+- **Why:** owner (2026-12-26): "some users use the web as a PWA, some prefer
+  the mobile app, so the dashboard should look as great as the web."
+- **How:** `GET /admin/api/v1/dashboard/overview?group=` in invoices'
+  `OwnerHomeController::overview()`, inside `WebSession::during()` behind the
+  same `Overview::canAccess()` as `dashboard/today`. `OverviewBoard`'s view
+  data moved into `public static boardFor($filters)`, which the widget and
+  the API both call; `groupFigures()` is public and each figure carries a
+  stable `key` (section, then position). Money in and out is
+  `OverviewCashFlowChart::moneyOver()` and is sent only when the board would
+  show the cash chart. Chart closures run only for the requested group (All:
+  the Sales chart only, as on the web).
+- **Benefit:** the app shows the web board's own texts; no second formula.
+- **Trade-off / risk:** figure values are the web's formatted text, not
+  numbers (the panels compute text only); figure keys are positional, so a
+  module that reorders its metrics changes them. Groups answer 404 when the
+  person has nothing in them.
+- **Verification:** `OverviewApiTest` and `OwnerHomeTest` on
+  `aureuserp_testing_overviewapi` (see the branch handoff for counts).
+- **Rollback:** remove the route and method; `boardFor()` is behaviour-neutral
+  for the web.
+
 ## 2026-12-28, v1.25.26: frequent jobs share one interval so the app can sleep
 
 - **Why:** owner, 2026-12-28: "start with letting the app sleep". Laravel Cloud wakes a sleeping app at every scheduled time it reads from `schedule:list` at deploy and keeps it awake for the sleep timeout (docs: scheduled-tasks, scale to zero). `customer-messages:send-due` every minute and `sales:books-sync-send` every 5 minutes meant the app never slept; compute (595 h, $12.40 of $19.65 for Nov 23 - Dec 22) was billed around the clock. The `when()` checks (`ScheduledWork::waiting()`) skip the command but not the wake.
@@ -962,7 +1308,7 @@ the migration (drops the table).
 **Why.** Blue Water (Blue Springs Water) runs its factory differently from plan
 11's flow: drivers buy and load at the gate, the office issues film and bags
 and takes the unused bags back, and baggers are counted one by one (owner's
-workflow, `docs/planned/11-water-factory-workflow.md`; plan 13, decisions
+workflow, `docs/planned/01-water-factory-plan.md`; plan 13, decisions
 D-GF-1..12). Owner, 2026-12-21: build it so a company can be set up "that way
 or according to the initial standard".
 
@@ -6110,7 +6456,7 @@ items 3 to 5 (user: "do items 3 to 5"; item 3 from mockup screens 1-3,
   - Enterprise: unlimited seats, $129/$1,290.
   
   Every plan has a monthly price and a yearly price; prices are in USD. The
-  modules are in `docs/planned/01-comprehensive-review-plan.md` CR-9.
+  modules are in `docs/planned/04-comprehensive-review-plan.md` CR-9.
 - **Verification:** a read-only SQL query on `platform_billing_plans` and
   `platform_billing_prices` showed each plan with its modules (7, 10, 17 and
   19), its seat limit and both prices.

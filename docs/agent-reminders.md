@@ -1,5 +1,19 @@
 # Agent Reminders
 
+## 2026-12-31, MERU service demo handoff
+
+Plan 06 P4/P5 code is unreleased and needs verification before deployment.
+Service and water demo tests passed 5 tests / 98 assertions on the local
+`aureuserp_testing_meru` database, then receipt-cleanup, tax-conflict and
+water missing-customer fixes and tests were added without another run. The
+database and temporary test volume were removed. Details, counts, risks and
+rollback are in `docs/change-log.md` and `docs/planned/06-demo-companies-plan.md`.
+Invoices identify source timesheets in line text; there is no native billing
+link or billed status. Reminder letters are unsent. The owner creates the
+commercial MERU company with KE and KES, grants its modules, uploads the logo,
+runs `demo:populate --company=<id> --profile=service`, and sets the demo
+password only after verification and release. No production action was taken.
+
 ## 2026-12-15, water factory and price lists resume note
 
 Branch `feature/water-factory`, worktree
@@ -7,7 +21,7 @@ Branch `feature/water-factory`, worktree
 13 and plan 11 items in code. Uncommitted. Test database
 `aureuserp_testing_wf`. Do not share `aureuserp_testing_aiblocks`.
 
-Read `docs/completed/water-factory-plan.md` §15 "Continue from here"
+Read `docs/planned/01-water-factory-plan.md` §15 "Continue from here"
 and `docs/completed/sales-price-lists-plan.md` handoff 2026-12-14/15.
 Code for WF-1..WF-12 and PL-3..PL-8 is in the tree. Verification is
 incomplete: VanSaleTest still unverified after two 300s PHP timeouts on
@@ -48,7 +62,7 @@ rollback: `docs/change-log.md`; protected decision "Modern document numbers" in
 
 Branch `chore/cr-10-finish` from `develop`; owner authorized continued work and
 decisions while away. Never push, merge, or access production. Full progress and
-the current gap table are in `docs/planned/01-comprehensive-review-plan.md`,
+the current gap table are in `docs/planned/04-comprehensive-review-plan.md`,
 under CR-10 progress.
 
 - Fixed the customer Website entitlement route gap by registering the guard
@@ -923,7 +937,7 @@ page in a real panel. Worth fixing the PHP/vendor mismatch (or using the
 
 **Requested:** Investigate a `500 Internal Server Error` on
 `POST /livewire-70e0a63d/update` when printing/print-previewing an invoice
-(`https://cloud.dekaerp.com/admin/invoices/customers/invoices/1`). Also
+(`https://cloud.dekacentral.com/admin/invoices/customers/invoices/1`). Also
 create this reminders log and a change log.
 
 **Open questions:**

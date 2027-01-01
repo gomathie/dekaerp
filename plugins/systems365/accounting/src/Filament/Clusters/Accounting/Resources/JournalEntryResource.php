@@ -161,7 +161,11 @@ class JournalEntryResource extends Resource
                         'name',
                         modifyQueryUsing: fn (Builder $query, Get $get) => $query->where(owned_by_company($get('../../company_id'))),
                     )
-                    ->searchable()
+                    // UF-053d (upstream #1721): accountants pick by code, and names
+                    // such as Bank / Bank Fees / Bank Suspense look alike. Same label
+                    // and search as invoice lines (HasLinesWithoutProduct).
+                    ->getOptionLabelFromRecordUsing(fn ($record): string => trim($record->code.' '.$record->name))
+                    ->searchable(['code', 'name'])
                     ->required()
                     ->preload()
                     ->live()

@@ -76,6 +76,11 @@ class CompanyAdminRoleProvisioner
         'create_agreement_support_letter',
         'update_agreement_support_letter',
         'delete_agreement_support_letter',
+        // Approving purchase orders over the approval limit (UF-047, upstream
+        // #1909, owner 2026-12-29). OrderApprovalAccess still requires
+        // membership of the order's company. Added only, by
+        // grantMissingBasePermissions() on the next permission sync.
+        'approve_purchase_purchase::order',
     ];
 
     public function provision(): Role

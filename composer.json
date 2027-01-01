@@ -11,6 +11,7 @@
     "require": {
         "php": "^8.4.1",
         "aureuserp/nativephp-remote": "^0.1.0",
+        "bacon/bacon-qr-code": "^3.1",
         "barryvdh/laravel-debugbar": "^4.0",
         "barryvdh/laravel-dompdf": "^3.1",
         "bezhansalleh/filament-language-switch": "^4.3",
@@ -31,7 +32,6 @@
         "maatwebsite/excel": "^3.1.70",
         "malzariey/filament-daterangepicker-filter": "^5.0",
         "milon/barcode": "^13.0",
-        "nativephp/mobile": "^3.3",
         "sentry/sentry-laravel": "^4.27",
         "spatie/eloquent-sortable": "^5.0",
         "spatie/laravel-query-builder": "^7.0",

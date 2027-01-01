@@ -143,7 +143,7 @@ A3 to A6 are small. If time runs out, the presenter notes in
 
 ## Sources
 
-`docs/planned/01-comprehensive-review-plan.md` (CR-1 to CR-11, CR-10
+`docs/planned/04-comprehensive-review-plan.md` (CR-1 to CR-11, CR-10
 progress table), `docs/investor-demo.md` (dry run and notes),
 `docs/completed/saas-administration-billing-audit-plan.md`,
 `docs/ux-findings.md` (U126, U137 to U144), `docs/change-log.md`,

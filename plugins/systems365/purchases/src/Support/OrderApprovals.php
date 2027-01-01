@@ -87,7 +87,7 @@ class OrderApprovals implements ApprovalType
     {
         return PurchasesAccess::enabledForCompany((int) $order->company_id)
             && $user->can('update', $order)
-            && $this->orders->canApprove($user);
+            && $this->orders->canApprove($user, (int) $order->company_id);
     }
 
     protected function query(int $companyId): Builder

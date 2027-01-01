@@ -13,6 +13,7 @@ use Systems365\Purchase\Enums\OrderState;
 use Systems365\Purchase\Facades\PurchaseOrder;
 use Systems365\Purchase\Models\CompanySetting;
 use Systems365\Purchase\Models\Order;
+use Systems365\Purchase\Support\OrderEditAccess;
 use Throwable;
 
 class ConfirmAction extends Action
@@ -42,7 +43,13 @@ class ConfirmAction extends Action
                     // The company's choice (Purchase settings), on by default.
                     ->default(fn (): bool => CompanySetting::forCompany((int) ($this->getRecord()->company_id ?: current_company_id()))->goods_received_on_confirm),
             ] : [])
+            // Edit rights on the order, not only its state: a view-only user
+            // could confirm, cancel or bill it (upstream #1887, UF-046d).
+            ->authorize(fn (): bool => OrderEditAccess::mayChange($this->getRecord()))
             ->action(function (Order $record, Component $livewire, array $data): void {
+                // Repeated here: a crafted Livewire call reaches the closure.
+                abort_unless(OrderEditAccess::mayChange($record), 403);
+
                 try {
                     $record = PurchaseOrder::confirmPurchaseOrder($record);
 
@@ -79,7 +86,7 @@ class ConfirmAction extends Action
                     return false;
                 }
 
-                if (PurchaseOrder::canUserApprove($user)) {
+                if (PurchaseOrder::canUserApprove($user, (int) $record->company_id)) {
                     return true;
                 }
 

@@ -22,12 +22,12 @@
             "title": "Sign In to Your DEKA Central Cloud Instance",
             "description": "Access the admin console with your assigned credentials. DEKA Central uses secure tokenized sessions with full audit logging.",
             "instructions": [
-              "Navigate to <strong>cloud.dekaerp.com</strong> in your web browser.",
+              "Navigate to <strong>cloud.dekacentral.com</strong> in your web browser.",
               "Enter your registered email address and password.",
               "If two-factor authentication (2FA) is enabled for your profile, enter the 6-digit authenticator code.",
               "Click <strong>Sign In</strong> to land on your company dashboard."
             ],
-            "tip": "Bookmark cloud.dekaerp.com for 1-click access — that one address is all you need. Your active company context is preserved across sessions.",
+            "tip": "Bookmark cloud.dekacentral.com for 1-click access — that one address is all you need. Your active company context is preserved across sessions.",
             "uiPreview": {
               "title": "DEKA Central Admin Console",
               "module": "Auth",
@@ -35,7 +35,7 @@
               "fields": [
                 {
                   "label": "Instance URL",
-                  "value": "https://cloud.dekaerp.com"
+                  "value": "https://cloud.dekacentral.com"
                 },
                 {
                   "label": "Authentication",
@@ -783,7 +783,7 @@
               "Configure your <code>.env</code> file with database credentials and run <code>php artisan erp:install</code>.",
               "Configure Nginx / Caddy reverse proxy with SSL certificates."
             ],
-            "important": "For managed cloud hosting with automated daily backups and zero server maintenance, use https://cloud.dekaerp.com."
+            "important": "For managed cloud hosting with automated daily backups and zero server maintenance, use https://cloud.dekacentral.com."
           }
         ]
       }

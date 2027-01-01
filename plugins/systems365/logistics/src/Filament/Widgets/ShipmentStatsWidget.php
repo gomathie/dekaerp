@@ -3,9 +3,11 @@
 namespace Systems365\Logistics\Filament\Widgets;
 
 use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
+use Carbon\CarbonInterface;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;
+use Systems365\Logistics\Enums\ShipmentEventType;
 use Systems365\Logistics\Enums\ShipmentState;
 use Systems365\Logistics\Models\Shipment;
 use Systems365\Logistics\Support\LogisticsAccess;
@@ -112,9 +114,34 @@ class ShipmentStatsWidget extends BaseWidget
 
     protected function deliveredToday(): int
     {
+        return static::deliveredOn(today());
+    }
+
+    /**
+     * Shipments delivered on one day: the "Delivered today" tile's rule,
+     * public so the mobile app's owner Home (2026-12-30) reads it for today
+     * and yesterday instead of a copy.
+     */
+    public static function deliveredOn(CarbonInterface $day): int
+    {
         return Shipment::query()
             ->where('state', ShipmentState::DELIVERED)
-            ->whereDate('actual_delivery_at', today())
+            ->whereDate('actual_delivery_at', $day)
+            ->count();
+    }
+
+    /**
+     * Shipments whose delivery failed on one day, by the failure on their
+     * timeline (ShipmentWorkflow writes it on every failed transition). The
+     * "Failed" tile counts shipments failed now, which has no day; a
+     * shipment retried and delivered since still failed that day.
+     */
+    public static function failedOn(CarbonInterface $day): int
+    {
+        return Shipment::query()
+            ->whereHas('events', fn ($query) => $query
+                ->where('type', ShipmentEventType::DELIVERY_FAILED)
+                ->whereDate('occurred_at', $day))
             ->count();
     }
 

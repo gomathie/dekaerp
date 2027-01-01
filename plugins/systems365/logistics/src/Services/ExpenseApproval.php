@@ -12,12 +12,27 @@ use Systems365\Logistics\Exceptions\ReceiptRequired;
 use Systems365\Logistics\Models\Expense;
 use Systems365\Logistics\Models\ExpenseCategory;
 use Systems365\Logistics\Support\LogisticsAccess;
+use Systems365\Security\Services\PushNotifications;
 
 class ExpenseApproval
 {
     public function submit(Expense $expense): Expense
     {
-        return $this->transition($expense, ExpenseState::SUBMITTED, 'update');
+        $expense = $this->transition($expense, ExpenseState::SUBMITTED, 'update');
+
+        // Phone alert (2026-12-31) to whoever may decide it in the app's
+        // approval inbox, never the submitter. Queued after the commit; a
+        // failure there never undoes the submission.
+        app(PushNotifications::class)->toApprovers(
+            (int) $expense->company_id,
+            'expense',
+            (int) $expense->getKey(),
+            'logistics::push.expense-waiting.title',
+            'logistics::push.expense-waiting.body',
+            exceptUserId: Auth::id(),
+        );
+
+        return $expense;
     }
 
     public function approve(Expense $expense): Expense

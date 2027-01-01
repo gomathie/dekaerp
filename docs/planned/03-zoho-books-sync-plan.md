@@ -100,7 +100,7 @@ Not a goal: bringing changes made in Zoho back into DEKA.
 
 1. In Zoho's API console (api-console.zoho.com), create a "Server-based
    Application" named DEKA with the redirect address
-   `https://cloud.dekaerp.com/admin/settings/zoho-books`.
+   `https://cloud.dekacentral.com/admin/settings/zoho-books`.
 2. Put its client id and secret in Laravel Cloud as `ZOHO_BOOKS_CLIENT_ID`
    and `ZOHO_BOOKS_CLIENT_SECRET` (no comment on the same line).
 3. A HiTrace administrator presses Connect and signs in to Zoho.

@@ -25,4 +25,10 @@ return [
         'payment-communication' => 'Communication de paiement',
         'account-details'       => 'sur les détails de ce compte :',
     ],
+
+    'return-credit-note' => [
+        'title'  => 'Les articles retournés étaient déjà facturés',
+        'body'   => 'La facture :invoice contient des articles de ce retour. Créer un avoir ?',
+        'action' => 'Ouvrir la facture pour l\'avoir',
+    ],
 ];

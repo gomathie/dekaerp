@@ -121,7 +121,7 @@ class PurchaseServiceProvider extends PackageServiceProvider
         // that company. Keyed: a second boot replaces it.
         AppCapabilities::approval('purchase_order', fn (User $user, int $companyId): bool => PurchasesAccess::enabledForCompany($companyId)
             && $user->can('update_purchase_purchase::order')
-            && app(OrderWorkflow::class)->canApprove($user));
+            && app(OrderWorkflow::class)->canApprove($user, $companyId));
         ApprovalInbox::register('purchase_order', OrderApprovals::class);
 
         // "Add to stock cost" on an expense: duty paid without a bill (I2).

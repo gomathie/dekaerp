@@ -28,7 +28,7 @@ granted by creating a user, not by creating a token.
    message; five attempts a minute per name and address.
 
 ```bash
-curl -X POST https://cloud.dekaerp.com/admin/api/v1/login \
+curl -X POST https://cloud.dekacentral.com/admin/api/v1/login \
   -H "Accept: application/json" \
   -H "Content-Type: application/json" \
   -d '{
@@ -40,7 +40,7 @@ curl -X POST https://cloud.dekaerp.com/admin/api/v1/login \
 ```
 
 ```bash
-curl https://cloud.dekaerp.com/admin/api/v1/sales/orders \
+curl https://cloud.dekacentral.com/admin/api/v1/sales/orders \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <token>"
 ```
@@ -121,6 +121,30 @@ request stores nothing.
 - `GET /admin/api/v1/dashboard/today` (read): `currency`, `as_of`, and
   `sales`, `cash_in`, `cash_out`, `owed_to_you`, each left out when the person
   may not see that section. Both answer 403 to a person without the Overview.
+  Since 2026-12-30 (owner's Home), also, each only when allowed and absent
+  otherwise: `yesterday` `{sales, cash_in, cash_out}` (today's own closures
+  over yesterday); `factory` `{produced: {today, yesterday}, uom, stock,
+  held_batches}` (Factory reports page; `ClosingReports::day()`, stock =
+  finished bags expected on the floor); `gate` `{sales: {today, yesterday},
+  loads: {today, yesterday}, waiting_invoice, money_held}` (Closing report
+  page and gate sales on; sales money, loads in bags, waiting and held over
+  all days); `trips` `{on_road, delivered: {today, yesterday}, failed:
+  {today, yesterday}, vehicles_out}` (Logistics dashboard and its trip and
+  shipment tiles). Money is text with 2 decimals, bags text, counts numbers.
+  Blocks are registered in support's `HomeBlockRegistry` by the owning
+  module and sent only to a member of the company (or staff).
+- `GET /admin/api/v1/dashboard/overview?group=all|sales-purchases|operations|accounting`
+  (read, 2026-12-29; optional `start_date`, `end_date` as `Y-m-d`, default the
+  year to date as on the web): the web Overview board. `groups` (only tabs the
+  person has a section in, `all` first), `period`, `figures` (`key` such as
+  `sales.1`, `section`, `module`, `label`, `value` and `note` as the web prints
+  them, `tone`, `trend` `{text, direction}` or null), `attention` (the shape of
+  `/attention`), `money` (`currency`, `in`, `out` numbers, or null when the
+  person may not see the cash chart or money), `charts` (`key`, `module`,
+  `title`, `summary`, `months` of `{month: YYYY-MM, label, value, axis_value}`).
+  Read through `OverviewBoard::boardFor()`, the board's own reader: the app
+  computes nothing. A group the person may not see answers 404; 403 as
+  `dashboard/today`.
 - `GET /admin/api/v1/approvals` (read) and
   `POST /admin/api/v1/approvals/{type}/{id}/decision` (write; `decision`
   approve or refuse, `reason` required to refuse): `vehicle_booking`,

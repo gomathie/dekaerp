@@ -51,18 +51,23 @@ class EmailService
 
             return true;
         } catch (Exception $e) {
-            $this->logEmail($payload['to']['address'], $payload['to']['name'], $payload['subject'], 'failed', $e->getMessage());
+            $this->logEmail($payload['to']['address'] ?? null, $payload['to']['name'] ?? null, $payload['subject'] ?? null, 'failed', $e->getMessage());
 
             throw $e;
         }
     }
 
-    protected function logEmail(string $recipientEmail, string $recipientName, string $subject, string $status, ?string $errorMessage = null)
+    /**
+     * UF-053c (upstream #1990): typed `string`, a send with no address or name
+     * raised a TypeError here, inside the catch, and that TypeError replaced the
+     * real mail error. Missing values are logged as empty instead.
+     */
+    protected function logEmail(?string $recipientEmail, ?string $recipientName, ?string $subject, string $status, ?string $errorMessage = null)
     {
         EmailLog::create([
-            'recipient_email' => $recipientEmail,
-            'recipient_name'  => $recipientName,
-            'subject'         => $subject,
+            'recipient_email' => (string) $recipientEmail,
+            'recipient_name'  => (string) $recipientName,
+            'subject'         => (string) $subject,
             'status'          => $status,
             'error_message'   => $errorMessage,
             'sent_at'         => now(),

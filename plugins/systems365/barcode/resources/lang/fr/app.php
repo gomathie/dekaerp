@@ -124,6 +124,7 @@ return [
         'completed'                => 'Action terminée.',
         'unsupported'              => 'Action de code-barres non prise en charge.',
         'not-allowed'              => 'Vous n\'avez pas le droit de modifier ce transfert.',
+        'nothing-counted'          => 'Comptez au moins un article avant de valider. Pour expédier sans compter, validez le transfert dans le panneau.',
         'no-moves'                 => "Cette opération n'a aucun mouvement.",
         'no-return-quantities'     => 'Il n\'y a aucune quantité à retourner.',
     ],

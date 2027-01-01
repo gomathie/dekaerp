@@ -50,4 +50,10 @@ return [
     'notes'             => 'Vidokezo',
     'terms'             => 'Sheria na masharti',
     'page'              => 'Ukurasa',
+
+    'sample' => [
+        'customer' => 'Mteja wa mfano',
+        'line'     => 'Maji ya chupa (boksi la 12)',
+        'service'  => 'Usafirishaji',
+    ],
 ];

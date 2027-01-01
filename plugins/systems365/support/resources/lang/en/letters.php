@@ -21,6 +21,7 @@ return [
         'whatsapp-text' => 'Letter “:subject” (sign in to open): :url',
     ],
     'form'               => [
+        'preview' => 'Preview on your letterhead',
         'template'          => 'Start from a template',
         'template-help'     => 'Fills in the type, subject and text. You can change them.',
         'type'              => 'Type',

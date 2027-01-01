@@ -151,7 +151,8 @@ class Currency extends Model
                 continue;
             }
 
-            $hasRate = $currency->rates()
+            // Past the scopes (UF-046c): the company is given, not the session's.
+            $hasRate = $currency->rates()->withoutGlobalScopes()
                 ->where(function ($query) use ($company) {
                     $query->whereNull('company_id');
 
@@ -192,9 +193,9 @@ class Currency extends Model
             ->orderByDesc('name')
             ->value('rate');
 
-        $rate = $company ? $latest($currency->rates()->where('company_id', $company->id)) : null;
+        $rate = $company ? $latest($currency->rates()->withoutGlobalScopes()->where('company_id', $company->id)) : null;
 
-        $rate ??= $latest($currency->rates()->whereNull('company_id'));
+        $rate ??= $latest($currency->rates()->withoutGlobalScopes()->whereNull('company_id'));
 
         return $rate > 0 ? (float) $rate : 1.0;
     }

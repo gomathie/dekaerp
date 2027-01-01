@@ -39,6 +39,8 @@ return [
     ],
 
     'remover' => [
+        'not-allowed-restore' => 'No puede restaurar procedimientos en esta empresa.',
+        'not-archived' => 'Solo se puede restaurar un procedimiento archivado.',
         'not-allowed' => 'No puede eliminar procedimientos en esta empresa.',
     ],
 
@@ -65,6 +67,12 @@ return [
     ],
 
     'library' => [
+        'archived' => 'Archivados',
+        'letters' => [
+            'heading'  => 'Cartas y documentos',
+            'open-all' => 'Abrir cartas',
+            'empty'    => 'Aún no hay cartas.',
+        ],
         'navigation'         => 'Biblioteca',
         'title'              => 'Procedimientos',
         'steps'              => '{1} :count paso|[2,*] :count pasos',
@@ -102,6 +110,10 @@ return [
     ],
 
     'read' => [
+        'restore-archived' => 'Restaurar',
+        'restore-archived-heading' => '¿Restaurar este procedimiento?',
+        'restore-archived-description' => 'Los lectores vuelven a ver su versión más reciente y vuelve a la biblioteca. No se publica nada nuevo.',
+        'restored-archived' => 'Procedimiento restaurado.',
         'back'                => 'Volver a la biblioteca',
         'delete' => 'Eliminar',
         'delete-heading' => '¿Eliminar este procedimiento?',

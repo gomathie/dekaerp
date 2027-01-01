@@ -11,12 +11,14 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 use Systems365\Support\Filament\Resources\CompanyResource;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanyLogoUpload;
 use Systems365\Support\Filament\Resources\CompanyResource\Support\CompanySchemaRegistry;
@@ -220,6 +222,7 @@ class CompanyForm
                                             ]),
                                         ColorPicker::make('color')
                                             ->label(__('support::filament/resources/company.form.sections.branding.fields.color'))
+                                            ->live(debounce: 600)
                                             ->hexColor(),
                                         // Owner, 2026-12-26: a company decides which filled details its printed documents show.
                                         CheckboxList::make('print_hidden')
@@ -228,7 +231,20 @@ class CompanyForm
                                             ->options(collect(PrintedDocument::HIDEABLE_DETAILS)->mapWithKeys(fn (string $detail): array => [
                                                 $detail => __('support::filament/resources/company.form.sections.branding.fields.print-details.'.$detail),
                                             ])->all())
+                                            ->live()
                                             ->columns(2),
+                                        // UF-053g (idea of upstream #1792): see a printed document
+                                        // before saving. The real print layout with the unsaved
+                                        // colour and detail choices over the saved company
+                                        // (PrintedDocument::sample()), in a sandboxed frame with
+                                        // escaped srcdoc, as the letter preview does.
+                                        Section::make(__('support::filament/resources/company.form.sections.branding.fields.print-preview'))
+                                            ->collapsible()
+                                            ->collapsed()
+                                            ->compact()
+                                            ->schema([
+                                                Html::make(fn (Get $get, ?Company $record): HtmlString => static::printPreview($get, $record)),
+                                            ]),
                                     ]),
                                 Section::make(__('support::filament/resources/company.form.sections.contact-information.title'))
                                     // CR-4: optional details start closed on create so the required fields stand out; open on edit.
@@ -254,5 +270,19 @@ class CompanyForm
                     ->columns(3),
             ])
             ->columns(1);
+    }
+
+    public static function printPreview(Get $get, ?Company $record): HtmlString
+    {
+        $html = view('support::pdfs.document', ['document' => PrintedDocument::sample($record, [
+            'name'         => $get('name'),
+            'color'        => $get('color'),
+            'print_hidden' => $get('print_hidden'),
+        ])])->render();
+
+        return new HtmlString(
+            '<iframe sandbox="" title="'.e(__('support::filament/resources/company.form.sections.branding.fields.print-preview')).'" srcdoc="'.e($html).'" '
+            .'style="width: 100%; min-height: 640px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff;"></iframe>'
+        );
     }
 }

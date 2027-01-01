@@ -22,6 +22,7 @@ use Systems365\Chatter\Relations\ChatterBelongsToMany;
 use Systems365\Partner\Models\Partner;
 use Systems365\Security\Models\User;
 use Systems365\Support\Models\ActivityPlan;
+use Systems365\Support\Support\CompanyStorage;
 use Throwable;
 
 trait HasChatter
@@ -624,20 +625,59 @@ trait HasChatter
             return collect();
         }
 
+        $companyId = $additionalData['company_id'] ?? current_company_id();
+
         return $this->attachments()
             ->createMany(
                 collect($files)
                     ->map(fn ($filePath) => [
                         'file_path'          => $filePath,
                         'original_file_name' => basename($filePath),
-                        'mime_type'          => mime_content_type($storagePath = storage_path('app/public/'.$filePath)) ?: 'application/octet-stream',
-                        'file_size'          => filesize($storagePath) ?: 0,
+                        ...$this->storedAttachmentDetails((string) $filePath, $companyId),
                         'creator_id'         => Filament::auth()->id() ?? Auth::id(),
                         ...$additionalData,
                     ])
                     ->filter()
                     ->toArray()
             );
+    }
+
+    /**
+     * Why (UF-049 review): size and type were read with filesize() and
+     * mime_content_type() on storage_path(), which does not exist on the
+     * tenant-s3 disk production uses, so saving failed or stored nothing
+     * useful. Both are read through the public disk under the company prefix
+     * the file was written to (the one the attachment is stamped with, which
+     * downloadResponse() reads under). The type comes from the file's bytes,
+     * never its name.
+     *
+     * @return array{mime_type: string, file_size: int}
+     */
+    protected function storedAttachmentDetails(string $filePath, ?int $companyId): array
+    {
+        $read = function () use ($filePath): array {
+            $disk = Storage::disk('public');
+
+            if (! $disk->exists($filePath)) {
+                return ['mime_type' => 'application/octet-stream', 'file_size' => 0];
+            }
+
+            $stream = $disk->readStream($filePath);
+            $head = is_resource($stream) ? (string) fread($stream, 8192) : '';
+
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+
+            $type = $head === '' ? false : (new \finfo(FILEINFO_MIME_TYPE))->buffer($head);
+
+            return [
+                'mime_type' => $type ?: 'application/octet-stream',
+                'file_size' => (int) $disk->size($filePath),
+            ];
+        };
+
+        return $companyId ? CompanyStorage::run((int) $companyId, $read) : $read();
     }
 
     public function removeAttachment($attachmentId): bool

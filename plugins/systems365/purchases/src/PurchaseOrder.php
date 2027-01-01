@@ -46,9 +46,9 @@ class PurchaseOrder
         return $this->workflow->confirm($record);
     }
 
-    public function canUserApprove($user): bool
+    public function canUserApprove($user, ?int $companyId): bool
     {
-        return $this->workflow->canApprove($user);
+        return $this->workflow->canApprove($user, $companyId);
     }
 
     public function cancelPurchaseOrder(Order $record): Order
