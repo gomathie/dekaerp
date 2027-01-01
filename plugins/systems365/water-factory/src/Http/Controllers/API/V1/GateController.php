@@ -93,8 +93,13 @@ class GateController extends Controller
     #[Endpoint('Find a gate driver', 'Known drivers by name, phone or vehicle.')]
     public function drivers(Request $request): JsonResponse
     {
-        return $this->inFactory($request, GateSales::PERMISSION_LOAD, function (int $companyId) use ($request): JsonResponse {
-            $rows = app(GateDrivers::class)->search($companyId, (string) $request->input('filter.search', ''));
+        // Sell or load (2026-12-31): the seller picks the driver at the sale,
+        // the loader at the truck. Both rights already read this list's data.
+        return $this->inFactory($request, [GateSales::PERMISSION_SELL, GateSales::PERMISSION_LOAD], function (int $companyId) use ($request): JsonResponse {
+            $customerId = $request->input('filter.customer_id');
+            $customerId = is_numeric($customerId) && (int) $customerId > 0 ? (int) $customerId : null;
+
+            $rows = app(GateDrivers::class)->search($companyId, (string) $request->input('filter.search', ''), customerId: $customerId);
 
             // The agreed row (§8a), never the raw record: the app read
             // `last_vehicle` and `customer`, and got neither (2026-12-22).

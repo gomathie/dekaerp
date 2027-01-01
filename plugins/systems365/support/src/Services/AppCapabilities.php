@@ -32,8 +32,9 @@ final class AppCapabilities
      * The flags the app reads, in the order they are returned (contract
      * agreed with the app, 2026-12-18). Every flag is always sent; one that
      * no module registered is false and hides that area in the app. `push`
-     * has no server rule yet (no device registry), so nothing registers it
-     * and it reads false. `driver` is registered by Logistics
+     * is registered by Security (2026-12-31): the server can send (FCM
+     * configured) and this person has a phone registered for the company.
+     * `driver` is registered by Logistics
      * (DriverAccess, 2026-12-23): the person is an active driver of that
      * company through their own employee record. `approvals` is
      * true when any registered approval type passes.
@@ -143,6 +144,17 @@ final class AppCapabilities
         return app(CompanyContext::class)->runFor(
             $companyId,
             fn (): bool => self::decide(self::$approvals[$type] ?? null, $user, $companyId, 'approval:'.$type),
+        );
+    }
+
+    /** One flag for one person, the same answer `/me` gives (push recipients). */
+    public static function allows(User $user, int $companyId, string $key): bool
+    {
+        return app(CompanyContext::class)->runFor(
+            $companyId,
+            fn (): bool => $key === 'approvals'
+                ? self::anyApproval($user, $companyId)
+                : self::decide(self::$flags[$key] ?? null, $user, $companyId, $key),
         );
     }
 

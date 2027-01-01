@@ -49,4 +49,13 @@ return [
         'admin_mobile' => env('MSG91_ADMIN_MOBILE'),
     ],
 
+    /*
+     * Phone alerts through Firebase Cloud Messaging (HTTP v1). The value is
+     * the Google service account JSON, as text or base64. Read only by
+     * Security's FcmSender; never logged. Empty means push is off.
+     */
+    'fcm' => [
+        'service_account' => env('FCM_SERVICE_ACCOUNT_JSON'),
+    ],
+
 ];
