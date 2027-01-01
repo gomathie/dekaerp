@@ -42,7 +42,9 @@ class QuantityForm
                     ->relationship(
                         name: 'product',
                         titleAttribute: 'name',
-                        modifyQueryUsing: fn (Builder $query) => $query->where('is_storable', true)->whereNull('is_configurable'),
+                        // UF-045f (upstream #1702): the relation includes archived
+                        // (soft-deleted) products for old rows; never offer one for new stock.
+                        modifyQueryUsing: fn (Builder $query) => $query->withoutTrashed()->where('is_storable', true)->whereNull('is_configurable'),
                     )
                     ->searchable()
                     ->preload()

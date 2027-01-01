@@ -230,18 +230,26 @@ class Product extends Model implements Sortable
             return compact('name', 'price', 'cost');
         };
 
-        $findVariant = function ($combination) use ($existingVariants) {
-            $combinationIds = collect($combination)->pluck('id')->sort()->values()->toArray();
+        /*
+         * UF-045e (upstream #1857): read every existing variant's combination
+         * once and match candidates in memory. Querying per candidate and per
+         * variant cost n(n+1)/2 queries (100 variants: 5,050). The variants
+         * are this template's own (same company, via the relation), so the
+         * index never sees another company's rows.
+         */
+        $variantsByCombination = ProductCombination::query()
+            ->whereIn('product_id', $existingVariants->modelKeys())
+            ->get(['product_id', 'product_attribute_value_id'])
+            ->groupBy('product_id')
+            ->mapWithKeys(fn ($rows, $variantId) => [
+                $rows->pluck('product_attribute_value_id')->map(fn ($id) => (int) $id)->sort()->implode(',') => $variantId,
+            ]);
 
-            return $existingVariants->first(function ($variant) use ($combinationIds) {
-                $variantIds = ProductCombination::where('product_id', $variant->id)
-                    ->pluck('product_attribute_value_id')
-                    ->sort()
-                    ->values()
-                    ->toArray();
+        $findVariant = function ($combination) use ($existingVariants, $variantsByCombination) {
+            $key = collect($combination)->pluck('id')->map(fn ($id) => (int) $id)->sort()->implode(',');
+            $variantId = $variantsByCombination->get($key);
 
-                return $combinationIds === $variantIds;
-            });
+            return $variantId === null ? null : $existingVariants->firstWhere('id', $variantId);
         };
 
         $syncCombinations = function ($variant, $combination) {

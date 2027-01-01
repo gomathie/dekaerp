@@ -28,6 +28,8 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- Generating product variants is much faster for products with many sizes and colours.
+- Archived products and variants are no longer offered when you add a stock quantity or create a packaging.
 - Files added to a record's messages and notes now save correctly on cloud storage, with their real size and type.
 - Security: an update to the screen framework closes a critical flaw in paged lists.
 - Security: two more library updates close known flaws in email address checks and in sorting lists by related records.

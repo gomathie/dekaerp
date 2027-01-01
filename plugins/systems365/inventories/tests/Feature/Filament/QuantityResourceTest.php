@@ -260,3 +260,19 @@ it('books nothing when stock already matches the count', function () {
         ->and((bool) $quant->fresh()->inventory_quantity_set)->toBeFalse()
         ->and($moves())->toBe($before);
 });
+
+it('offers active products but not archived variants in the Add quantity product picker', function () {
+    FilamentHelper::actingAs(['view_any_inventory_quantity', 'create_inventory_quantity', 'update_inventory_quantity']);
+
+    $active = InventoryHelper::product(['name' => 'Active variant UF045F']);
+    $archived = InventoryHelper::product(['name' => 'Archived variant UF045F']);
+    $archived->delete();
+
+    Livewire::test(ManageQuantities::class)
+        ->mountTableAction('create')
+        ->assertSchemaComponentExists('product_id', checkComponentUsing: function ($select) use ($active, $archived): bool {
+            $offered = $select->getOptions();
+
+            return array_key_exists($active->id, $offered) && ! array_key_exists($archived->id, $offered);
+        });
+});
