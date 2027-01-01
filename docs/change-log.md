@@ -44,6 +44,17 @@
   the same list as develop before the change (none from this removal).
 - **Rollback:** revert the commit and `composer install`.
 
+- *Follow-up 2027-01-01 (review before push):* the removal also took out
+  `bacon/bacon-qr-code` and `dasprid/enum`, which only arrived through
+  nativephp/mobile. Filament's two-step sign-in setup draws its QR code
+  with bacon, so the setup screen would have lost its code with no error.
+  `bacon/bacon-qr-code` ^3.1 is now a direct requirement (same v3.1.1).
+  Test: security `Authorization/TwoFactorQrCodeTest`. Verification:
+  that test, BarcodeScreenTest and the two chatter attachment tests, 11
+  passed, 28 assertions, database `aureuserp_testing_merge`. Local note: an
+  install with `--no-scripts` leaves `bootstrap/cache/packages.php` naming
+  the removed provider; delete it (deploys rebuild it).
+
 ## 2026-12-31 (unreleased): UF-051 reconciling a company-currency payment with a foreign invoice
 
 - **Why:** upstream AureusERP #1874 (issue text not read: `gh` was not signed in; ported from the code). `Reconciler::conversionRate()` fell back to `$currency->rate`, a column `currencies` does not have, so it was always 1.0. That branch runs exactly when a company-currency line (a payment from a company-currency journal) meets a foreign-currency line: the payment was converted 1:1 and took the wrong amount off the invoice's foreign residual.
