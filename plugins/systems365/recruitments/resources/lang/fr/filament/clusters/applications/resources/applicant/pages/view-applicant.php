@@ -17,6 +17,11 @@ return [
                     'email-to' => 'E-mail à',
                 ],
             ],
+            'no-email'     => 'Le candidat n\'a pas d\'adresse e-mail : aucun e-mail de refus ne peut être envoyé.',
+            'email-failed' => [
+                'title' => 'Candidat refusé, e-mail non envoyé',
+                'body'  => 'Le refus est enregistré, mais l\'e-mail n\'a pas pu être envoyé. Vérifiez l\'adresse et les paramètres e-mail de la société.',
+            ],
             'notification' => [
                 'title' => 'Candidat refusé',
                 'body'  => 'Le candidat a été refusé avec succès.',

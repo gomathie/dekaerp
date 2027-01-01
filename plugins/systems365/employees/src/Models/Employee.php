@@ -245,6 +245,14 @@ class Employee extends Model
     {
         parent::boot();
 
+        // UF-053f (upstream #1977): creator_id was only filled in `saved`,
+        // after HasChatter's `created` hook had looked for it, and never
+        // stored; so whoever created an employee was not added as a follower,
+        // unlike a contact. Filled before the insert instead.
+        static::creating(function (self $employee) {
+            $employee->creator_id ??= Auth::id();
+        });
+
         static::saved(function (self $employee) {
             $employee->creator_id ??= Auth::id();
 

@@ -17,6 +17,11 @@ return [
                     'email-to' => 'Enviar correo a',
                 ],
             ],
+            'no-email'     => 'El candidato no tiene correo electrónico, así que no se puede enviar el correo de rechazo.',
+            'email-failed' => [
+                'title' => 'Candidato rechazado, correo no enviado',
+                'body'  => 'El rechazo está guardado, pero el correo no se pudo enviar. Revise la dirección y la configuración de correo de la empresa.',
+            ],
             'notification' => [
                 'title' => 'Candidato rechazado',
                 'body'  => 'El candidato se ha rechazado correctamente.',

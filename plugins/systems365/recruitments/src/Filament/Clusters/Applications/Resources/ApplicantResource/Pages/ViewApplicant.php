@@ -22,6 +22,7 @@ use Systems365\Recruitment\Models\Applicant;
 use Systems365\Recruitment\Models\RefuseReason;
 use Systems365\Support\Services\EmailService;
 use Systems365\Support\Traits\HasRecordNavigationTabs;
+use Throwable;
 
 class ViewApplicant extends ViewRecord
 {
@@ -147,7 +148,12 @@ class ViewApplicant extends ViewRecord
                         Toggle::make('notify')
                             ->inline()
                             ->live()
-                            ->default(true)
+                            // UF-053c (upstream #1990): Notify started on for a candidate
+                            // with no email, so the refusal could not be sent.
+                            ->default(fn (): bool => filled($record->candidate?->email_from))
+                            ->helperText(fn (): ?string => blank($record->candidate?->email_from)
+                                ? __('recruitments::filament/clusters/applications/resources/applicant/pages/view-applicant.header-actions.refuse.no-email')
+                                : null)
                             ->visible(fn (Get $get) => $get('refuse_reason_id'))
                             ->label(__('recruitments::filament/clusters/applications/resources/applicant/pages/view-applicant.header-actions.refuse.form.fields.notify')),
                         TextInput::make('email')
@@ -172,11 +178,26 @@ class ViewApplicant extends ViewRecord
                     if (isset($data['notify']) && $data['notify']) {
                         $data = $this->prepareApplicantRefuseNotificationPayload($data);
 
-                        app(EmailService::class)->send(
-                            mailClass: ApplicantRefuseMail::class,
-                            view: "recruitments::mails.{$refuseReason?->template}",
-                            payload: $data
-                        );
+                        // UF-053c (upstream #1990): the refusal is already saved, so a
+                        // failed send must not surface as an error page. The mail goes
+                        // through the applicant's company (D16), and the failure is kept
+                        // in the email log by EmailService.
+                        try {
+                            app(EmailService::class)->send(
+                                mailClass: ApplicantRefuseMail::class,
+                                view: "recruitments::mails.{$refuseReason?->template}",
+                                payload: $data,
+                                companyId: $record->company_id,
+                            );
+                        } catch (Throwable) {
+                            Notification::make()
+                                ->warning()
+                                ->title(__('recruitments::filament/clusters/applications/resources/applicant/pages/view-applicant.header-actions.refuse.email-failed.title'))
+                                ->body(__('recruitments::filament/clusters/applications/resources/applicant/pages/view-applicant.header-actions.refuse.email-failed.body'))
+                                ->send();
+
+                            return null;
+                        }
                     }
 
                     Notification::make()

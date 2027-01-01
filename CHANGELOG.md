@@ -28,6 +28,9 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ### Fixes
 
+- Whoever creates an employee now follows the employee record and is told about later messages and changes.
+- Journal entries: the account list on each line shows account codes, and you can find an account by typing its code.
+- Refusing an applicant who has no email address no longer shows an error page: the refusal is saved, Notify starts off, and you are told when the email could not be sent.
 - Barcode screen: each scan now counts one item (or a whole box when you scan its packaging), and Validate waits until something has been counted, so nothing ships unchecked.
 - Generating product variants is much faster for products with many sizes and colours.
 - Archived products and variants are no longer offered when you add a stock quantity or create a packaging.

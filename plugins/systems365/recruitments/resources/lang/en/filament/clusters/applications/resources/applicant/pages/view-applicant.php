@@ -17,6 +17,11 @@ return [
                     'email-to' => 'Email To',
                 ],
             ],
+            'no-email'     => 'The candidate has no email address, so no refusal email can be sent.',
+            'email-failed' => [
+                'title' => 'Applicant refused, email not sent',
+                'body'  => 'The refusal is saved, but the email could not be sent. Check the address and the company\'s email settings.',
+            ],
             'notification' => [
                 'title' => 'Applicant refused',
                 'body'  => 'The applicant has been refused successfully.',

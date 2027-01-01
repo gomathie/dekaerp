@@ -17,6 +17,11 @@ return [
                     'email-to' => 'Enviar e-mail para',
                 ],
             ],
+            'no-email'     => 'O candidato não tem e-mail, então nenhum e-mail de recusa pode ser enviado.',
+            'email-failed' => [
+                'title' => 'Candidato recusado, e-mail não enviado',
+                'body'  => 'A recusa foi salva, mas o e-mail não pôde ser enviado. Verifique o endereço e as configurações de e-mail da empresa.',
+            ],
             'notification' => [
                 'title' => 'Candidato recusado',
                 'body'  => 'O candidato foi recusado com sucesso.',

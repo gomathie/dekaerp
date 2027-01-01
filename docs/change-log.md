@@ -1,5 +1,54 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-01 (unreleased): the creator follows a new employee (UF-053f)
+
+- **Why:** upstream #1977. A new employee had no followers. Root cause here:
+  `Employee::boot()` filled `creator_id` in its `saved` hook, after
+  `HasChatter`'s `created` hook had already looked for the creator, and the
+  value was set after the insert, so it was never stored either.
+- **How:** `creator_id ??= Auth::id()` moved to a `creating` hook. Chatter's
+  existing default-follower rule then adds the creator, as for contacts.
+- **Benefit:** the creator hears about later messages and changes; the
+  employee record keeps who created it.
+- **Trade-off / risk:** none; existing employees are unchanged.
+- **Verification actually run:** VERIFY_F_PLACEHOLDER
+- **Rollback:** revert the commit.
+
+## 2027-01-01 (unreleased): journal line accounts found by code (UF-053d)
+
+- **Why:** upstream #1721. The account picker on journal entry lines showed
+  and searched names only; typing a code such as 612000 found nothing, and
+  Bank / Bank Fees / Bank Suspense looked alike.
+- **How:** `JournalEntryResource` line `account_id` uses the invoice lines'
+  label and search (`code name`, searchable on both), as
+  `HasLinesWithoutProduct::lineAccountField()` already does. The company
+  filter (`owned_by_company`) is unchanged.
+- **Benefit:** accountants pick accounts by code.
+- **Trade-off / risk:** none; display only.
+- **Verification actually run:** VERIFY_D_PLACEHOLDER
+- **Rollback:** revert the commit.
+
+## 2027-01-01 (unreleased): refusing an applicant without an email (UF-053c)
+
+- **Why:** upstream #1990, confirmed here. UF-048f already made Email To
+  required while Notify is on, but Notify still started on for a candidate
+  with no email, the send ignored the applicant's company (D16), and when a
+  send failed `EmailService::logEmail()` (typed `string`) raised a
+  `TypeError` inside its own catch, replacing the real error with an error
+  page after the refusal was already saved.
+- **How:** the refuse dialog on the applicant View and Edit pages starts
+  Notify off with a hint when the candidate has no email; the send passes
+  `companyId: $record->company_id` and is wrapped so a failure keeps the
+  refusal and shows "Applicant refused, email not sent" (seven languages).
+  `EmailService::logEmail()` takes nullable values and stores them empty.
+- **Benefit:** no error page after a refusal; the person knows the email
+  did not go; the real failure stays in the email log; the company's own
+  mail server is used.
+- **Trade-off / risk:** the mail exception is not reported to Sentry (its
+  text can carry the address); the email log keeps it.
+- **Verification actually run:** VERIFY_PLACEHOLDER
+- **Rollback:** revert the commit; no data change.
+
 ## 2027-01-01 (unreleased): barcode counts what is scanned (UF-053a/b)
 
 - **Why:** upstream #1779 and #1780, confirmed in our code. On the barcode
