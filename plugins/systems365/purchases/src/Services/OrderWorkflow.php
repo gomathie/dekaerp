@@ -16,6 +16,7 @@ use Systems365\Purchase\Models\Order;
 use Systems365\Purchase\Settings\OrderSettings;
 use Systems365\Purchase\Support\OrderApprovalAccess;
 use Systems365\Purchase\Support\PurchasesAccess;
+use Systems365\Security\Services\PushNotifications;
 use Systems365\Support\Services\CompanyMailer;
 
 class OrderWorkflow
@@ -105,6 +106,19 @@ class OrderWorkflow
         }
 
         $record->update(['state' => PurchaseEnums\OrderState::TO_APPROVE]);
+
+        // Phone alert (2026-12-31) to those who may approve it in the app's
+        // inbox (OrderApprovalAccess through ApprovalInbox), never the clerk
+        // who confirmed. The order number only: approvers see it there.
+        app(PushNotifications::class)->toApprovers(
+            (int) $record->company_id,
+            'purchase_order',
+            (int) $record->getKey(),
+            'purchases::push.order-waiting.title',
+            'purchases::push.order-waiting.body',
+            ['order' => (string) $record->name],
+            exceptUserId: Auth::id(),
+        );
 
         return $this->calculator->recompute($record);
     }

@@ -221,3 +221,33 @@ it('answers drivers with the agreed row: customer and last vehicle, never the ra
         ->and($row['customer'])->toBe(['id' => $customer, 'name' => 'Kofi Stores'])
         ->and($row['last_vehicle'])->toBe('GR 123');
 });
+
+it('lists a buyer\'s drivers newest first, and nothing for another company\'s customer', function (): void {
+    $otherCompany = WaterFactoryHelper::company();
+    $ready = phoneFactory();
+    $customer = DB::table('partners_partners')->insertGetId([
+        'name' => 'Kofi Stores', 'company_id' => $ready['company']->id, 'account_type' => 'company', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $foreign = DB::table('partners_partners')->insertGetId([
+        'name' => 'Other Stores', 'company_id' => $otherCompany->id, 'account_type' => 'company', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $driver = fn (int $companyId, string $name, ?int $customerId, $seen) => DB::table('water_factory_gate_drivers')->insertGetId([
+        'company_id' => $companyId, 'name' => $name, 'customer_id' => $customerId, 'last_seen_at' => $seen, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $older = $driver($ready['company']->id, 'Ama Old', $customer, now()->subDays(3));
+    $newer = $driver($ready['company']->id, 'Yaw New', $customer, now());
+    $driver($ready['company']->id, 'Ama Elsewhere', null, now());
+    $driver($otherCompany->id, 'Foreign Driver', $foreign, now());
+
+    $ids = fn (array $filter) => collect(phone($ready, 'GET', 'gate.drivers', [], ['filter' => $filter])->assertOk()->json('data'))->pluck('id')->all();
+
+    expect($ids(['customer_id' => $customer]))->toBe([$newer, $older])
+        ->and($ids(['customer_id' => $customer, 'search' => 'Ama']))->toBe([$older])
+        ->and($ids(['customer_id' => $foreign]))->toBe([]);
+});
+
+it('opens the driver list to a seller or a loader, and to nobody else', function (): void {
+    phone(phoneFactory([GateSales::PERMISSION_SELL]), 'GET', 'gate.drivers', [], ['filter' => ['search' => 'Ama']])->assertOk();
+    phone(phoneFactory([GateSales::PERMISSION_LOAD]), 'GET', 'gate.drivers', [], ['filter' => ['search' => 'Ama']])->assertOk();
+    phone(phoneFactory([GateCollections::PERMISSION_RECORD]), 'GET', 'gate.drivers', [], ['filter' => ['search' => 'Ama']])->assertForbidden();
+});

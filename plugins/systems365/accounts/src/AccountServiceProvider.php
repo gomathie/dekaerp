@@ -16,6 +16,8 @@ use Systems365\Account\Casts\CompanyProperty;
 use Systems365\Account\Console\Commands\CheckTaxDistributionLines;
 use Systems365\Account\Console\Commands\SendInvoiceReminders;
 use Systems365\Account\Enums\AccountType;
+use Systems365\Account\Enums\MoveType;
+use Systems365\Account\Events\MovePaid;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Facades\Tax as TaxFacade;
 use Systems365\Account\Filament\Resources\PartnerResource\Schemas\AccountPartnerSchema;
@@ -49,6 +51,7 @@ use Systems365\Product\Filament\Resources\ProductResource\Support\ProductSchemaR
 use Systems365\Product\Models\Category;
 use Systems365\Product\Models\Product;
 use Systems365\Security\Models\User;
+use Systems365\Security\Services\PushNotifications;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
 use Systems365\Support\Services\AppCapabilities;
@@ -239,6 +242,45 @@ class AccountServiceProvider extends PackageServiceProvider
         $this->registerObservers();
 
         $this->registerAppCapabilities();
+
+        $this->registerPaymentPush();
+    }
+
+    /**
+     * Phone alert when a customer invoice is paid (2026-12-31), to the
+     * people for whom the app shows invoices in that company (the
+     * `accounting` flag: module on and invoice viewAny). The invoice number
+     * only, never the amount or the customer. `id` is the invoice's id: the
+     * event carries the invoice, and the app opens it.
+     *
+     * Once per application (container marker): packageBooted() can run
+     * again, and a second listener would buzz every phone twice.
+     */
+    protected function registerPaymentPush(): void
+    {
+        if ($this->app->bound('accounts.payment-push')) {
+            return;
+        }
+
+        $this->app->instance('accounts.payment-push', true);
+
+        Event::listen(MovePaid::class, function (MovePaid $event): void {
+            $move = $event->move;
+
+            if ($move->move_type !== MoveType::OUT_INVOICE || ! $move->company_id) {
+                return;
+            }
+
+            app(PushNotifications::class)->toFlag(
+                (int) $move->company_id,
+                'accounting',
+                'payment',
+                (int) $move->getKey(),
+                'accounts::push.payment-received.title',
+                'accounts::push.payment-received.body',
+                ['invoice' => (string) $move->name],
+            );
+        });
     }
 
     /**

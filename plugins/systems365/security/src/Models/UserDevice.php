@@ -9,10 +9,10 @@ use Systems365\Support\Models\Company;
 /**
  * A phone signed in to the mobile app, and where an alert would be sent.
  *
- * A registry only (2026-12-19): nothing sends. Whoever builds sending must
- * ask again, at that moment, whether the person is still an active member of
- * the record's company (ChatterNotificationService::mayBeToldAbout() is the
- * rule): a row here proves membership on the day it was written, no more.
+ * A row here proves membership on the day it was written, no more. Sending
+ * (2026-12-31) goes only through PushNotifications, whose job asks again
+ * that the person is an active member of the record's company, and deletes
+ * the row when FCM says the address is gone.
  */
 class UserDevice extends Model
 {

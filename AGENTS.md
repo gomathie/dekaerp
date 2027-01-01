@@ -2531,6 +2531,26 @@ log named):
     "approves a booking with a driver ...", `FleetResourceTest` "adds a
     driver with only a name and phone".
 
+• Phone alerts and gate drivers by buyer, 2026-12-31 (app agent;
+  `docs/change-log.md`): push goes only through
+  `Security\Services\PushNotifications` (FCM HTTP v1 in `Push\FcmSender`,
+  key only from `FCM_SERVICE_ACCOUNT_JSON`, fixed Google hosts). `data` is
+  exactly `{type, id}`, type one of approval, trip, payment, booking; never
+  an amount in the text. Queued after commit, one try; the job re-checks
+  active membership of the record's company, deletes a device on 404 or
+  UNREGISTERED, and reports ids and the exception class only (never the
+  address, token or text). Each module hooks its own event and names who
+  (approvers via `toApprovers()`/ApprovalInbox, flag holders via
+  `toFlag()`/`AppCapabilities::allows()`); security never names a module.
+  `/me` `push` is only FCM configured plus a device of that person in that
+  company. A failed alert never stops the business action. Gate drivers:
+  `filter[customer_id]` only through `GateDrivers::search()`, another
+  company's customer answers no rows; the list opens for sell or load
+  through `inFactory()`. Tests: security `API/V1/PushNotificationTest`,
+  logistics `API/V1/TripPushTest`, accounts `Workflows/PaymentPushTest`,
+  fleet `VehicleBookingTest` "alerts the reviewer ...", water-factory
+  `API/V1/GateApiTest` "lists a buyer's drivers ...".
+
 • Driver phone API, 2026-12-23 (user; `docs/change-log.md`): who is a driver
   is only `Logistics\Support\DriverAccess` (own employee record is an active
   Fleet driver of that company, membership first); the API, its writes and
