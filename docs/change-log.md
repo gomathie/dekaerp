@@ -1,5 +1,26 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-01 (unreleased): remaining package advisories cleared
+
+- **Why:** `composer audit --locked` listed 19 advisories in 10 packages
+  (highest: masterminds/html5 CPU blow-up, mtdowling/jmespath.php code
+  execution through a shared cache folder, nette/php-generator printing
+  input as code).
+- **How:** one reviewed update, dry run first: nesbot/carbon 3.17.0,
+  nette/utils 4.1.7, nette/php-generator 4.2.7, league/commonmark 2.13.2,
+  masterminds/html5 2.15.1, mtdowling/jmespath.php 2.11.0,
+  openspout/openspout 4.33.3 (runtime, patch/minor); dev only:
+  laravel/boost 2.11.2, laravel/roster 1.1.1, laravel/mcp 1.4.0 (only boost
+  uses it), laravel/pint 1.33.0, plus orchestra/sidekick (new, boost).
+- **Benefit:** `composer audit --locked` reports no advisories.
+- **Trade-off / risk:** mcp is a major jump but dev only; pint 1.33 may
+  format new code slightly differently.
+- **Verification:** partners ContactImportTest, accounts
+  PrintedDocumentTest, chatter ChatterEscapingTest, support
+  ObjectStoreDiskTest: 26 passed, 84 assertions, database
+  `aureuserp_testing_adv`.
+- **Rollback:** revert the commit (composer.lock only) and run composer install.
+
 ## 2026-12-31 (unreleased): mobile app server work, gate drivers by buyer and phone alerts (FCM)
 
 - **Why:** the mobile app agent needed three server pieces: the gate driver list filtered by the buyer picked, the same list for sellers (it opened for the load right only), and real push alerts (`/me` `push` was always false; the device registry sent nothing).
