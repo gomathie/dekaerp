@@ -22,6 +22,8 @@ return [
             'downtime-reason'   => 'Downtime reason',
             'notes'             => 'Notes',
             'state'             => 'State',
+            'started-by'        => 'Started by',
+            'started-at'        => 'Started at',
             'lot'               => 'Lot',
             'order'             => 'Manufacturing order',
         ],
@@ -46,7 +48,7 @@ return [
         ],
         'sections' => [
             'materials' => 'Materials and bag check',
-            'shift' => 'Shift',
+            'shift'     => 'Shift',
         ],
     ],
     'actions' => [

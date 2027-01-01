@@ -266,3 +266,15 @@ it('hands out bags from the shift page and hides the buttons where the material 
     Livewire::test(ViewShift::class, ['record' => $standardShift->id])
         ->assertActionHidden('issueMaterials');
 });
+
+it('shows who started the shift and when on the shift page', function (): void {
+    $ready = materialFactory();
+    $shift = WaterFactoryHelper::draftShift($ready['company'], $ready);
+    $starter = auth()->user();
+    $shift->forceFill(['operator_id' => $starter->id])->save();
+
+    Livewire::test(ViewShift::class, ['record' => $shift->id])
+        ->assertSee(__('water-factory::filament/clusters/water-factory/resources/shift.form.fields.started-by'))
+        ->assertSee($starter->name)
+        ->assertSee(__('water-factory::filament/clusters/water-factory/resources/shift.form.fields.started-at'));
+});

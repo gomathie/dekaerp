@@ -7,6 +7,7 @@ use Illuminate\Validation\ValidationException;
 use Systems365\Account\Enums\InvoicePolicy;
 use Systems365\Inventory\Enums\ProductTracking;
 use Systems365\Inventory\Models\Product;
+use Systems365\Inventory\Settings\TraceabilitySettings;
 use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Product\Enums\ProductType;
 use Systems365\Product\Services\CompanyCategoryProvisioner;
@@ -14,6 +15,7 @@ use Systems365\Support\Enums\UOMType;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\UOM;
 use Systems365\Support\Services\CompanyContext;
+use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
@@ -49,6 +51,8 @@ class StarterCatalog
             ]);
         }
 
+        $this->enableLots($company);
+
         $units = UOM::query()->where('name', 'Units')->firstOrFail();
         $kg = UOM::query()->where('name', 'kg')->firstOrFail();
         $bag = $this->bagUnit($units);
@@ -57,7 +61,11 @@ class StarterCatalog
         return [
             $this->product($company, self::SACHET, $bag, $categoryId, [
                 'tracking'         => ProductTracking::LOT,
-                'requires_release' => true,
+                // The quality hold follows the flow: the gate set-up sells
+                // bags straight off the line, so a hold there would stop
+                // every gate load (FlowSetup::setQualityHold does the same
+                // for a sachet that already exists when the set-up changes).
+                'requires_release' => ! CompanySetting::forCompany($company->id)->uses('gate_sales'),
                 'enable_sales'     => true,
                 // A gate sale is invoiced before it is loaded. Following a
                 // company's "delivered quantities" default, the invoice came
@@ -77,6 +85,26 @@ class StarterCatalog
                 'enable_purchase' => true,
             ]),
         ];
+    }
+
+    /**
+     * The sachet and film are lot-tracked, but a company with Inventory's
+     * "Lots & serial numbers" off never sees a lot field: opening stock of
+     * film went in with no lot, and material issue then had no film roll to
+     * hand out (Blue Springs, 2027-01-02). Switch it on for this company
+     * only; settings are saved per company (CompanyAwareSettingsRepository).
+     */
+    protected function enableLots(Company $company): void
+    {
+        app(CompanyContext::class)->runFor($company->id, function (): void {
+            $settings = app(TraceabilitySettings::class);
+            $settings->refresh();
+
+            if (! $settings->enable_lots_serial_numbers) {
+                $settings->enable_lots_serial_numbers = true;
+                $settings->save();
+            }
+        });
     }
 
     protected function bagUnit(UOM $units): UOM

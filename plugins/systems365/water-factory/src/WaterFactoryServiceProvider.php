@@ -107,9 +107,16 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
             ])
             ->runsMigrations()
             ->hasCommands([MonitorFactory::class])
+            // Logistics and Fleet stay install dependencies: the closeout and
+            // loading tables hold foreign keys to Logistics trips, and
+            // installing without them failed (2027-01-02). Installing is
+            // global; what a company uses is decided per company, and there
+            // Logistics and Fleet are optional (TruckDeliveries).
             ->hasDependencies([
                 'manufacturing',
                 'inventories',
+                'logistics',
+                'fleet',
                 'sales',
                 'accounts',
             ])

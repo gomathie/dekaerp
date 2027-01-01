@@ -6,9 +6,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Systems365\Inventory\Models\Product;
+use Systems365\Inventory\Settings\TraceabilitySettings;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Support\Models\UOM;
+use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Exceptions\WaterFactoryNotEnabledException;
 use Systems365\WaterFactory\Filament\Clusters\Configurations\Pages\ManageSettings;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages\CloseoutPage;
@@ -153,6 +155,27 @@ it('opens setup only after the company switches the workspace on', function (): 
     WaterFactoryAccess::flush();
 
     expect(Setup::canAccess())->toBeFalse();
+});
+
+it('switches lots on for the company and leaves the gate sachet off hold when creating starter products', function (): void {
+    $company = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_setup', 'page_water_factory_manage_settings']);
+
+    app(FlowSetup::class)->applyPreset($company, 'gate');
+    app(StarterCatalog::class)->ensure($company);
+
+    $lotsOn = app(CompanyContext::class)->runFor($company->id, function (): bool {
+        $settings = app(TraceabilitySettings::class);
+        $settings->refresh();
+
+        return $settings->enable_lots_serial_numbers;
+    });
+
+    $sachet = Product::withoutGlobalScopes()->where('company_id', $company->id)->where('name', StarterCatalog::SACHET)->first();
+
+    expect($lotsOn)->toBeTrue()
+        ->and((bool) $sachet->requires_release)->toBeFalse();
 });
 
 it('creates the starter products once and keeps the sachet on hold lots', function (): void {
