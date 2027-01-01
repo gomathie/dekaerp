@@ -11,7 +11,7 @@
 - **Benefit:** the creator hears about later messages and changes; the
   employee record keeps who created it.
 - **Trade-off / risk:** none; existing employees are unchanged.
-- **Verification actually run:** VERIFY_F_PLACEHOLDER
+- **Verification actually run:** employees `EmployeeCreatorFollowerTest` and `EmployeeContactCompanyTest`: 2 passed, 7 assertions (database `aureuserp_testing_uf053f`).
 - **Rollback:** revert the commit.
 
 ## 2027-01-01 (unreleased): journal line accounts found by code (UF-053d)
@@ -25,7 +25,7 @@
   filter (`owned_by_company`) is unchanged.
 - **Benefit:** accountants pick accounts by code.
 - **Trade-off / risk:** none; display only.
-- **Verification actually run:** VERIFY_D_PLACEHOLDER
+- **Verification actually run:** accounting `Filament/JournalLineAccountCodeTest`: 1 passed, 3 assertions (the field returns "612000 Bank Fees UF053" when searched for 612000; database `aureuserp_testing_uf053d`).
 - **Rollback:** revert the commit.
 
 ## 2027-01-01 (unreleased): refusing an applicant without an email (UF-053c)
@@ -46,7 +46,7 @@
   mail server is used.
 - **Trade-off / risk:** the mail exception is not reported to Sentry (its
   text can carry the address); the email log keeps it.
-- **Verification actually run:** VERIFY_PLACEHOLDER
+- **Verification actually run:** recruitments `ApplicantRefuseTest` 2 passed, 12 assertions; `ApplicantHireTest` passed in the same first run (database `aureuserp_testing_uf053`).
 - **Rollback:** revert the commit; no data change.
 
 ## 2027-01-01 (unreleased): barcode counts what is scanned (UF-053a/b)
