@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-02 (v1.26.3 hotfix): a payment without a payment method line can be saved again
+
+**Why** MERU (#8) `demo:populate --only=bank` failed: "Attempt to read property payment_method_id on null". Payments 137 and 138 were made before their journals had payment method lines; bank matching re-saves them and `Payment::computePaymentMethodId()` read the missing line.
+
+**How** `computePaymentMethodId()` takes the journal's line first (`computePaymentMethodLineId()`) when none is set, then reads it null-safe.
+
+**Benefit** Such payments reconcile; no data repair needed.
+
+**Trade-off / risk** The first available line of the journal is chosen, the same rule a new payment uses.
+
+**Verification** Database `aureuserp_testing_pml`: accounts `Workflows/PaymentDeleteTest` (new "saves a payment again that never had a payment method line") and `Workflows/PaymentMethodSetupTest`: 10 passed, 25 assertions.
+
+**Rollback** Revert the commit.
+
 ## 2027-01-02 (v1.26.2 hotfix): a deleted company's accounts are not shared (Sentry DEKAERP-36)
 
 **Why** Blue Springs Water (#21) gate sale failed: "These records belong to a different company: account #989". #989 was the receivable of Blue Springs Company (#19), soft-deleted the same day. "Shared" is "no company at all", checked with `orWhereDoesntHave('companies', withoutGlobalScope(AllowedCompanyScope))`; the soft-delete scope stayed, so an account whose only company was deleted counted as shared and was offered to every company. `MoveLine::computeAccountId()`'s receivable fallback took it (lowest id), then `assertAccountOwnedByCompany()` refused the line. A deleted client's chart reached every other company's pickers: a tenant leak.

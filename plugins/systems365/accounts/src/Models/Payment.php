@@ -16,6 +16,7 @@ use Systems365\Account\Enums\MoveType;
 use Systems365\Account\Enums\PaymentState;
 use Systems365\Account\Enums\PaymentStatus;
 use Systems365\Account\Enums\PaymentType;
+use Systems365\Account\Enums\PaymentVerificationState;
 use Systems365\Account\Facades\Account as AccountFacade;
 use Systems365\Account\Settings\DefaultAccountSettings;
 use Systems365\Chatter\Traits\HasChatter;
@@ -75,10 +76,10 @@ class Payment extends Model
     ];
 
     protected $casts = [
-        'date'         => 'date',
-        'state'        => PaymentStatus::class,
+        'date'                 => 'date',
+        'state'                => PaymentStatus::class,
         'payment_type'         => PaymentType::class,
-        'verification_state'   => \Systems365\Account\Enums\PaymentVerificationState::class,
+        'verification_state'   => PaymentVerificationState::class,
         'verified_at'          => 'datetime',
     ];
 
@@ -88,7 +89,7 @@ class Payment extends Model
      */
     public function isPendingVerification(): bool
     {
-        return $this->verification_state === \Systems365\Account\Enums\PaymentVerificationState::PENDING;
+        return $this->verification_state === PaymentVerificationState::PENDING;
     }
 
     public array $moveRelatedFields = [
@@ -470,7 +471,15 @@ class Payment extends Model
 
     public function computePaymentMethodId()
     {
-        $this->payment_method_id = $this->paymentMethodLine->payment_method_id;
+        // A payment saved before its journal had payment methods has no
+        // line; re-saving it (bank matching) read a property of null and
+        // failed (MERU #8, 2027-01-02). Take the journal's line first.
+        if (! $this->payment_method_line_id && $this->journal) {
+            $this->computePaymentMethodLineId();
+            $this->unsetRelation('paymentMethodLine');
+        }
+
+        $this->payment_method_id = $this->paymentMethodLine?->payment_method_id;
     }
 
     public function computeOutstandingAccountId()
