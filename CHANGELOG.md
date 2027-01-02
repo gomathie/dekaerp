@@ -10,6 +10,12 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.26.3 — 2027-01-02
+
+### Fixes
+
+- Bank reconciliation no longer fails on a payment recorded before its bank account had payment methods.
+
 # CHANGELOG — v1.26.2 — 2027-01-02
 
 ### Fixes
