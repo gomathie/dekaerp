@@ -10,6 +10,19 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.26.1 — 2027-01-02
+
+### Improvements
+
+- Water factory works without Logistics and Fleet. Loads are recorded at the gate; tracking deliveries by your own trucks is an option you switch on once Logistics is on.
+- A shift shows who started it and when.
+- Setting up a water factory switches on lots for that company, and the gate set-up starts sachets without a quality hold.
+
+### Fixes
+
+- Inventory settings: switching Lots & serial numbers on works again when lot-tracked products already exist.
+- Demo bookings no longer fail in a company with more than one booking approver.
+
 # CHANGELOG — v1.26.0 — 2027-01-01
 
 ### Features

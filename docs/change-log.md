@@ -1,5 +1,34 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-02 (v1.26.1 hotfix): water factory without Logistics; lots for factory companies; shift starter shown
+
+Found while setting up Blue Springs Water (#21) by hand in production (owner: "set up blue spring water as a water factory ... by hand, monitor the flow").
+
+**Why**
+- Owner: "water factory should be able to work without logistics or fleet module ... some businesses may handle their logistics externally"; "after loading, we may not care where the vehicle goes"; "there should be an option if the factory wants to track logistics of its load or delivery".
+- Switching the workspace on demanded Logistics on first (`CompanyProvisioner::REQUIRED_PLUGINS`, `needs-logistics`).
+- Starter products are lot-tracked, but nothing switched on the company's "Lots & serial numbers": the lot field stayed hidden, film went into stock with no lot, and material issue had no roll to hand out.
+- `ManageTraceability::beforeSave()` refused every save while any lot-tracked product existed, switching lots **on** included.
+- The starter sachet kept the quality hold even in the gate set-up when created after the set-up was chosen.
+- Shift page did not show who started a shift (already stored in `operator_id`, `created_at`).
+- Demo `fleet`/`bookings` sections failed in #10: a second approver exists, and Fleet refuses self-approval then (protected).
+
+**How**
+- `WaterFactory\Support\TruckDeliveries` is the one rule: `availableFor()` (Logistics class present, granted and on), `usedBy()`, `fleetAvailableFor()`. `CompanyProvisioner` no longer requires logistics/fleet and, without Logistics, switches trucks off and gate sales on. `FlowSetup` refuses `truck_deliveries` without Logistics and the gate preset leaves it off. Loading and Closeout pages ask `usedBy()`. Gate driver's Fleet link is optional (field hidden, saving refused without Fleet).
+- Install dependencies keep logistics and fleet: factory tables have foreign keys to `logistics_trips` (a first attempt without them failed install, 45 tests).
+- `StarterCatalog::enableLots()` turns lots on for that company (per-company settings row); `requires_release` follows `gate_sales`.
+- `ManageTraceability` refuses only switching lots off while tracked products exist.
+- Shift infolist: "Started by" (`operator.name`) and "Started at" (`created_at`).
+- `DemoPopulator::approverFor()`: a demo booking is approved by another approver when one exists.
+
+**Benefit** Factories that use outside transport can run the gate flow alone; factory companies get lot fields; lots can be switched on.
+
+**Trade-off / risk** Supersedes the plan 11/13 rule that Logistics be on first. A company already enabled keeps its parts. Blue Springs' 200 kg opening film without a lot stays as recorded.
+
+**Verification** Database `aureuserp_testing_wfnolog`: water-factory WaterFactoryModuleTest, FlowSetupTest, GateDriverTest, BusinessTypeTest, CloseoutTest, MaterialCheckTest and inventories TraceabilitySwitchTest: 56 passed, then the 2 new tests fixed (no warehouse in the test company) and WaterFactoryModuleTest re-run: 14 passed, 57 assertions. Demo: DemoPopulateTest 3 passed, 28 assertions (`aureuserp_testing_demofix`).
+
+**Rollback** Revert the commit; no migration.
+
 ## 2027-01-01 (unreleased): document preview on the company page (UF-053g)
 
 - **Why:** upstream #1792/#1783 ("see the look before saving"). Decided

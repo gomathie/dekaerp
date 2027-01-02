@@ -99,6 +99,7 @@ it('switches the workspace on without Logistics and sells at the gate instead of
 
     app(CompanyProvisioner::class)->enable($company);
     WaterFactoryAccess::flush();
+    WaterFactoryHelper::factory($company);
 
     $setting = CompanySetting::forCompany($company->id);
 
@@ -160,6 +161,7 @@ it('opens setup only after the company switches the workspace on', function (): 
 it('switches lots on for the company and leaves the gate sachet off hold when creating starter products', function (): void {
     $company = WaterFactoryHelper::enable(WaterFactoryHelper::company());
 
+    WaterFactoryHelper::factory($company);
     FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_setup', 'page_water_factory_manage_settings']);
 
     app(FlowSetup::class)->applyPreset($company, 'gate');
