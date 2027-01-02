@@ -92,3 +92,16 @@ it('lets the delete permission cover drafts only', function () {
     expect($user->can('delete', $draft->refresh()))->toBeTrue()
         ->and($user->can('delete', $paid))->toBeFalse();
 });
+
+it('saves a payment again that never had a payment method line', function () {
+    // MERU #8, 2027-01-02: payments made before their journal had payment
+    // methods had no line, and bank matching re-saved them into
+    // "Attempt to read property payment_method_id on null".
+    $payment = paymentDeletePaidPayment();
+    $payment->forceFill(['payment_method_line_id' => null, 'payment_method_id' => null])->saveQuietly();
+
+    $payment->refresh()->forceFill(['memo' => 'matched'])->save();
+
+    expect($payment->refresh()->payment_method_line_id)->not->toBeNull()
+        ->and($payment->payment_method_id)->not->toBeNull();
+});
