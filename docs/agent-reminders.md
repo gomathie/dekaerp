@@ -7,7 +7,7 @@ Service and water demo tests passed 5 tests / 98 assertions on the local
 `aureuserp_testing_meru` database, then receipt-cleanup, tax-conflict and
 water missing-customer fixes and tests were added without another run. The
 database and temporary test volume were removed. Details, counts, risks and
-rollback are in `docs/change-log.md` and `docs/planned/06-demo-companies-plan.md`.
+rollback are in `docs/change-log.md` and `docs/completed/demo-companies-plan.md`.
 Invoices identify source timesheets in line text; there is no native billing
 link or billed status. Reminder letters are unsent. The owner creates the
 commercial MERU company with KE and KES, grants its modules, uploads the logo,
@@ -62,7 +62,7 @@ rollback: `docs/change-log.md`; protected decision "Modern document numbers" in
 
 Branch `chore/cr-10-finish` from `develop`; owner authorized continued work and
 decisions while away. Never push, merge, or access production. Full progress and
-the current gap table are in `docs/planned/04-comprehensive-review-plan.md`,
+the current gap table are in `docs/planned/05-comprehensive-review-plan.md`,
 under CR-10 progress.
 
 - Fixed the customer Website entitlement route gap by registering the guard

@@ -5246,7 +5246,7 @@ language" (nothing sent). No 5xx; Sentry clean before and after.
 
 ## 2026-12-10, Ask DEKA: an in-app assistant (plan 02, AQ1-AQ10)
 
-- **Why:** plan `docs/planned/02-help-assistant-plan.md`, owner decisions
+- **Why:** plan `docs/completed/help-assistant-plan.md`, owner decisions
   AQ1-AQ10 (all users, help guides first, company figures only with an
   administrator's consent, pilot TRACE365, keys for Anthropic, OpenAI and
   DeepSeek).
@@ -6527,7 +6527,7 @@ items 3 to 5 (user: "do items 3 to 5"; item 3 from mockup screens 1-3,
   - Enterprise: unlimited seats, $129/$1,290.
   
   Every plan has a monthly price and a yearly price; prices are in USD. The
-  modules are in `docs/planned/04-comprehensive-review-plan.md` CR-9.
+  modules are in `docs/planned/05-comprehensive-review-plan.md` CR-9.
 - **Verification:** a read-only SQL query on `platform_billing_plans` and
   `platform_billing_prices` showed each plan with its modules (7, 10, 17 and
   19), its seat limit and both prices.

@@ -357,6 +357,6 @@ local hosts refused. **Built** 2026-11-30. **Tested:** support
 Class, table and test names were checked against the repository on
 2026-12-14; tests were not re-run (recorded runs: `docs/change-log.md`).
 Production statements come from project records, not re-observed. Sources:
-`AGENTS.md`, `docs/planned/04-comprehensive-review-plan.md`,
+`AGENTS.md`, `docs/planned/05-comprehensive-review-plan.md`,
 `docs/completed/saas-administration-billing-audit-plan.md`,
 `docs/completed/logistics-plan.md`.

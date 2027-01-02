@@ -1,4 +1,4 @@
-{{-- Ask DEKA (plan docs/planned/02-help-assistant-plan.md, H3). Everything the
+{{-- Ask DEKA (plan docs/completed/help-assistant-plan.md, H3). Everything the
      model wrote is rendered through AnswerRenderer (escaped, no links); the
      links under an answer are the ones our own tools built. Styles are inline
      or Filament's own, because this plugin's classes are not in the compiled

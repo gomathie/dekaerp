@@ -2866,7 +2866,7 @@ log named):
   history records a system "created" event saying it was opened at cutover.
   Test: logistics `Imports/OpeningShipmentImportTest`.
 
-• Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
+• Ask DEKA, 2026-12-10 (plan `docs/completed/help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
   - *Renamed 2026-12-11 (user):* people see it as **Deka AI**, in the top
     bar at the top right and nowhere else. Do not add a floating launcher
@@ -2966,7 +2966,7 @@ log named):
     are no longer resent as history. Test: assistant `ProcedureToolsTest`.
   - Tests: assistant `AccessTest`, `AskingTest`, `ToolsTest`.
 
-• Zoho Books sync, 2026-12-07 (plan `docs/planned/03-zoho-books-sync-plan.md`,
+• Zoho Books sync, 2026-12-07 (plan `docs/planned/04-zoho-books-sync-plan.md`,
   ZS-D1..D14; `docs/change-log.md`): one way, DEKA to Zoho, through the
   outbox `sales_books_sync_items` only. Never send from inside the clerk's
   save: the listener only queues, inside a savepoint, and a failed send never
@@ -5279,7 +5279,7 @@ REFERENCES
   `CompanyUserIsolationTest`; the plan is in `docs/completed/`.
 • docs/completed/ — finished plans (index in its README.md, 2026-11-12):
   Attendance, module dashboards, Company Admin, SaaS administration (merged:
-  its remainder is CR-10 in docs/planned/04-comprehensive-review-plan.md),
+  its remainder is CR-10 in docs/planned/05-comprehensive-review-plan.md),
   agent review 2026-11-11, Harness² assessment.
 • docs/completed/logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
   packages, handoff log.

@@ -1,5 +1,7 @@
 # Help assistant: a chat that answers questions inside DEKA
 
+> **Moved to completed 2027-01-02.** Built; the TRACE365 pilot (provider key in Laravel Cloud, company switched on) is the owner's step.
+
 Status: **decided, building** (user, 2026-12-10: "build plan 2 and 5 in its
 entirety"). Decisions AQ1 to AQ10 decided 2026-12-10, see §8.
 

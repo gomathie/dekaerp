@@ -22,7 +22,7 @@ use Systems365\Security\PermissionRegistrar as ForkPermissionRegistrar;
 use Systems365\Security\Services\RoleTemplateProvisioner;
 
 /**
- * Ask DEKA, the in-app assistant (plan docs/planned/02-help-assistant-plan.md).
+ * Ask DEKA, the in-app assistant (plan docs/completed/help-assistant-plan.md).
  *
  * A module like any other: installed once, granted per company, then switched
  * on by the company itself on Ask DEKA settings. Nothing is sent to an AI
