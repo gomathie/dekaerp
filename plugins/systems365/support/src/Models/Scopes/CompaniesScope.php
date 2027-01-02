@@ -38,8 +38,11 @@ class CompaniesScope implements Scope
                 // memberships (AllowedCompanyScope), so without lifting it an
                 // account linked only to another client's company looked
                 // unlinked and was offered to everyone (upstream #1894/#1883,
-                // UF-046a).
-                ->orWhereDoesntHave($relation, fn (Builder $related) => $related->withoutGlobalScope(AllowedCompanyScope::class));
+                // UF-046a). withoutGlobalScopes() also counts a soft-deleted
+                // company: with only its soft-delete scope left, a deleted
+                // company's accounts looked shared and reached every company
+                // (Blue Springs, 2027-01-02, Sentry DEKAERP-36).
+                ->orWhereDoesntHave($relation, fn (Builder $related) => $related->withoutGlobalScopes());
         });
     }
 }

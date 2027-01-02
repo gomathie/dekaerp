@@ -72,6 +72,7 @@ return [
         'submit' => [
             'label'        => 'Wasilisha',
             'notification' => 'Zamu imewasilishwa. Kundi limesubiri ukaguzi wa ubora.',
+            'notification-ready' => 'Zamu imewasilishwa. Mifuko iko tayari kuuzwa.',
         ],
         'reverse' => [
             'label'        => 'Batilisha',
