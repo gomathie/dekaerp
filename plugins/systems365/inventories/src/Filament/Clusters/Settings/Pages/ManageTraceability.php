@@ -82,7 +82,12 @@ class ManageTraceability extends SettingsPage
 
     protected function beforeSave(): void
     {
-        if (Product::whereIn('tracking', [ProductTracking::SERIAL, ProductTracking::LOT])->exists()) {
+        // Only switching lots off is refused while tracked products exist.
+        // Checked on every save, it also refused switching lots on, so a
+        // company whose products were created lot-tracked could never see a
+        // lot field (Blue Springs, 2027-01-02).
+        if (! ($this->data['enable_lots_serial_numbers'] ?? false)
+            && Product::whereIn('tracking', [ProductTracking::SERIAL, ProductTracking::LOT])->exists()) {
             Notification::make()
                 ->warning()
                 ->title(__('inventories::filament/clusters/settings/pages/manage-traceability.before-save.notification.warning.title'))

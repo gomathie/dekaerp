@@ -107,6 +107,11 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
             ])
             ->runsMigrations()
             ->hasCommands([MonitorFactory::class])
+            // Logistics and Fleet stay install dependencies: the closeout and
+            // loading tables hold foreign keys to Logistics trips, and
+            // installing without them failed (2027-01-02). Installing is
+            // global; what a company uses is decided per company, and there
+            // Logistics and Fleet are optional (TruckDeliveries).
             ->hasDependencies([
                 'manufacturing',
                 'inventories',
@@ -199,15 +204,15 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
         // current type is read from the factory switch itself.
         BusinessTypes::register(
             'sachet_water',
-            fn (): string             => __('water-factory::filament/clusters/configurations/pages/manage-settings.business-type'),
+            fn (): string => __('water-factory::filament/clusters/configurations/pages/manage-settings.business-type'),
             fn (int $companyId): bool => PluginEntitlement::enabledForCompany(WaterFactoryAccess::PLUGIN, $companyId),
             fn (int $companyId): bool => WaterFactoryAccess::enabledFor($companyId),
-            fn (Company $company)     => app(CompanyProvisioner::class)->enableForBusinessType($company),
+            fn (Company $company) => app(CompanyProvisioner::class)->enableForBusinessType($company),
         );
 
         DashboardCardRegistry::card(
             'water-factory',
-            fn (): bool  => OverviewCard::visible(),
+            fn (): bool => OverviewCard::visible(),
             fn (): array => OverviewCard::data(),
             sort: 15,
         );

@@ -6,15 +6,22 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Systems365\Inventory\Models\Product;
+use Systems365\Inventory\Settings\TraceabilitySettings;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\Support\PluginAccess;
 use Systems365\Support\Models\UOM;
+use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Exceptions\WaterFactoryNotEnabledException;
 use Systems365\WaterFactory\Filament\Clusters\Configurations\Pages\ManageSettings;
+use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages\CloseoutPage;
+use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages\Loading;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages\Setup;
+use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Services\CompanyProvisioner;
+use Systems365\WaterFactory\Services\FlowSetup;
 use Systems365\WaterFactory\Services\SettingsService;
 use Systems365\WaterFactory\Services\StarterCatalog;
+use Systems365\WaterFactory\Support\TruckDeliveries;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 require_once __DIR__.'/../Helpers/WaterFactoryHelper.php';
@@ -82,13 +89,46 @@ it('leaves another company off when one company switches the workspace on', func
         ->and(WaterFactoryAccess::enabledFor($theirs->id))->toBeFalse();
 });
 
-it('refuses to switch the workspace on while Logistics is still off', function (): void {
+/*
+ * Inverted 2027-01-02 (owner: "water factory should be able to work without
+ * logistics or fleet ... some businesses may handle their logistics
+ * externally"). It used to refuse switching on while Logistics was off.
+ */
+it('switches the workspace on without Logistics and sells at the gate instead of by truck', function (): void {
     $company = WaterFactoryHelper::company();
 
-    expect(fn () => app(CompanyProvisioner::class)->enable($company))
-        ->toThrow(ValidationException::class, __('water-factory::exceptions.needs-logistics'));
+    app(CompanyProvisioner::class)->enable($company);
+    WaterFactoryAccess::flush();
+    WaterFactoryHelper::factory($company);
 
-    expect(WaterFactoryAccess::enabledFor($company->id))->toBeFalse();
+    $setting = CompanySetting::forCompany($company->id);
+
+    expect(WaterFactoryAccess::enabledFor($company->id))->toBeTrue()
+        ->and($setting->uses('truck_deliveries'))->toBeFalse()
+        ->and($setting->uses('gate_sales'))->toBeTrue()
+        ->and(TruckDeliveries::availableFor($company->id))->toBeFalse();
+
+    FilamentHelper::actingAsCompanyUser($company, [
+        'page_water_factory_manage_settings', 'page_water_factory_loading', 'page_water_factory_closeout_page',
+    ]);
+
+    // Truck loading and closeout run on Logistics trips: hidden without it.
+    expect(Loading::canAccess())->toBeFalse()
+        ->and(CloseoutPage::canAccess())->toBeFalse();
+
+    // The gate set-up keeps own trucks off, and asking for trucks is refused.
+    expect(app(FlowSetup::class)->applyPreset($company, 'gate')->uses('truck_deliveries'))->toBeFalse();
+    expect(fn () => app(FlowSetup::class)->apply($company, ['truck_deliveries' => true]))
+        ->toThrow(ValidationException::class, __('water-factory::exceptions.needs-logistics'));
+});
+
+it('tracks truck deliveries through Logistics once Logistics is on', function (): void {
+    $company = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_manage_settings', 'page_water_factory_loading']);
+
+    expect(TruckDeliveries::usedBy($company->id))->toBeTrue()
+        ->and(Loading::canAccess())->toBeTrue();
 });
 
 it('opens settings only with the grant and the page permission, even while the workspace is off', function (): void {
@@ -116,6 +156,28 @@ it('opens setup only after the company switches the workspace on', function (): 
     WaterFactoryAccess::flush();
 
     expect(Setup::canAccess())->toBeFalse();
+});
+
+it('switches lots on for the company and leaves the gate sachet off hold when creating starter products', function (): void {
+    $company = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+
+    WaterFactoryHelper::factory($company);
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_setup', 'page_water_factory_manage_settings']);
+
+    app(FlowSetup::class)->applyPreset($company, 'gate');
+    app(StarterCatalog::class)->ensure($company);
+
+    $lotsOn = app(CompanyContext::class)->runFor($company->id, function (): bool {
+        $settings = app(TraceabilitySettings::class);
+        $settings->refresh();
+
+        return $settings->enable_lots_serial_numbers;
+    });
+
+    $sachet = Product::withoutGlobalScopes()->where('company_id', $company->id)->where('name', StarterCatalog::SACHET)->first();
+
+    expect($lotsOn)->toBeTrue()
+        ->and((bool) $sachet->requires_release)->toBeFalse();
 });
 
 it('creates the starter products once and keeps the sachet on hold lots', function (): void {

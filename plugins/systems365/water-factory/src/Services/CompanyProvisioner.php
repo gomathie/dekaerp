@@ -4,19 +4,23 @@ namespace Systems365\WaterFactory\Services;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Systems365\Logistics\Support\LogisticsAccess;
 use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Support\Models\Company;
 use Systems365\WaterFactory\Models\CompanySetting;
+use Systems365\WaterFactory\Support\TruckDeliveries;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
  * Switches the water factory workspace on or off for one company.
  *
- * The grant alone is not enough: Manufacturing, Inventory, Logistics, Fleet,
- * Sales and Accounts must also be granted, and Logistics must already be on
- * for that company. Otherwise the workspace screens would open onto modules
- * the company cannot use.
+ * The grant alone is not enough: Manufacturing, Inventory, Sales and
+ * Accounts must also be granted. Otherwise the workspace screens would open
+ * onto modules the company cannot use.
+ *
+ * Logistics and Fleet are not required (owner, 2027-01-02: some businesses
+ * handle their logistics externally; superseded the plan 11/13 rule that
+ * Logistics be on first). Only the truck deliveries part needs Logistics,
+ * decided by TruckDeliveries; without it that part is switched off here.
  */
 class CompanyProvisioner
 {
@@ -26,8 +30,6 @@ class CompanyProvisioner
     public const REQUIRED_PLUGINS = [
         'manufacturing',
         'inventories',
-        'logistics',
-        'fleet',
         'sales',
         'accounts',
     ];
@@ -42,13 +44,14 @@ class CompanyProvisioner
             }
         }
 
-        if (! LogisticsAccess::enabledFor($company->id)) {
-            throw ValidationException::withMessages([
-                'water_factory' => __('water-factory::exceptions.needs-logistics'),
-            ]);
-        }
-
         $setting = CompanySetting::forCompany($company->id);
+
+        // Without Logistics the trucks part cannot run. A company switching
+        // on then sells at the gate instead, so it still has a way to sell
+        // (FlowSetup refuses a factory with neither).
+        if (! TruckDeliveries::availableFor($company->id) && $setting->uses('truck_deliveries')) {
+            $setting->forceFill(['truck_deliveries' => false, 'gate_sales' => true]);
+        }
 
         $defaults = [
             'lot_prefix'      => $setting->lot_prefix ?: 'WF',

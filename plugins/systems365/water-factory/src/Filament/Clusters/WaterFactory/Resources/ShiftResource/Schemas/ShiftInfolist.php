@@ -22,6 +22,11 @@ class ShiftInfolist
                     TextEntry::make('produced_on')->label(__(static::$lang.'.form.fields.produced-on'))->date(),
                     TextEntry::make('shift_name')->label(__(static::$lang.'.form.fields.shift-name')),
                     TextEntry::make('state')->label(__(static::$lang.'.form.fields.state'))->badge(),
+                    // Who started the shift and when (owner, 2027-01-02).
+                    // operator_id is set from the signed-in user on create
+                    // (CreateShift), never from the form.
+                    TextEntry::make('operator.name')->label(__(static::$lang.'.form.fields.started-by'))->placeholder('—'),
+                    TextEntry::make('created_at')->label(__(static::$lang.'.form.fields.started-at'))->dateTime(),
                     TextEntry::make('product.name')->label(__(static::$lang.'.form.fields.product'))->placeholder('—'),
                     TextEntry::make('good_bags')->label(__(static::$lang.'.form.fields.good-bags')),
                     TextEntry::make('rejected_sachets')->label(__(static::$lang.'.form.fields.rejected-sachets')),

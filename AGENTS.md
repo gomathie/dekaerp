@@ -4064,6 +4064,20 @@ log named):
   `water_factory_qc_results`. Tests: water-factory `ShiftProductionTest`,
   `BatchReleaseTest`.
 
+• Water factory without Logistics and Fleet, 2027-01-02 (owner; v1.26.1;
+  `docs/change-log.md`): per company, the workspace switches on with
+  Manufacturing, Inventory, Sales and Accounts only. Only the "Deliveries by
+  our trucks" part (trip loading, driver closeout) needs Logistics, decided
+  only by `WaterFactory\Support\TruckDeliveries`; Fleet is optional (gate
+  driver link). Install dependencies keep logistics and fleet (factory
+  tables reference `logistics_trips`). Starter products switch lots on for
+  their company, and lots can be switched on while tracked products exist
+  (`ManageTraceability` refuses only switching off). Supersedes "Logistics
+  must already be on" in plan 11/13. Tests: water-factory
+  `WaterFactoryModuleTest` "switches the workspace on without Logistics ...",
+  "switches lots on for the company ...", inventories
+  `Filament/TraceabilitySwitchTest`.
+
 • Water factory roles and switch, 2026-12-14 (plan 11 WF-1; owner: do
   remaining plan items in code): `water-factory` is on
   `plugin-manager.switched_on_per_company`. Factory templates

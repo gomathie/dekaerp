@@ -3,7 +3,7 @@
 return [
     'not-enabled'                   => 'Nafasi ya kiwanda cha maji haijawashwa kwa kampuni #:company.',
     'needs-plugin'                  => 'Washa :plugin kwa kampuni hii kabla ya nafasi ya kiwanda cha maji.',
-    'needs-logistics'               => 'Washa Usafirishaji kwa kampuni hii kabla ya nafasi ya kiwanda cha maji.',
+    'needs-logistics'               => 'Washa Usafirishaji kwa kampuni hii ili kusafirisha kwa malori yako.',
     'other-company'                 => 'Huwezi kubadilisha kampuni hii.',
     'not-allowed'                   => 'Huwezi kufanya hivi.',
     'lot-prefix'                    => 'Weka kiambishi cha kundi chenye herufi zisizozidi 20.',

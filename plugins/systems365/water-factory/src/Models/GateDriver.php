@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 use Systems365\Fleet\Models\Driver;
 use Systems365\Partner\Models\Partner;
 use Systems365\Support\Traits\BelongsToCompany;
+use Systems365\WaterFactory\Support\TruckDeliveries;
 
 /**
  * A driver who buys and loads at the gate (plan 13 D-GF-15). Any vehicle,
@@ -46,6 +47,11 @@ class GateDriver extends Model
                 if (! $customerCompany || ($customerCompany->company_id !== null && (int) $customerCompany->company_id !== (int) $driver->company_id)) {
                     throw ValidationException::withMessages(['customer_id' => __('water-factory::exceptions.other-company')]);
                 }
+            }
+
+            // Fleet is optional: without it no Fleet driver can be named.
+            if ($driver->fleet_driver_id && ! TruckDeliveries::fleetAvailableFor((int) $driver->company_id)) {
+                throw ValidationException::withMessages(['fleet_driver_id' => __('water-factory::exceptions.other-company')]);
             }
 
             if ($driver->fleet_driver_id) {

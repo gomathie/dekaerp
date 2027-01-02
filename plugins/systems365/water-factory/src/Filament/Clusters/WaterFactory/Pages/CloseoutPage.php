@@ -19,6 +19,7 @@ use Systems365\Support\Filament\Concerns\ChecksPagePermission;
 use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory;
 use Systems365\WaterFactory\Services\CloseoutService;
+use Systems365\WaterFactory\Support\TruckDeliveries;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
@@ -47,7 +48,11 @@ class CloseoutPage extends Page implements HasForms
 
     public static function canAccess(): bool
     {
-        return WaterFactoryAccess::enabledForCurrent() && static::hasPagePermission();
+        // Truck loading and closeout run on Logistics trips: only for a
+        // company that delivers with its own trucks (TruckDeliveries).
+        return WaterFactoryAccess::enabledForCurrent()
+            && TruckDeliveries::usedBy((int) current_company_id())
+            && static::hasPagePermission();
     }
 
     protected static function getPagePermission(): ?string

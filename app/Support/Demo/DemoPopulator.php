@@ -25,6 +25,8 @@ use Systems365\Account\Services\AccountingSetupService;
 use Systems365\Account\Services\CreditNoteFromInvoice;
 use Systems365\Account\Services\ExpenseRecorder;
 use Systems365\Account\Services\PaymentWaysProvisioner;
+use Systems365\Fleet\Models\VehicleBooking;
+use Systems365\Fleet\Services\VehicleBookingService;
 use Systems365\Inventory\Enums\ProductTracking;
 use Systems365\Inventory\Models\Lot;
 use Systems365\Inventory\Models\Product;
@@ -723,6 +725,20 @@ class DemoPopulator
     protected function recurring(): string
     {
         return app(DemoRecurring::class)->run($this);
+    }
+
+    /**
+     * Who approves a demo booking. Fleet refuses a self-approval while the
+     * company has another approver (protected decision, VehicleBookingService::mayDecide),
+     * so once a company gains a second approver the demo user may no longer
+     * approve its own requests: the other approver does it instead.
+     */
+    public function approverFor(VehicleBooking $booking): User
+    {
+        $user = $this->user();
+
+        return app(VehicleBookingService::class)->approversFor($booking)
+            ->first(fn (User $other): bool => (int) $other->getKey() !== (int) $user->getKey()) ?? $user;
     }
 
     protected function bookings(): string

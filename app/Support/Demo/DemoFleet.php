@@ -202,7 +202,7 @@ class DemoFleet
             ]);
 
             if ($approve && $booking->state->value === 'requested') {
-                $service->approve($booking, $user, null, null, $drivers[1]->id);
+                $service->approve($booking, $this->demo->approverFor($booking), null, null, $drivers[1]->id);
             }
         }
 

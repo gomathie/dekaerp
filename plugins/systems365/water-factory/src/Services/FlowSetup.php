@@ -18,6 +18,7 @@ use Systems365\Security\Models\User;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Models\CompanySetting;
+use Systems365\WaterFactory\Support\TruckDeliveries;
 use Systems365\WaterFactory\Support\WaterFactoryAccess;
 
 /**
@@ -48,7 +49,15 @@ class FlowSetup
         }
 
         return DB::transaction(function () use ($company, $preset): CompanySetting {
-            $setting = $this->apply($company, CompanySetting::PRESETS[$preset]);
+            $parts = CompanySetting::PRESETS[$preset];
+
+            // The gate set-up keeps own trucks only where Logistics can carry
+            // them; a factory that delivers externally just loads at the gate.
+            if ($preset === 'gate' && ! TruckDeliveries::availableFor($company->id)) {
+                $parts['truck_deliveries'] = false;
+            }
+
+            $setting = $this->apply($company, $parts);
 
             $this->setQualityHold($company, $preset === 'standard');
 
@@ -77,6 +86,13 @@ class FlowSetup
 
             foreach ($parts as $part => $on) {
                 $setting->setAttribute($part, (bool) $on);
+            }
+
+            // Trip loading and driver closeout run on Logistics trips.
+            if ($setting->uses('truck_deliveries') && ! TruckDeliveries::availableFor($company->id)) {
+                throw ValidationException::withMessages([
+                    'parts' => __('water-factory::exceptions.needs-logistics'),
+                ]);
             }
 
             // A factory has to sell its water somehow: with both off, no
