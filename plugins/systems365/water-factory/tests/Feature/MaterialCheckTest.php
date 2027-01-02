@@ -7,6 +7,7 @@ use Systems365\Inventory\Models\Operation;
 use Systems365\Inventory\Models\ProductQuantity;
 use Systems365\WaterFactory\Enums\DifferenceKind;
 use Systems365\WaterFactory\Enums\DifferenceState;
+use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResource\Pages\EditShift;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Resources\ShiftResource\Pages\ViewShift;
 use Systems365\WaterFactory\Models\BagCheck;
 use Systems365\WaterFactory\Models\CompanySetting;
@@ -277,4 +278,37 @@ it('shows who started the shift and when on the shift page', function (): void {
         ->assertSee(__('water-factory::filament/clusters/water-factory/resources/shift.form.fields.started-by'))
         ->assertSee($starter->name)
         ->assertSee(__('water-factory::filament/clusters/water-factory/resources/shift.form.fields.started-at'));
+});
+
+it('warns when a shift used more film than was handed out, and never refuses it', function (): void {
+    $ready = materialFactory();
+    $shift = WaterFactoryHelper::draftShift($ready['company'], $ready, ['film_used_kg' => 56]);
+
+    app(MaterialCheck::class)->issue($shift, [
+        ['product_id' => $ready['film']->id, 'lot_id' => $ready['filmLot']->id],
+    ], 'issue-film');
+
+    expect(app(MaterialCheck::class)->filmBeyondIssued($shift->refresh()))->toBe(6.0);
+
+    $shift->forceFill(['film_used_kg' => 45])->save();
+
+    expect(app(MaterialCheck::class)->filmBeyondIssued($shift->refresh()))->toBe(0.0);
+
+    $standardCompany = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+    $standard = WaterFactoryHelper::factory($standardCompany);
+    $standardShift = WaterFactoryHelper::draftShift($standardCompany, $standard, ['film_used_kg' => 500]);
+
+    expect(app(MaterialCheck::class)->filmBeyondIssued($standardShift))->toBe(0.0);
+});
+
+it('confirms a saved shift edit', function (): void {
+    $ready = materialFactory();
+    FilamentHelper::actingAsCompanyUser($ready['company'], array_merge(MATERIAL_PERMISSIONS, ['update_water_factory_shift']));
+    $shift = WaterFactoryHelper::draftShift($ready['company'], $ready);
+
+    Livewire::test(EditShift::class, ['record' => $shift->id])
+        ->fillForm(['notes' => 'Belt slipped twice'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertNotified(__('water-factory::filament/clusters/water-factory/resources/shift.saved'));
 });

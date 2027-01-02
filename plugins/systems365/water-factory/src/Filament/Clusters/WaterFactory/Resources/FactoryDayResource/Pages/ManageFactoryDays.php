@@ -51,7 +51,8 @@ class ManageFactoryDays extends ManageRecords
                             return new HtmlString(collect($rows)
                                 ->map(fn (float $value, string $key): string => e(__(static::$lang.'.columns.'.$key)).': <strong>'.e(number_format($value)).'</strong>')
                                 ->implode('<br>')
-                                .($f['open_shifts'] > 0 ? '<br><span class="text-danger-600">'.e(__('water-factory::exceptions.day-has-open-shift')).'</span>' : ''));
+                                .($f['open_shifts'] > 0 ? '<br><span class="text-danger-600">'.e(__('water-factory::exceptions.day-has-open-shift')).'</span>' : '')
+                                .(($f['unclosed_before'] ?? false) ? '<br><span class="text-warning-600">'.e(__('water-factory::exceptions.day-earlier-open')).'</span>' : ''));
                         }),
                     TextInput::make('floor_count')->label(__(static::$lang.'.columns.counted'))->integer()->minValue(0)->required(),
                 ])

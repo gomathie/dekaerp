@@ -8,8 +8,10 @@ return [
         'warning'     => 'Cette société a :count écritures comptabilisées. Elles gardent leur devise et leur taux, mais les rapports utiliseront désormais la nouvelle devise de base. Le changement, votre nom et votre raison sont enregistrés.',
         'changed'     => 'Devise de base changée',
         'fields'      => [
-            'currency' => 'Nouvelle devise de base',
-            'reason'   => 'Raison',
+            'currency'           => 'Nouvelle devise de base',
+            'reason'             => 'Raison',
+            'move-journals'      => 'Déplacer aussi les journaux de caisse et de banque vides',
+            'move-journals-help' => 'Les journaux de caisse et de banque dans l\'ancienne devise, sans écriture, passent à la nouvelle. Ceux qui ont des écritures gardent leur devise.',
         ],
     ],
 

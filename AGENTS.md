@@ -311,7 +311,7 @@ Current architecture:
 Plugin architecture: `plugins/systems365/<plugin>/`, each a `PackageServiceProvider` plus a Filament `Plugin` class, registered in `bootstrap/providers.php` and autoloaded via `wikimedia/composer-merge-plugin`. Multi-company scoping through `BelongsToCompany` → `CompanyScope` + `CompanyContext`. See "DEKA ERP — PROJECT MEMORY" at the end of this file.
 
 Current task:
-*Updated 2026-12-29:* no single feature branch. Work lands on `develop` and ships as hotfixes; the queue is `docs/planned/README.md`. Current items: the company #10 public demo (`demo:populate`), Letters under Procedures with a live letterhead preview, the Plugins page grant event, mobile dashboard parity, restoring an archived procedure. *Was:* Logistics plugin (branch `feature/logistics`), finished; its record is `docs/completed/logistics-plan.md`.
+*Updated 2027-01-02:* demo companies #7, #8, #10 filled and Blue Springs Water (#21) set up by hand; next are the water factory set-up improvements in `docs/ux-findings.md` and CR-10 (rest of the SaaS administration plan). *Updated 2026-12-29:* no single feature branch. Work lands on `develop` and ships as hotfixes; the queue is `docs/planned/README.md`. Current items: the company #10 public demo (`demo:populate`), Letters under Procedures with a live letterhead preview, the Plugins page grant event, mobile dashboard parity, restoring an archived procedure. *Was:* Logistics plugin (branch `feature/logistics`), finished; its record is `docs/completed/logistics-plan.md`.
 
 Project conventions:
 Follow sibling files. Standing instructions are in `docs/agent-reminders.md`. The user commits manually.
@@ -2866,7 +2866,7 @@ log named):
   history records a system "created" event saying it was opened at cutover.
   Test: logistics `Imports/OpeningShipmentImportTest`.
 
-• Ask DEKA, 2026-12-10 (plan `docs/planned/02-help-assistant-plan.md`,
+• Ask DEKA, 2026-12-10 (plan `docs/completed/help-assistant-plan.md`,
   AQ1-AQ10; `docs/change-log.md`): the `assistant` plugin, on laravel/ai.
   - *Renamed 2026-12-11 (user):* people see it as **Deka AI**, in the top
     bar at the top right and nowhere else. Do not add a floating launcher
@@ -4082,6 +4082,19 @@ log named):
   `WaterFactoryModuleTest` "switches the workspace on without Logistics ...",
   "switches lots on for the company ...", inventories
   `Filament/TraceabilitySwitchTest`.
+
+• Water factory set-up, 2027-01-02 (Blue Springs findings; v1.26.4;
+  `docs/change-log.md`): Setup builds the sachet recipe once and fills only
+  empty prices (`StarterCatalog::ensure()`, never overwrites a company's
+  price or recipe). Film used beyond what was issued only warns
+  (`MaterialCheck::filmBeyondIssued()`). A day's opening is the last closed
+  count plus the unclosed days' movement (`FactoryDays::figures()`), never
+  0. Gate products are only `GateSales::sellableProducts()`, re-asked in
+  `product()`. "Start water factory" (`FactoryStart`) is Super Admin only
+  and adds grants, never removes one. `BaseCurrencyChange` moves only
+  cash and bank journals with no journal item. Tests: water-factory
+  `WaterFactoryModuleTest`, `MaterialCheckTest`, `FactoryDayTest`,
+  `GateSaleTest`; accounts `CompanyCurrencyGuardTest`.
 
 • Water factory roles and switch, 2026-12-14 (plan 11 WF-1; owner: do
   remaining plan items in code): `water-factory` is on

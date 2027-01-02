@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'saved'      => 'Turno guardado.',
     'navigation' => [
         'title' => 'Producción por turno',
     ],
@@ -70,9 +71,10 @@ return [
             'notification-0' => 'Devolución registrada. Las bolsas cuadran.',
         ],
         'submit' => [
-            'label'        => 'Enviar',
-            'notification' => 'Turno enviado. El lote queda retenido para calidad.',
+            'label'              => 'Enviar',
+            'notification'       => 'Turno enviado. El lote queda retenido para calidad.',
             'notification-ready' => 'Turno enviado. Las bolsas están listas para vender.',
+            'film-beyond-issued' => 'Este turno usó :kg kg de film más de lo que se le entregó. Revise el film usado o regístrelo en el control de bolsas. ¿Enviar de todos modos?',
         ],
         'reverse' => [
             'label'        => 'Revertir',

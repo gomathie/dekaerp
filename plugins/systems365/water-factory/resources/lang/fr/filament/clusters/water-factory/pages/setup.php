@@ -19,11 +19,21 @@ return [
         'label'   => 'Étiquettes',
     ],
 
+    'fields' => [
+        'sachet-price'    => 'Prix de vente d\'un sac',
+        'film-cost'       => 'Coût d\'1 kg de film',
+        'packing-cost'    => 'Coût d\'un sac d\'emballage',
+        'label-cost'      => 'Coût d\'une étiquette',
+        'film-kg-per-bag' => 'Film par sac (kg)',
+        'packing-per-bag' => 'Sacs d\'emballage par sac',
+        'labels-per-bag'  => 'Étiquettes par sac',
+    ],
+
     'actions' => [
         'create' => [
             'label'        => 'Créer les produits de départ',
             'heading'      => 'Créer les produits de départ pour cette société ?',
-            'description'  => 'Ajoute le sachet, le film, le sac d\'emballage et l\'étiquette s\'ils n\'existent pas encore.',
+            'description'  => 'Ajoute le sachet, le film, le sac d\'emballage et l\'étiquette s\'ils n\'existent pas encore. Crée aussi la recette du sac et remplit les prix donnés encore vides.',
             'notification' => 'Les produits de départ sont prêts',
         ],
     ],

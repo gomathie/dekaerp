@@ -22,6 +22,15 @@ class EditShift extends EditRecord
         }
     }
 
+    /**
+     * Saving returns to the view page; without a title of our own the
+     * person saw no word that the change was kept (Blue Springs, 2027-01-02).
+     */
+    protected function getSavedNotificationTitle(): ?string
+    {
+        return __('water-factory::filament/clusters/water-factory/resources/shift.saved');
+    }
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('view', ['record' => $this->getRecord()]);

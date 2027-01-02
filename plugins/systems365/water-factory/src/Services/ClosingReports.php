@@ -38,9 +38,9 @@ class ClosingReports
         // A closed day reports what it closed with; an open one the live figures.
         $figures = $closed
             ? [
-                'opening' => (float) $closed->opening, 'produced' => (float) $closed->produced,
+                'opening'     => (float) $closed->opening, 'produced' => (float) $closed->produced,
                 'loaded_gate' => (float) $closed->loaded_gate, 'loaded_trucks' => (float) $closed->loaded_trucks,
-                'expected' => (float) $closed->expected, 'open_shifts' => 0,
+                'expected'    => (float) $closed->expected, 'open_shifts' => 0, 'unclosed_before' => false,
             ]
             : app(FactoryDays::class)->figures($company, $date);
 

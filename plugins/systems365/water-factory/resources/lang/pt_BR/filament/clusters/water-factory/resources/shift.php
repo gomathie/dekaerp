@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'saved'      => 'Turno salvo.',
     'navigation' => [
         'title' => 'Produção por turno',
     ],
@@ -70,9 +71,10 @@ return [
             'notification-0' => 'Devolução registrada. Os sacos batem.',
         ],
         'submit' => [
-            'label'        => 'Enviar',
-            'notification' => 'Turno enviado. O lote fica retido para a qualidade.',
+            'label'              => 'Enviar',
+            'notification'       => 'Turno enviado. O lote fica retido para a qualidade.',
             'notification-ready' => 'Turno enviado. Os sacos estão prontos para venda.',
+            'film-beyond-issued' => 'Este turno usou :kg kg de filme a mais do que foi entregue. Confira o filme usado ou registre no controle de sacos. Enviar mesmo assim?',
         ],
         'reverse' => [
             'label'        => 'Reverter',

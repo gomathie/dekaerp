@@ -150,6 +150,8 @@ class WaterFactoryServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        CompanyContributions::register();
+
         Gate::policy(Shift::class, ShiftPolicy::class);
         Gate::policy(Closeout::class, CloseoutPolicy::class);
         Gate::policy(Bagger::class, BaggerPolicy::class);

@@ -1,5 +1,7 @@
 # Demo companies: tech and retail shop, then a service or logistics firm
 
+> **Moved to completed 2027-01-02.** VOLTA TECH HUB (#7) and MERU (#8) filled in production beside NORTHSTAR (#10).
+
 Status: P1 and P2 built, P3 code done (2026-12-30, branch `feature/demo-profiles`,
 unreleased). P3's production step (owner creates VOLTA TECH HUB LTD and runs
 it) and P4/P5 (service profile) are open. Decisions taken (owner, 2026-12-29:

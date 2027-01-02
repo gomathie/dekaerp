@@ -8,8 +8,10 @@ return [
         'warning'     => 'Esta empresa tiene :count asientos publicados. Conservan su moneda y su tipo de cambio, pero los informes usarán a partir de ahora la nueva moneda base. Se registran el cambio, su nombre y su motivo.',
         'changed'     => 'Moneda base cambiada',
         'fields'      => [
-            'currency' => 'Nueva moneda base',
-            'reason'   => 'Motivo',
+            'currency'           => 'Nueva moneda base',
+            'reason'             => 'Motivo',
+            'move-journals'      => 'Mover también los diarios de caja y banco vacíos',
+            'move-journals-help' => 'Los diarios de caja y banco en la moneda anterior sin asientos pasan a la nueva. Los que tienen asientos conservan su moneda.',
         ],
     ],
 

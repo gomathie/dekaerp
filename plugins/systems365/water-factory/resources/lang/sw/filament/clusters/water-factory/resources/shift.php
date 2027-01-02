@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'saved'      => 'Zamu imehifadhiwa.',
     'navigation' => [
         'title' => 'Uzalishaji wa zamu',
     ],
@@ -70,9 +71,10 @@ return [
             'notification-0' => 'Urejeshaji umerekodiwa. Mifuko inalingana.',
         ],
         'submit' => [
-            'label'        => 'Wasilisha',
-            'notification' => 'Zamu imewasilishwa. Kundi limesubiri ukaguzi wa ubora.',
+            'label'              => 'Wasilisha',
+            'notification'       => 'Zamu imewasilishwa. Kundi limesubiri ukaguzi wa ubora.',
             'notification-ready' => 'Zamu imewasilishwa. Mifuko iko tayari kuuzwa.',
+            'film-beyond-issued' => 'Zamu hii imetumia kg :kg za filamu zaidi ya zilizotolewa. Kagua filamu iliyotumika, au iandike kwenye ukaguzi wa mifuko. Uwasilishe hata hivyo?',
         ],
         'reverse' => [
             'label'        => 'Batilisha',

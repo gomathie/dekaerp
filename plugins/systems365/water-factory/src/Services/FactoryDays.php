@@ -35,53 +35,93 @@ class FactoryDays
     public const PART = 'day_close';
 
     /**
-     * @return array{product_id: int|null, opening: float, produced: float, loaded_gate: float, loaded_trucks: float, expected: float, open_shifts: int}
+     * @return array{product_id: int|null, opening: float, produced: float, loaded_gate: float, loaded_trucks: float, expected: float, open_shifts: int, unclosed_before: bool}
      */
     public function figures(Company $company, Carbon|string $date): array
     {
         $date = Carbon::parse($date)->toDateString();
         $productId = $this->productId($company);
 
-        // Yesterday's (or the last closed day's) count, not a computed figure.
-        $opening = (float) FactoryDay::withoutGlobalScopes()
+        $lastClosed = FactoryDay::withoutGlobalScopes()
             ->where('company_id', $company->id)
             ->where('business_date', '<', $date)
             ->orderByDesc('business_date')
-            ->value('floor_count');
+            ->first(['business_date', 'floor_count']);
 
-        $shifts = Shift::withoutGlobalScopes()
+        $lastClosedDate = $lastClosed ? Carbon::parse($lastClosed->business_date)->toDateString() : null;
+        $dayBefore = Carbon::parse($date)->subDay()->toDateString();
+
+        // Opening is the last closed day's count plus what moved on the days
+        // after it that nobody closed. Taking the count alone, a day left
+        // open opened the next day at 0 and "expected on the floor" went
+        // negative (Blue Springs, 2027-01-02).
+        $carried = $lastClosedDate === $dayBefore
+            ? ['produced' => 0.0, 'loaded_gate' => 0.0, 'loaded_trucks' => 0.0]
+            : $this->movement($company, $productId, $lastClosedDate, $dayBefore);
+
+        $carriedNet = $carried['produced'] - $carried['loaded_gate'] - $carried['loaded_trucks'];
+        $opening = (float) ($lastClosed?->floor_count ?? 0) + $carriedNet;
+
+        $today = $this->movement($company, $productId, $dayBefore, $date);
+
+        $openShifts = Shift::withoutGlobalScopes()
             ->where('company_id', $company->id)
             ->whereDate('produced_on', $date)
-            ->when($productId, fn ($query) => $query->where('product_id', $productId));
-
-        $produced = (float) (clone $shifts)->where('state', ShiftState::SUBMITTED)->sum('good_bags');
-        $openShifts = (clone $shifts)->where('state', ShiftState::DRAFT)->count();
-
-        $loadedGate = (float) GateLoad::withoutGlobalScopes()
-            ->where('company_id', $company->id)
-            ->whereDate('business_date', $date)
             ->when($productId, fn ($query) => $query->where('product_id', $productId))
+            ->where('state', ShiftState::DRAFT)
+            ->count();
+
+        return [
+            'product_id'      => $productId,
+            'opening'         => $opening,
+            'produced'        => $today['produced'],
+            'loaded_gate'     => $today['loaded_gate'],
+            'loaded_trucks'   => $today['loaded_trucks'],
+            'expected'        => $opening + $today['produced'] - $today['loaded_gate'] - $today['loaded_trucks'],
+            'open_shifts'     => $openShifts,
+            'unclosed_before' => ($carried['produced'] + $carried['loaded_gate'] + $carried['loaded_trucks']) > 0,
+        ];
+    }
+
+    /**
+     * Bags produced (submitted shifts) and loaded after $after (exclusive,
+     * null for no lower bound) up to $until (inclusive).
+     *
+     * @return array{produced: float, loaded_gate: float, loaded_trucks: float}
+     */
+    protected function movement(Company $company, ?int $productId, ?string $after, string $until): array
+    {
+        $range = function ($query, string $column) use ($after, $until) {
+            $query->whereDate($column, '<=', $until);
+
+            if ($after !== null) {
+                $query->whereDate($column, '>', $after);
+            }
+
+            return $query;
+        };
+
+        $produced = (float) $range(Shift::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->when($productId, fn ($query) => $query->where('product_id', $productId))
+            ->where('state', ShiftState::SUBMITTED), 'produced_on')
+            ->sum('good_bags');
+
+        $loadedGate = (float) $range(GateLoad::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->when($productId, fn ($query) => $query->where('product_id', $productId)), 'business_date')
             ->sum('quantity');
 
         $loadedTrucks = CompanySetting::forCompany($company->id)->uses('truck_deliveries') && $productId
-            ? (float) DB::table('logistics_stop_lines as line')
+            ? (float) $range(DB::table('logistics_stop_lines as line')
                 ->join('logistics_trip_loads as trip_load', 'trip_load.trip_id', '=', 'line.trip_id')
                 ->where('line.company_id', $company->id)
                 ->where('trip_load.company_id', $company->id)
-                ->where('line.product_id', $productId)
-                ->whereDate('trip_load.loaded_at', $date)
+                ->where('line.product_id', $productId), 'trip_load.loaded_at')
                 ->sum('line.loaded_qty')
             : 0.0;
 
-        return [
-            'product_id'    => $productId,
-            'opening'       => $opening,
-            'produced'      => $produced,
-            'loaded_gate'   => $loadedGate,
-            'loaded_trucks' => $loadedTrucks,
-            'expected'      => $opening + $produced - $loadedGate - $loadedTrucks,
-            'open_shifts'   => $openShifts,
-        ];
+        return ['produced' => $produced, 'loaded_gate' => $loadedGate, 'loaded_trucks' => $loadedTrucks];
     }
 
     /** Close the day once; a second close returns the stored day. */

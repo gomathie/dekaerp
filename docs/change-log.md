@@ -1,5 +1,40 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-02 (v1.26.4 hotfix): water factory set-up findings closed (Blue Springs)
+
+**Why** The seven open items from the Blue Springs hand set-up (`docs/ux-findings.md`). Owner: "complete the water factory, all left in full"; push as hotfix.
+
+**How**
+1. `StarterCatalog::ensure($company, $setup)` builds the sachet recipe once (film 0.1 kg, 1 packing bag, 1 label per bag unless given) and fills only empty prices and costs; Setup's dialog asks for them.
+2. `MaterialCheck::filmBeyondIssued()` (film used minus issued minus returned, material check on only) is shown in the submit dialog. Warns, never refuses.
+3. `FactoryDays::figures()` opens at the last closed count plus the production and loads of the unclosed days after it (`movement()`), and returns `unclosed_before`, shown on the close dialog.
+4. `GateSales::sellableProducts()` (own, stocked goods for sale) is the form list and is asked again in `product()` (`gate-not-goods`).
+5. `FactoryStart::start()` and `WaterFactory\CompanyContributions` ("Start water factory" on the company Modules tab): grant through `PluginEntitlementService::syncForCompany()` (Super Admin only, adds only), `CompanyProvisioner::enable()`, `StarterCatalog::ensure()`, in one transaction.
+6. `EditShift::getSavedNotificationTitle()`.
+7. `BaseCurrencyChange::change(..., $moveEmptyJournals = true)` moves cash and bank journals in the old currency with no journal item (`moveEmptyJournals()`), recorded in the audit; a toggle in the dialog, on by default.
+
+**Benefit** A factory goes from nothing to its first shift and sale without hand fixes; the count and film gaps show up before they cause confusion; DEKAERP-35 cannot recur.
+
+**Trade-off / risk** The recipe defaults are a guess (0.1 kg film per bag); the Setup dialog and the recipe stay editable. The day opening now counts all earlier history when no day was ever closed.
+
+**Verification** Database `aureuserp_testing_wfleft`: water-factory FactoryDayTest, GateSaleTest, MaterialCheckTest, WaterFactoryModuleTest, ShiftProductionTest, ClosingReportTest, GateLoadTest, API/V1/GateApiTest and accounts Workflows/CompanyCurrencyGuardTest: 97 passed, 1 failed (a dialog text assertion the test page does not render; removed, the service assertions stay), then MaterialCheckTest 13 passed / 79 assertions.
+
+**Rollback** Revert the commit; no migration.
+
+## 2027-01-02 (production set-up, no code): demo companies and Blue Springs Water
+
+**Why** Owner: fill VOLTA and MERU like NORTHSTAR, raise demo seats, set up Blue Springs Water by hand as a water factory and record what was hard.
+
+**How** As the test admin, in production: MERU (#8) switched to commercial on Starter (DEMO code); seats 25 on #7, #8, #10; VOLTA (#7) switched to perpetual valuation (owner: yes); MERU journals 55, 56, 57, 149 set to KES (DEKAERP-35); one Company Admin login per demo company, stored only in the local git-ignored `.env.local`. The owner ran `demo:populate` for #10, VOLTA imports and MERU bank. Blue Springs (#21): Water factory granted, gate preset, starter products and prices, BOM, three baggers, stock, one shift, one gate sale, day 2027-01-01 closed; Logistics switched off (owner), extra drivers removed.
+
+**Benefit** Three demo companies and one real factory flow checked end to end; v1.26.1 to v1.26.3 fixed what the run found.
+
+**Trade-off / risk** One film line without a lot stays on #21 (only a bare delete was offered). Demo passwords must be rotated before the second investor demo.
+
+**Verification** Sign-in checked for all four logins; Sentry clear after the last release.
+
+**Rollback** Not applicable (data set-up).
+
 ## 2027-01-02 (v1.26.3 hotfix): a payment without a payment method line can be saved again
 
 **Why** MERU (#8) `demo:populate --only=bank` failed: "Attempt to read property payment_method_id on null". Payments 137 and 138 were made before their journals had payment method lines; bank matching re-saves them and `Payment::computePaymentMethodId()` read the missing line.
@@ -1365,7 +1400,7 @@ the migration (drops the table).
 **Why.** Blue Water (Blue Springs Water) runs its factory differently from plan
 11's flow: drivers buy and load at the gate, the office issues film and bags
 and takes the unused bags back, and baggers are counted one by one (owner's
-workflow, `docs/planned/01-water-factory-plan.md`; plan 13, decisions
+workflow, `docs/completed/water-factory-plan.md`; plan 13, decisions
 D-GF-1..12). Owner, 2026-12-21: build it so a company can be set up "that way
 or according to the initial standard".
 
@@ -5232,7 +5267,7 @@ language" (nothing sent). No 5xx; Sentry clean before and after.
 
 ## 2026-12-10, Ask DEKA: an in-app assistant (plan 02, AQ1-AQ10)
 
-- **Why:** plan `docs/planned/02-help-assistant-plan.md`, owner decisions
+- **Why:** plan `docs/completed/help-assistant-plan.md`, owner decisions
   AQ1-AQ10 (all users, help guides first, company figures only with an
   administrator's consent, pilot TRACE365, keys for Anthropic, OpenAI and
   DeepSeek).

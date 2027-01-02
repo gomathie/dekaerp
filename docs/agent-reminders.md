@@ -7,7 +7,7 @@ Service and water demo tests passed 5 tests / 98 assertions on the local
 `aureuserp_testing_meru` database, then receipt-cleanup, tax-conflict and
 water missing-customer fixes and tests were added without another run. The
 database and temporary test volume were removed. Details, counts, risks and
-rollback are in `docs/change-log.md` and `docs/planned/06-demo-companies-plan.md`.
+rollback are in `docs/change-log.md` and `docs/completed/demo-companies-plan.md`.
 Invoices identify source timesheets in line text; there is no native billing
 link or billed status. Reminder letters are unsent. The owner creates the
 commercial MERU company with KE and KES, grants its modules, uploads the logo,
@@ -21,7 +21,7 @@ Branch `feature/water-factory`, worktree
 13 and plan 11 items in code. Uncommitted. Test database
 `aureuserp_testing_wf`. Do not share `aureuserp_testing_aiblocks`.
 
-Read `docs/planned/01-water-factory-plan.md` §15 "Continue from here"
+Read `docs/completed/water-factory-plan.md` §15 "Continue from here"
 and `docs/completed/sales-price-lists-plan.md` handoff 2026-12-14/15.
 Code for WF-1..WF-12 and PL-3..PL-8 is in the tree. Verification is
 incomplete: VanSaleTest still unverified after two 300s PHP timeouts on

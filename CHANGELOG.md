@@ -10,6 +10,21 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.26.4 — 2027-01-02
+
+### Features
+
+- Water factory: "Start water factory" on a company's Modules tab turns the module on, switches the factory on and creates the starter products in one step (Super Admin).
+- Water factory: Setup asks the bag's selling price, the material costs and how much film, packing and labels go into a bag, and builds the bag recipe, so the first shift can be recorded straight away.
+
+### Improvements
+
+- Water factory: submitting a shift warns when it used more film than was handed out for it.
+- Water factory: a day's opening count includes days that were never closed, with a warning to close days in order, instead of starting at zero.
+- Water factory: the gate sale list shows only goods that can be sold at the gate, not services such as freight.
+- Water factory: saving a shift now confirms it was saved.
+- Changing a company's base currency also moves its empty cash and bank journals to the new currency, so bank reconciliation keeps working.
+
 # CHANGELOG — v1.26.3 — 2027-01-02
 
 ### Fixes
