@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'saved'      => 'Équipe enregistrée.',
     'navigation' => [
         'title' => 'Production par poste',
     ],
@@ -70,9 +71,10 @@ return [
             'notification-0' => 'Retour enregistré. Le compte des sacs est juste.',
         ],
         'submit' => [
-            'label'        => 'Soumettre',
-            'notification' => 'Poste soumis. Le lot est en attente du contrôle qualité.',
+            'label'              => 'Soumettre',
+            'notification'       => 'Poste soumis. Le lot est en attente du contrôle qualité.',
             'notification-ready' => 'Équipe validée. Les sacs sont prêts à la vente.',
+            'film-beyond-issued' => 'Cette équipe a utilisé :kg kg de film de plus que ce qui lui a été remis. Vérifiez le film utilisé, ou notez-le au contrôle des sacs. Valider quand même ?',
         ],
         'reverse' => [
             'label'        => 'Annuler',

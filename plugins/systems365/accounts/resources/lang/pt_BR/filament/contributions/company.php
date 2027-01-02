@@ -8,8 +8,10 @@ return [
         'warning'     => 'Esta empresa tem :count lançamentos publicados. Eles mantêm sua moeda e taxa, mas os relatórios passarão a usar a nova moeda base. A alteração, seu nome e seu motivo são registrados.',
         'changed'     => 'Moeda base alterada',
         'fields'      => [
-            'currency' => 'Nova moeda base',
-            'reason'   => 'Motivo',
+            'currency'           => 'Nova moeda base',
+            'reason'             => 'Motivo',
+            'move-journals'      => 'Mover também os diários de caixa e banco vazios',
+            'move-journals-help' => 'Diários de caixa e banco na moeda antiga sem lançamentos passam para a nova. Os que têm lançamentos mantêm a moeda.',
         ],
     ],
 

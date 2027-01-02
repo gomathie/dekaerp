@@ -204,13 +204,17 @@ class CompanyCurrencyContributions
                             Textarea::make('reason')
                                 ->label(__('accounts::filament/contributions/company.base-currency.fields.reason'))
                                 ->maxLength(1000),
+                            Toggle::make('move_journals')
+                                ->label(__('accounts::filament/contributions/company.base-currency.fields.move-journals'))
+                                ->helperText(__('accounts::filament/contributions/company.base-currency.fields.move-journals-help'))
+                                ->default(true),
                         ])
                         ->action(function (array $data, ?Company $record): void {
                             if (! $record instanceof Company) {
                                 return;
                             }
 
-                            app(BaseCurrencyChange::class)->change($record, (int) $data['currency_id'], (string) ($data['reason'] ?? ''));
+                            app(BaseCurrencyChange::class)->change($record, (int) $data['currency_id'], (string) ($data['reason'] ?? ''), (bool) ($data['move_journals'] ?? true));
 
                             Notification::make()
                                 ->success()

@@ -21,7 +21,7 @@ Branch `feature/water-factory`, worktree
 13 and plan 11 items in code. Uncommitted. Test database
 `aureuserp_testing_wf`. Do not share `aureuserp_testing_aiblocks`.
 
-Read `docs/planned/01-water-factory-plan.md` §15 "Continue from here"
+Read `docs/completed/water-factory-plan.md` §15 "Continue from here"
 and `docs/completed/sales-price-lists-plan.md` handoff 2026-12-14/15.
 Code for WF-1..WF-12 and PL-3..PL-8 is in the tree. Verification is
 incomplete: VanSaleTest still unverified after two 300s PHP timeouts on
@@ -62,7 +62,7 @@ rollback: `docs/change-log.md`; protected decision "Modern document numbers" in
 
 Branch `chore/cr-10-finish` from `develop`; owner authorized continued work and
 decisions while away. Never push, merge, or access production. Full progress and
-the current gap table are in `docs/planned/05-comprehensive-review-plan.md`,
+the current gap table are in `docs/planned/04-comprehensive-review-plan.md`,
 under CR-10 progress.
 
 - Fixed the customer Website entitlement route gap by registering the guard

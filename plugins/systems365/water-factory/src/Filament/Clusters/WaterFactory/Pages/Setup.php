@@ -5,6 +5,7 @@ namespace Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages;
 use BackedEnum;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -85,10 +86,18 @@ class Setup extends Page
             Action::make('create')
                 ->label(__(static::$lang.'.actions.create.label'))
                 ->icon('heroicon-o-plus')
-                ->requiresConfirmation()
                 ->modalHeading(__(static::$lang.'.actions.create.heading'))
                 ->modalDescription(__(static::$lang.'.actions.create.description'))
-                ->action(function (): void {
+                ->schema([
+                    TextInput::make('sachet_price')->label(__(static::$lang.'.fields.sachet-price'))->numeric()->minValue(0),
+                    TextInput::make('film_cost')->label(__(static::$lang.'.fields.film-cost'))->numeric()->minValue(0),
+                    TextInput::make('packing_cost')->label(__(static::$lang.'.fields.packing-cost'))->numeric()->minValue(0),
+                    TextInput::make('label_cost')->label(__(static::$lang.'.fields.label-cost'))->numeric()->minValue(0),
+                    TextInput::make('film_kg_per_bag')->label(__(static::$lang.'.fields.film-kg-per-bag'))->numeric()->minValue(0)->default(StarterCatalog::DEFAULT_FILM_KG_PER_BAG),
+                    TextInput::make('packing_per_bag')->label(__(static::$lang.'.fields.packing-per-bag'))->numeric()->minValue(0)->default(StarterCatalog::DEFAULT_PACKING_PER_BAG),
+                    TextInput::make('labels_per_bag')->label(__(static::$lang.'.fields.labels-per-bag'))->numeric()->minValue(0)->default(StarterCatalog::DEFAULT_LABELS_PER_BAG),
+                ])
+                ->action(function (array $data): void {
                     abort_unless(static::canAccess(), 403);
 
                     $company = $this->company();
@@ -98,7 +107,7 @@ class Setup extends Page
                     }
 
                     try {
-                        app(StarterCatalog::class)->ensure($company);
+                        app(StarterCatalog::class)->ensure($company, $data);
                     } catch (ValidationException $exception) {
                         Notification::make()
                             ->danger()

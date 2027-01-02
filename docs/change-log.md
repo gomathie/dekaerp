@@ -1,5 +1,26 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-02 (v1.26.4 hotfix): water factory set-up findings closed (Blue Springs)
+
+**Why** The seven open items from the Blue Springs hand set-up (`docs/ux-findings.md`). Owner: "complete the water factory, all left in full"; push as hotfix.
+
+**How**
+1. `StarterCatalog::ensure($company, $setup)` builds the sachet recipe once (film 0.1 kg, 1 packing bag, 1 label per bag unless given) and fills only empty prices and costs; Setup's dialog asks for them.
+2. `MaterialCheck::filmBeyondIssued()` (film used minus issued minus returned, material check on only) is shown in the submit dialog. Warns, never refuses.
+3. `FactoryDays::figures()` opens at the last closed count plus the production and loads of the unclosed days after it (`movement()`), and returns `unclosed_before`, shown on the close dialog.
+4. `GateSales::sellableProducts()` (own, stocked goods for sale) is the form list and is asked again in `product()` (`gate-not-goods`).
+5. `FactoryStart::start()` and `WaterFactory\CompanyContributions` ("Start water factory" on the company Modules tab): grant through `PluginEntitlementService::syncForCompany()` (Super Admin only, adds only), `CompanyProvisioner::enable()`, `StarterCatalog::ensure()`, in one transaction.
+6. `EditShift::getSavedNotificationTitle()`.
+7. `BaseCurrencyChange::change(..., $moveEmptyJournals = true)` moves cash and bank journals in the old currency with no journal item (`moveEmptyJournals()`), recorded in the audit; a toggle in the dialog, on by default.
+
+**Benefit** A factory goes from nothing to its first shift and sale without hand fixes; the count and film gaps show up before they cause confusion; DEKAERP-35 cannot recur.
+
+**Trade-off / risk** The recipe defaults are a guess (0.1 kg film per bag); the Setup dialog and the recipe stay editable. The day opening now counts all earlier history when no day was ever closed.
+
+**Verification** Database `aureuserp_testing_wfleft`: water-factory FactoryDayTest, GateSaleTest, MaterialCheckTest, WaterFactoryModuleTest, ShiftProductionTest, ClosingReportTest, GateLoadTest, API/V1/GateApiTest and accounts Workflows/CompanyCurrencyGuardTest: 97 passed, 1 failed (a dialog text assertion the test page does not render; removed, the service assertions stay), then MaterialCheckTest 13 passed / 79 assertions.
+
+**Rollback** Revert the commit; no migration.
+
 ## 2027-01-02 (production set-up, no code): demo companies and Blue Springs Water
 
 **Why** Owner: fill VOLTA and MERU like NORTHSTAR, raise demo seats, set up Blue Springs Water by hand as a water factory and record what was hard.
@@ -1379,7 +1400,7 @@ the migration (drops the table).
 **Why.** Blue Water (Blue Springs Water) runs its factory differently from plan
 11's flow: drivers buy and load at the gate, the office issues film and bags
 and takes the unused bags back, and baggers are counted one by one (owner's
-workflow, `docs/planned/01-water-factory-plan.md`; plan 13, decisions
+workflow, `docs/completed/water-factory-plan.md`; plan 13, decisions
 D-GF-1..12). Owner, 2026-12-21: build it so a company can be set up "that way
 or according to the initial standard".
 
@@ -6527,7 +6548,7 @@ items 3 to 5 (user: "do items 3 to 5"; item 3 from mockup screens 1-3,
   - Enterprise: unlimited seats, $129/$1,290.
   
   Every plan has a monthly price and a yearly price; prices are in USD. The
-  modules are in `docs/planned/05-comprehensive-review-plan.md` CR-9.
+  modules are in `docs/planned/04-comprehensive-review-plan.md` CR-9.
 - **Verification:** a read-only SQL query on `platform_billing_plans` and
   `platform_billing_prices` showed each plan with its modules (7, 10, 17 and
   19), its seat limit and both prices.

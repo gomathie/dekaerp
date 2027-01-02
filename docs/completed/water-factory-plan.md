@@ -1,6 +1,6 @@
 # Water Factory: benchmark, audit and implementation plan
 
-Status (2026-12-29): one plan for the whole module (owner: "water factory gate rather into the water factory plan"). Part 1, the first plan (WF-1 to WF-12), is built and in production. Part 2, the gate flow (GF-1 to GF-13), is shipped; left: the Blue Springs setup with the owner (Part 2 §11a). Appendix A is the factory's own workflow.
+Status (2026-12-29): one plan for the whole module (owner: "water factory gate rather into the water factory plan"). Part 1, the first plan (WF-1 to WF-12), is built and in production. Part 2, the gate flow (GF-1 to GF-13), is shipped. The Blue Springs setup (Part 2 §11a) was done by hand in production on 2027-01-02 and its seven findings shipped in v1.26.4. *Completed 2027-01-02.* Appendix A is the factory's own workflow.
 
 Status: **built, reviewed and merged into develop 2026-12-16** (5e9d40b74, 552053728), unreleased: it ships with v1.24.0, held until the investor demo is over. *Superseded:* "code built 2026-12-14, uncommitted on `feature/water-factory`".
 Decisions D-WF-1..9 answered by the user on 2026-12-14 (§14): delivery-only,
@@ -91,7 +91,7 @@ Nothing on the vendor side was tested by us.
 | Cash, MoMo, credit | S1: MoMo "through Paystack, plus cash, bank and customer credit, all in one sale"; S4: offline "record MoMo" | Cash, Bank, Mobile Money journals per company; MoMo is a reference only; statement import can match payments by amount | code-confirmed: `PaymentWaysProvisioner::MOBILE_MONEY_CODE`, `BankReconciliation::suggestions()` (reference not used to match) | Extend (pending vs verified) | P0 for van sales, P1 otherwise |
 | Distributor balances | S1: "Who owes, with reminders" | Aged receivable, partner ledger, reminders; `credit_limit` column unused (string) | code-confirmed: `accounting/.../AgedReceivable.php`, `accounts/src/Services/InvoiceReminders.php` | Reuse; credit limit later | P2 |
 | Van sales, closeout | Not documented (S1: drivers "record deliveries … by link") | None: no truck location, no driver cash | code-confirmed (searched van sale, truck stock, handover, shortage) | Build (branch) | P0 if van sales |
-| Offline | S4: till sales queue on the device, "each sale has its own ID, so it can never be saved twice"; credit, cash-up and signatures offline not documented | Online only; mobile app plan 10 plans offline POD later; no service worker | code-confirmed; `docs/planned/06-mobile-app-plan.md` | Defer | P3 |
+| Offline | S4: till sales queue on the device, "each sale has its own ID, so it can never be saved twice"; credit, cash-up and signatures offline not documented | Online only; mobile app plan 10 plans offline POD later; no service worker | code-confirmed; `docs/planned/05-mobile-app-plan.md` | Defer | P3 |
 
 Two things the benchmark does **not** show, and which we must not assume: that
 Smart POS Go's offline till covers driver signatures (S4 covers till sales
@@ -1251,7 +1251,7 @@ From the workflow's §12, still to confirm with the factory:
 
 ## Appendix A: the factory's own workflow (owner, 2026-12-21)
 
-Merged here from `01-water-factory-plan.md` on 2026-12-29 (owner: "2 water factory plan, since it's the same module merge them"). The owner's text, unchanged; headings moved down one level.
+Merged here from `water-factory-plan.md` on 2026-12-29 (owner: "2 water factory plan, since it's the same module merge them"). The owner's text, unchanged; headings moved down one level.
 
 this is the workflow for blue spring. We need to build or adjust we we have to fit the workflow
 Build what we do not have, and make sure we can make inputs in web or on mobile.

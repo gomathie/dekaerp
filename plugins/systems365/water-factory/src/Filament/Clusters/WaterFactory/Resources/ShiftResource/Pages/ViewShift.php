@@ -46,6 +46,13 @@ class ViewShift extends ViewRecord
                 ->visible(fn (Shift $record): bool => $record->state === ShiftState::DRAFT
                     && (auth()->user()?->can('submit', $record) ?? false))
                 ->requiresConfirmation()
+                ->modalDescription(function (Shift $record): ?string {
+                    $beyond = app(MaterialCheck::class)->filmBeyondIssued($record);
+
+                    return $beyond > 0
+                        ? __(static::$lang.'.actions.submit.film-beyond-issued', ['kg' => rtrim(rtrim(number_format($beyond, 2, '.', ''), '0'), '.')])
+                        : null;
+                })
                 ->action(function (Shift $record): void {
                     try {
                         app(ShiftService::class)->submit($record, $this->submissionKey ?: (string) Str::uuid());

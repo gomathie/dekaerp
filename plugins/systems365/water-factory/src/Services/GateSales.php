@@ -2,6 +2,7 @@
 
 namespace Systems365\WaterFactory\Services;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,6 +14,7 @@ use Systems365\Inventory\Models\Product;
 use Systems365\Partner\Enums\AccountType;
 use Systems365\Partner\Models\Partner;
 use Systems365\PluginManager\Support\PluginEntitlement;
+use Systems365\Product\Enums\ProductType;
 use Systems365\Product\Models\Product as PricedProduct;
 use Systems365\Product\Services\PriceResolver;
 use Systems365\Sale\Enums\OrderState;
@@ -226,18 +228,42 @@ class GateSales
         return $value === '' ? null : mb_substr($value, 0, $max);
     }
 
+    /**
+     * What can be sold at the gate: the company's own stocked goods that are
+     * for sale. The list offered Logistics' service products (Freight,
+     * Pickup, Storage) at Blue Springs (2027-01-02), which cannot be loaded
+     * onto a truck. The one rule for the form and for product().
+     */
+    public static function sellableProducts(int $companyId): Builder
+    {
+        return Product::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->whereNull('deleted_at')
+            ->where('type', ProductType::GOODS)
+            ->where('is_storable', true)
+            ->where('enable_sales', true);
+    }
+
     /** @internal Shared with GateLoading's load without invoice. */
     public function product(int $companyId, int|string|null $productId): Product
     {
-        $product = Product::withoutGlobalScopes()
+        $exists = Product::withoutGlobalScopes()
             ->whereKey($productId)
             ->where('company_id', $companyId)
             ->whereNull('deleted_at')
-            ->first();
+            ->exists();
+
+        if (! $exists) {
+            throw ValidationException::withMessages([
+                'product_id' => __('water-factory::exceptions.other-company'),
+            ]);
+        }
+
+        $product = static::sellableProducts($companyId)->whereKey($productId)->first();
 
         if (! $product) {
             throw ValidationException::withMessages([
-                'product_id' => __('water-factory::exceptions.other-company'),
+                'product_id' => __('water-factory::exceptions.gate-not-goods'),
             ]);
         }
 

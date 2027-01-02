@@ -212,3 +212,24 @@ it('still refuses a plain currency save after the audited change has run', funct
     expect(fn () => $this->company->refresh()->update(['currency_id' => $third->id]))
         ->toThrow(ValidationException::class);
 });
+
+it('moves empty cash and bank journals with the base currency and keeps a journal that has entries', function () {
+    postAnInvoice();
+    $original = (int) $this->company->currency_id;
+
+    $used = (int) DB::table('accounts_account_move_lines')->where('company_id', $this->company->id)->value('journal_id');
+    DB::table('accounts_journals')->where('id', $used)->update(['type' => 'bank', 'currency_id' => $original]);
+
+    $empty = (int) DB::table('accounts_journals')->insertGetId([
+        'name'        => 'Empty cash', 'code' => 'ECSH', 'type' => 'cash', 'company_id' => $this->company->id,
+        'currency_id' => $original, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    baseCurrencyTestActAs(true);
+
+    app(BaseCurrencyChange::class)
+        ->change($this->company, (int) $this->otherCurrency->id, 'Client moved its books to CGC');
+
+    expect((int) DB::table('accounts_journals')->where('id', $empty)->value('currency_id'))->toBe((int) $this->otherCurrency->id)
+        ->and((int) DB::table('accounts_journals')->where('id', $used)->value('currency_id'))->toBe($original);
+});

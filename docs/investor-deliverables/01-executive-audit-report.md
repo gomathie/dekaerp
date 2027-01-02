@@ -2,7 +2,7 @@
 
 DEKA ERP, 14 December 2026. Production version: v1.22.0 (released 2026-12-15; audited on v1.21.12).
 Brief: `docs/completed/comprehensive-review-brief.md`, Deliverable 1.
-Plan: `docs/planned/05-comprehensive-review-plan.md` (CR-1 to CR-11).
+Plan: `docs/planned/04-comprehensive-review-plan.md` (CR-1 to CR-11).
 
 ## How to read this report
 
@@ -217,7 +217,7 @@ In order. Details, effort and acceptance criteria are in Deliverable 7.
 
 ## Sources
 
-`docs/planned/05-comprehensive-review-plan.md`, `docs/investor-demo.md`,
+`docs/planned/04-comprehensive-review-plan.md`, `docs/investor-demo.md`,
 `docs/completed/saas-administration-billing-audit-plan.md`,
 `docs/change-log.md`, `docs/ux-findings.md`, `docs/handover-actions.md`,
 and the protected decisions in `AGENTS.md`.

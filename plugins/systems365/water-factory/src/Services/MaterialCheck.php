@@ -186,6 +186,38 @@ class MaterialCheck
     }
 
     /**
+     * Film the shift says it used beyond the film handed out for it (issued
+     * minus returned), in kg; 0 when it fits or nothing was issued. A shift
+     * at Blue Springs used 56 kg from one 50 kg roll with no word
+     * (2027-01-02). It warns and never refuses: the count may be the wrong
+     * number, and a manager decides that in the bag check, not the clerk.
+     */
+    public function filmBeyondIssued(Shift $shift): float
+    {
+        $filmId = $this->filmProduct($shift);
+
+        if (! $filmId || ! CompanySetting::forCompany((int) $shift->company_id)->uses('material_check')) {
+            return 0.0;
+        }
+
+        $issued = (float) MaterialIssue::withoutGlobalScopes()
+            ->where('shift_id', $shift->id)
+            ->where('product_id', $filmId)
+            ->sum('quantity');
+
+        if ($issued <= 0) {
+            return 0.0;
+        }
+
+        $returned = (float) MaterialReturn::withoutGlobalScopes()
+            ->where('shift_id', $shift->id)
+            ->where('product_id', $filmId)
+            ->sum('quantity');
+
+        return max(0.0, round((float) $shift->film_used_kg - ($issued - $returned), 4));
+    }
+
+    /**
      * Bags that should come back: issued minus finished minus waste. The
      * one rule for the screen, the phone and the bag check.
      */

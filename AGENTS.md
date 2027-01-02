@@ -2966,7 +2966,7 @@ log named):
     are no longer resent as history. Test: assistant `ProcedureToolsTest`.
   - Tests: assistant `AccessTest`, `AskingTest`, `ToolsTest`.
 
-• Zoho Books sync, 2026-12-07 (plan `docs/planned/04-zoho-books-sync-plan.md`,
+• Zoho Books sync, 2026-12-07 (plan `docs/planned/03-zoho-books-sync-plan.md`,
   ZS-D1..D14; `docs/change-log.md`): one way, DEKA to Zoho, through the
   outbox `sales_books_sync_items` only. Never send from inside the clerk's
   save: the listener only queues, inside a savepoint, and a failed send never
@@ -4082,6 +4082,19 @@ log named):
   `WaterFactoryModuleTest` "switches the workspace on without Logistics ...",
   "switches lots on for the company ...", inventories
   `Filament/TraceabilitySwitchTest`.
+
+• Water factory set-up, 2027-01-02 (Blue Springs findings; v1.26.4;
+  `docs/change-log.md`): Setup builds the sachet recipe once and fills only
+  empty prices (`StarterCatalog::ensure()`, never overwrites a company's
+  price or recipe). Film used beyond what was issued only warns
+  (`MaterialCheck::filmBeyondIssued()`). A day's opening is the last closed
+  count plus the unclosed days' movement (`FactoryDays::figures()`), never
+  0. Gate products are only `GateSales::sellableProducts()`, re-asked in
+  `product()`. "Start water factory" (`FactoryStart`) is Super Admin only
+  and adds grants, never removes one. `BaseCurrencyChange` moves only
+  cash and bank journals with no journal item. Tests: water-factory
+  `WaterFactoryModuleTest`, `MaterialCheckTest`, `FactoryDayTest`,
+  `GateSaleTest`; accounts `CompanyCurrencyGuardTest`.
 
 • Water factory roles and switch, 2026-12-14 (plan 11 WF-1; owner: do
   remaining plan items in code): `water-factory` is on
@@ -5279,7 +5292,7 @@ REFERENCES
   `CompanyUserIsolationTest`; the plan is in `docs/completed/`.
 • docs/completed/ — finished plans (index in its README.md, 2026-11-12):
   Attendance, module dashboards, Company Admin, SaaS administration (merged:
-  its remainder is CR-10 in docs/planned/05-comprehensive-review-plan.md),
+  its remainder is CR-10 in docs/planned/04-comprehensive-review-plan.md),
   agent review 2026-11-11, Harness² assessment.
 • docs/completed/logistics-plan.md — Logistics plan, decisions D1–D15, status board, work
   packages, handoff log.

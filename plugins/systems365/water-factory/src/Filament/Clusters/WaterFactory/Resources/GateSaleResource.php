@@ -23,6 +23,7 @@ use Systems365\WaterFactory\Models\GateLoad;
 use Systems365\WaterFactory\Models\GateSale;
 use Systems365\WaterFactory\Services\GateDrivers;
 use Systems365\WaterFactory\Services\GateLoading;
+use Systems365\WaterFactory\Services\GateSales;
 use Systems365\WaterFactory\Services\StarterCatalog;
 
 class GateSaleResource extends Resource
@@ -157,7 +158,7 @@ class GateSaleResource extends Resource
             TextInput::make('vehicle_registration')->label(__(static::$lang.'.columns.vehicle'))->maxLength(50),
             Select::make('product_id')
                 ->label(__(static::$lang.'.actions.sell.product'))
-                ->options(fn (): array => Product::query()->where('enable_sales', true)->orderBy('name')->pluck('name', 'id')->all())
+                ->options(fn (): array => GateSales::sellableProducts($companyId)->orderBy('name')->pluck('name', 'id')->all())
                 ->default(fn () => Product::query()->where('name', StarterCatalog::SACHET)->value('id'))
                 ->required(),
             TextInput::make('quantity')->label($quantityLabel)->integer()->minValue(1)->required(),

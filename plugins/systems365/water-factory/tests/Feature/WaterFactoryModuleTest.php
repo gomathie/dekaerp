@@ -1,14 +1,19 @@
 <?php
 
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Systems365\Inventory\Models\Product;
 use Systems365\Inventory\Settings\TraceabilitySettings;
+use Systems365\Manufacturing\Models\BillOfMaterial;
+use Systems365\Manufacturing\Models\BillOfMaterialLine;
 use Systems365\PluginManager\Package;
 use Systems365\PluginManager\Support\PluginAccess;
+use Systems365\Security\Models\Role;
 use Systems365\Support\Models\UOM;
 use Systems365\Support\Services\CompanyContext;
 use Systems365\WaterFactory\Exceptions\WaterFactoryNotEnabledException;
@@ -18,6 +23,7 @@ use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages\Loading;
 use Systems365\WaterFactory\Filament\Clusters\WaterFactory\Pages\Setup;
 use Systems365\WaterFactory\Models\CompanySetting;
 use Systems365\WaterFactory\Services\CompanyProvisioner;
+use Systems365\WaterFactory\Services\FactoryStart;
 use Systems365\WaterFactory\Services\FlowSetup;
 use Systems365\WaterFactory\Services\SettingsService;
 use Systems365\WaterFactory\Services\StarterCatalog;
@@ -293,4 +299,69 @@ it('runs the daily check only where the plugin is installed', function (): void 
     } finally {
         Package::$plugins = $plugins;
     }
+});
+
+it('makes the sachet recipe on setup and fills only prices that are still empty', function (): void {
+    $company = WaterFactoryHelper::enable(WaterFactoryHelper::company());
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_setup']);
+
+    [$sachet, $film, $packing, $label] = app(StarterCatalog::class)->ensure($company, [
+        'sachet_price'    => 12,
+        'film_cost'       => 45,
+        'film_kg_per_bag' => 0.12,
+    ]);
+
+    $bom = BillOfMaterial::withoutGlobalScopes()
+        ->where('company_id', $company->id)
+        ->where('product_id', $sachet->id)
+        ->first();
+
+    $lines = BillOfMaterialLine::withoutGlobalScopes()
+        ->where('bill_of_material_id', $bom?->id)
+        ->pluck('quantity', 'product_id');
+
+    expect($bom)->not->toBeNull()
+        ->and((float) $lines[$film->id])->toBe(0.12)
+        ->and((float) $lines[$packing->id])->toBe((float) StarterCatalog::DEFAULT_PACKING_PER_BAG)
+        ->and((float) $lines[$label->id])->toBe((float) StarterCatalog::DEFAULT_LABELS_PER_BAG)
+        ->and((float) $sachet->fresh()->price)->toBe(12.0)
+        ->and((float) $film->fresh()->cost)->toBe(45.0);
+
+    app(StarterCatalog::class)->ensure($company, ['sachet_price' => 20, 'film_kg_per_bag' => 1]);
+
+    expect((float) $sachet->fresh()->price)->toBe(12.0)
+        ->and(BillOfMaterial::withoutGlobalScopes()->where('company_id', $company->id)->where('product_id', $sachet->id)->count())->toBe(1);
+});
+
+it('starts the water factory in one step for a Super Admin and refuses anyone else', function (): void {
+    $company = WaterFactoryHelper::company();
+    $pluginId = DB::table('plugins')->where('name', 'water-factory')->value('id');
+    DB::table('company_plugin')->where('company_id', $company->id)->where('plugin_id', $pluginId)->delete();
+    PluginAccess::flush();
+    WaterFactoryAccess::flush();
+
+    FilamentHelper::actingAsCompanyUser($company, ['page_water_factory_setup']);
+
+    expect(fn () => app(FactoryStart::class)->start($company))
+        ->toThrow(AuthorizationException::class);
+
+    expect(CompanySetting::forCompany($company->id)->is_enabled)->toBeFalsy();
+
+    $user = FilamentHelper::actingAs();
+    $role = collect(Role::getSuperAdminRoleNames())
+        ->map(fn (string $name) => Role::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->first())
+        ->filter()
+        ->first();
+    expect($role)->not->toBeNull();
+    $user->assignRole($role);
+    $user->unsetRelation('roles');
+    Auth::guard('web')->setUser($user);
+
+    app(FactoryStart::class)->start($company);
+    WaterFactoryAccess::flush();
+
+    expect(DB::table('company_plugin')->where('company_id', $company->id)->where('plugin_id', $pluginId)->exists())->toBeTrue()
+        ->and(WaterFactoryAccess::enabledFor($company->id))->toBeTrue()
+        ->and(Product::withoutGlobalScopes()->where('company_id', $company->id)->where('name', StarterCatalog::SACHET)->exists())->toBeTrue();
 });

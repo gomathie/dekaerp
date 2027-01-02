@@ -1,5 +1,6 @@
 <?php
 
+use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Illuminate\Validation\ValidationException;
 use Systems365\Inventory\Models\ProductQuantity;
 use Systems365\WaterFactory\Enums\DifferenceKind;
@@ -187,11 +188,30 @@ it('opens the factory days page for a role holding the names Shield generates', 
 
     FilamentHelper::bootAdminPanel();
 
-    $generated = collect(\BezhanSalleh\FilamentShield\Facades\FilamentShield::getResources())
+    $generated = collect(FilamentShield::getResources())
         ->flatMap(fn (array $resource): array => array_column($resource['permissions'] ?? [], 'key'))
         ->all();
 
     expect($generated)
         ->toContain('view_any_water_factory_factory::day')
         ->toContain(FactoryDays::PERMISSION_CLOSE);
+});
+
+it('opens a day at the last count plus what moved on the days nobody closed', function (): void {
+    $ready = dayFactory();
+    $shift = dayShift($ready, 300, key: 'shift-yesterday');
+    $shift->forceFill(['produced_on' => now()->subDay()->toDateString()])->save();
+
+    $figures = app(FactoryDays::class)->figures($ready['company'], now());
+
+    expect($figures['opening'])->toBe(300.0)
+        ->and($figures['expected'])->toBe(300.0)
+        ->and($figures['unclosed_before'])->toBeTrue();
+
+    dayOpening($ready, 280);
+
+    $closed = app(FactoryDays::class)->figures($ready['company'], now());
+
+    expect($closed['opening'])->toBe(280.0)
+        ->and($closed['unclosed_before'])->toBeFalse();
 });

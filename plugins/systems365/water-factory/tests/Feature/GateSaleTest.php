@@ -4,7 +4,9 @@ use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Systems365\Account\Services\WalkInCustomer;
+use Systems365\Inventory\Models\Product;
 use Systems365\Partner\Models\Partner;
+use Systems365\Product\Enums\ProductType;
 use Systems365\Sale\Models\Order;
 use Systems365\WaterFactory\Models\CreditCustomer;
 use Systems365\WaterFactory\Models\GateSale;
@@ -176,4 +178,26 @@ it('gives the starter bag ordered-quantity invoicing and refuses a gate sale who
 
     expect(fn () => gateSale($ready, 10))
         ->toThrow(ValidationException::class, __('water-factory::exceptions.gate-invoice-policy'));
+});
+
+it('offers and sells only stocked goods at the gate, never a service product', function (): void {
+    $ready = gateFactory();
+    $freight = Product::query()->create([
+        'type'         => ProductType::SERVICE,
+        'name'         => 'Freight',
+        'uom_id'       => $ready['sachet']->uom_id,
+        'uom_po_id'    => $ready['sachet']->uom_id,
+        'category_id'  => $ready['sachet']->category_id,
+        'company_id'   => $ready['company']->id,
+        'enable_sales' => true,
+        'price'        => 10,
+    ]);
+
+    $offered = GateSales::sellableProducts($ready['company']->id)->pluck('id')->all();
+
+    expect($offered)->toContain($ready['sachet']->id)
+        ->not->toContain($freight->id);
+
+    expect(fn () => gateSale($ready, 1, ['product_id' => $freight->id], 'sale-freight'))
+        ->toThrow(ValidationException::class, __('water-factory::exceptions.gate-not-goods'));
 });

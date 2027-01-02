@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'saved'      => 'Shift saved.',
     'navigation' => [
         'title' => 'Shift production',
     ],
@@ -70,9 +71,10 @@ return [
             'notification-0' => 'Return recorded. The bags add up.',
         ],
         'submit' => [
-            'label'        => 'Submit',
-            'notification' => 'Shift submitted. The lot is on hold for QC.',
+            'label'              => 'Submit',
+            'notification'       => 'Shift submitted. The lot is on hold for QC.',
             'notification-ready' => 'Shift submitted. The bags are ready to sell.',
+            'film-beyond-issued' => 'This shift used :kg kg more film than was handed out for it. Check the film used, or record it in the bag check. Submit anyway?',
         ],
         'reverse' => [
             'label'        => 'Reverse',

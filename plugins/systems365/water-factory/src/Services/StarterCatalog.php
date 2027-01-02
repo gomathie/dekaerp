@@ -8,6 +8,9 @@ use Systems365\Account\Enums\InvoicePolicy;
 use Systems365\Inventory\Enums\ProductTracking;
 use Systems365\Inventory\Models\Product;
 use Systems365\Inventory\Settings\TraceabilitySettings;
+use Systems365\Manufacturing\Enums\BillOfMaterialConsumption;
+use Systems365\Manufacturing\Models\BillOfMaterial;
+use Systems365\Manufacturing\Models\BillOfMaterialLine;
 use Systems365\PluginManager\Support\PluginEntitlement;
 use Systems365\Product\Enums\ProductType;
 use Systems365\Product\Services\CompanyCategoryProvisioner;
@@ -22,7 +25,7 @@ use Systems365\WaterFactory\Support\WaterFactoryAccess;
  * Starter products for a water factory (plan 11 WF-1).
  *
  * Creates the sachet bag, film in kg, packing bag and label once per
- * company. A second run finds the same names and adds nothing, so Setup
+ * company, with the sachet's recipe and any prices Setup was given. A second run finds the same names and adds nothing, so Setup
  * can be pressed twice without duplicating the catalogue.
  */
 class StarterCatalog
@@ -37,10 +40,18 @@ class StarterCatalog
 
     public const LABEL = 'Label';
 
+    /** Per bag of 30 sachets, used when Setup is given no figure. */
+    public const DEFAULT_FILM_KG_PER_BAG = 0.1;
+
+    public const DEFAULT_LABELS_PER_BAG = 1;
+
+    public const DEFAULT_PACKING_PER_BAG = 1;
+
     /**
+     * @param  array{sachet_price?: float|int|string|null, film_cost?: float|int|string|null, packing_cost?: float|int|string|null, label_cost?: float|int|string|null, film_kg_per_bag?: float|int|string|null, packing_per_bag?: float|int|string|null, labels_per_bag?: float|int|string|null}  $setup
      * @return array<int, Product>
      */
-    public function ensure(Company $company): array
+    public function ensure(Company $company, array $setup = []): array
     {
         PluginEntitlement::assertForCompany(WaterFactoryAccess::PLUGIN, $company->id);
         WaterFactoryAccess::ensureEnabled($company->id);
@@ -58,7 +69,7 @@ class StarterCatalog
         $bag = $this->bagUnit($units);
         $categoryId = $this->categoryId($company);
 
-        return [
+        $products = [
             $this->product($company, self::SACHET, $bag, $categoryId, [
                 'tracking'         => ProductTracking::LOT,
                 // The quality hold follows the flow: the gate set-up sells
@@ -85,6 +96,80 @@ class StarterCatalog
                 'enable_purchase' => true,
             ]),
         ];
+
+        [$sachet, $film, $packing, $label] = $products;
+
+        $this->price($sachet, 'price', $setup['sachet_price'] ?? null);
+        $this->price($film, 'cost', $setup['film_cost'] ?? null);
+        $this->price($packing, 'cost', $setup['packing_cost'] ?? null);
+        $this->price($label, 'cost', $setup['label_cost'] ?? null);
+
+        $this->billOfMaterials($company, $sachet, [
+            [$film, $this->perBag($setup['film_kg_per_bag'] ?? null, self::DEFAULT_FILM_KG_PER_BAG)],
+            [$packing, $this->perBag($setup['packing_per_bag'] ?? null, self::DEFAULT_PACKING_PER_BAG)],
+            [$label, $this->perBag($setup['labels_per_bag'] ?? null, self::DEFAULT_LABELS_PER_BAG)],
+        ]);
+
+        return $products;
+    }
+
+    /**
+     * A figure from Setup fills a price that is still empty; a price the
+     * company already set is never overwritten by pressing Setup again.
+     * Without a price the first gate sale was refused, and a shift could not
+     * be costed (Blue Springs, 2027-01-02).
+     */
+    protected function price(Product $product, string $column, mixed $value): void
+    {
+        if (! is_numeric($value) || (float) $value < 0 || (float) $product->{$column} > 0) {
+            return;
+        }
+
+        $product->forceFill([$column => (float) $value])->save();
+    }
+
+    protected function perBag(mixed $value, float $default): float
+    {
+        return is_numeric($value) && (float) $value > 0 ? (float) $value : $default;
+    }
+
+    /**
+     * The sachet's recipe, once: a shift is refused without one
+     * (`needs-bom`), and Blue Springs had to build it by hand. An existing
+     * recipe is the company's own and is left as it is.
+     *
+     * @param  list<array{0: Product, 1: float}>  $components
+     */
+    protected function billOfMaterials(Company $company, Product $sachet, array $components): void
+    {
+        $exists = BillOfMaterial::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->where('product_id', $sachet->id)
+            ->exists();
+
+        if ($exists) {
+            return;
+        }
+
+        app(CompanyContext::class)->runFor($company->id, function () use ($company, $sachet, $components): void {
+            $bom = BillOfMaterial::query()->create([
+                'product_id'  => $sachet->id,
+                'uom_id'      => $sachet->uom_id,
+                'quantity'    => 1,
+                'consumption' => BillOfMaterialConsumption::FLEXIBLE,
+                'company_id'  => $company->id,
+            ]);
+
+            foreach ($components as [$component, $quantity]) {
+                BillOfMaterialLine::query()->create([
+                    'bill_of_material_id' => $bom->id,
+                    'product_id'          => $component->id,
+                    'uom_id'              => $component->uom_id,
+                    'quantity'            => $quantity,
+                    'company_id'          => $company->id,
+                ]);
+            }
+        });
     }
 
     /**

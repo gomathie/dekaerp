@@ -468,7 +468,7 @@ otherwise); a field-by-field diff for every model (only logged attributes).
 
 ### CR-12 — DEKA Admin tab (moved 2027-01-02)
 
-Moved to its own plan: [02-deka-admin-plan.md](02-deka-admin-plan.md). Decisions D-CR-12 to D-CR-19 stay in section 4.
+Moved to its own plan: [01-deka-admin-plan.md](01-deka-admin-plan.md). Decisions D-CR-12 to D-CR-19 stay in section 4.
 
 ## 4. Decisions (user, 2026-11-12)
 

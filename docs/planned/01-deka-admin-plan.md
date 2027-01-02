@@ -1,6 +1,6 @@
 # DEKA Admin: one tab for installation staff
 
-Status: **decided 2026-12-29 (D-CR-12 to D-CR-19, in [05-comprehensive-review-plan.md](05-comprehensive-review-plan.md) section 4); not started.** Moved out of the comprehensive review (was CR-12) on 2027-01-02 so it shows in the queue (owner: "a section where the Super Admin sees everything, from companies, plans, dashboard").
+Status: **decided 2026-12-29 (D-CR-12 to D-CR-19, in [04-comprehensive-review-plan.md](04-comprehensive-review-plan.md) section 4); not started.** Moved out of the comprehensive review (was CR-12) on 2027-01-02 so it shows in the queue (owner: "a section where the Super Admin sees everything, from companies, plans, dashboard").
 
 
 **Why.** Investors suggested one place for everything DEKA's own staff do

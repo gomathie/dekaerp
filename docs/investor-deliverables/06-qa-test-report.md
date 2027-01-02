@@ -8,7 +8,7 @@ review brief, Deliverable 6. Executed tests (Part A) and proposed tests
 
 - A test is **executed** only when a dated record exists. The records used
   are:
-  - `docs/planned/05-comprehensive-review-plan.md` (CR-3, CR-6, CR-10).
+  - `docs/planned/04-comprehensive-review-plan.md` (CR-3, CR-6, CR-10).
   - `docs/investor-demo.md` §3 (dry run).
   - `docs/ux-findings.md`.
   - `docs/change-log.md` (dated verification lines).

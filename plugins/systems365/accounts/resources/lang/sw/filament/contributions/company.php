@@ -8,8 +8,10 @@ return [
         'warning'     => 'Kampuni hii ina maingizo :count yaliyorekodiwa. Yatabaki na sarafu na kiwango chake, lakini ripoti kuanzia sasa zitatumia sarafu mpya ya msingi. Mabadiliko, jina lako na sababu yako hurekodiwa.',
         'changed'     => 'Sarafu ya msingi imebadilishwa',
         'fields'      => [
-            'currency' => 'Sarafu mpya ya msingi',
-            'reason'   => 'Sababu',
+            'currency'           => 'Sarafu mpya ya msingi',
+            'reason'             => 'Sababu',
+            'move-journals'      => 'Hamisha pia majarida matupu ya fedha taslimu na benki',
+            'move-journals-help' => 'Majarida ya fedha taslimu na benki katika sarafu ya zamani yasiyo na maingizo yanahamia sarafu mpya. Yenye maingizo yanabaki na sarafu yake.',
         ],
     ],
 

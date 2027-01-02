@@ -4,7 +4,7 @@
 
 Owner asked for a hand set-up to judge the flow. Fixed the same day (v1.26.1, v1.26.2): factory required Logistics; lots hidden so film went in without a roll; lots could not be switched on; gate sachet kept the quality hold; shift page did not show who started it; "on hold for QC" message on gate shifts; a deleted company's accounts offered to others (gate sale 500, DEKAERP-36).
 
-Still open, in order of pain:
+All seven fixed in v1.26.4 (2027-01-02). They were, in order of pain:
 1. Starter products come with no price, no cost and no bill of materials, and a shift is refused without a BOM. Setup could create the sachet BOM (film kg per bag, packing bag, label) and ask for the selling price.
 2. The film used on a shift (56 kg) can exceed the rolls handed out (one 50 kg roll) with no warning.
 3. The closing report opens at 0 when the previous day was never closed, so "Expected on the floor" goes negative. Warn "yesterday is not closed" or open at the floor's stock.

@@ -8,8 +8,10 @@ return [
         'warning'     => 'This company has :count posted entries. They keep their own currency and rate, but reports from now on use the new base currency. The change, your name and your reason are recorded.',
         'changed'     => 'Base currency changed',
         'fields'      => [
-            'currency' => 'New base currency',
-            'reason'   => 'Reason',
+            'currency'           => 'New base currency',
+            'reason'             => 'Reason',
+            'move-journals'      => 'Move empty cash and bank journals too',
+            'move-journals-help' => 'Cash and bank journals in the old currency with no entries yet change to the new one. Journals with entries keep their currency.',
         ],
     ],
 
