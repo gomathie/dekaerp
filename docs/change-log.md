@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-02 (production set-up, no code): demo companies and Blue Springs Water
+
+**Why** Owner: fill VOLTA and MERU like NORTHSTAR, raise demo seats, set up Blue Springs Water by hand as a water factory and record what was hard.
+
+**How** As the test admin, in production: MERU (#8) switched to commercial on Starter (DEMO code); seats 25 on #7, #8, #10; VOLTA (#7) switched to perpetual valuation (owner: yes); MERU journals 55, 56, 57, 149 set to KES (DEKAERP-35); one Company Admin login per demo company, stored only in the local git-ignored `.env.local`. The owner ran `demo:populate` for #10, VOLTA imports and MERU bank. Blue Springs (#21): Water factory granted, gate preset, starter products and prices, BOM, three baggers, stock, one shift, one gate sale, day 2027-01-01 closed; Logistics switched off (owner), extra drivers removed.
+
+**Benefit** Three demo companies and one real factory flow checked end to end; v1.26.1 to v1.26.3 fixed what the run found.
+
+**Trade-off / risk** One film line without a lot stays on #21 (only a bare delete was offered). Demo passwords must be rotated before the second investor demo.
+
+**Verification** Sign-in checked for all four logins; Sentry clear after the last release.
+
+**Rollback** Not applicable (data set-up).
+
 ## 2027-01-02 (v1.26.3 hotfix): a payment without a payment method line can be saved again
 
 **Why** MERU (#8) `demo:populate --only=bank` failed: "Attempt to read property payment_method_id on null". Payments 137 and 138 were made before their journals had payment method lines; bank matching re-saves them and `Payment::computePaymentMethodId()` read the missing line.

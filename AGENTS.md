@@ -311,7 +311,7 @@ Current architecture:
 Plugin architecture: `plugins/systems365/<plugin>/`, each a `PackageServiceProvider` plus a Filament `Plugin` class, registered in `bootstrap/providers.php` and autoloaded via `wikimedia/composer-merge-plugin`. Multi-company scoping through `BelongsToCompany` → `CompanyScope` + `CompanyContext`. See "DEKA ERP — PROJECT MEMORY" at the end of this file.
 
 Current task:
-*Updated 2026-12-29:* no single feature branch. Work lands on `develop` and ships as hotfixes; the queue is `docs/planned/README.md`. Current items: the company #10 public demo (`demo:populate`), Letters under Procedures with a live letterhead preview, the Plugins page grant event, mobile dashboard parity, restoring an archived procedure. *Was:* Logistics plugin (branch `feature/logistics`), finished; its record is `docs/completed/logistics-plan.md`.
+*Updated 2027-01-02:* demo companies #7, #8, #10 filled and Blue Springs Water (#21) set up by hand; next are the water factory set-up improvements in `docs/ux-findings.md` and CR-10 (rest of the SaaS administration plan). *Updated 2026-12-29:* no single feature branch. Work lands on `develop` and ships as hotfixes; the queue is `docs/planned/README.md`. Current items: the company #10 public demo (`demo:populate`), Letters under Procedures with a live letterhead preview, the Plugins page grant event, mobile dashboard parity, restoring an archived procedure. *Was:* Logistics plugin (branch `feature/logistics`), finished; its record is `docs/completed/logistics-plan.md`.
 
 Project conventions:
 Follow sibling files. Standing instructions are in `docs/agent-reminders.md`. The user commits manually.
