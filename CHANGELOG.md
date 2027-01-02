@@ -10,6 +10,13 @@ Authoring notes (not shown on the What's New page, which strips HTML comments):
 
 ## Unreleased
 
+# CHANGELOG — v1.26.2 — 2027-01-02
+
+### Fixes
+
+- [Security] Accounts of a deleted company are no longer offered to other companies, and a sale no longer fails because one was picked.
+- Water factory: after a shift, the message says the bags are ready to sell when the product has no quality hold.
+
 # CHANGELOG — v1.26.1 — 2027-01-02
 
 ### Improvements

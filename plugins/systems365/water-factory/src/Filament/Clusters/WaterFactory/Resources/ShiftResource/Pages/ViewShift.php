@@ -55,7 +55,12 @@ class ViewShift extends ViewRecord
                         return;
                     }
 
-                    Notification::make()->success()->title(__(static::$lang.'.actions.submit.notification'))->send();
+                    // Only a product with the quality hold puts the lot on
+                    // hold; the gate set-up sells straight off the line, and
+                    // the message said "on hold for QC" there too.
+                    $held = (bool) $record->fresh()->product?->requires_release;
+
+                    Notification::make()->success()->title(__(static::$lang.($held ? '.actions.submit.notification' : '.actions.submit.notification-ready')))->send();
                     $this->refreshFormData(['state', 'lot_id', 'order_id']);
                 }),
             Action::make('reverse')

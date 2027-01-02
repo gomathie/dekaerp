@@ -81,3 +81,26 @@ it('hides and refuses another company\'s accounts for a user restricted to one c
 
     expect($line($ownAccount)->account_id)->toBe($ownAccount->id);
 });
+
+it('keeps a deleted company\'s accounts out of every other company', function () {
+    $own = AccountHelper::company();
+    $deleted = Company::factory()->create();
+
+    $ownAccount = AccountHelper::account('income');
+    $orphan = AccountHelper::account('income');
+
+    DB::table('accounts_account_companies')->insert([
+        ['account_id' => $ownAccount->id, 'company_id' => $own->id],
+        ['account_id' => $orphan->id, 'company_id' => $deleted->id],
+    ]);
+
+    // Blue Springs, 2027-01-02 (Sentry DEKAERP-36): once its only company
+    // was soft-deleted, an account counted as shared and a gate sale's
+    // invoice picked it, then the cross-company guard refused the sale.
+    $deleted->delete();
+
+    CompanyHelper::actingAsCompanyUser($own);
+
+    expect(Account::query()->pluck('id'))->toContain($ownAccount->id)->not->toContain($orphan->id)
+        ->and(Account::withoutGlobalScopes()->where(owned_by_company($own->id))->pluck('id'))->not->toContain($orphan->id);
+});

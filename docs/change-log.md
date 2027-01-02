@@ -1,5 +1,19 @@
 # Change Log (Agent-Assisted Work)
 
+## 2027-01-02 (v1.26.2 hotfix): a deleted company's accounts are not shared (Sentry DEKAERP-36)
+
+**Why** Blue Springs Water (#21) gate sale failed: "These records belong to a different company: account #989". #989 was the receivable of Blue Springs Company (#19), soft-deleted the same day. "Shared" is "no company at all", checked with `orWhereDoesntHave('companies', withoutGlobalScope(AllowedCompanyScope))`; the soft-delete scope stayed, so an account whose only company was deleted counted as shared and was offered to every company. `MoveLine::computeAccountId()`'s receivable fallback took it (lowest id), then `assertAccountOwnedByCompany()` refused the line. A deleted client's chart reached every other company's pickers: a tenant leak.
+
+**How** The four "shared" checks use `withoutGlobalScopes()` on the companies subquery: `CompaniesScope`, `owned_by_company()` (support helpers), `MoveLine` payment-term fallback, `BankReconciliation`. Also: the shift submit message says "ready to sell" when the product has no quality hold (it said "on hold for QC" always).
+
+**Benefit** Deleted companies' records stay out of every other company; the gate sale posts.
+
+**Trade-off / risk** None expected: a record linked to a deleted company is now treated as that company's, never shared.
+
+**Verification** Database `aureuserp_testing_deleted`: accounts `Tenancy/AccountCompanyIsolationTest` (new case "keeps a deleted company's accounts out of every other company") and accounting `Filament/BankReconciliationTest`: 33 passed, 112 assertions.
+
+**Rollback** Revert the commit; no migration.
+
 ## 2027-01-02 (v1.26.1 hotfix): water factory without Logistics; lots for factory companies; shift starter shown
 
 Found while setting up Blue Springs Water (#21) by hand in production (owner: "set up blue spring water as a water factory ... by hand, monitor the flow").

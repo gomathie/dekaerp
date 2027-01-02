@@ -1719,6 +1719,11 @@ log named):
   memberships, so another client's account looked shared. A move line refuses
   an account owned only by other companies (`assertAccountOwnedByCompany()`).
   Test: accounts `Tenancy/AccountCompanyIsolationTest`.
+  *Widened 2027-01-02 (Sentry DEKAERP-36):* the subquery uses
+  `withoutGlobalScopes()`, so a soft-deleted company still counts; with only
+  the soft-delete scope left, a deleted company's accounts looked shared and
+  reached every company. Do not narrow it back to one scope. Test: "keeps a
+  deleted company's accounts out of every other company".
 • Currency rates belong to a company, 2026-12-29 (UF-046c, upstream #1875):
   `CurrencyRate` uses `BelongsToCompany` with `autoAssignsCompany()` false
   (a rate saved without a company stays shared). Readers given a company

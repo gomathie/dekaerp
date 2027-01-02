@@ -23,7 +23,6 @@ use Systems365\Security\Models\User;
 use Systems365\Support\Exceptions\CrossCompanyException;
 use Systems365\Support\Models\Company;
 use Systems365\Support\Models\Currency;
-use Systems365\Support\Models\Scopes\AllowedCompanyScope;
 use Systems365\Support\Models\Scopes\CompaniesScope;
 use Systems365\Support\Models\Scopes\CompanyScope;
 use Systems365\Support\Models\UOM;
@@ -530,8 +529,9 @@ class MoveLine extends Model implements Sortable
                         ->where(function ($query) {
                             $query->whereHas('companies', fn ($companyQuery) => $companyQuery->where('companies.id', $this->move->company_id))
                                 // Shared = no company at all, counted past the
-                                // membership scope (upstream #1894, UF-046a).
-                                ->orWhereDoesntHave('companies', fn ($companyQuery) => $companyQuery->withoutGlobalScope(AllowedCompanyScope::class));
+                                // membership and soft-delete scopes (upstream
+                                // #1894, UF-046a; Sentry DEKAERP-36).
+                                ->orWhereDoesntHave('companies', fn ($companyQuery) => $companyQuery->withoutGlobalScopes());
                         })
                         ->first();
 

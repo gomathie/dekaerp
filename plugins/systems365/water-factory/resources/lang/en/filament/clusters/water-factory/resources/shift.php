@@ -72,6 +72,7 @@ return [
         'submit' => [
             'label'        => 'Submit',
             'notification' => 'Shift submitted. The lot is on hold for QC.',
+            'notification-ready' => 'Shift submitted. The bags are ready to sell.',
         ],
         'reverse' => [
             'label'        => 'Reverse',

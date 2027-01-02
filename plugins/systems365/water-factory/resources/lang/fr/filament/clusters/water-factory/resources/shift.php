@@ -72,6 +72,7 @@ return [
         'submit' => [
             'label'        => 'Soumettre',
             'notification' => 'Poste soumis. Le lot est en attente du contrôle qualité.',
+            'notification-ready' => 'Équipe validée. Les sacs sont prêts à la vente.',
         ],
         'reverse' => [
             'label'        => 'Annuler',

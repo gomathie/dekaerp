@@ -72,6 +72,7 @@ return [
         'submit' => [
             'label'        => 'Enviar',
             'notification' => 'Turno enviado. O lote fica retido para a qualidade.',
+            'notification-ready' => 'Turno enviado. Os sacos estão prontos para venda.',
         ],
         'reverse' => [
             'label'        => 'Reverter',
